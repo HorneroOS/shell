@@ -3766,10 +3766,244 @@
     </message>
 </context>
 <context>
+    <name>ClipboardHost</name>
+    <message>
+        <source>Close clipboard</source>
+        <translation>Cerrar el portapapeles</translation>
+    </message>
+</context>
+<context>
     <name>ClipboardItem</name>
+    <message>
+        <source>PINNED</source>
+        <translation>FIJADO</translation>
+    </message>
+    <message>
+        <source>IMAGE</source>
+        <translation>IMAGEN</translation>
+    </message>
+    <message>
+        <source>COLOR</source>
+        <translation>COLOR</translation>
+    </message>
+    <message>
+        <source>LINK</source>
+        <translation>ENLACE</translation>
+    </message>
+    <message>
+        <source>CODE</source>
+        <translation>CÓDIGO</translation>
+    </message>
     <message>
         <source>COPY</source>
         <translation>COPIAR</translation>
+    </message>
+</context>
+<context>
+    <name>ClipboardWindow</name>
+    <message>
+        <source>All</source>
+        <translation>Todo</translation>
+    </message>
+    <message>
+        <source>Pinned</source>
+        <translation>Fijados</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Imágenes</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Enlaces</translation>
+    </message>
+    <message>
+        <source>Colors</source>
+        <translation>Colores</translation>
+    </message>
+    <message>
+        <source>IMG</source>
+        <translation>IMG</translation>
+    </message>
+    <message>
+        <source>LINK</source>
+        <translation>ENLACE</translation>
+    </message>
+    <message>
+        <source>CODE</source>
+        <translation>CÓDIGO</translation>
+    </message>
+    <message>
+        <source>TEXT</source>
+        <translation>TEXTO</translation>
+    </message>
+    <message>
+        <source>Hornero Clipboard</source>
+        <translation>Portapapeles de Hornero</translation>
+    </message>
+    <message>
+        <source>Clipboard panel</source>
+        <translation>Panel del portapapeles</translation>
+    </message>
+    <message>
+        <source>Clipboard</source>
+        <translation>Portapapeles</translation>
+    </message>
+    <message>
+        <source>PAUSED · %1/%2</source>
+        <translation>EN PAUSA · %1/%2</translation>
+    </message>
+    <message>
+        <source>%1/%2 items · %3 pinned</source>
+        <translation>%1/%2 elementos · %3 fijados</translation>
+    </message>
+    <message>
+        <source>Search history… (/ or Ctrl+F)</source>
+        <translation>Buscar en el historial… (/ o Ctrl+F)</translation>
+    </message>
+    <message>
+        <source>Search clipboard history</source>
+        <translation>Buscar en el historial del portapapeles</translation>
+    </message>
+    <message>
+        <source>Clear search</source>
+        <translation>Limpiar búsqueda</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>En pausa</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <source>Resume clipboard recording</source>
+        <translation>Reanudar el registro del portapapeles</translation>
+    </message>
+    <message>
+        <source>Pause clipboard recording</source>
+        <translation>Pausar el registro del portapapeles</translation>
+    </message>
+    <message>
+        <source>Recording paused — click to resume</source>
+        <translation>Registro en pausa — hacé clic para reanudar</translation>
+    </message>
+    <message>
+        <source>Pause clipboard recording for sensitive work</source>
+        <translation>Pausar el registro del portapapeles para tareas sensibles</translation>
+    </message>
+    <message>
+        <source>Clear unpinned entries</source>
+        <translation>Borrar entradas sin fijar</translation>
+    </message>
+    <message>
+        <source>Clear unpinned (Shift+Delete)</source>
+        <translation>Borrar sin fijar (Shift+Supr)</translation>
+    </message>
+    <message>
+        <source>Close clipboard</source>
+        <translation>Cerrar el portapapeles</translation>
+    </message>
+    <message>
+        <source>Close (Esc)</source>
+        <translation>Cerrar (Esc)</translation>
+    </message>
+    <message>
+        <source>Category filters</source>
+        <translation>Filtros de categoría</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1 shown</source>
+        <translation>%1 mostrados</translation>
+    </message>
+    <message>
+        <source>%1, %2%3</source>
+        <translation>%1, %2%3</translation>
+    </message>
+    <message>
+        <source>, pinned</source>
+        <translation>, fijado</translation>
+    </message>
+    <message>
+        <source>Clipboard history is empty</source>
+        <translation>El historial del portapapeles está vacío</translation>
+    </message>
+    <message>
+        <source>No matching entries</source>
+        <translation>No hay entradas que coincidan</translation>
+    </message>
+    <message>
+        <source>Recording is paused</source>
+        <translation>El registro está en pausa</translation>
+    </message>
+    <message>
+        <source>Select an entry to preview</source>
+        <translation>Elegí una entrada para verla</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <source>Copy selected entry</source>
+        <translation>Copiar la entrada seleccionada</translation>
+    </message>
+    <message>
+        <source>Copy &amp; close (Enter)</source>
+        <translation>Copiar y cerrar (Enter)</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Desfijar</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>Fijar</translation>
+    </message>
+    <message>
+        <source>Unpin entry</source>
+        <translation>Desfijar entrada</translation>
+    </message>
+    <message>
+        <source>Pin entry</source>
+        <translation>Fijar entrada</translation>
+    </message>
+    <message>
+        <source>Toggle pin (P)</source>
+        <translation>Fijar o desfijar (P)</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Open link in browser</source>
+        <translation>Abrir enlace en el navegador</translation>
+    </message>
+    <message>
+        <source>Open link (O)</source>
+        <translation>Abrir enlace (O)</translation>
+    </message>
+    <message>
+        <source>Delete selected entry</source>
+        <translation>Eliminar entrada seleccionada</translation>
+    </message>
+    <message>
+        <source>Delete (Del)</source>
+        <translation>Eliminar (Supr)</translation>
+    </message>
+    <message>
+        <source>↑↓ navigate · Enter copy · P pin · O open · Del remove · Shift+Del clear · / search · Esc close</source>
+        <translation>↑↓ navegar · Enter copiar · P fijar · O abrir · Supr borrar · Shift+Supr limpiar · / buscar · Esc cerrar</translation>
     </message>
 </context>
 <context>

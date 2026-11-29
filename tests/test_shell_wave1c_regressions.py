@@ -114,7 +114,7 @@ def test_apps_window_ux_and_scaling_fixes():
     store = _read("modules/apps/AppsStore.qml")
     assert "root.clearSelectedApp();" in store
     assert "AppsStore.clearSelectedApp();" in win
-    assert "Math.round(176 * Math.max(1, Appearance.font.scale))" in win
+    assert "Math.round(176 * Math.max(1, Appearance.font.size.scale))" in win
     assert win.count("cellHeight: win.cardCellHeight") == 3
     assert "cellHeight: 176" not in win
     assert "Ctrl+${index + 1}" in win

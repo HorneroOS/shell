@@ -73,7 +73,7 @@ FloatingWindow {
     ]
 
     readonly property var aiShowcaseIds: ["ollama", "lm-studio", "jan", "antigravity", "cursor", "zed", "claude-code", "opencode", "veasel", "agent-toolkit"]
-    readonly property int cardCellHeight: Math.round(176 * Math.max(1, Appearance.font.scale))
+    readonly property int cardCellHeight: Math.round(176 * Math.max(1, Appearance.font.size.scale))
 
     function openSectionIndex(idx: int): void {
         if (idx < 0 || idx >= win.navViews.length)

@@ -12,6 +12,7 @@ import "modules/lock"
 import "modules/polkit"
 import "modules/welcome"
 import "modules/keybinds"
+import "modules/clipboard"
 import qs.services
 import Quickshell
 
@@ -37,6 +38,7 @@ ShellRoot {
 
     Shortcuts {}
     KeybindsOverlay {}
+    ClipboardHost {}
     CompanionHost {
         lock: lock.lock
     }

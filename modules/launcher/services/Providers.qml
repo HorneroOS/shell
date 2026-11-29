@@ -278,9 +278,7 @@ Singleton {
                         "payload": c
                     })),
             "activate": (result, list) => {
-                const textToCopy = result?.payload?.text ?? "";
-                if (textToCopy.length > 0)
-                    Clipboard.copyText(textToCopy);
+                Clipboard.copyEntry(result?.payload);
                 if (list)
                     list.visibilities.launcher = false;
             }

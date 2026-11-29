@@ -624,8 +624,8 @@ FocusScope {
 
                                     Image {
                                         anchors.fill: parent
-                                        visible: row.kind === "image" && (row.modelData?.imagePath ?? "") !== ""
-                                        source: row.kind === "image" && (row.modelData?.imagePath ?? "") !== ""
+                                        visible: row.kind === "image" && Clipboard.isSafeImagePath(row.modelData?.imagePath ?? "")
+                                        source: row.kind === "image" && Clipboard.isSafeImagePath(row.modelData?.imagePath ?? "")
                                             ? "file://" + row.modelData.imagePath
                                             : ""
                                         fillMode: Image.PreserveAspectCrop
@@ -806,8 +806,8 @@ FocusScope {
                                         id: previewImage
 
                                         anchors.fill: parent
-                                        visible: (sheet.currentEntry?.kind ?? "") === "image" && (sheet.currentEntry?.imagePath ?? "") !== ""
-                                        source: (sheet.currentEntry?.kind ?? "") === "image" && (sheet.currentEntry?.imagePath ?? "") !== ""
+                                        visible: (sheet.currentEntry?.kind ?? "") === "image" && Clipboard.isSafeImagePath(sheet.currentEntry?.imagePath ?? "")
+                                        source: (sheet.currentEntry?.kind ?? "") === "image" && Clipboard.isSafeImagePath(sheet.currentEntry?.imagePath ?? "")
                                             ? "file://" + sheet.currentEntry.imagePath
                                             : ""
                                         fillMode: Image.PreserveAspectFit

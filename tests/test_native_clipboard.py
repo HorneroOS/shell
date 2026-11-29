@@ -293,3 +293,60 @@ def test_launcher_clipboard_item_and_provider_use_copy_entry():
     assert "imageThumbComponent" in item
     assert 'qsTr("PINNED")' in item
     assert "Clipboard.copyEntry(result?.payload)" in providers
+
+
+@NODE
+def test_image_path_containment_rejects_paths_outside_images_dir():
+    out = _run_js("""
+        const imagesDir = "/home/user/.local/state/hornero/clipboard/images";
+        const valid = imagesDir + "/img-100-1.png";
+        const craftedHistory = JSON.stringify({
+            entries: [
+                { id: 1, kind: "image", imagePath: "/etc/passwd", mime: "image/png", timestamp: 10 },
+                { id: 2, kind: "image", imagePath: imagesDir + "/../secret.png", mime: "image/png", timestamp: 20 },
+                { id: 3, kind: "image", imagePath: imagesDir + "-evil/img.png", mime: "image/png", timestamp: 30 },
+                { id: 4, kind: "image", imagePath: "img-rel.png", mime: "image/png", timestamp: 40 },
+                { id: 5, kind: "image", imagePath: valid, mime: "image/png", timestamp: 50 }
+            ]
+        });
+        const restored = deserializeHistory(craftedHistory, 150, imagesDir);
+        return {
+            checks: {
+                valid: isSafeImagePath(valid, imagesDir),
+                etcPasswd: isSafeImagePath("/etc/passwd", imagesDir),
+                dotDot: isSafeImagePath(imagesDir + "/../secret.png", imagesDir),
+                siblingPrefix: isSafeImagePath(imagesDir + "-evil/img.png", imagesDir),
+                emptyDir: isSafeImagePath(valid, ""),
+                relative: isSafeImagePath("img-rel.png", imagesDir)
+            },
+            rejectedNormalize: normalizeImageEntry("/etc/passwd", "image/png", 1000, 1, 512, imagesDir),
+            acceptedNormalize: normalizeImageEntry(valid, "image/png", 1000, 2, 512, imagesDir) !== null,
+            restoredPaths: restored.map(e => e.imagePath)
+        };
+    """)
+    assert out["checks"] == {
+        "valid": True,
+        "etcPasswd": False,
+        "dotDot": False,
+        "siblingPrefix": False,
+        "emptyDir": False,
+        "relative": False,
+    }
+    assert out["rejectedNormalize"] is None
+    assert out["acceptedNormalize"] is True
+    assert out["restoredPaths"] == ["/home/user/.local/state/hornero/clipboard/images/img-100-1.png"]
+
+
+def test_clipboard_qml_enforces_images_dir_containment():
+    svc = (ROOT / "services" / "Clipboard.qml").read_text(encoding="utf-8")
+    win = (ROOT / "modules" / "clipboard" / "ClipboardWindow.qml").read_text(encoding="utf-8")
+    item = (ROOT / "modules" / "launcher" / "items" / "ClipboardItem.qml").read_text(encoding="utf-8")
+
+    assert "function isSafeImagePath(imagePath: string): bool" in svc
+    assert "Model.isSafeImagePath(imagePath, root.imagesDirPath)" in svc
+    assert 'path.startsWith(root.imagesDirPath + "/")' in svc
+    assert 'path.indexOf("..") !== -1' in svc
+    assert "Model.deserializeHistory(text(), Model.MAX_ENTRIES, root.imagesDirPath)" in svc
+    assert "Model.normalizeImageEntry(imagePath, mime, Date.now(), root.nextId, byteSize, root.imagesDirPath)" in svc
+    assert win.count("Clipboard.isSafeImagePath(") >= 4
+    assert "Clipboard.isSafeImagePath(" in item

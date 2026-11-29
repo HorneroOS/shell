@@ -36,12 +36,12 @@ StyledRect {
     readonly property real nonAnimHeight: {
         if (!Config.bar.tray.compact)
             return (items?.count ?? 0) > 0 ? layout.implicitHeight + padding * 2 : 0;
-        return (expanded ? expandIcon.implicitHeight + layout.implicitHeight + spacing : expandIcon.implicitHeight) + padding * 2;
+        return (items?.count ?? 0) > 0 ? ((expanded ? expandIcon.implicitHeight + layout.implicitHeight + spacing : expandIcon.implicitHeight) + padding * 2) : 0;
     }
     readonly property real nonAnimWidth: {
         if (!Config.bar.tray.compact)
             return (items?.count ?? 0) > 0 ? layout.implicitWidth + padding * 2 : 0;
-        return (expanded ? expandIcon.implicitWidth + layout.implicitWidth + spacing : expandIcon.implicitWidth) + padding * 2;
+        return (items?.count ?? 0) > 0 ? ((expanded ? expandIcon.implicitWidth + layout.implicitWidth + spacing : expandIcon.implicitWidth) + padding * 2) : 0;
     }
 
     // Island cross-axis size (Density.chip): the cell size, shrunk so the
@@ -166,7 +166,7 @@ StyledRect {
         anchors.right: root.vertical ? undefined : parent.right
         anchors.rightMargin: root.vertical ? 0 : root.padding
 
-        active: Config.bar.tray.compact && layout.children.length > 0
+        active: Config.bar.tray.compact && (items?.count ?? 0) > 0
 
         sourceComponent: Item {
             implicitWidth: expandIconInner.implicitWidth

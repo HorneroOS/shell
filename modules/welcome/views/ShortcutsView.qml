@@ -14,6 +14,11 @@ Item {
     id: root
 
     property bool windowActive: true
+    readonly property bool searchFocused: list.searchFocused
+
+    function focusSearch(): void {
+        list.focusSearch();
+    }
 
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Shortcuts reference")

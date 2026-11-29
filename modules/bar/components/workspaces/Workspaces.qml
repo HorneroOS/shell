@@ -90,7 +90,7 @@ StyledClippingRect {
     // The sliding active plate (needle travel). In the labels style (Cockpit
     // Clear's strip) it stays invisible and only lends its travelling
     // geometry to the active underline: foreground only.
-    readonly property bool needleActive: Config.bar.workspaces.activeIndicator && !root.niriMode
+    readonly property bool needleActive: Config.bar.workspaces.activeIndicator
 
     // Track cross-axis size (Density.chip, set by Bar.qml) and the cell
     // inside it: the active highlight keeps `activeInset` from the track
@@ -136,7 +136,7 @@ StyledClippingRect {
                 tone: root.tone
                 workspaces: workspaces
                 cells: layout
-                markActive: root.niriMode || !Config.bar.workspaces.activeIndicator
+                markActive: !Config.bar.workspaces.activeIndicator
             }
         }
 

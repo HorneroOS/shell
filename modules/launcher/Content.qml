@@ -155,19 +155,14 @@ Item {
                     if (list.showWallpapers) {
                         Wallpapers.setWallpaper(currentItem.modelData.path);
                         root.visibilities.launcher = false;
+                    } else if (typeof currentItem.onClicked === "function") {
+                        currentItem.onClicked();
                     } else if (text.startsWith(Config.launcher.actionPrefix)) {
                         const routedState = Providers.stateFor(text);
-                        if (routedState === "calc" || routedState === "file" || routedState === "clip" || routedState === "emoji")
+                        if (routedState === "calc" || routedState === "file" || routedState === "clip" || routedState === "emoji" || routedState === "ai")
                             currentItem.onClicked();
-                        else if (routedState === "ai") {
-                            // Inline ask (shell#250 slice 3): activate
-                            // the AiItem, which streams the answer in
-                            // the launcher. The launcher stays open so
-                            // the user watches it arrive; follow-ups
-                            // live in the Javi chat panel.
-                            currentItem.onClicked();
-                        } else
-                            currentItem.modelData.onClicked(list.currentList);
+                        else
+                            currentItem.modelData?.onClicked?.(list.currentList);
                     } else if (currentItem.isCatalog) {
                         AppsStore.open(currentItem.modelData.id);
                         root.visibilities.launcher = false;
@@ -184,6 +179,22 @@ Item {
             // Escape handled centrally (Drawers.dismissTopmost).
 
             Keys.onPressed: event => {
+                if (event.key === Qt.Key_Delete && list.currentList?.state === "clip") {
+                    if (event.modifiers & Qt.ShiftModifier) {
+                        Clipboard.clear();
+                        event.accepted = true;
+                        return;
+                    }
+                    if (!search.selectedText && search.cursorPosition === search.text.length) {
+                        const item = list.currentList?.currentItem;
+                        if (item && typeof item.removeSelf === "function") {
+                            item.removeSelf();
+                            event.accepted = true;
+                            return;
+                        }
+                    }
+                }
+
                 if (!Config.launcher.vimKeybinds)
                     return;
 

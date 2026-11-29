@@ -15789,6 +15789,14 @@ Snapshot del plugin: %3</translation>
         <translation>Leyendo la geometría de las ventanas…</translation>
     </message>
     <message>
+        <source>Managed by Niri scrollable-tiling config on this session.</source>
+        <translation>Administrado por la configuración de mosaico desplazable de Niri en esta sesión.</translation>
+    </message>
+    <message>
+        <source>Hyprland window tuning is unavailable on this session.</source>
+        <translation>El ajuste de ventanas de Hyprland no está disponible en esta sesión.</translation>
+    </message>
+    <message>
         <source>Adding…</source>
         <translation>Agregando…</translation>
     </message>
@@ -15815,6 +15823,22 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>The rules command did not answer. Check: horneroctl hypr windows rules list</source>
         <translation>El comando de reglas no respondió. Revisá: horneroctl hypr windows rules list</translation>
+    </message>
+    <message>
+        <source>Compositor</source>
+        <translation>Compositor</translation>
+    </message>
+    <message>
+        <source>Unavailable on this session</source>
+        <translation>No disponible en esta sesión</translation>
+    </message>
+    <message>
+        <source>Window geometry, focus, and user rules here need the Hyprland backend; Niri uses its own scrollable-tiling config and nothing is faked.</source>
+        <translation>La geometría de ventanas, el foco y las reglas de usuario requieren el backend de Hyprland; Niri usa su propia configuración y acá no se simula nada.</translation>
+    </message>
+    <message>
+        <source>Window geometry, focus, and rule tuning need the Hyprland backend; nothing is faked.</source>
+        <translation>La geometría de ventanas, el foco y el ajuste de reglas necesitan el backend de Hyprland; acá no se simula nada.</translation>
     </message>
     <message>
         <source>Geometry (Hyprland)</source>

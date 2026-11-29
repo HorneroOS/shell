@@ -179,7 +179,8 @@ def test_activation_copies_result_text_wl_copy_like_calc():
     assert 'execDetached(["wl-copy"' not in HOST
     assert '"wl-copy", result' not in HOST and '"wl-copy", text' not in HOST
     calc_item = (ROOT / "modules/launcher/items/CalcItem.qml").read_text()
-    assert 'Quickshell.execDetached(["wl-copy", root.result.text])' in calc_item
+    assert "Clipboard.copyText(root.result.text)" in calc_item
+    assert 'execDetached(["wl-copy"' not in calc_item
     assert "list.visibilities.launcher = false" in HOST
     item = (ROOT / "modules/launcher/items/PluginItem.qml").read_text()
     assert "Providers.activate(root.modelData, root.list)" in item

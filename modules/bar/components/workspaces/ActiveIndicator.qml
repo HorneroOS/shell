@@ -31,7 +31,7 @@ StyledRect {
     // The signal tick sits this far inside the plate (0 flush on Clear).
     readonly property int tickGap: clear ? 0 : 2
 
-    required property int activeWsId
+    required property var activeWsId
     required property Repeater workspaces
     // The strip's cell layout: the plate follows its cells.
     required property Item cells
@@ -43,7 +43,14 @@ StyledRect {
     property string edge: Config.bar.positionFor(screen.name)
 
     readonly property int currentWsIdx: {
-        let i = activeWsId - 1;
+        if (Compositor.isNiri) {
+            for (let i = 0; i < workspaces.count; i++) {
+                if (workspaces.itemAt(i)?.ws === activeWsId)
+                    return i;
+            }
+            return -1;
+        }
+        let i = (activeWsId ?? 1) - 1;
         while (i < 0)
             i += Config.bar.workspaces.shown;
         return i % Config.bar.workspaces.shown;
@@ -55,7 +62,7 @@ StyledRect {
     readonly property int leadDuration: needle ? Appearance.anim.durations.settleFast : Appearance.anim.durations.medium
     readonly property int trailDuration: needle ? Math.round(leadDuration * trailRatio) : leadDuration
 
-    readonly property Item target: workspaces.count > 0 ? workspaces.itemAt(currentWsIdx) : null
+    readonly property Item target: currentWsIdx >= 0 && workspaces.count > 0 ? workspaces.itemAt(currentWsIdx) : null
 
     // Travel state: edges interpolate from where the plate was (`fromStart`,
     // `fromEnd`) to the landed cell's live geometry, so a cell that resizes

@@ -20,6 +20,19 @@ LauncherRow {
         root.list.visibilities.launcher = false;
     }
 
+    function removeSelf(): void {
+        if (root.modelData?.id !== undefined)
+            Clipboard.removeEntry(root.modelData.id);
+    }
+
+    Keys.onDeletePressed: event => {
+        if (event.modifiers & Qt.ShiftModifier)
+            Clipboard.clear();
+        else
+            root.removeSelf();
+        event.accepted = true;
+    }
+
     glyph: "clipboard"
     title: root.modelData?.preview ?? ""
     detail: Clipboard.formatMeta(root.modelData)

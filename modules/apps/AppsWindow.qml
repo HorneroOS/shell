@@ -73,6 +73,14 @@ FloatingWindow {
     ]
 
     readonly property var aiShowcaseIds: ["ollama", "lm-studio", "jan", "antigravity", "cursor", "zed", "claude-code", "opencode", "veasel", "agent-toolkit"]
+    readonly property int cardCellHeight: Math.round(176 * Math.max(1, Appearance.font.scale))
+
+    function openSectionIndex(idx: int): void {
+        if (idx < 0 || idx >= win.navViews.length)
+            return;
+        AppsStore.clearSelectedApp();
+        AppsStore.currentView = win.navViews[idx].id;
+    }
 
     function viewIndex(id: string): int {
         for (let i = 0; i < win.navViews.length; i++) {
@@ -153,10 +161,21 @@ FloatingWindow {
         onActivated: searchField.forceActiveFocus()
     }
 
+    Instantiator {
+        model: win.navViews.length
+
+        Shortcut {
+            required property int index
+
+            sequence: `Ctrl+${index + 1}`
+            context: Qt.WindowShortcut
+            onActivated: win.openSectionIndex(index)
+        }
+    }
+
     Component.onCompleted: {
         navList.currentIndex = win.viewIndex(AppsStore.currentView);
         win._navReady = true;
-        AppsStore.refreshAll();
         navList.forceActiveFocus();
     }
 
@@ -226,7 +245,11 @@ FloatingWindow {
                     Layout.maximumWidth: 460
                     placeholderText: qsTr("Search apps, categories, tags… (/)")
                     Accessible.name: qsTr("Search applications")
-                    onTextChanged: searchDebounce.restart()
+                    onTextChanged: {
+                        if (text.trim() !== "" && AppsStore.selectedApp !== null)
+                            AppsStore.clearSelectedApp();
+                        searchDebounce.restart();
+                    }
                     onAccepted: AppsStore.searchCatalog(searchField.text)
                 }
 
@@ -453,7 +476,7 @@ FloatingWindow {
                                 visible: win.filteredCatalogApps().length > 0
                                 clip: true
                                 cellWidth: cols === 2 ? Math.floor((width + colGap) / 2) : width
-                                cellHeight: 176
+                                cellHeight: win.cardCellHeight
                                 cacheBuffer: 360
                                 model: win.filteredCatalogApps()
 
@@ -924,7 +947,7 @@ FloatingWindow {
                                     visible: win.filteredCatalogApps().length > 0
                                     clip: true
                                     cellWidth: cols === 2 ? Math.floor((width + colGap) / 2) : width
-                                    cellHeight: 176
+                                    cellHeight: win.cardCellHeight
                                     cacheBuffer: 360
                                     model: win.filteredCatalogApps()
 
@@ -1012,7 +1035,7 @@ FloatingWindow {
                                     visible: win.filteredCatalogApps().length > 0
                                     clip: true
                                     cellWidth: cols === 2 ? Math.floor((width + colGap) / 2) : width
-                                    cellHeight: 176
+                                    cellHeight: win.cardCellHeight
                                     cacheBuffer: 360
                                     model: win.filteredCatalogApps()
 

@@ -138,9 +138,64 @@ Singleton {
         root.ready = true;
     }
 
+    readonly property var niriDefaultSpecs: [
+        { "id": "exec-launcher", "dispatcher": "exec", "args": "horneroctl apps launch", "mods": ["SUPER"], "key": "D" },
+        { "id": "ipc-dashboard-toggle", "dispatcher": "ipc", "args": "drawers toggle dashboard", "mods": ["SUPER", "SHIFT"], "key": "D" },
+        { "id": "ipc-layout-picker", "dispatcher": "ipc", "args": "drawers toggle layoutPicker", "mods": ["SUPER", "SHIFT"], "key": "B" },
+        { "id": "ipc-settings", "dispatcher": "ipc", "args": "controlCenter open appearance", "mods": ["SUPER"], "key": "comma" },
+        { "id": "app-terminalemulator", "dispatcher": "exec", "args": "terminal", "mods": ["SUPER"], "key": "T" },
+        { "id": "exec-terminal-file", "dispatcher": "exec", "args": "horneroctl apps terminal-file", "mods": ["SUPER"], "key": "E" },
+        { "id": "exec-clipboard", "dispatcher": "exec", "args": "horneroctl capture clipboard", "mods": ["SUPER"], "key": "V" },
+        { "id": "exec-power-menu", "dispatcher": "ipc", "args": "drawers toggle session", "mods": ["SUPER"], "key": "X" },
+        { "id": "ipc-lock-lock", "dispatcher": "ipc", "args": "lock lock", "mods": ["SUPER"], "key": "L" },
+        { "id": "exec-screenshooter", "dispatcher": "exec", "args": "screenshot", "mods": [], "key": "Print" },
+        { "id": "exec-keyboard-help", "dispatcher": "exec", "args": "show-hotkey-overlay", "mods": ["SUPER", "SHIFT"], "key": "slash" },
+        { "id": "scrolloverview-overview:toggle", "dispatcher": "scrolloverview:overview", "args": "toggle", "mods": ["SUPER"], "key": "O" },
+        { "id": "workspace:1", "dispatcher": "workspace", "args": "1", "mods": ["SUPER"], "key": "1" },
+        { "id": "workspace-next", "dispatcher": "workspace", "args": "e+1", "mods": ["SUPER"], "key": "Page_Down" },
+        { "id": "workspace-prev", "dispatcher": "workspace", "args": "e-1", "mods": ["SUPER"], "key": "Page_Up" },
+        { "id": "movetoworkspace:1", "dispatcher": "movetoworkspace", "args": "1", "mods": ["SUPER", "CTRL"], "key": "1" },
+        { "id": "niri-killactive", "dispatcher": "killactive", "args": "", "mods": ["SUPER"], "key": "Q" },
+        { "id": "niri-togglefloating", "dispatcher": "togglefloating", "args": "", "mods": ["SUPER"], "key": "Space" },
+        { "id": "niri-fullscreen", "dispatcher": "fullscreen", "args": "0", "mods": ["SUPER", "SHIFT"], "key": "F" },
+        { "id": "niri-maximize", "dispatcher": "fullscreen", "args": "1", "mods": ["SUPER"], "key": "F" },
+        { "id": "niri-center", "dispatcher": "centerwindow", "args": "", "mods": ["SUPER"], "key": "C" },
+        { "id": "niri-focus-left", "dispatcher": "movefocus", "args": "l", "mods": ["SUPER"], "key": "left" },
+        { "id": "niri-focus-right", "dispatcher": "movefocus", "args": "r", "mods": ["SUPER"], "key": "right" },
+        { "id": "niri-move-left", "dispatcher": "movewindow", "args": "l", "mods": ["SUPER", "CTRL"], "key": "left" },
+        { "id": "niri-move-right", "dispatcher": "movewindow", "args": "r", "mods": ["SUPER", "CTRL"], "key": "right" },
+        { "id": "niri-col-narrow", "dispatcher": "layoutmsg", "args": "colresize -conf", "mods": ["SUPER"], "key": "minus" },
+        { "id": "niri-col-widen", "dispatcher": "layoutmsg", "args": "colresize +conf", "mods": ["SUPER"], "key": "equal" },
+        { "id": "niri-exit", "dispatcher": "exit", "args": "", "mods": ["SUPER", "SHIFT"], "key": "E" }
+    ]
+
+    function loadNiriDefaults(): void {
+        const out = {};
+        const all = [];
+        for (const spec of root.niriDefaultSpecs) {
+            const label = spec.mods.concat([spec.key]).join(" + ");
+            if (out[spec.id] === undefined)
+                out[spec.id] = label;
+            all.push({
+                id: spec.id,
+                dispatcher: spec.dispatcher,
+                args: spec.args,
+                mods: spec.mods,
+                key: spec.key
+            });
+        }
+        root.badges = out;
+        root.entries = all;
+        root.ready = true;
+    }
+
     function fallback(): void {
         root.badges = {};
         root.entries = [];
+        if (Compositor.isNiri) {
+            root.loadNiriDefaults();
+            return;
+        }
         if (!Compositor.isHyprland) {
             root.ready = true;
             return;

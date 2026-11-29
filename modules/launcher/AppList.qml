@@ -78,6 +78,9 @@ StyledListView {
             return "actions";
         }
 
+        if (Calc.looksLikeExpression(text))
+            return "calc";
+
         return "apps";
     }
 

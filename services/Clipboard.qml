@@ -111,7 +111,7 @@ Singleton {
             if (exitCode !== 0)
                 return;
             const list = Model.normalizeMimeList(typesProc.out);
-            if (Model.shouldSkipMimeTypes(list))
+            if (Model.shouldSkipMimeTypes(list) || Model.primaryTextMime(list) === "")
                 return;
             root.pendingMimeTypes = list;
             readProc.out = "";

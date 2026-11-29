@@ -168,7 +168,7 @@ def test_workspace_bar_uses_native_niri_workspaces_and_capability_gates():
     assert "Niri.workspacesForOutput(screen.name)" in COMPOSITOR_FACADE
     assert "Niri.activeWorkspaceForOutput(screen.name)" in COMPOSITOR_FACADE
     assert "model: root.niriMode ? root.workspaceItems : Config.bar.workspaces.shown" in WORKSPACES
-    assert "!root.niriMode" in WORKSPACES
+    assert "readonly property bool needleActive: Config.bar.workspaces.activeIndicator" in WORKSPACES
     assert "Niri.windowsForWorkspace(workspaceId)" in COMPOSITOR_FACADE
     assert "Compositor.focusWorkspace(root.niriMode ? root.workspaceData" in WORKSPACE
     assert "Niri.focusWorkspaceDirection(direction)" in COMPOSITOR_FACADE

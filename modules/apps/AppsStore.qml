@@ -238,6 +238,7 @@ Singleton {
             root.searchResults = [];
             return;
         }
+        root.clearSelectedApp();
         root.searchActive = true;
         root.searchResults = Store.filterApps(
             root.catalogApps,

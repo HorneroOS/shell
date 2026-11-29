@@ -86,7 +86,7 @@ function primaryTextMime(mimeTypes) {
         if (isTextMime(list[i]))
             return list[i];
     }
-    return "text/plain";
+    return "";
 }
 
 function normalizeEntry(text, mime, nowMs, id) {

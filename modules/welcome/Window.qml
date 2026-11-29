@@ -63,7 +63,35 @@ FloatingWindow {
     Shortcut {
         sequences: ["Escape"]
         context: Qt.WindowShortcut
-        onActivated: Welcome.close()
+        onActivated: {
+            if (Welcome.mode === "explore") {
+                if (sceneLoader.item?.clearSearch?.())
+                    return;
+                if (Welcome.exploreSubView === "shortcuts") {
+                    Welcome.exploreSubView = "features";
+                    return;
+                }
+            }
+            Welcome.close();
+        }
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+1"]
+        context: Qt.WindowShortcut
+        onActivated: Welcome.setMode("first-flight")
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+2"]
+        context: Qt.WindowShortcut
+        onActivated: Welcome.setMode("explore")
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+3"]
+        context: Qt.WindowShortcut
+        onActivated: Welcome.setMode("whats-new")
     }
 
     Shortcut {

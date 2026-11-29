@@ -21,6 +21,17 @@ Column {
 
     spacing: Appearance.spacing.normal
 
+    Component.onCompleted: SysInfo.refreshUptime()
+
+    Connections {
+        target: root.visibilities
+
+        function onDashboardChanged(): void {
+            if (root.visibilities.dashboard)
+                SysInfo.refreshUptime();
+        }
+    }
+
     // Greeting: time-of-day line in the active microcopy voice, with the
     // hornero beside it when the mascot is on.
     Row {

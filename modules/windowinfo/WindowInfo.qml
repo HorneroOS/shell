@@ -55,6 +55,7 @@ Item {
                 Buttons {
                     id: buttons
 
+                    screen: root.screen
                     client: root.client
                 }
             }

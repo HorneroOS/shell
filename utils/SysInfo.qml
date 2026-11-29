@@ -57,11 +57,8 @@ Singleton {
         }
     }
 
-    Timer {
-        running: true
-        repeat: true
-        interval: 15000
-        onTriggered: fileUptime.reload()
+    function refreshUptime(): void {
+        fileUptime.reload();
     }
 
     FileView {

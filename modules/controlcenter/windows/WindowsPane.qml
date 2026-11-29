@@ -25,6 +25,11 @@ Item {
 
     required property Session session
 
+    readonly property bool hyprlandTuningSupported: Compositor.supports("hyprlandTuning")
+    readonly property int paneIndex: PaneRegistry.getIndexByLabel("windows")
+    readonly property bool isActivePane: root.session.activeIndex === root.paneIndex
+    property bool probedOnActive: false
+
     anchors.fill: parent
 
     property int gapsIn: 5
@@ -32,7 +37,7 @@ Item {
     property int borderSize: 2
     property int rounding: 10
     property int followMouse: 1
-    property string statusText: qsTr("Reading window geometry…")
+    property string statusText: hyprlandTuningSupported ? qsTr("Reading window geometry…") : (Compositor.isNiri ? qsTr("Managed by Niri scrollable-tiling config on this session.") : qsTr("Hyprland window tuning is unavailable on this session."))
     property string actionText: ""
     property var rules: []
     property string ruleMatch: "class"
@@ -46,12 +51,18 @@ Item {
     }
 
     function refreshRules(): void {
+        if (!root.hyprlandTuningSupported) {
+            root.rules = [];
+            return;
+        }
         rulesProc.out = "";
         rulesProc.command = ["horneroctl", "hypr", "windows", "rules", "list", "--json"];
         rulesProc.running = true;
     }
 
     function addRule(): void {
+        if (!root.hyprlandTuningSupported)
+            return;
         if (root.rulePattern.trim() === "")
             return;
         root.rulesText = qsTr("Adding…");
@@ -61,6 +72,8 @@ Item {
     }
 
     function removeRule(name: string): void {
+        if (!root.hyprlandTuningSupported)
+            return;
         if (name === "")
             return;
         root.rulesText = qsTr("Removing…");
@@ -70,6 +83,13 @@ Item {
     }
 
     function refresh(): void {
+        if (!root.hyprlandTuningSupported) {
+            root.statusText = Compositor.isNiri
+                ? qsTr("Managed by Niri scrollable-tiling config on this session.")
+                : qsTr("Hyprland window tuning is unavailable on this session.");
+            root.rules = [];
+            return;
+        }
         statusProc.out = "";
         statusProc.command = ["horneroctl", "hypr", "windows", "status", "--json"];
         statusProc.running = true;
@@ -77,13 +97,30 @@ Item {
     }
 
     function apply(flag: string, value: int): void {
+        if (!root.hyprlandTuningSupported)
+            return;
         root.actionText = qsTr("Applying…");
         setProc.out = "";
         setProc.command = ["horneroctl", "hypr", "windows", "set", flag, value.toString(), "--yes", "--json"];
         setProc.running = true;
     }
 
-    Component.onCompleted: root.refresh()
+    function probeIfActive(): void {
+        if (root.isActivePane && !root.probedOnActive) {
+            root.probedOnActive = true;
+            root.refresh();
+        }
+    }
+
+    Component.onCompleted: root.probeIfActive()
+
+    Connections {
+        target: root.session
+
+        function onActiveIndexChanged(): void {
+            root.probeIfActive();
+        }
+    }
 
     Process {
         id: statusProc
@@ -221,6 +258,21 @@ Item {
                 }
 
                 ChannelPanel {
+                    visible: !root.hyprlandTuningSupported
+                    title: qsTr("Compositor")
+                    readoutAvailable: Compositor.isNiri
+                    readout: Compositor.isNiri ? "Niri" : ""
+
+                    SettingRow {
+                        label: qsTr("Unavailable on this session")
+                        description: Compositor.isNiri
+                            ? qsTr("Window geometry, focus, and user rules here need the Hyprland backend; Niri uses its own scrollable-tiling config and nothing is faked.")
+                            : qsTr("Window geometry, focus, and rule tuning need the Hyprland backend; nothing is faked.")
+                    }
+                }
+
+                ChannelPanel {
+                    visible: root.hyprlandTuningSupported
                     title: qsTr("Geometry (Hyprland)")
 
                     ColumnLayout {
@@ -324,6 +376,7 @@ Item {
                 }
 
                 ChannelPanel {
+                    visible: root.hyprlandTuningSupported
                     title: qsTr("Focus", "window focus")
 
                     ColumnLayout {
@@ -351,6 +404,7 @@ Item {
                 }
 
                 ChannelPanel {
+                    visible: root.hyprlandTuningSupported
                     title: qsTr("Window rules (float / pin)")
 
                     ColumnLayout {

@@ -35,9 +35,9 @@ t=t.replace("    id: root\n","    id: root\n    property int harnessWs: parseInt
 p.write_text(t)
 p=d/"modules/bar/components/workspaces/Workspaces.qml"; t=p.read_text()
 t=t.replace("readonly property bool onSpecial: Compositor.isSpecialWorkspaceActive(screen, Config.bar.workspaces.perMonitorWorkspaces)","readonly property bool onSpecial: Hypr.harnessSpecial")
-t=t.replace("    readonly property var activeWsId: niriMode\n","    readonly property var activeWsId: Hypr.harnessWs\n    readonly property var unusedActiveWsId: niriMode\n")
+t=t.replace("    readonly property var activeWsId: Compositor.activeWorkspaceIdForScreen(screen, Config.bar.workspaces.perMonitorWorkspaces)\n","    readonly property var activeWsId: Hypr.harnessWs\n")
 t=t.replace("    implicitWidth: vertical ? cross :","    readonly property Item harnessPlate: plateLoader.item\n    readonly property Item harnessCells: workspaces\n    Component.onCompleted: Hypr.harnessStrips = Hypr.harnessStrips.concat([root])\n    implicitWidth: vertical ? cross :",1)
-t=t.replace("        if (niriMode || !Compositor.isHyprland)\n            return {};","        return {4: true};\n        if (niriMode || !Compositor.isHyprland)\n            return {};")
+t=t.replace("    readonly property var visibleElsewhere: Compositor.workspacesVisibleElsewhere(screen)\n","    readonly property var visibleElsewhere: ({4: true})\n")
 p.write_text(t)
 PY2
 python3 - "$DEST" <<'PY3'

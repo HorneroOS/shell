@@ -61,6 +61,17 @@ Column {
     // "2 hours, 17 minutes" -> "2h 17m": the header stays one short line.
     readonly property string uptimeLabel: qsTr("up %1").arg(SysInfo.uptime.replace(/ days?/, "d").replace(/ hours?/, "h").replace(/ minutes?/, "m").replace(/,/g, ""))
 
+    Component.onCompleted: SysInfo.refreshUptime()
+
+    Connections {
+        target: root.visibilities
+
+        function onSessionChanged(): void {
+            if (root.visibilities.session)
+                SysInfo.refreshUptime();
+        }
+    }
+
     function runOrArm(action: string, command: var): void {
         if (root.armedAction !== action) {
             root.armedAction = action; // first press arms

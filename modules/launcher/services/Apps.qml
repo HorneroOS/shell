@@ -67,8 +67,8 @@ Searcher {
             keys = ["keywords", "name"];
             weights = [0.9, 0.1];
         } else {
-            keys = ["name"];
-            weights = [1];
+            keys = ["name", "genericName", "keywords", "comment"];
+            weights = [0.65, 0.15, 0.12, 0.08];
 
             if (!search.startsWith(`${prefix}t `)) {
                 const installed = query(search).map(e => e.entry);

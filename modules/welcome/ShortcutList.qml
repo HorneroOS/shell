@@ -16,6 +16,7 @@ ColumnLayout {
 
     property string query: ""
     property string selectedGroup: ""
+    readonly property bool searchFocused: search.activeFocus
 
     spacing: Appearance.spacing.small
 

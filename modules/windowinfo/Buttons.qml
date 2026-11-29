@@ -1,6 +1,7 @@
 import qs.components
 import qs.services
 import qs.config
+import Quickshell
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
@@ -9,7 +10,17 @@ ColumnLayout {
     id: root
 
     required property var client
+    property ShellScreen screen: null
     readonly property var info: Compositor.windowDetails(client)
+    readonly property var targetScreen: {
+        const mon = root.info?.monitorName ?? "";
+        if (mon !== "" && mon !== "unknown")
+            return { "name": mon };
+        if (root.screen)
+            return root.screen;
+        return { "name": Compositor.focusedOutputName };
+    }
+    readonly property var niriWorkspaces: Compositor.isNiri ? Compositor.workspacesForScreen(root.targetScreen) : []
     property bool moveToWsExpanded
 
     anchors.fill: parent
@@ -75,16 +86,18 @@ ColumnLayout {
             columns: 5
 
             Repeater {
-                model: 10
+                model: Compositor.isNiri ? root.niriWorkspaces : 10
 
                 Button {
                     required property int index
-                    readonly property int wsId: Math.floor((Compositor.activeWorkspaceBaseId() - 1) / 10) * 10 + index + 1
+                    required property var modelData
+                    readonly property int wsId: Compositor.isNiri ? (modelData?.id ?? -1) : Math.floor((Compositor.activeWorkspaceBaseId() - 1) / 10) * 10 + index + 1
+                    readonly property string wsLabel: Compositor.isNiri ? Compositor.workspaceLabel(modelData, modelData?.id ?? "") : String(wsId)
                     readonly property bool isCurrent: root.info?.workspaceId === wsId
 
                     color: isCurrent ? Signal.tPalette.lifted : Signal.palette.phosphorWell
                     onColor: isCurrent ? Signal.palette.ink : Signal.palette.onPhosphorWell
-                    text: wsId
+                    text: wsLabel
                     disabled: isCurrent
 
                     function onClicked(): void {

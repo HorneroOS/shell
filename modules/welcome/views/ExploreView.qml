@@ -85,6 +85,34 @@ Item {
             root.kindFilter = "shortcut";
     }
 
+    function clearSearch(): bool {
+        if (Welcome.exploreSubView !== "shortcuts" && discoverySearch.text !== "") {
+            discoverySearch.clear();
+            return true;
+        }
+        return false;
+    }
+
+    function focusSearch(): void {
+        if (Welcome.exploreSubView === "shortcuts")
+            shortcutsLoader.item?.focusSearch?.();
+        else
+            discoverySearch.forceActiveFocus();
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+F"]
+        context: Qt.WindowShortcut
+        onActivated: root.focusSearch()
+    }
+
+    Shortcut {
+        enabled: !discoverySearch.activeFocus && !(shortcutsLoader.item?.searchFocused ?? false)
+        sequences: ["/"]
+        context: Qt.WindowShortcut
+        onActivated: root.focusSearch()
+    }
+
     FileView {
         path: Qt.resolvedUrl("../data/features.json")
         onLoaded: {
@@ -168,6 +196,8 @@ Item {
 
         // Embedded ShortcutsView when user opens Full Shortcuts Sheet
         Loader {
+            id: shortcutsLoader
+
             active: Welcome.exploreSubView === "shortcuts"
             visible: active
             Layout.fillWidth: true

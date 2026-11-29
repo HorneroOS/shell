@@ -2,7 +2,6 @@ import "../services"
 import qs.components
 import qs.services
 import qs.config
-import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
@@ -14,13 +13,21 @@ Item {
     id: root
 
     required property var list
-    readonly property string math: list.search.text.slice(`${Config.launcher.actionPrefix}calc `.length)
+    readonly property string calcPrefix: `${Config.launcher.actionPrefix}calc `
+    readonly property string math: {
+        const text = list.search.text;
+        if (text.startsWith(calcPrefix))
+            return text.slice(calcPrefix.length);
+        if (text.startsWith(Config.launcher.actionPrefix))
+            return "";
+        return text;
+    }
     readonly property var result: Calc.evaluate(math)
 
     function onClicked(): void {
         if (!root.result.ok)
             return;
-        Quickshell.execDetached(["wl-copy", root.result.text]);
+        Clipboard.copyText(root.result.text);
         root.list.visibilities.launcher = false;
     }
 
@@ -114,7 +121,9 @@ Item {
                 radius: Appearance.rounding.small
 
                 function onClicked(): void {
-                    Quickshell.execDetached(["app2unit", "--", ...Config.general.apps.terminal, "fish", "-C", `exec qalc -i '${root.math}'`]);
+                    const expr = root.math.trim();
+                    const qalcArgs = expr.length > 0 ? ["qalc", "-i", "--", expr] : ["qalc", "-i"];
+                    Apps.runDetachedWithFallback([...Config.general.apps.terminal, ...qalcArgs], "");
                     root.list.visibilities.launcher = false;
                 }
             }

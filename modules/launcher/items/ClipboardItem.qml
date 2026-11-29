@@ -61,7 +61,7 @@ LauncherRow {
 
             Image {
                 anchors.fill: parent
-                source: (root.modelData?.imagePath ?? "") !== "" ? "file://" + root.modelData.imagePath : ""
+                source: Clipboard.isSafeImagePath(root.modelData?.imagePath ?? "") ? "file://" + root.modelData.imagePath : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false

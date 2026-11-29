@@ -84,6 +84,10 @@ Singleton {
         return Model.isSafeHttpUrl(text);
     }
 
+    function isSafeImagePath(imagePath: string): bool {
+        return Model.isSafeImagePath(imagePath, root.imagesDirPath);
+    }
+
     function _queueImageCleanup(paths: var): void {
         if (!root.hasWaylandDisplay || !Array.isArray(paths) || paths.length === 0)
             return;
@@ -137,7 +141,9 @@ Singleton {
     function recordImageEntry(imagePath: string, mime: string, byteSize: int, mimeTypes: var): bool {
         if (mimeTypes !== undefined && (Model.hasSensitiveMime(mimeTypes) || Model.primaryImageMime(mimeTypes) === ""))
             return false;
-        const entry = Model.normalizeImageEntry(imagePath, mime, Date.now(), root.nextId, byteSize);
+        if (!root.isSafeImagePath(imagePath))
+            return false;
+        const entry = Model.normalizeImageEntry(imagePath, mime, Date.now(), root.nextId, byteSize, root.imagesDirPath);
         if (!entry)
             return false;
         root.nextId += 1;
@@ -181,7 +187,7 @@ Singleton {
 
     function copyImage(imagePath: string, mime: string): void {
         const path = String(imagePath || "").trim();
-        if (path.length === 0 || path.indexOf("..") !== -1)
+        if (!path.startsWith(root.imagesDirPath + "/") || path.indexOf("..") !== -1 || !root.isSafeImagePath(path))
             return;
         const cleanMime = Model.isImageMime(mime) ? Model.stripMimeParams(mime) : "image/png";
         root._ignoreSelfImageUntil = Date.now() + 1200;
@@ -231,7 +237,7 @@ Singleton {
             if (root._historyLoaded)
                 return;
             root._historyLoaded = true;
-            const loaded = Model.deserializeHistory(text(), Model.MAX_ENTRIES);
+            const loaded = Model.deserializeHistory(text(), Model.MAX_ENTRIES, root.imagesDirPath);
             if (loaded.length === 0) {
                 if (root._persistDirty)
                     saveTimer.restart();

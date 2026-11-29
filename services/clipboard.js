@@ -505,9 +505,24 @@ function normalizeEntry(text, mime, nowMs, id) {
     };
 }
 
-function normalizeImageEntry(imagePath, mime, nowMs, id, byteSize) {
+function isSafeImagePath(imagePath, imagesDir) {
     var path = String(imagePath || "").trim();
-    if (path.length === 0 || path.indexOf("..") !== -1)
+    if (path.length === 0 || path.indexOf("..") !== -1 || path.indexOf("\0") !== -1)
+        return false;
+    if (imagesDir !== undefined) {
+        var dir = String(imagesDir || "").trim();
+        if (dir.length === 0)
+            return false;
+        var prefix = dir.endsWith("/") ? dir : dir + "/";
+        if (!path.startsWith(prefix))
+            return false;
+    }
+    return true;
+}
+
+function normalizeImageEntry(imagePath, mime, nowMs, id, byteSize, imagesDir) {
+    var path = String(imagePath || "").trim();
+    if (!isSafeImagePath(path, imagesDir))
         return null;
     var cleanMime = isImageMime(mime) ? stripMimeParams(mime) : "image/png";
     return {
@@ -773,7 +788,7 @@ function serializeHistory(entries) {
     });
 }
 
-function deserializeHistory(rawJson, maxEntries) {
+function deserializeHistory(rawJson, maxEntries, imagesDir) {
     if (typeof rawJson !== "string" || rawJson.trim().length === 0)
         return [];
     var parsed;
@@ -806,12 +821,13 @@ function deserializeHistory(rawJson, maxEntries) {
 
         var entry = null;
         if (raw.kind === "image") {
-            if (typeof raw.imagePath !== "string" || raw.imagePath.trim().length === 0 || raw.imagePath.indexOf("..") !== -1)
+            if (typeof raw.imagePath !== "string" || !isSafeImagePath(raw.imagePath, imagesDir))
                 continue;
-            if (seenImg[raw.imagePath])
+            var normImgPath = raw.imagePath.trim();
+            if (seenImg[normImgPath])
                 continue;
-            seenImg[raw.imagePath] = true;
-            entry = normalizeImageEntry(raw.imagePath, raw.mime || "image/png", raw.timestamp, entryId, raw.bytes);
+            seenImg[normImgPath] = true;
+            entry = normalizeImageEntry(normImgPath, raw.mime || "image/png", raw.timestamp, entryId, raw.bytes, imagesDir);
         } else if (typeof raw.text === "string" && raw.text.trim().length > 0) {
             entry = normalizeEntry(raw.text, raw.mime || "text/plain", raw.timestamp, entryId);
             if (!entry || seenText[entry.text])

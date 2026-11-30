@@ -64,10 +64,15 @@ StyledRect {
     }
 
     onClosingChanged: {
-        if (!closing)
+        if (!closing) {
+            sheet.applyQuery(sheet.initialQuery);
             search.forceActiveFocus();
-        else if (sheet.opacity <= 0)
-            Qt.callLater(sheet._checkExited);
+        } else {
+            if (sheet.mode !== "idle")
+                sheet.cancelCapture();
+            if (sheet.opacity <= 0)
+                Qt.callLater(sheet._checkExited);
+        }
     }
 
     Accessible.role: Accessible.Dialog
@@ -101,6 +106,13 @@ StyledRect {
 
     onQueryChanged: sheet.selected = 0
     onSelectedChanged: sheet.reveal()
+
+    function applyQuery(nextQuery: string): void {
+        const q = nextQuery ?? "";
+        sheet.query = q;
+        search.text = q;
+        sheet.selected = 0;
+    }
 
     function reveal(): void {
         for (let i = 0; i < sheet.items.length; i++) {
@@ -151,7 +163,8 @@ StyledRect {
         sheet.mode = "idle";
         sheet.target = null;
         sheet.captured = "";
-        search.forceActiveFocus();
+        if (!sheet.closing)
+            search.forceActiveFocus();
     }
 
     function save(swap: bool): void {

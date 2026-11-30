@@ -179,7 +179,11 @@ Column {
 
         Keys.onEnterPressed: root.runOrArm(entry.action, entry.command)
         Keys.onReturnPressed: root.runOrArm(entry.action, entry.command)
-        Keys.onSpacePressed: root.runOrArm(entry.action, entry.command)
+        Keys.onSpacePressed: event => {
+            event.accepted = true;
+            if (!event.isAutoRepeat)
+                root.runOrArm(entry.action, entry.command);
+        }
         Keys.onEscapePressed: event => {
             if (root.armedAction.length > 0) {
                 root.armedAction = ""; // first Escape disarms

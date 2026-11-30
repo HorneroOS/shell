@@ -223,8 +223,18 @@ Item {
         if (root.count > 0)
             root.focusIndex = (root.focusIndex + root.columns) % root.count;
     }
-    Keys.onTabPressed: event => FocusMode.handleTab(root, event, false)
-    Keys.onBacktabPressed: event => FocusMode.handleTab(root, event, true)
+    Keys.onTabPressed: event => {
+        if (root.activeFocus)
+            FocusMode.handleTab(root, event, false);
+        else
+            event.accepted = false;
+    }
+    Keys.onBacktabPressed: event => {
+        if (root.activeFocus)
+            FocusMode.handleTab(root, event, true);
+        else
+            event.accepted = false;
+    }
     Keys.onReturnPressed: root.applyFocused()
     Keys.onEnterPressed: root.applyFocused()
 

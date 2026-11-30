@@ -28,6 +28,7 @@ Scope {
     property bool open: false
     property bool _retained: false
     property string initialQuery: ""
+    readonly property var sheet: loader.item ? loader.item.sheet : null
 
     onOpenChanged: {
         if (root.open)
@@ -39,14 +40,20 @@ Scope {
     function show(query: string): void {
         if (Compositor.hasFullscreenOnFocusedOutput())
             return;
-        root.initialQuery = query ?? "";
+        const nextQuery = query ?? "";
+        root.initialQuery = nextQuery;
+        if (loader.item && loader.item.sheet)
+            loader.item.sheet.applyQuery(nextQuery);
         Keybinds.refresh();
         root.open = true;
     }
 
     function hide(): void {
-        Keybinds.endCapture();
         root.open = false;
+        if (loader.item && loader.item.sheet && loader.item.sheet.mode !== "idle")
+            loader.item.sheet.cancelCapture();
+        else
+            Keybinds.endCapture();
     }
 
     function toggle(): void {
@@ -107,6 +114,8 @@ Scope {
         StyledWindow {
             id: win
 
+            readonly property alias sheet: sheet
+
             name: "keybinds"
             screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutputName) ?? Quickshell.screens[0]
             // Top, not Overlay: a fullscreen game always covers shell surfaces
@@ -144,6 +153,8 @@ Scope {
             }
 
             KeybindsSheet {
+                id: sheet
+
                 anchors.centerIn: parent
                 width: Math.min(980, win.width - 48)
                 height: Math.min(760, win.height - 64)

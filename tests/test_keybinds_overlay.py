@@ -307,8 +307,36 @@ ShellRoot {
         (xdg / sub).mkdir(parents=True)
     (xdg / "rt").chmod(0o700)
     (xdg / "config" / "hornero" / "shell.json").write_text((ROOT / "config" / "shell.default.json").read_text())
+
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    fake_ctl = bindir / "horneroctl"
+    fake_entries = json.dumps([
+        {
+            "combo": "SUPER + Return", "original": "SUPER + Return", "category": "Essential Applications",
+            "action": 'hl.dsp.exec_cmd("terminal")', "submap": "", "source": "factory",
+            "dispatcher": "exec_cmd", "remapped": False, "mouse": False,
+        },
+        {
+            "combo": "SUPER + A", "original": "SUPER + A", "category": "Audio",
+            "action": 'hl.dsp.exec_cmd("audio")', "submap": "", "source": "factory",
+            "dispatcher": "exec_cmd", "remapped": False, "mouse": False,
+        },
+    ])
+    fake_ctl.write_text(f"""#!/usr/bin/env python3
+import json, sys
+args = sys.argv[1:]
+if "list" in args:
+    print(json.dumps({{"ok": True, "data": {{"entries": {json.dumps(fake_entries)}, "live": "false"}}}}))
+elif "status" in args:
+    print(json.dumps({{"ok": True, "data": {{"managed": "true", "format": "hyprlang", "overrides": "0", "undo": "0", "file": ""}}}}))
+else:
+    print(json.dumps({{"ok": True, "data": {{}}}}))
+""")
+    fake_ctl.chmod(0o755)
+
     env = {
-        "PATH": os.environ["PATH"],
+        "PATH": f"{bindir}:{os.environ['PATH']}",
         "XDG_CONFIG_HOME": str(xdg / "config"),
         "XDG_STATE_HOME": str(xdg / "state"),
         "XDG_DATA_HOME": str(xdg / "data"),
@@ -318,6 +346,7 @@ ShellRoot {
         "QML2_IMPORT_PATH": os.pathsep.join(filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])),
         "QT_QPA_PLATFORM": "offscreen",
         "LIBGL_ALWAYS_SOFTWARE": "1",
+        "GVFS_DISABLE_FUSE": "1",
     }
     try:
         proc = subprocess.run(["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
@@ -332,3 +361,197 @@ ShellRoot {
     assert res["instant"] == {"open": False, "retained": False}
     assert res["reopen"] == {"open": True, "retained": True}
     assert res["final"] == {"open": False, "retained": False}
+
+
+@pytest.mark.skipif(not QS, reason="NOT RUN: quickshell (qs) is not installed")
+def test_keybinds_overlay_reopen_reapplies_query_and_cancels_capture_offscreen(tmp_path):
+    """Reopening a retained sheet before exit completes must reapply the query
+    even after Escape cleared search.text; hide() during capture must cancel
+    capture mode and timeout so reopen is not stuck in capture."""
+    root = tmp_path / "root"
+
+    def ignore(_dir, names):
+        return [n for n in names if n in {".git", "tests", "docs", "build", "__pycache__", "assets"}]
+
+    shutil.copytree(ROOT, root, ignore=ignore, symlinks=True, ignore_dangling_symlinks=True)
+    os.symlink(ROOT / "assets", root / "assets")
+    _strip_panel_windows(root)
+    (root / "components" / "containers" / "StyledWindow.qml").write_text(
+        "import QtQuick\nWindow {\n    required property string name\n    width: 1280\n    height: 800\n    visible: true\n    color: \"transparent\"\n}\n"
+    )
+    overlay_p = root / "modules" / "keybinds" / "KeybindsOverlay.qml"
+    ot = overlay_p.read_text(encoding="utf-8")
+    ot = re.sub(r"^\s*WlrLayershell\..*$", "", ot, flags=re.M)
+    ot = re.sub(r"^\s*anchors\.(top|bottom|left|right): true$", "", ot, flags=re.M)
+    ot = re.sub(r"^\s*screen: .*$", "", ot, flags=re.M)
+    overlay_p.write_text(ot, encoding="utf-8")
+
+    (root / "shell.qml").write_text("""import qs.modules.keybinds
+import qs.services
+import Quickshell
+import QtQuick
+
+ShellRoot {
+    KeybindsOverlay { id: kbOverlay }
+    property var res: ({})
+    property var _sheet: null
+    property var _search: null
+
+    function findSheet() {
+        return kbOverlay.sheet;
+    }
+
+    function findSearch(node) {
+        if (!node) return null;
+        if (node.placeholderText !== undefined && node.text !== undefined)
+            return node;
+        const kids = node.children || [];
+        for (let i = 0; i < kids.length; i++) {
+            const hit = findSearch(kids[i]);
+            if (hit) return hit;
+        }
+        return null;
+    }
+
+    function step1() {
+        Keybinds.entries = [
+            {
+                combo: "SUPER + Return", original: "SUPER + Return", category: "Essential Applications",
+                label: "Terminal", action: "terminal", submap: "", source: "factory",
+                dispatcher: "exec_cmd", remapped: false, mouse: false, keys: ["SUPER", "Return"], shared: 1
+            },
+            {
+                combo: "SUPER + A", original: "SUPER + A", category: "Audio",
+                label: "Audio mixer", action: "audio", submap: "", source: "factory",
+                dispatcher: "exec_cmd", remapped: false, mouse: false, keys: ["SUPER", "A"], shared: 1
+            }
+        ];
+        Keybinds.loaded = true;
+        Keybinds.managed = true;
+        Keybinds.isLua = false;
+        kbOverlay.show("audio");
+        t1.start();
+    }
+    Timer { id: t1; interval: 60; onTriggered: {
+        _sheet = findSheet();
+        _search = findSearch(_sheet);
+        res.initial = { query: _sheet.query, text: _search.text };
+        // Escape #1 clears search.text directly, breaking its initialQuery binding.
+        _search.text = "";
+        // Escape #2 hides while _retained remains true during fade-out.
+        kbOverlay.hide();
+        t2.start();
+    }}
+    Timer { id: t2; interval: 40; onTriggered: {
+        res.midClose = { open: kbOverlay.open, retained: kbOverlay._retained };
+        kbOverlay.show("terminal");
+        t3.start();
+    }}
+    Timer { id: t3; interval: 60; onTriggered: {
+        res.reopenedNewQuery = { open: kbOverlay.open, query: _sheet.query, text: _search.text };
+        _search.text = "";
+        kbOverlay.hide();
+        t4.start();
+    }}
+    Timer { id: t4; interval: 40; onTriggered: {
+        kbOverlay.show("terminal");
+        t5.start();
+    }}
+    Timer { id: t5; interval: 60; onTriggered: {
+        res.reopenedSameQuery = { query: _sheet.query, text: _search.text };
+        _sheet.startCapture();
+        res.duringCapture = {
+            mode: _sheet.mode,
+            targetCombo: _sheet.target ? _sheet.target.combo : ""
+        };
+        kbOverlay.hide();
+        res.afterHideDuringCapture = {
+            open: kbOverlay.open,
+            mode: _sheet.mode,
+            targetNull: _sheet.target === null
+        };
+        t6.start();
+    }}
+    Timer { id: t6; interval: 40; onTriggered: {
+        kbOverlay.show("");
+        t7.start();
+    }}
+    Timer { id: t7; interval: 60; onTriggered: {
+        res.reopenAfterCaptureHide = {
+            open: kbOverlay.open,
+            mode: _sheet.mode,
+            text: _search.text
+        };
+        _sheet.startCapture();
+        res.secondCapture = { mode: _sheet.mode };
+        kbOverlay.hide();
+        console.log("KB_REOPEN_CAPTURE " + JSON.stringify(res));
+        Qt.quit();
+    }}
+    Component.onCompleted: Qt.callLater(step1)
+}
+""")
+    xdg = tmp_path / "xdg"
+    for sub in ("config/hornero", "state/hornero", "data/hornero", "cache", "home", "rt"):
+        (xdg / sub).mkdir(parents=True)
+    (xdg / "rt").chmod(0o700)
+    (xdg / "config" / "hornero" / "shell.json").write_text((ROOT / "config" / "shell.default.json").read_text())
+
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    fake_ctl = bindir / "horneroctl"
+    fake_entries = json.dumps([
+        {
+            "combo": "SUPER + Return", "original": "SUPER + Return", "category": "Essential Applications",
+            "action": 'hl.dsp.exec_cmd("terminal")', "submap": "", "source": "factory",
+            "dispatcher": "exec_cmd", "remapped": False, "mouse": False,
+        },
+        {
+            "combo": "SUPER + A", "original": "SUPER + A", "category": "Audio",
+            "action": 'hl.dsp.exec_cmd("audio")', "submap": "", "source": "factory",
+            "dispatcher": "exec_cmd", "remapped": False, "mouse": False,
+        },
+    ])
+    fake_ctl.write_text(f"""#!/usr/bin/env python3
+import json, sys
+args = sys.argv[1:]
+if "list" in args:
+    print(json.dumps({{"ok": True, "data": {{"entries": {json.dumps(fake_entries)}, "live": "false"}}}}))
+elif "status" in args:
+    print(json.dumps({{"ok": True, "data": {{"managed": "true", "format": "hyprlang", "overrides": "0", "undo": "0", "file": ""}}}}))
+else:
+    print(json.dumps({{"ok": True, "data": {{}}}}))
+""")
+    fake_ctl.chmod(0o755)
+
+    env = {
+        "PATH": f"{bindir}:{os.environ['PATH']}",
+        "XDG_CONFIG_HOME": str(xdg / "config"),
+        "XDG_STATE_HOME": str(xdg / "state"),
+        "XDG_DATA_HOME": str(xdg / "data"),
+        "XDG_CACHE_HOME": str(xdg / "cache"),
+        "XDG_RUNTIME_DIR": str(xdg / "rt"),
+        "HOME": str(xdg / "home"),
+        "HYPRLAND_INSTANCE_SIGNATURE": "test-sig",
+        "QML2_IMPORT_PATH": os.pathsep.join(filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])),
+        "QT_QPA_PLATFORM": "offscreen",
+        "LIBGL_ALWAYS_SOFTWARE": "1",
+        "GVFS_DISABLE_FUSE": "1",
+    }
+    try:
+        proc = subprocess.run(["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
+                              capture_output=True, text=True, timeout=60, env=env, cwd=tmp_path)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    lines = [ln for ln in log.splitlines() if "KB_REOPEN_CAPTURE " in ln]
+    assert lines, f"keybinds reopen/capture harness failed:\n{log[-2500:]}"
+    res = json.loads(lines[-1].split("KB_REOPEN_CAPTURE ", 1)[1])
+    assert res["initial"] == {"query": "audio", "text": "audio"}
+    assert res["midClose"] == {"open": False, "retained": True}
+    assert res["reopenedNewQuery"] == {"open": True, "query": "terminal", "text": "terminal"}
+    assert res["reopenedSameQuery"] == {"query": "terminal", "text": "terminal"}
+    assert res["duringCapture"] == {"mode": "capture", "targetCombo": "SUPER + Return"}
+    assert res["afterHideDuringCapture"] == {"open": False, "mode": "idle", "targetNull": True}
+    assert res["reopenAfterCaptureHide"] == {"open": True, "mode": "idle", "text": ""}
+    assert res["secondCapture"] == {"mode": "capture"}

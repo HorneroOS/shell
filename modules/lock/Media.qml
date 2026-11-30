@@ -117,7 +117,21 @@ RowLayout {
 
         Interactive {
             disabled: !ctl.usable
+            focus: false
             radius: parent.radius
+
+            onDisabledChanged: {
+                if (disabled && activeFocus) {
+                    focus = false;
+                    if (root.lock && typeof root.lock.focusEntryRequested === "function")
+                        root.lock.focusEntryRequested();
+                }
+            }
+
+            onPressedChanged: {
+                if (pressed && !disabled && !activeFocus)
+                    forceActiveFocus(Qt.MouseFocusReason);
+            }
 
             Accessible.role: Accessible.Button
             Accessible.name: ctl.name

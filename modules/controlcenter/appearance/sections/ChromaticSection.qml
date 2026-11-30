@@ -60,7 +60,7 @@ CollapsibleSection {
     }
 
     // ---- honest states ------------------------------------------------
-    StyledRect {
+    Rectangle {
         visible: Config.appearance.highContrast
         Layout.fillWidth: true
         implicitHeight: hcText.implicitHeight + Appearance.padding.normal * 2
@@ -79,7 +79,7 @@ CollapsibleSection {
         }
     }
 
-    StyledRect {
+    Rectangle {
         visible: ChromaticPreview.hasError
         Layout.fillWidth: true
         implicitHeight: errCol.implicitHeight + Appearance.padding.normal * 2
@@ -408,7 +408,7 @@ CollapsibleSection {
                     onActivated: i => {
                         Config.appearance.chromatic.perMode[pm.modelData.mode].variant = pm.ids[i];
                         Config.save();
-                        ChromaticPreview.regenerate();
+                        ChromaticPreview.applyPerModeChange();
                     }
                 }
             }

@@ -23,7 +23,7 @@ ColumnLayout {
     signal chosen(string variant)
 
     spacing: Appearance.spacing.small
-    Accessible.role: Accessible.RadioButton
+    Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Variant")
 
     // Palettes are only computed while the gallery exists.
@@ -61,6 +61,7 @@ ColumnLayout {
             "label": qsTr("Auto"),
             "description": qsTr("Let Hornero pick from the image: Balanced, Vibrant, Expressive or Muted. Never Neon, Faithful, Monochrome or High contrast.")
         }].concat(Cli.VARIANTS)
+    readonly property bool hasCurrentTile: tiles.some(t => t.id === root.current)
 
     // The scheme a tile shows: the variant's own engine result for the
     // current source, or (Auto) the one Hornero actually resolved to.
@@ -82,6 +83,8 @@ ColumnLayout {
         rowSpacing: Appearance.spacing.small
 
         Repeater {
+            id: variantRepeater
+
             model: root.tiles
 
             PaletteOption {
@@ -100,7 +103,7 @@ ColumnLayout {
                 note: unavailable ? qsTr("No preview: this variant is not available for the current source and mode.") : qsTr(modelData.description)
                 badge: root.resolved === modelData.id ? qsTr("in use") : ""
                 selected: root.current === modelData.id
-                tabStop: index === 0 || selected
+                tabStop: modelData.id === root.current || (index === 0 && !root.hasCurrentTile)
                 pending: !scheme && !unavailable
                 palette: flat
                 paletteLabel: scheme ? qsTr("Palette preview: ground %1, accent %2").arg(flat.ground ?? "").arg(flat.signal ?? "") : ""
@@ -112,7 +115,13 @@ ColumnLayout {
                 }
                 onPreviewEnded: ChromaticPreview.endHover(modelData.id === "auto" ? root.resolved : modelData.id)
                 onActivated: root.chosen(modelData.id)
-                onStep: direction => root.chosen(root.tiles[(index + direction + root.tiles.length) % root.tiles.length].id)
+                onStep: direction => {
+                    const nextIndex = (index + direction + root.tiles.length) % root.tiles.length;
+                    root.chosen(root.tiles[nextIndex].id);
+                    const target = variantRepeater.itemAt(nextIndex);
+                    if (target)
+                        target.forceActiveFocus(Qt.TabFocusReason);
+                }
             }
         }
     }

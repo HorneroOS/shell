@@ -45,7 +45,7 @@ CollapsibleSection {
         Layout.fillWidth: true
         spacing: Appearance.spacing.small / 2
 
-        StyledRect {
+        Rectangle {
             id: customLookNotice
 
             // Chromatic is a reserved dynamic theme with no catalogue entry, and
@@ -163,7 +163,7 @@ CollapsibleSection {
                     return details.join(" ");
                 }
 
-                StyledRect {
+                Rectangle {
                     id: collectionHeading
                     visible: themeItem.showCollectionHeading
                     Layout.fillWidth: true
@@ -200,7 +200,7 @@ CollapsibleSection {
                 // signal well, a 2 px signal border and a check (heart with
                 // cozy chips) plus the words "In use"; the item being
                 // previewed gets a cue border and "Previewing · Click to use".
-                StyledRect {
+                Rectangle {
                     id: card
 
                     readonly property bool pointed: cardHover.containsMouse || cardInteractive.activeFocus
@@ -210,6 +210,12 @@ CollapsibleSection {
                     Layout.fillWidth: true
 
                     color: themeItem.isCurrent ? Signal.palette.signalWell : card.pointed ? Signal.layer(Signal.palette.raised, 2) : "transparent"
+                    Behavior on color {
+                        enabled: !Signal.transitionActive && !Appearance.anim.reduced
+                        CAnim {
+                            duration: Appearance.anim.durations.quick
+                        }
+                    }
                     radius: Config.appearance.cozyChips ? Appearance.rounding.large : Appearance.rounding.small
                     border.width: themeItem.isCurrent || themeItem.isPreviewed ? 2 : 1
                     border.color: themeItem.isCurrent ? Signal.palette.signal : themeItem.isPreviewed || themeItem.isApplying ? Signal.palette.cue : card.pointed ? Signal.palette.ruleStrong : Signal.palette.rule
@@ -321,7 +327,7 @@ CollapsibleSection {
                                     width: parent.width
                                     spacing: Appearance.spacing.small
 
-                                StyledRect {
+                                Rectangle {
                                     radius: Appearance.rounding.small
                                     color: Signal.palette.signalWell
                                     border.width: themeItem.isCurrent ? 1 : 0
@@ -398,8 +404,6 @@ CollapsibleSection {
                                 readonly property bool available: wallpaperImage.status === Image.Ready
                                 readonly property bool loading: !!fullPath && wallpaperImage.status !== Image.Ready && wallpaperImage.status !== Image.Error
 
-                                Accessible.name: available ? wallpaperThumb.modelData : loading ? qsTr("Loading wallpaper") : qsTr("Wallpaper unavailable")
-
                                 implicitWidth: 96
                                 implicitHeight: 54
 
@@ -440,6 +444,8 @@ CollapsibleSection {
                                 Interactive {
                                     radius: Appearance.rounding.small
                                     disabled: !wallpaperThumb.available
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: wallpaperThumb.available ? wallpaperThumb.modelData : wallpaperThumb.loading ? qsTr("Loading wallpaper") : qsTr("Wallpaper unavailable")
 
                                     function onClicked(): void {
                                         previewController.stageThemeApplyWithWallpaper(sectionRoot.selectedThemeId, wallpaperThumb.fullPath);
@@ -467,7 +473,7 @@ CollapsibleSection {
         // Hornero Chromatic (RFC 0002): the dynamic theme has no catalogue
         // card (reserved id `hornero-chromatic`); this card jumps to the
         // Chromatic section right below, where it is chosen and tuned.
-        StyledRect {
+        Rectangle {
             id: chromaticCard
 
             readonly property bool isCurrent: Signal.themeStateReady && Signal.themeId === "hornero-chromatic"
@@ -481,17 +487,33 @@ CollapsibleSection {
             implicitHeight: chromaticRow.implicitHeight + Appearance.padding.normal * 2
             radius: Appearance.rounding.small
             color: isCurrent ? Signal.palette.signalWell : "transparent"
+            Behavior on color {
+                enabled: !Signal.transitionActive && !Appearance.anim.reduced
+                CAnim {
+                    duration: Appearance.anim.durations.quick
+                }
+            }
             border.width: isCurrent ? 2 : 1
-            border.color: isCurrent ? Signal.palette.signal : activeFocus ? Signal.palette.focus : Signal.palette.rule
+            border.color: isCurrent ? Signal.palette.signal : (activeFocus && FocusMode.keyboard) ? Signal.palette.focus : Signal.palette.rule
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Hornero Chromatic, dynamic colour from your wallpaper")
             Accessible.onPressAction: sectionRoot.session.navigateTo("appearance", "chromatic")
+            onActiveFocusChanged: {
+                if (activeFocus)
+                    FocusMode.reportFocus(chromaticMouse.pressed);
+            }
+            Keys.onTabPressed: event => FocusMode.handleTab(chromaticCard, event, false)
+            Keys.onBacktabPressed: event => FocusMode.handleTab(chromaticCard, event, true)
             Keys.onPressed: event => {
-                if (event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
+                if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     sectionRoot.session.navigateTo("appearance", "chromatic");
                     event.accepted = true;
                 }
+            }
+
+            FocusRing {
+                radius: chromaticCard.radius + 2
             }
 
             RowLayout {
@@ -548,8 +570,10 @@ CollapsibleSection {
             }
 
             MouseArea {
+                id: chromaticMouse
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
+                onPressed: FocusMode.reportPointer()
                 onClicked: sectionRoot.session.navigateTo("appearance", "chromatic")
             }
         }
@@ -567,7 +591,7 @@ CollapsibleSection {
 
     // "In use" / "Previewing · Click to use" / "Applying…": glyph + words,
     // never colour alone.
-    component StateChip: StyledRect {
+    component StateChip: Rectangle {
         id: chip
 
         property string glyph: ""

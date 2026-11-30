@@ -1,4 +1,5 @@
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.config
 import QtQuick
@@ -16,7 +17,7 @@ import QtQuick.Layouts
 // always come from `palette`/`terminal` (theme data or an engine result);
 // the tile never invents any. State is also spelled out (a check glyph and
 // "Selected"), never colour alone, and nothing animates.
-StyledRect {
+Rectangle {
     id: root
 
     property string title: ""
@@ -47,8 +48,8 @@ StyledRect {
     implicitHeight: (horizontal ? Math.max(swatch.implicitHeight, textCol.implicitHeight) : swatch.implicitHeight + textCol.implicitHeight + Appearance.spacing.small) + Appearance.padding.normal * 2
     radius: Config.appearance.cozyChips ? Appearance.rounding.large : Appearance.rounding.small
     color: selected ? Signal.palette.signalWell : hovered || activeFocus ? Signal.layer(Signal.palette.raised, 2) : Signal.layer(Signal.palette.raised, 1)
-    border.width: selected || activeFocus ? 2 : 1
-    border.color: activeFocus ? Signal.palette.focus : selected ? Signal.palette.signal : hovered ? Signal.palette.ruleStrong : Signal.palette.rule
+    border.width: selected || (activeFocus && FocusMode.keyboard) ? 2 : 1
+    border.color: (activeFocus && FocusMode.keyboard) ? Signal.palette.focus : selected ? Signal.palette.signal : hovered ? Signal.palette.ruleStrong : Signal.palette.rule
 
     activeFocusOnTab: tabStop
     Accessible.role: kind === "radio" ? Accessible.RadioButton : Accessible.Button
@@ -58,6 +59,8 @@ StyledRect {
     Accessible.focusable: true
     Accessible.onPressAction: root.activated()
 
+    Keys.onTabPressed: event => FocusMode.handleTab(root, event, false)
+    Keys.onBacktabPressed: event => FocusMode.handleTab(root, event, true)
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             root.activated();
@@ -70,7 +73,18 @@ StyledRect {
             event.accepted = true;
         }
     }
-    onActiveFocusChanged: activeFocus ? root.previewStarted() : root.previewEnded()
+    onActiveFocusChanged: {
+        if (activeFocus) {
+            FocusMode.reportFocus(hoverArea.pressed);
+            root.previewStarted();
+        } else {
+            root.previewEnded();
+        }
+    }
+
+    FocusRing {
+        radius: root.radius + 2
+    }
 
     GridLayout {
         anchors.left: parent.left
@@ -150,9 +164,10 @@ StyledRect {
         onEntered: root.previewStarted()
         onExited: if (!root.activeFocus)
             root.previewEnded()
-        onClicked: {
-            root.forceActiveFocus();
-            root.activated();
+        onPressed: {
+            FocusMode.reportPointer();
+            root.forceActiveFocus(Qt.MouseFocusReason);
         }
+        onClicked: root.activated()
     }
 }

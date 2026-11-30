@@ -31,6 +31,10 @@ Item {
     property string cursorAction: ""
 
     function refreshCursor(): void {
+        if (!Compositor.isHyprland) {
+            root.cursorText = qsTr("Cursor size adjustment requires Hyprland; managed by your compositor here.");
+            return;
+        }
         cursorProc.out = "";
         cursorProc.command = ["horneroctl", "hypr", "cursor", "status", "--json"];
         cursorProc.running = true;
@@ -199,6 +203,67 @@ Item {
                         Layout.margins: Appearance.padding.large
                         spacing: Appearance.spacing.small
 
+                        StyledText {
+                            text: qsTr("Motion profile")
+                            font.pointSize: Appearance.font.size.normal
+                        }
+
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            Repeater {
+                                model: [
+                                    {
+                                        id: "expressive",
+                                        label: qsTr("Expressive"),
+                                        curveStyle: "lively"
+                                    },
+                                    {
+                                        id: "balanced",
+                                        label: qsTr("Balanced"),
+                                        curveStyle: "smooth"
+                                    },
+                                    {
+                                        id: "performance",
+                                        label: qsTr("Performance"),
+                                        curveStyle: "snappy"
+                                    },
+                                    {
+                                        id: "reduced",
+                                        label: qsTr("Reduced Motion"),
+                                        curveStyle: "snappy"
+                                    }
+                                ]
+
+                                TextButton {
+                                    required property var modelData
+
+                                    text: modelData.label
+                                    toggle: true
+                                    checked: Appearance.anim.motionProfile === modelData.id
+                                    disabled: SystemMotion.reduced && modelData.id !== "reduced"
+                                    type: TextButton.Tonal
+                                    Accessible.name: qsTr("Motion profile: %1").arg(modelData.label)
+                                    onClicked: {
+                                        Config.appearance.motionProfile = modelData.id;
+                                        Config.appearance.anim.curveStyle = modelData.curveStyle;
+                                        if (modelData.id !== "reduced" && Config.appearance.reducedMotion && !SystemMotion.reduced)
+                                            Config.appearance.reducedMotion = false;
+                                        Config.save();
+                                    }
+                                }
+                            }
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Active profile: %1 · Curve style: %2").arg(Appearance.anim.motionProfile).arg(Appearance.anim.curves.style)
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
+
                         SliderInput {
                             Layout.fillWidth: true
 
@@ -273,6 +338,7 @@ Item {
                             Layout.fillWidth: true
 
                             label: qsTr("Cursor size")
+                            enabled: Compositor.isHyprland
                             value: root.cursorSize
                             from: 16
                             to: 64
@@ -301,7 +367,7 @@ Item {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: qsTr("Applies to the Hyprland cursor immediately and is restored at login; other apps pick up the size when they start.")
+                            text: Compositor.isHyprland ? qsTr("Applies to the Hyprland cursor immediately and is restored at login; other apps pick up the size when they start.") : qsTr("Hyprland cursor tuning is unavailable on this compositor; nothing is faked.")
                             font.pointSize: Appearance.font.size.small
                             color: Signal.palette.inkMuted
                             wrapMode: Text.Wrap

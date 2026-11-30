@@ -20,7 +20,7 @@ import "../../../services/chromaticcli.js" as Cli
 // notification, terminal colours), drawn only from the previewed palette,
 // and measured WCAG contrast for that palette. The recipe (GTK, icons,
 // wallpaper pack) is one click away under Details.
-StyledRect {
+Rectangle {
     id: root
 
     required property bool active
@@ -198,7 +198,7 @@ StyledRect {
     border.color: previewState === "previewing" ? Signal.palette.cue : Signal.palette.rule
 
     Behavior on border.color {
-        enabled: !Appearance.anim.reduced
+        enabled: !Appearance.anim.reduced && !Signal.transitionActive
         ColorAnimation {
             duration: Appearance.anim.durations.short
         }
@@ -210,7 +210,7 @@ StyledRect {
         spacing: Appearance.spacing.normal
 
         // ---- state banner: Now using / Previewing / Applying ------------
-        StyledRect {
+        Rectangle {
             id: banner
 
             readonly property string bannerState: root.bannerState
@@ -287,7 +287,7 @@ StyledRect {
             Repeater {
                 model: root.checks
 
-                StyledRect {
+                Rectangle {
                     id: check
 
                     required property var modelData
@@ -499,7 +499,7 @@ StyledRect {
                 Repeater {
                     model: root.tags ?? []
 
-                    delegate: StyledRect {
+                    delegate: Rectangle {
                         required property var modelData
                         radius: Appearance.rounding.small
                         color: Signal.palette.signalWell
@@ -553,7 +553,7 @@ StyledRect {
     }
 
     // Tries candidate file paths until one loads; optional placeholder when none do.
-    component FallbackImage: StyledRect {
+    component FallbackImage: Rectangle {
         id: thumb
 
         property var candidates: []

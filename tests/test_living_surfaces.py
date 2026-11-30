@@ -172,13 +172,62 @@ def test_welcome_explorer_and_flight_rail_choreography():
     assert "id: moduleExplorer" in explore
     assert "readonly property var explorerModules:" in explore
     assert "Actions.executeTypedAction(root.activeExplorerModule.action)" in explore
-    # Covers all 8 advertised Living Surfaces
-    for mid in ("temporal", "audio", "workspaces", "wallpapers", "insights", "signal", "companions", "apps"):
+    # Covers all 8 advertised Living Surfaces + #764 additions
+    for mid in ("temporal", "audio", "workspaces", "wallpapers", "insights", "signal", "companions", "apps", "launcher", "capture"):
         assert f'id: "{mid}"' in explore, mid
 
     rail = _read("modules/welcome/components/FlightRail.qml")
     assert "id: chapterIndicator" in rail
     assert "MotionAnim {" in rail and 'kind: "settle"' in rail
+
+
+def test_welcome_m1_5_polish_and_a11y_contracts():
+    explore = _read("modules/welcome/views/ExploreView.qml")
+    assert "id: modChipInteractive" in explore
+    assert "TactileLayer {\n                                        width: modChip.width" in explore
+    assert "color: modChip.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted" in explore
+    assert "verticalPadding: Appearance.padding.small" in explore
+    assert "Choreography.ambientIntensity > 0" in explore
+    assert "Choreography.ambientIntensity <= 0" in explore
+    assert "WelcomeModel.describeShortcut(e)" in explore
+    assert "localizedUnavailableReason(" in explore
+
+    sc_list = _read("modules/welcome/ShortcutList.qml")
+    chip_block = sc_list.split("component FilterChip:")[1]
+    assert "Interactive {" in chip_block
+    assert "MouseArea" not in chip_block
+    assert "Math.max(28," in chip_block
+
+    win = _read("modules/welcome/Window.qml")
+    assert "implicitWidth: 32\n        implicitHeight: 32" in win
+
+    rail = _read("modules/welcome/components/FlightRail.qml")
+    assert "_manualDeepDivesSet" in rail
+    assert "on_InDeepDiveRangeChanged: _manualDeepDivesSet = false" in rail
+    assert "Accessible.role: Accessible.CheckBox" in rail
+
+    arrival = _read("modules/welcome/scenes/ArrivalScene.qml")
+    assert "onParallaxActiveChanged:" in arrival
+    assert "root.pointerOffsetX = 0" in arrival and "root.pointerOffsetY = 0" in arrival
+
+    actions = _read("modules/welcome/Actions.qml")
+    assert "UPower.displayDevice?.isLaptopBattery ?? false" in actions
+    assert "TrustDiagnostics.compositionPlugins" in actions
+
+    diag = _read("modules/welcome/TrustDiagnostics.qml")
+    assert '"horneroctl", "--json", "plugin", "composition"' in diag
+
+    ext = _read("modules/welcome/scenes/ExtensionsScene.qml")
+    assert "WelcomeModel.buildWelcomeExtensions(" in ext
+    assert "Actions.extensionProgressText" in ext
+    assert "Actions.extensionOutcome(" in ext
+
+    tx = _read("modules/welcome/PreviewTransaction.qml")
+    preview_fn = tx.split("function previewChromaticVariant(")[1].split("function apply(")[0]
+    assert "ChromaticPreview.set" not in preview_fn
+    assert "ChromaticPreview.cancel" in tx
+    assert "_inferDefaultLayoutPreset()" in tx
+    assert "Wallpapers.actualCurrent || \"\"" in tx
 
 
 # ── 6. i18n es_AR completeness ─────────────────────────────────────────────────
@@ -292,4 +341,168 @@ ShellRoot {
     )
     log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
     assert "LIVING_SURFACES_OK" in log, log[-2500:]
+    assert "Binding loop detected" not in log, log[-2500:]
+
+
+@pytest.mark.skipif(QS is None, reason="NOT RUN: quickshell (qs) is not installed")
+def test_m1_5_companion_and_welcome_runtime_behaviors_in_quickshell(tmp_path):
+    if shutil.which("dbus-run-session") is None:
+        pytest.skip("NOT RUN: dbus-run-session is not installed")
+    root = tmp_path / "root"
+
+    def ignore(_dir, names):
+        return [n for n in names if n in {".git", "tests", "docs", "build", "__pycache__", "assets"}]
+
+    shutil.copytree(ROOT, root, ignore=ignore, symlinks=True, ignore_dangling_symlinks=True)
+    os.symlink(ROOT / "assets", root / "assets")
+    _strip_panel_windows(root)
+    (root / "shell.qml").write_text(
+        """import QtQuick
+import QtQuick.Window
+import Quickshell
+import qs.config
+import qs.modules.companion as Comp
+import qs.modules.welcome as WelcomeMod
+import qs.modules.welcome.components as WelcomeComp
+import qs.modules.welcome.scenes as WelcomeScenes
+import qs.modules.welcome.views as WelcomeViews
+
+ShellRoot {
+    Window {
+        id: win
+        width: 1024
+        height: 680
+        visible: true
+
+        property bool simSleeping: false
+        property string simAction: "greet"
+        property bool simPlaying: true
+        property int finishedCalls: 0
+
+        Comp.CompanionFramePlayer {
+            id: framePlayer
+            width: 64
+            height: 64
+            basePath: "/tmp"
+            definition: ({
+                id: "bitin",
+                defaultSkin: "default",
+                canvas: { width: 64, height: 64, pixelArt: true, anchors: { ground: [32, 63], center: [32, 32] } },
+                skins: {
+                    "default": {
+                        accessories: [],
+                        animations: {
+                            "idle": { loop: true, frames: [{ file: "idle.png", ms: 400 }] },
+                            "sleep": { loop: true, frames: [{ file: "sleep.png", ms: 600 }] },
+                            "greet": { loop: false, next: "idle", frames: [{ file: "greet.png", ms: 200 }] }
+                        }
+                    }
+                }
+            })
+            action: win.simSleeping ? "sleep" : win.simAction
+            mirror: true
+            onFinished: act => {
+                if (act !== "idle")
+                    win.simAction = "idle";
+            }
+        }
+
+        Comp.Player {
+            id: javiPlayer
+            playing: win.simPlaying
+            holdStill: true
+            onFinished: {
+                win.finishedCalls += 1;
+                javiPlayer.setReel(["a.png", "b.png"], 200, true, []);
+            }
+        }
+
+        WelcomeComp.FlightRail {
+            id: rail
+            currentScene: sceneIndex === 4 ? "practice" : "arrival"
+            sceneIndex: 0
+        }
+
+        WelcomeViews.ExploreView { id: explore }
+        WelcomeMod.ShortcutList { id: scList }
+        WelcomeScenes.CompanionScene { id: compScene }
+        WelcomeScenes.ExtensionsScene { id: extScene }
+
+        Component.onCompleted: {
+            javiPlayer.setReel(["f1.png", "f2.png", "f3.png"], 120, false, []);
+        }
+    }
+
+    Timer {
+        interval: 150
+        running: true
+        onTriggered: {
+            // 1. Check horizontal-only mirror (x flipped, y upright)
+            const tl = framePlayer.mapToItem(win.contentItem, 0, 0);
+            const bl = framePlayer.mapToItem(win.contentItem, 0, 64);
+            const mirrorUpright = (tl.x > bl.x - 1) && (tl.y < bl.y);
+            // 2. After greet completed via completeReel(), sleeping binding must still fire!
+            win.simSleeping = true;
+            const sleepAction = framePlayer.action;
+            // 3. Player holdStill multi-frame one-shot must complete & keep win.simPlaying binding
+            const playerOk = win.finishedCalls === 1 && javiPlayer.playing === true && javiPlayer.loop === true;
+            // 4. FlightRail manual toggle + boundary auto-reset
+            const beforeToggle = rail.showDeepDives;
+            rail._manualDeepDivesValue = true;
+            rail._manualDeepDivesSet = true;
+            const afterManual = rail.showDeepDives;
+            rail.sceneIndex = 4;
+            const inRange = rail.showDeepDives;
+            rail.sceneIndex = 1;
+            const afterLeave = rail.showDeepDives;
+            console.log(
+                "M15_RUNTIME_OK",
+                mirrorUpright,
+                sleepAction,
+                playerOk,
+                beforeToggle,
+                afterManual,
+                inRange,
+                afterLeave,
+                compScene !== null,
+                extScene !== null,
+                scList !== null,
+                explore !== null
+            );
+            Qt.quit();
+        }
+    }
+}
+""",
+        encoding="utf-8",
+    )
+    xdg = tmp_path / "xdg"
+    for sub in ("config/hornero", "state/hornero", "data/hornero", "cache", "home", "rt"):
+        (xdg / sub).mkdir(parents=True)
+    (xdg / "rt").chmod(0o700)
+    (xdg / "config/hornero/shell.json").write_text(_read("config/shell.default.json"))
+    env = {
+        "PATH": os.environ["PATH"],
+        "XDG_CONFIG_HOME": str(xdg / "config"),
+        "XDG_STATE_HOME": str(xdg / "state"),
+        "XDG_DATA_HOME": str(xdg / "data"),
+        "XDG_CACHE_HOME": str(xdg / "cache"),
+        "XDG_RUNTIME_DIR": str(xdg / "rt"),
+        "HOME": str(xdg / "home"),
+        "QML2_IMPORT_PATH": os.pathsep.join(filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])),
+        "QT_QPA_PLATFORM": "offscreen",
+        "LIBGL_ALWAYS_SOFTWARE": "1",
+        "GIO_USE_VFS": "local",
+        "GVFS_DISABLE_FUSE": "1",
+    }
+    proc = subprocess.run(
+        ["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+        cwd=tmp_path,
+    )
+    log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    assert "M15_RUNTIME_OK true sleep true false true true false true true true true" in log, log[-2500:]
     assert "Binding loop detected" not in log, log[-2500:]

@@ -1,4 +1,5 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
 <TS version="2.1" language="es_AR" sourcelanguage="en">
 <context>
     <name>AccentSection</name>
@@ -6155,6 +6156,21 @@ Huella de la clave del autor: %3</translation>
     </message>
 </context>
 <context>
+    <name>DataCompanionHost</name>
+    <message>
+        <source>Dismiss companion message</source>
+        <translation>Cerrar mensaje del compañero</translation>
+    </message>
+    <message>
+        <source>%1 habitat</source>
+        <translation>Hábitat de %1</translation>
+    </message>
+    <message>
+        <source>Companion habitat</source>
+        <translation>Hábitat del compañero</translation>
+    </message>
+</context>
+<context>
     <name>DateTime</name>
     <message>
         <source>Orbit</source>
@@ -7641,24 +7657,8 @@ Huella de la clave del autor: %3</translation>
         <translation>TIEMPO VIVO</translation>
     </message>
     <message>
-        <source>Orbital hourly weather nodes around a crisp IBM Plex Mono clock, paired with an animated calendar and bar popouts.</source>
-        <translation>Nodos orbitales de clima por hora alrededor de un reloj IBM Plex Mono nítido, junto a un calendario animado y popouts en la barra.</translation>
-    </message>
-    <message>
         <source>Open Dashboard</source>
         <translation>Abrir Panel</translation>
-    </message>
-    <message>
-        <source>Liquid Volume &amp; Audio</source>
-        <translation>Volumen líquido y audio</translation>
-    </message>
-    <message>
-        <source>PIPEWIRE</source>
-        <translation>PIPEWIRE</translation>
-    </message>
-    <message>
-        <source>Tactile segmented meters, liquid gauges, and live output/input routing right from the bar and OSD.</source>
-        <translation>Medidores segmentados táctiles, indicadores líquidos y ruteo de entrada/salida en vivo desde la barra y el OSD.</translation>
     </message>
     <message>
         <source>Open Audio</source>
@@ -7693,16 +7693,8 @@ Huella de la clave del autor: %3</translation>
         <translation>Abrir Apariencia</translation>
     </message>
     <message>
-        <source>Dashboard Insights</source>
-        <translation>Métricas del panel</translation>
-    </message>
-    <message>
         <source>TELEMETRY</source>
         <translation>TELEMETRÍA</translation>
-    </message>
-    <message>
-        <source>Real CPU, GPU, memory, storage, and network traces with animated bar charts and honest sensor states.</source>
-        <translation>Trazas reales de CPU, GPU, memoria, almacenamiento y red con gráficos de barras animados y estados honestos.</translation>
     </message>
     <message>
         <source>Light &amp; Dark Signal Themes</source>
@@ -7725,12 +7717,36 @@ Huella de la clave del autor: %3</translation>
         <translation>Compañeros</translation>
     </message>
     <message>
-        <source>JAVI</source>
-        <translation>JAVI</translation>
+        <source>Orbital hourly weather nodes around a crisp IBM Plex Mono clock, paired with an .ics agenda, animated calendar, and bar popouts.</source>
+        <translation>Nodos orbitales de clima por hora alrededor de un reloj IBM Plex Mono nítido, junto con agenda .ics, calendario animado y popouts en la barra.</translation>
     </message>
     <message>
-        <source>Meet Javi on your desktop — optional pixel-art bird companion with ambient presence and quick actions.</source>
-        <translation>Conocé a Javi en tu escritorio: un hornero en pixel art opcional con presencia ambiental y acciones rápidas.</translation>
+        <source>Liquid Audio &amp; 10-Band EQ</source>
+        <translation>Audio líquido y ecualizador de 10 bandas</translation>
+    </message>
+    <message>
+        <source>PIPEWIRE DSP</source>
+        <translation>PIPEWIRE DSP</translation>
+    </message>
+    <message>
+        <source>Liquid gauges, live output/input routing, and a 10-band PipeWire equalizer with Studio Pro-Audio bypass protection.</source>
+        <translation>Medidores líquidos, ruteo de entrada/salida en vivo y ecualizador PipeWire de 10 bandas con protección de bypass Studio Pro-Audio.</translation>
+    </message>
+    <message>
+        <source>Insights &amp; Synced Lyrics</source>
+        <translation>Insights y letras sincronizadas</translation>
+    </message>
+    <message>
+        <source>Local CPU, GPU, memory, and opt-in Workstation Insights charts alongside sidecar .lrc media lyrics.</source>
+        <translation>Gráficos locales de CPU, GPU, memoria y Workstation Insights opcional junto a letras .lrc en el reproductor.</translation>
+    </message>
+    <message>
+        <source>JAVI · BITÍN · CAPI</source>
+        <translation>JAVI · BITÍN · CAPI</translation>
+    </message>
+    <message>
+        <source>Meet Javi and data-only desktop companions — crisp pixel-art sprites, ambient presence, and quick actions.</source>
+        <translation>Conocé a Javi y a los compañeros de escritorio basados solo en datos — sprites pixel-art nítidos, presencia ambiental y acciones rápidas.</translation>
     </message>
     <message>
         <source>Open Companion</source>
@@ -7751,6 +7767,38 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Open Hornero Apps</source>
         <translation>Abrir Hornero Apps</translation>
+    </message>
+    <message>
+        <source>Launcher ?, Units &amp; FX</source>
+        <translation>Launcher ?, unidades y divisas</translation>
+    </message>
+    <message>
+        <source>LAUNCHER</source>
+        <translation>LAUNCHER</translation>
+    </message>
+    <message>
+        <source>Zero-leak ? web bangs, CSS px/rem conversions, physical units, and cached currency math in one bar.</source>
+        <translation>Búsquedas web privadas con ? y !bangs, conversiones CSS px/rem, unidades físicas y cálculo de divisas en caché en una sola barra.</translation>
+    </message>
+    <message>
+        <source>Open Launcher</source>
+        <translation>Abrir Launcher</translation>
+    </message>
+    <message>
+        <source>OCR &amp; Color Picker</source>
+        <translation>OCR y selector de color</translation>
+    </message>
+    <message>
+        <source>AREAPICKER</source>
+        <translation>AREAPICKER</translation>
+    </message>
+    <message>
+        <source>Copy on-screen text offline via Tesseract OCR or sample exact HEX colors directly from any region.</source>
+        <translation>Copiá texto en pantalla sin conexión con Tesseract OCR o tomá muestras exactas de color HEX desde cualquier región.</translation>
+    </message>
+    <message>
+        <source>Open Capture</source>
+        <translation>Abrir Captura</translation>
     </message>
     <message>
         <source>All</source>
@@ -7797,6 +7845,30 @@ Huella de la clave del autor: %3</translation>
         <translation>Accesibilidad</translation>
     </message>
     <message>
+        <source>Hyprland session required</source>
+        <translation>Requiere sesión Hyprland</translation>
+    </message>
+    <message>
+        <source>Studio low-latency audio not configured</source>
+        <translation>Audio Studio de baja latencia no configurado</translation>
+    </message>
+    <message>
+        <source>Javi companion is disabled</source>
+        <translation>El compañero Javi está deshabilitado</translation>
+    </message>
+    <message>
+        <source>Optional local Hermes assistant is not enabled</source>
+        <translation>El asistente local opcional Hermes no está habilitado</translation>
+    </message>
+    <message>
+        <source>OS Btrfs snapshots are not configured on this disk</source>
+        <translation>No hay snapshots Btrfs del sistema configurados en este disco</translation>
+    </message>
+    <message>
+        <source>No laptop battery detected on this device</source>
+        <translation>No se detectó batería portátil en este equipo</translation>
+    </message>
+    <message>
         <source>EXPLORE HORNERO</source>
         <translation>EXPLORAR HORNERO</translation>
     </message>
@@ -7831,6 +7903,114 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Show preview</source>
         <translation>Mostrar vista previa</translation>
+    </message>
+    <message>
+        <source>.ics · Sync</source>
+        <translation>.ics · Sinc.</translation>
+    </message>
+    <message>
+        <source>EQ 10B</source>
+        <translation>EQ 10B</translation>
+    </message>
+    <message>
+        <source>Night</source>
+        <translation>Noche</translation>
+    </message>
+    <message>
+        <source>Sierra</source>
+        <translation>Sierra</translation>
+    </message>
+    <message>
+        <source>Day</source>
+        <translation>Día</translation>
+    </message>
+    <message>
+        <source>CPU 28%</source>
+        <translation>CPU 28%</translation>
+    </message>
+    <message>
+        <source>CPU 42%</source>
+        <translation>CPU 42%</translation>
+    </message>
+    <message>
+        <source>RAM 51%</source>
+        <translation>RAM 51%</translation>
+    </message>
+    <message>
+        <source>.LRC ON</source>
+        <translation>.LRC ACTIVO</translation>
+    </message>
+    <message>
+        <source>SIGNAL</source>
+        <translation>SIGNAL</translation>
+    </message>
+    <message>
+        <source>CERAMIC</source>
+        <translation>CERÁMICA</translation>
+    </message>
+    <message>
+        <source>Profile: %1</source>
+        <translation>Perfil: %1</translation>
+    </message>
+    <message>
+        <source>Javi · Idle</source>
+        <translation>Javi · Reposo</translation>
+    </message>
+    <message>
+        <source>Bitín · Greet</source>
+        <translation>Bitín · Saludo</translation>
+    </message>
+    <message>
+        <source>Capi · Rest</source>
+        <translation>Capi · Descanso</translation>
+    </message>
+    <message>
+        <source>Pixel-Sharp</source>
+        <translation>Píxel nítido</translation>
+    </message>
+    <message>
+        <source>Arch</source>
+        <translation>Arch</translation>
+    </message>
+    <message>
+        <source>Flatpak</source>
+        <translation>Flatpak</translation>
+    </message>
+    <message>
+        <source>AI Local</source>
+        <translation>IA local</translation>
+    </message>
+    <message>
+        <source>? arch pipewire</source>
+        <translation>? arch pipewire</translation>
+    </message>
+    <message>
+        <source>32 px to rem → 2 rem</source>
+        <translation>32 px a rem → 2 rem</translation>
+    </message>
+    <message>
+        <source>10 km to mi → 6.21 mi</source>
+        <translation>10 km a mi → 6.21 mi</translation>
+    </message>
+    <message>
+        <source>100 USD → ARS</source>
+        <translation>100 USD → ARS</translation>
+    </message>
+    <message>
+        <source>Screenshot Region</source>
+        <translation>Captura de región</translation>
+    </message>
+    <message>
+        <source>OCR · Copy Text</source>
+        <translation>OCR · Copiar texto</translation>
+    </message>
+    <message>
+        <source>Color · HEX Sample</source>
+        <translation>Color · Muestra HEX</translation>
+    </message>
+    <message>
+        <source>Local Tesseract</source>
+        <translation>Tesseract local</translation>
     </message>
     <message>
         <source>Search features, settings, shortcuts, apps, or extensions…</source>
@@ -8391,6 +8571,10 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>ExtensionsScene</name>
     <message>
+        <source>OPTIONAL EXTENSIONS · %1</source>
+        <translation>EXTENSIONES OPCIONALES · %1</translation>
+    </message>
+    <message>
         <source>OPTIONAL EXTENSIONS</source>
         <translation>EXTENSIONES OPCIONALES</translation>
     </message>
@@ -8423,6 +8607,22 @@ Snapshot del plugin: %3</translation>
         <translation>No hay extensiones en el catálogo por ahora. Podés abrir la tienda en cualquier momento para gestionar plugins locales.</translation>
     </message>
     <message>
+        <source>reauth required</source>
+        <translation>requiere reautorización</translation>
+    </message>
+    <message>
+        <source>enabled</source>
+        <translation>habilitada</translation>
+    </message>
+    <message>
+        <source>bundled · off</source>
+        <translation>incluida · desact.</translation>
+    </message>
+    <message>
+        <source>installed · off</source>
+        <translation>instalada · desact.</translation>
+    </message>
+    <message>
         <source>community</source>
         <translation>comunidad</translation>
     </message>
@@ -8447,8 +8647,32 @@ Snapshot del plugin: %3</translation>
         <translation>Instalar</translation>
     </message>
     <message>
+        <source>Another extension operation is currently running.</source>
+        <translation>Ya hay otra operación de extensión en curso.</translation>
+    </message>
+    <message>
+        <source>Catalogue is not ready yet. Press Refresh and try again.</source>
+        <translation>El catálogo todavía no está listo. Tocá Actualizar e intentá de nuevo.</translation>
+    </message>
+    <message>
+        <source>Confirm Enable</source>
+        <translation>Confirmar activación</translation>
+    </message>
+    <message>
+        <source>Enable</source>
+        <translation>Habilitar</translation>
+    </message>
+    <message>
+        <source>Review Permissions</source>
+        <translation>Revisar permisos</translation>
+    </message>
+    <message>
         <source>Manage</source>
         <translation>Gestionar</translation>
+    </message>
+    <message>
+        <source>%1 — %2</source>
+        <translation>%1 — %2</translation>
     </message>
 </context>
 <context>

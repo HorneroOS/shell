@@ -209,6 +209,72 @@
       "requires": "none",
       "availability": "supported",
       "action": { "type": "controlCenter", "target": "accessibility", "section": "" }
+    },
+    {
+      "id": "calendar-events-agenda",
+      "title": "Calendar Events & .ics Agenda",
+      "summary": "RFC 5545 local and opt-in .ics calendar agenda with recurring events, lock-screen redaction, and PluginKit read-only access.",
+      "category": "Desktop & Bars",
+      "icon": "calendar-month",
+      "keywords": ["calendar", "ics", "agenda", "events", "schedule", "reminders", "pluginkit"],
+      "requires": "none",
+      "availability": "supported",
+      "action": { "type": "drawer", "target": "dashboard", "section": "" }
+    },
+    {
+      "id": "workstation-insights",
+      "title": "Workstation Insights (Opt-In)",
+      "summary": "Local-only app usage, hourly heatmaps, and AI coding-agent activity with retention limits, JSON export, and full purge controls.",
+      "category": "Create, Build & Play",
+      "icon": "activity",
+      "keywords": ["insights", "telemetry", "analytics", "heatmap", "retention", "purge", "privacy"],
+      "requires": "none",
+      "availability": "supported",
+      "action": { "type": "drawer", "target": "dashboard", "section": "" }
+    },
+    {
+      "id": "synced-lyrics",
+      "title": "Synced LRC Lyrics",
+      "summary": "Sidecar .lrc lyrics and optional opt-in lookup in the Media deck with zero idle cost when paused or hidden.",
+      "category": "Create, Build & Play",
+      "icon": "music",
+      "keywords": ["lyrics", "lrc", "media", "music", "player", "synchronized"],
+      "requires": "none",
+      "availability": "supported",
+      "action": { "type": "drawer", "target": "dashboard", "section": "" }
+    },
+    {
+      "id": "launcher-web-units-fx",
+      "title": "Launcher ? Search, Units & FX",
+      "summary": "Search the web with ? and !bangs without keystroke leaks, or convert CSS px/rem, physical units, and currencies inline.",
+      "category": "Keybinds & Navigation",
+      "icon": "search",
+      "keywords": ["launcher", "web", "bang", "units", "rem", "px", "currency", "fx", "calculator"],
+      "requires": "none",
+      "availability": "supported",
+      "action": { "type": "drawer", "target": "launcher", "section": "" }
+    },
+    {
+      "id": "areapicker-ocr-color",
+      "title": "AreaPicker OCR & Color Picker",
+      "summary": "Extract text with local Tesseract OCR (including user tessdata packs) or sample HEX screen colors directly from AreaPicker.",
+      "category": "Create, Build & Play",
+      "icon": "color-picker",
+      "keywords": ["ocr", "tesseract", "color picker", "hex", "screenshot", "capture", "areapicker"],
+      "requires": "none",
+      "availability": "supported",
+      "action": { "type": "controlCenter", "target": "capture", "section": "" }
+    },
+    {
+      "id": "pipewire-dsp-equalizer",
+      "title": "10-Band PipeWire DSP Equalizer",
+      "summary": "Per-band 32Hz–16kHz PipeWire/EasyEffects EQ with presets, safety limiter, balance/mono, and Studio Pro-Audio bypass guard.",
+      "category": "Create, Build & Play",
+      "icon": "adjustments-horizontal",
+      "keywords": ["equalizer", "eq", "pipewire", "easyeffects", "dsp", "audio", "balance", "mono"],
+      "requires": "none",
+      "availability": "supported",
+      "action": { "type": "controlCenter", "target": "audio", "section": "" }
     }
   ]
 }

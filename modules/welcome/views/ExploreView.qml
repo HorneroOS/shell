@@ -37,16 +37,16 @@ Item {
             icon: "clock",
             title: qsTr("Calendar & Temporal Clock"),
             tag: qsTr("LIVING TIME"),
-            summary: qsTr("Orbital hourly weather nodes around a crisp IBM Plex Mono clock, paired with an animated calendar and bar popouts."),
+            summary: qsTr("Orbital hourly weather nodes around a crisp IBM Plex Mono clock, paired with an .ics agenda, animated calendar, and bar popouts."),
             cta: qsTr("Open Dashboard"),
             action: "drawer://dashboard"
         },
         {
             id: "audio",
             icon: "volume",
-            title: qsTr("Liquid Volume & Audio"),
-            tag: qsTr("PIPEWIRE"),
-            summary: qsTr("Tactile segmented meters, liquid gauges, and live output/input routing right from the bar and OSD."),
+            title: qsTr("Liquid Audio & 10-Band EQ"),
+            tag: qsTr("PIPEWIRE DSP"),
+            summary: qsTr("Liquid gauges, live output/input routing, and a 10-band PipeWire equalizer with Studio Pro-Audio bypass protection."),
             cta: qsTr("Open Audio"),
             action: "controlCenter://audio"
         },
@@ -71,9 +71,9 @@ Item {
         {
             id: "insights",
             icon: "activity",
-            title: qsTr("Dashboard Insights"),
+            title: qsTr("Insights & Synced Lyrics"),
             tag: qsTr("TELEMETRY"),
-            summary: qsTr("Real CPU, GPU, memory, storage, and network traces with animated bar charts and honest sensor states."),
+            summary: qsTr("Local CPU, GPU, memory, and opt-in Workstation Insights charts alongside sidecar .lrc media lyrics."),
             cta: qsTr("Open Dashboard"),
             action: "drawer://dashboard"
         },
@@ -90,8 +90,8 @@ Item {
             id: "companions",
             icon: "feather",
             title: qsTr("Companions"),
-            tag: qsTr("JAVI"),
-            summary: qsTr("Meet Javi on your desktop — optional pixel-art bird companion with ambient presence and quick actions."),
+            tag: qsTr("JAVI · BITÍN · CAPI"),
+            summary: qsTr("Meet Javi and data-only desktop companions — crisp pixel-art sprites, ambient presence, and quick actions."),
             cta: qsTr("Open Companion"),
             action: "controlCenter://companion"
         },
@@ -103,6 +103,24 @@ Item {
             summary: qsTr("Verified packages, Flatpaks, isolated Web Apps, and local AI runtimes with transparent provenance."),
             cta: qsTr("Open Hornero Apps"),
             action: "apps://ai"
+        },
+        {
+            id: "launcher",
+            icon: "search",
+            title: qsTr("Launcher ?, Units & FX"),
+            tag: qsTr("LAUNCHER"),
+            summary: qsTr("Zero-leak ? web bangs, CSS px/rem conversions, physical units, and cached currency math in one bar."),
+            cta: qsTr("Open Launcher"),
+            action: "drawer://launcher"
+        },
+        {
+            id: "capture",
+            icon: "color-picker",
+            title: qsTr("OCR & Color Picker"),
+            tag: qsTr("AREAPICKER"),
+            summary: qsTr("Copy on-screen text offline via Tesseract OCR or sample exact HEX colors directly from any region."),
+            cta: qsTr("Open Capture"),
+            action: "controlCenter://capture"
         }
     ]
     readonly property var activeExplorerModule: root.explorerModules[Math.max(0, Math.min(root.activeExplorerIndex, root.explorerModules.length - 1))]
@@ -126,18 +144,22 @@ Item {
             studioAudio: Experience.studioAudioAvailable,
             companion: WelcomeModule.State.mascotEnabled && CompanionStore.enabled,
             assistantGateway: AssistantRun.gateway && AssistantRun.gateway.enabled === true,
-            btrfsSnapshots: TrustDiagnostics.btrfsReady
+            btrfsSnapshots: TrustDiagnostics.btrfsReady,
+            hasBattery: Actions.hasBattery
         })
 
     readonly property var shortcutSearchItems: {
         const list = ShortcutHints.entries || [];
         return list.slice(0, 60).map(e => ({
             id: e.id,
-            label: String(e.dispatcher || "") + (e.args ? " " + String(e.args) : ""),
-            keys: (e.mods || []).concat([e.key]).join(" + "),
+            label: WelcomeModel.describeShortcut(e),
+            keys: WelcomeModel.formatShortcutKeys(e),
             group: "Shortcuts"
         }));
     }
+
+    readonly property var visibleExtensionCatalogue: (Actions.extensionCatalogue || [])
+        .filter(ext => Actions.hasBattery || !WelcomeModel.isBatteryOnlyExtension(ext))
 
     readonly property var unifiedResults: {
         const all = WelcomeModel.searchDiscovery(
@@ -145,7 +167,7 @@ Item {
             root.featuresData,
             root.shortcutSearchItems,
             Actions.catalogApps || [],
-            Actions.extensionCatalogue || [],
+            root.visibleExtensionCatalogue,
             root.capabilitiesSnapshot
         );
         return all.filter(item => {
@@ -155,6 +177,25 @@ Item {
                 return false;
             return true;
         });
+    }
+
+    function localizedUnavailableReason(item: var): string {
+        switch (item?.unavailableReasonKey || "") {
+        case "hyprland":
+            return qsTr("Hyprland session required");
+        case "studioAudio":
+            return qsTr("Studio low-latency audio not configured");
+        case "companion":
+            return qsTr("Javi companion is disabled");
+        case "assistantGateway":
+            return qsTr("Optional local Hermes assistant is not enabled");
+        case "btrfsSnapshots":
+            return qsTr("OS Btrfs snapshots are not configured on this disk");
+        case "battery":
+            return qsTr("No laptop battery detected on this device");
+        default:
+            return item?.unavailableReason || "";
+        }
     }
 
     Component.onCompleted: {
@@ -328,7 +369,7 @@ Item {
                             type: TextButton.Text
                             text: root.explorerOpen ? qsTr("Hide preview") : qsTr("Show preview")
                             horizontalPadding: Appearance.padding.small
-                            verticalPadding: 2
+                            verticalPadding: Appearance.padding.small
                             onClicked: root.explorerOpen = !root.explorerOpen
                         }
                     }
@@ -346,7 +387,7 @@ Item {
                             Repeater {
                                 model: root.explorerModules
 
-                                delegate: TactileLayer {
+                                delegate: Item {
                                     id: modChip
 
                                     required property int index
@@ -354,46 +395,65 @@ Item {
 
                                     readonly property bool selected: root.activeExplorerIndex === index
 
-                                    interactive: true
-                                    pressScale: 0.96
                                     implicitWidth: modChipRow.implicitWidth + Appearance.padding.normal * 2
-                                    implicitHeight: modChipRow.implicitHeight + Appearance.padding.small * 2
-                                    accessibleRole: Accessible.Button
-                                    accessibleName: modChip.modelData.title
-                                    onClicked: root.activeExplorerIndex = modChip.index
+                                    implicitHeight: Math.max(28, modChipRow.implicitHeight + Appearance.padding.small * 2)
 
-                                    StyledRect {
-                                        anchors.fill: parent
-                                        radius: Appearance.rounding.small
-                                        color: modChip.selected ? Signal.palette.signalWell : (modChip.isHovered ? Signal.palette.raised : Signal.palette.sunken)
-                                        border.width: 1
-                                        border.color: modChip.selected ? Signal.palette.signal : Signal.palette.rule
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: modChip.modelData.title
+                                    Accessible.checked: modChip.selected
 
-                                        Behavior on color {
-                                            CAnim {}
+                                    TactileLayer {
+                                        width: modChip.width
+                                        height: modChip.height
+                                        implicitWidth: modChip.implicitWidth
+                                        implicitHeight: modChip.implicitHeight
+                                        interactive: false
+                                        pressed: modChipInteractive.pressed
+                                        hovered: modChipInteractive.containsMouse
+                                        pressScale: 0.96
+
+                                        StyledRect {
+                                            width: modChip.width
+                                            height: modChip.height
+                                            radius: Appearance.rounding.small
+                                            color: modChip.selected ? Signal.palette.signalWell : (modChipInteractive.containsMouse ? Signal.palette.raised : Signal.palette.sunken)
+                                            border.width: 1
+                                            border.color: modChip.selected ? Signal.palette.signal : Signal.palette.rule
+
+                                            Behavior on color {
+                                                CAnim {}
+                                            }
+                                        }
+
+                                        Row {
+                                            id: modChipRow
+
+                                            anchors.centerIn: parent
+                                            spacing: 6
+
+                                            Glyph {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                name: modChip.modelData.icon
+                                                font.pointSize: Appearance.font.size.small
+                                                color: modChip.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                                            }
+
+                                            StyledText {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: modChip.modelData.title
+                                                font.pointSize: Appearance.font.size.small
+                                                font.weight: modChip.selected ? Appearance.font.weight.strong : Appearance.font.weight.regular
+                                                color: modChip.selected ? Signal.palette.onSignalWell : Signal.palette.ink
+                                            }
                                         }
                                     }
 
-                                    Row {
-                                        id: modChipRow
+                                    Interactive {
+                                        id: modChipInteractive
 
-                                        anchors.centerIn: parent
-                                        spacing: 6
-
-                                        Glyph {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            name: modChip.modelData.icon
-                                            font.pointSize: Appearance.font.size.small
-                                            color: modChip.selected ? Signal.palette.signal : Signal.palette.inkMuted
-                                        }
-
-                                        StyledText {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: modChip.modelData.title
-                                            font.pointSize: Appearance.font.size.small
-                                            font.weight: modChip.selected ? Appearance.font.weight.strong : Appearance.font.weight.regular
-                                            color: modChip.selected ? Signal.palette.onSignalWell : Signal.palette.ink
-                                        }
+                                        radius: Appearance.rounding.small
+                                        color: modChip.selected ? Signal.palette.onSignalWell : Signal.palette.ink
+                                        onClicked: root.activeExplorerIndex = modChip.index
                                     }
                                 }
                             }
@@ -412,16 +472,24 @@ Item {
                             border.color: Signal.palette.rule
 
                             property int step: 0
+                            readonly property bool ambientActive: root.visible && root.windowActive && root.explorerOpen && !Choreography.reducedMotion && Choreography.ambientIntensity > 0 && Welcome.exploreSubView !== "shortcuts"
+
+                            onAmbientActiveChanged: {
+                                if (!ambientActive && (Choreography.reducedMotion || Choreography.ambientIntensity <= 0))
+                                    step = 0;
+                            }
 
                             onVisibleChanged: {
-                                if (visible)
+                                if (visible && ambientActive)
                                     step = (step + 1) % 4;
+                                else if (Choreography.reducedMotion || Choreography.ambientIntensity <= 0)
+                                    step = 0;
                             }
 
                             Timer {
                                 interval: 1400
                                 repeat: true
-                                running: root.visible && root.windowActive && root.explorerOpen && !Choreography.reducedMotion && Welcome.exploreSubView !== "shortcuts"
+                                running: previewStage.ambientActive
                                 onTriggered: previewStage.step = (previewStage.step + 1) % 4
                             }
 
@@ -451,8 +519,13 @@ Item {
                                     }
                                 }
 
-                                // Animated miniature preview canvas
+                                // Tailored Signal-Bezel miniature preview canvas per module
                                 StyledRect {
+                                    id: previewCanvas
+
+                                    readonly property string modId: root.activeExplorerModule.id
+                                    readonly property int stepIdx: previewStage.step
+
                                     Layout.fillWidth: true
                                     implicitHeight: 54
                                     radius: Appearance.rounding.small
@@ -461,35 +534,395 @@ Item {
                                     border.color: Signal.palette.rule
                                     clip: true
 
-                                    Row {
-                                        anchors.centerIn: parent
-                                        spacing: 6
+                                    // 1. Temporal: orbital weather node + tabular clock + .ics agenda chip
+                                    RowLayout {
+                                        visible: previewCanvas.modId === "temporal"
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 10
 
-                                        Repeater {
-                                            model: 7
+                                        Item {
+                                            Layout.preferredWidth: 36
+                                            Layout.preferredHeight: 36
 
                                             Rectangle {
-                                                required property int index
+                                                anchors.fill: parent
+                                                radius: width / 2
+                                                color: "transparent"
+                                                border.width: 1
+                                                border.color: Signal.palette.ruleStrong
+                                            }
 
-                                                readonly property real wave: 0.35 + 0.65 * Math.abs(Math.sin(((previewStage.step + root.activeExplorerIndex) * 0.85) + index * 0.65))
-                                                readonly property bool lit: index === ((previewStage.step * 2 + root.activeExplorerIndex) % 7)
+                                            Rectangle {
+                                                readonly property real ang: (previewCanvas.stepIdx * Math.PI / 2) - Math.PI / 2
+                                                width: 8
+                                                height: 8
+                                                radius: 4
+                                                color: Signal.palette.signal
+                                                x: 14 + Math.round(14 * Math.cos(ang))
+                                                y: 14 + Math.round(14 * Math.sin(ang))
 
-                                                anchors.bottom: parent.bottom
-                                                width: 18
-                                                height: root.activeExplorerModule.id === "workspaces"
-                                                    ? 18
-                                                    : Math.max(8, Math.round(32 * wave))
-                                                radius: Appearance.rounding.small
-                                                color: lit ? Signal.palette.signal : (index % 2 === 0 ? Signal.palette.cue : Signal.palette.ruleStrong)
+                                                Behavior on x {
+                                                    enabled: Choreography.spatial
+                                                    MotionAnim { kind: "settleFast" }
+                                                }
+                                                Behavior on y {
+                                                    enabled: Choreography.spatial
+                                                    MotionAnim { kind: "settleFast" }
+                                                }
+                                            }
+                                        }
 
-                                                Behavior on height {
-                                                    enabled: Choreography.animated
-                                                    MotionAnim {
-                                                        kind: "standard"
-                                                        speed: "medium"
+                                        StyledText {
+                                            text: ["09:00", "12:30", "15:00", "18:30"][previewCanvas.stepIdx]
+                                            mono: true
+                                            font.weight: Appearance.font.weight.strong
+                                            color: Signal.palette.ink
+                                        }
+
+                                        StyledRect {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 24
+                                            radius: Appearance.rounding.small
+                                            color: Signal.palette.cueWell
+                                            border.width: 1
+                                            border.color: Signal.palette.cue
+
+                                            StyledText {
+                                                anchors.centerIn: parent
+                                                text: qsTr(".ics · Sync")
+                                                mono: true
+                                                font.pointSize: Appearance.font.size.smaller
+                                                color: Signal.palette.onCueWell
+                                            }
+                                        }
+                                    }
+
+                                    // 2. Audio: 10-band PipeWire EQ bars + dB readout
+                                    RowLayout {
+                                        visible: previewCanvas.modId === "audio"
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 8
+
+                                        Row {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 34
+                                            spacing: 4
+
+                                            Repeater {
+                                                model: 10
+
+                                                Rectangle {
+                                                    required property int index
+                                                    readonly property real hRatio: 0.25 + 0.72 * Math.abs(Math.sin(previewCanvas.stepIdx * 0.9 + index * 0.55))
+
+                                                    anchors.bottom: parent.bottom
+                                                    width: 12
+                                                    height: Math.max(6, Math.round(32 * hRatio))
+                                                    radius: 2
+                                                    color: index === (previewCanvas.stepIdx * 2 + 1) % 10 ? Signal.palette.signal : (index % 2 === 0 ? Signal.palette.cue : Signal.palette.ruleStrong)
+
+                                                    Behavior on height {
+                                                        enabled: Choreography.animated
+                                                        MotionAnim { kind: "standard"; speed: "medium" }
                                                     }
                                                 }
                                             }
+                                        }
+
+                                        StyledText {
+                                            text: qsTr("EQ 10B")
+                                            mono: true
+                                            font.pointSize: Appearance.font.size.smaller
+                                            color: Signal.palette.phosphor
+                                        }
+                                    }
+
+                                    // 3. Workspaces: 5 numbered cells + sliding OnAirBar needle
+                                    Item {
+                                        visible: previewCanvas.modId === "workspaces"
+                                        anchors.centerIn: parent
+                                        width: wsRow.implicitWidth
+                                        height: 30
+
+                                        StyledRect {
+                                            id: wsNeedle
+
+                                            readonly property int targetIdx: previewCanvas.stepIdx % 5
+                                            x: targetIdx * 34
+                                            y: 0
+                                            width: 28
+                                            height: 28
+                                            radius: Appearance.rounding.small
+                                            color: Signal.palette.signalWell
+                                            border.width: 1
+                                            border.color: Signal.palette.signal
+
+                                            Behavior on x {
+                                                enabled: Choreography.spatial
+                                                MotionAnim { kind: "settle" }
+                                            }
+                                        }
+
+                                        Row {
+                                            id: wsRow
+                                            spacing: 6
+
+                                            Repeater {
+                                                model: 5
+
+                                                Item {
+                                                    required property int index
+                                                    width: 28
+                                                    height: 28
+
+                                                    StyledText {
+                                                        anchors.centerIn: parent
+                                                        text: String(parent.index + 1)
+                                                        mono: true
+                                                        font.weight: Appearance.font.weight.strong
+                                                        color: parent.index === (previewCanvas.stepIdx % 5) ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // 4. Wallpapers: diagonal swatch cards + circular reveal badge
+                                    Row {
+                                        visible: previewCanvas.modId === "wallpapers"
+                                        anchors.centerIn: parent
+                                        spacing: 8
+
+                                        Repeater {
+                                            model: [qsTr("Night"), qsTr("Sierra"), qsTr("Day")]
+
+                                            StyledRect {
+                                                required property int index
+                                                required property string modelData
+                                                readonly property bool activeCard: index === (previewCanvas.stepIdx % 3)
+
+                                                width: activeCard ? 86 : 64
+                                                height: 32
+                                                radius: Appearance.rounding.small
+                                                color: activeCard ? Signal.palette.signalWell : Signal.palette.panel
+                                                border.width: 1
+                                                border.color: activeCard ? Signal.palette.signal : Signal.palette.rule
+
+                                                Behavior on width {
+                                                    enabled: Choreography.spatial
+                                                    MotionAnim { kind: "settleFast" }
+                                                }
+                                                Behavior on color {
+                                                    CAnim {}
+                                                }
+
+                                                StyledText {
+                                                    anchors.centerIn: parent
+                                                    text: parent.modelData
+                                                    mono: true
+                                                    font.pointSize: Appearance.font.size.smaller
+                                                    color: parent.activeCard ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // 5. Insights: telemetry bars + tabular load readout
+                                    RowLayout {
+                                        visible: previewCanvas.modId === "insights"
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 10
+
+                                        Row {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 34
+                                            spacing: 6
+
+                                            Repeater {
+                                                model: 6
+
+                                                Rectangle {
+                                                    required property int index
+                                                    readonly property real val: [0.35, 0.72, 0.54, 0.85, 0.45, 0.65][(index + previewCanvas.stepIdx) % 6]
+
+                                                    anchors.bottom: parent.bottom
+                                                    width: 16
+                                                    height: Math.max(8, Math.round(32 * val))
+                                                    radius: 2
+                                                    color: index % 3 === 0 ? Signal.palette.signal : (index % 3 === 1 ? Signal.palette.phosphor : Signal.palette.cue)
+
+                                                    Behavior on height {
+                                                        enabled: Choreography.animated
+                                                        MotionAnim { kind: "standard"; speed: "medium" }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        StyledText {
+                                            text: [qsTr("CPU 28%"), qsTr("CPU 42%"), qsTr("RAM 51%"), qsTr(".LRC ON")][previewCanvas.stepIdx]
+                                            mono: true
+                                            font.pointSize: Appearance.font.size.smaller
+                                            color: Signal.palette.signal
+                                        }
+                                    }
+
+                                    // 6. Signal: Day/Night split Signal Bezel swatch + active motion profile
+                                    RowLayout {
+                                        visible: previewCanvas.modId === "signal"
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 8
+
+                                        StyledRect {
+                                            Layout.preferredWidth: 74
+                                            Layout.preferredHeight: 32
+                                            radius: Appearance.rounding.small
+                                            color: previewCanvas.stepIdx % 2 === 0 ? Signal.palette.panel : Signal.palette.inverse
+                                            border.width: 1
+                                            border.color: Signal.palette.ruleStrong
+
+                                            Behavior on color { CAnim {} }
+
+                                            StyledText {
+                                                anchors.centerIn: parent
+                                                text: previewCanvas.stepIdx % 2 === 0 ? qsTr("SIGNAL") : qsTr("CERAMIC")
+                                                mono: true
+                                                font.pointSize: Appearance.font.size.smaller
+                                                color: previewCanvas.stepIdx % 2 === 0 ? Signal.palette.ink : Signal.palette.onInverse
+                                            }
+                                        }
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: qsTr("Profile: %1").arg(Appearance.anim.motionProfile)
+                                            mono: true
+                                            font.pointSize: Appearance.font.size.smaller
+                                            color: Signal.palette.inkMuted
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    // 7. Companions: Javi/Bitín/Capi perch badge + stepping pose pill
+                                    RowLayout {
+                                        visible: previewCanvas.modId === "companions"
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 10
+
+                                        Glyph {
+                                            name: "feather"
+                                            color: Signal.palette.signal
+                                            font.pointSize: Appearance.font.size.large
+                                            transform: Translate {
+                                                y: Choreography.spatial ? [0, -3, 0, 2][previewCanvas.stepIdx] : 0
+                                            }
+                                        }
+
+                                        StyledRect {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 26
+                                            radius: Appearance.rounding.small
+                                            color: Signal.palette.panel
+                                            border.width: 1
+                                            border.color: Signal.palette.ruleStrong
+
+                                            StyledText {
+                                                anchors.centerIn: parent
+                                                text: [qsTr("Javi · Idle"), qsTr("Bitín · Greet"), qsTr("Capi · Rest"), qsTr("Pixel-Sharp")][previewCanvas.stepIdx]
+                                                mono: true
+                                                font.pointSize: Appearance.font.size.smaller
+                                                color: Signal.palette.ink
+                                            }
+                                        }
+                                    }
+
+                                    // 8. Apps: provenance chips cycling focus
+                                    Row {
+                                        visible: previewCanvas.modId === "apps"
+                                        anchors.centerIn: parent
+                                        spacing: 8
+
+                                        Repeater {
+                                            model: [qsTr("Arch"), qsTr("Flatpak"), qsTr("AI Local")]
+
+                                            StyledRect {
+                                                required property int index
+                                                required property string modelData
+                                                readonly property bool lit: index === (previewCanvas.stepIdx % 3)
+
+                                                width: 72
+                                                height: 28
+                                                radius: Appearance.rounding.small
+                                                color: lit ? Signal.palette.phosphorWell : Signal.palette.panel
+                                                border.width: 1
+                                                border.color: lit ? Signal.palette.phosphor : Signal.palette.rule
+
+                                                Behavior on color { CAnim {} }
+
+                                                StyledText {
+                                                    anchors.centerIn: parent
+                                                    text: parent.modelData
+                                                    mono: true
+                                                    font.pointSize: Appearance.font.size.smaller
+                                                    color: parent.lit ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // 9. Launcher: ?, CSS units & FX examples
+                                    RowLayout {
+                                        visible: previewCanvas.modId === "launcher"
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 8
+
+                                        StyledRect {
+                                            Layout.fillWidth: true
+                                            implicitHeight: 28
+                                            radius: Appearance.rounding.small
+                                            color: Signal.palette.panel
+                                            border.width: 1
+                                            border.color: Signal.palette.cue
+
+                                            StyledText {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 8
+                                                text: [qsTr("? arch pipewire"), qsTr("32 px to rem → 2 rem"), qsTr("10 km to mi → 6.21 mi"), qsTr("100 USD → ARS")][previewCanvas.stepIdx]
+                                                mono: true
+                                                font.pointSize: Appearance.font.size.smaller
+                                                color: Signal.palette.ink
+                                            }
+                                        }
+                                    }
+
+                                    // 10. Capture: OCR & HEX color swatch reticle
+                                    RowLayout {
+                                        visible: previewCanvas.modId === "capture"
+                                        anchors.fill: parent
+                                        anchors.margins: 8
+                                        spacing: 10
+
+                                        StyledRect {
+                                            Layout.preferredWidth: 26
+                                            Layout.preferredHeight: 26
+                                            radius: Appearance.rounding.small
+                                            color: Signal.palette.signal
+                                            border.width: 1
+                                            border.color: Signal.palette.ruleStrong
+                                        }
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: [qsTr("Screenshot Region"), qsTr("OCR · Copy Text"), qsTr("Color · HEX Sample"), qsTr("Local Tesseract")][previewCanvas.stepIdx]
+                                            mono: true
+                                            font.pointSize: Appearance.font.size.smaller
+                                            color: Signal.palette.ink
                                         }
                                     }
                                 }
@@ -632,7 +1065,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: resultCard.modelData.available
                                         ? resultCard.modelData.subtitle
-                                        : qsTr("%1 (%2)").arg(resultCard.modelData.subtitle).arg(resultCard.modelData.unavailableReason)
+                                        : qsTr("%1 (%2)").arg(resultCard.modelData.subtitle).arg(root.localizedUnavailableReason(resultCard.modelData))
                                     font.pointSize: Appearance.font.size.smaller
                                     color: Signal.palette.inkMuted
                                     wrapMode: Text.WordWrap

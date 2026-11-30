@@ -185,7 +185,12 @@ def test_host_hybrid_motion_and_reduced_motion():
     assert "bobY" in HOST
     assert "flyAnim" in HOST and "landAnim" in HOST
     assert "reducedMotion" in HOST
-    assert "Easing.InOutQuad" in HOST or "Easing.OutBounce" in HOST
+    assert "Choreography.effectiveDuration" in HOST
+    assert "Easing.BezierSpline" in HOST
+    for curve in ("Choreography.curves.sweep", "Choreography.curves.enter", "Choreography.curves.settle", "Choreography.curves.exit"):
+        assert curve in HOST, f"CompanionHost missing Signal Motion curve {curve}"
+    for legacy in ("Easing.InOutQuad", "Easing.OutQuad", "Easing.OutBounce", "Easing.InQuad"):
+        assert legacy not in HOST, f"CompanionHost still uses hardcoded legacy easing {legacy}"
 
 
 def test_host_sleep_and_wake():
@@ -501,3 +506,16 @@ def test_companion_module_contains_no_process_blocks():
             exec_hits.append(str(qml.relative_to(ROOT)))
     assert not process_hits, f"ADR-002 violation: Process blocks in modules/companion/: {process_hits}"
     assert not exec_hits, f"ADR-002 violation: execDetached calls in modules/companion/: {exec_hits}"
+
+
+def test_host_guards_empty_screen_list():
+    assert 'Quickshell.screens[0]?.name ?? ""' in HOST
+
+
+def test_companion_registry_uses_multi_root_payload_dir_with_fallback():
+    reg = (COMPANION / "CompanionRegistry.qml").read_text(encoding="utf-8")
+    assert 'typeof Plugins.payloadDir === "function"' in reg
+    assert "Plugins.payloadDir(pluginId)" in reg
+    assert "`${Plugins.pluginsDir}/${pluginId}`" in reg
+    assert reg.count("if (!baseDir)") == 2
+    assert "if (!basePath)" in reg

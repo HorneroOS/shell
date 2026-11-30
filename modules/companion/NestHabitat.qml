@@ -111,7 +111,7 @@ Scope {
     // only while one is pending, motion is allowed and the LEDs are drawn.
     Timer {
         interval: 700
-        running: root.ledsShown && root.anyBlink && !root.reducedMotion && Choreography.spatial
+        running: root.ledsShown && root.anyBlink && !root.reducedMotion && Choreography.spatial && Choreography.ambientIntensity > 0
         repeat: true
         onTriggered: root.blinkOn = !root.blinkOn
         onRunningChanged: {

@@ -35,6 +35,20 @@ Singleton {
     property string editionName: ""
     property string compositorName: ""
 
+    property bool compositionLoading: false
+    property bool compositionLoaded: false
+    property bool compositionAvailable: false
+    property string compositionEdition: ""
+    property var compositionPlugins: []
+    property var compositionProfiles: []
+
+    function refreshExtensionComposition(): void {
+        if (pluginCompositionProc.running)
+            return;
+        root.compositionLoading = true;
+        pluginCompositionProc.running = true;
+    }
+
     function refresh(): void {
         if (root.loading)
             return;
@@ -157,5 +171,39 @@ Singleton {
             }
         }
         onExited: root._checkDone()
+    }
+
+    Process {
+        id: pluginCompositionProc
+
+        command: ["horneroctl", "--json", "plugin", "composition"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const env = root._parseEnv(text);
+                if (!env || !env.ok || !env.data) {
+                    root.compositionAvailable = false;
+                    root.compositionPlugins = [];
+                    root.compositionProfiles = [];
+                    root.compositionEdition = "";
+                    return;
+                }
+                try {
+                    const plugins = JSON.parse(env.data.plugins || "[]");
+                    const profiles = JSON.parse(env.data.profiles || "[]");
+                    root.compositionEdition = String(env.data.edition || "");
+                    root.compositionPlugins = Array.isArray(plugins) ? plugins : [];
+                    root.compositionProfiles = Array.isArray(profiles) ? profiles : [];
+                    root.compositionAvailable = root.compositionPlugins.length > 0;
+                } catch (e) {
+                    root.compositionAvailable = false;
+                    root.compositionPlugins = [];
+                    root.compositionProfiles = [];
+                }
+            }
+        }
+        onExited: {
+            root.compositionLoading = false;
+            root.compositionLoaded = true;
+        }
     }
 }

@@ -23,11 +23,12 @@ Item {
     // Reduced motion: hold frame 0 of every reel, never advance.
     property bool holdStill: false
     property int currentIndex: 0
+    property bool _oneShotDone: false
 
     signal finished()
 
-    readonly property bool advancing: root.playing && !root.paused && !root.holdStill && root.frames.length > 1
-    readonly property string currentFrame: root.frames.length > 0 ? root.frames[Math.min(root.currentIndex, root.frames.length - 1)] : root.fallbackFrame
+    readonly property bool advancing: root.playing && !root.paused && !root.holdStill && !root._oneShotDone && root.frames.length > 1
+    readonly property string currentFrame: root.frames.length > 0 ? root.frames[root.holdStill ? 0 : Math.min(root.currentIndex, root.frames.length - 1)] : root.fallbackFrame
     readonly property string nextFrame: root.frames.length > 1 ? root.frames[(root.currentIndex + 1) % root.frames.length] : root.currentFrame
     readonly property int currentMs: {
         const d = root.durations[Math.min(root.currentIndex, root.frames.length - 1)];
@@ -35,6 +36,7 @@ Item {
     }
 
     function restart(): void {
+        root._oneShotDone = false;
         root.currentIndex = 0;
     }
 
@@ -46,11 +48,13 @@ Item {
         root.loop = loop ?? true;
         root.durations = durations ?? [];
         root.restart();
-        // Single-frame (or empty) non-looping reels never run the timer,
-        // so finished() would never fire and a one-shot override would
-        // stick forever. Complete asynchronously instead.
-        if (!root.loop && root.frames.length <= 1)
+        // Single-frame (or empty) non-looping reels, and any non-looping reel
+        // held still under Reduced Motion, never run the timer, so finished()
+        // would never fire and a one-shot override would stick forever.
+        if (!root.loop && (root.holdStill || root.frames.length <= 1)) {
+            root._oneShotDone = true;
             Qt.callLater(root.finished);
+        }
     }
 
     Timer {
@@ -66,7 +70,7 @@ Item {
                 if (root.loop) {
                     root.currentIndex = 0;
                 } else {
-                    root.playing = false;
+                    root._oneShotDone = true;
                     root.finished();
                 }
             } else {
@@ -75,7 +79,23 @@ Item {
         }
     }
 
+    onHoldStillChanged: {
+        if (root.holdStill) {
+            root.currentIndex = 0;
+            if (root.playing && !root.loop && !root._oneShotDone) {
+                root._oneShotDone = true;
+                Qt.callLater(root.finished);
+            }
+        }
+    }
+
+    onPlayingChanged: {
+        if (root.playing)
+            root._oneShotDone = false;
+    }
+
     onFramesChanged: {
+        root._oneShotDone = false;
         if (root.currentIndex >= root.frames.length)
             root.currentIndex = 0;
     }

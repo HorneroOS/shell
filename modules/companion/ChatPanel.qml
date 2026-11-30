@@ -74,7 +74,7 @@ Item {
 
     Timer {
         interval: 400
-        running: root.bridge.busy && !(Appearance.anim.reduced || CompanionStore.reducedMotion)
+        running: root.visible && root.bridge.busy && !(Appearance.anim.reduced || CompanionStore.reducedMotion)
         repeat: true
         onTriggered: root.dotPhase = (root.dotPhase + 1) % 4
     }
@@ -272,7 +272,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 2
-                color: Qt.alpha(Signal.palette.signal, CompanionStore.reducedMotion ? 0.25 : 0.45)
+                color: Qt.alpha(Signal.palette.signal, (Appearance.anim.reduced || CompanionStore.reducedMotion) ? 0.25 : 0.45)
                 radius: 1
             }
 
@@ -327,7 +327,7 @@ Item {
                     text: root.bridge.currentModel
                     font.family: Appearance.font.family.mono
                     font.pointSize: Appearance.font.size.smaller
-                    color: Signal.palette.ruleStrong
+                    color: Signal.palette.inkMuted
                 }
 
                 IconButton {
@@ -381,7 +381,7 @@ Item {
                     text: CompanionStore.chatMode === "agent" ? qsTr("Approvals ask you first") : qsTr("Approval requests are denied automatically")
                     font.family: Appearance.font.family.mono
                     font.pointSize: Appearance.font.size.smaller
-                    color: Signal.palette.ruleStrong
+                    color: Signal.palette.inkMuted
                     elide: Text.ElideRight
                 }
             }
@@ -410,6 +410,8 @@ Item {
                 }
 
                 delegate: Item {
+                    id: historyDelegate
+
                     required property var modelData
 
                     property bool traceOpen: false
@@ -472,22 +474,22 @@ Item {
                             anchors.margins: Appearance.padding.large
                             spacing: Appearance.spacing.small
 
-                            StyledText {
-                                text: parent.parent.parent.traceOpen ? qsTr("HIDE ACTIVITY TRACE") : qsTr("SHOW ACTIVITY TRACE")
+                            TextButton {
+                                type: TextButton.Text
+                                text: historyDelegate.traceOpen ? qsTr("HIDE ACTIVITY TRACE") : qsTr("SHOW ACTIVITY TRACE")
                                 font.family: Appearance.font.family.mono
                                 font.pointSize: Appearance.font.size.smaller
-                                color: Signal.palette.phosphor
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: parent.parent.parent.parent.traceOpen = !parent.parent.parent.parent.traceOpen
-                                }
+                                horizontalPadding: Appearance.padding.small
+                                verticalPadding: Appearance.padding.small
+                                activeOnColour: Signal.palette.phosphor
+                                inactiveOnColour: Signal.palette.phosphor
+                                Accessible.name: text
+                                onClicked: historyDelegate.traceOpen = !historyDelegate.traceOpen
                             }
 
                             StyledText {
                                 Layout.fillWidth: true
-                                visible: parent.parent.parent.traceOpen
+                                visible: historyDelegate.traceOpen
                                 text: modelData.trace ?? ""
                                 textFormat: Text.PlainText
                                 font.family: Appearance.font.family.mono

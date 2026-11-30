@@ -39,6 +39,24 @@ SectionContainer {
         }
     }
 
+    SwitchRow {
+        label: qsTr("Orbital clock & hourly weather")
+        checked: root.rootItem.orbitalWeather
+        onToggled: checked => {
+            root.rootItem.orbitalWeather = checked;
+            root.rootItem.saveConfig();
+        }
+    }
+
+    SwitchRow {
+        label: qsTr("12-hour clock (AM/PM)")
+        checked: root.rootItem.useTwelveHourClock
+        onToggled: checked => {
+            root.rootItem.useTwelveHourClock = checked;
+            root.rootItem.saveConfig();
+        }
+    }
+
     SectionContainer {
         contentSpacing: Appearance.spacing.small
 

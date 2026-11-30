@@ -1,4 +1,5 @@
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.config
 import Quickshell
@@ -43,10 +44,14 @@ ColumnLayout {
             color: Signal.palette.signal
             radius: Appearance.rounding.small
 
-            implicitWidth: moveToWsIcon.implicitWidth + Appearance.padding.small * 2
-            implicitHeight: moveToWsIcon.implicitHeight + Appearance.padding.small
+            implicitWidth: Math.max(28, moveToWsIcon.implicitWidth + Appearance.padding.small * 2)
+            implicitHeight: Math.max(28, moveToWsIcon.implicitHeight + Appearance.padding.small)
 
-            StateLayer {
+            Accessible.role: Accessible.Button
+            Accessible.name: root.moveToWsExpanded ? qsTr("Collapse workspace selector") : qsTr("Expand workspace selector")
+
+            Interactive {
+                radius: parent.radius
                 color: Signal.palette.onSignal
 
                 function onClicked(): void {
@@ -73,6 +78,7 @@ ColumnLayout {
         Layout.rightMargin: Appearance.padding.large * 2
 
         Layout.preferredHeight: root.moveToWsExpanded ? implicitHeight : 0
+        visible: height > 0
         clip: true
 
         topMargin: Appearance.spacing.normal
@@ -98,6 +104,7 @@ ColumnLayout {
                     color: isCurrent ? Signal.tPalette.lifted : Signal.palette.phosphorWell
                     onColor: isCurrent ? Signal.palette.ink : Signal.palette.onPhosphorWell
                     text: wsLabel
+                    accessibleName: qsTr("Move window to workspace %1").arg(wsLabel)
                     disabled: isCurrent
 
                     function onClicked(): void {
@@ -162,6 +169,10 @@ ColumnLayout {
         property color onColor: Signal.palette.ink
         property alias disabled: stateLayer.disabled
         property alias text: label.text
+        property string accessibleName: ""
+
+        Accessible.role: Accessible.Button
+        Accessible.name: accessibleName || label.text
 
         function onClicked(): void {
         }
@@ -169,11 +180,12 @@ ColumnLayout {
         radius: Appearance.rounding.small
 
         Layout.fillWidth: true
-        implicitHeight: label.implicitHeight + Appearance.padding.small * 2
+        implicitHeight: Math.max(28, label.implicitHeight + Appearance.padding.small * 2)
 
-        StateLayer {
+        Interactive {
             id: stateLayer
 
+            radius: parent.radius
             color: parent.onColor
 
             function onClicked(): void {

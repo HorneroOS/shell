@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.components
 import qs.components.controls
 import qs.components.effects
+import qs.components.motion
 import qs.services
 import qs.config
 import Hornero
@@ -134,8 +135,8 @@ Loader {
             border.width: 1
             border.color: Signal.palette.ruleStrong
 
-            scale: 0
-            Component.onCompleted: scale = Qt.binding(() => root.props.recordingConfirmDelete ? 1 : 0)
+            scale: Choreography.morph ? 0 : 1
+            Component.onCompleted: scale = Qt.binding(() => (root.props.recordingConfirmDelete || !Choreography.morph) ? 1 : 0)
 
             width: Math.min(parent.width - Appearance.padding.large * 2, implicitWidth)
             implicitWidth: deleteConfirmationLayout.implicitWidth + Appearance.padding.large * 3
@@ -195,15 +196,15 @@ Loader {
             }
 
             Behavior on scale {
-                Anim {
-                    duration: Appearance.anim.durations.settle
-                    easing.bezierCurve: Appearance.anim.curves.settle
+                enabled: Choreography.morph
+                MotionAnim {
+                    kind: "settle"
                 }
             }
         }
     }
 
     Behavior on opacity {
-        Anim {}
+        FadeAnim {}
     }
 }

@@ -4,6 +4,7 @@ import qs.config
 import qs.utils
 import Hornero
 import Quickshell
+import Quickshell.Io
 import QtQuick
 
 Singleton {
@@ -16,11 +17,14 @@ Singleton {
     property list<var> hourlyForecast
     property string lastError: ""
     property bool loading: false
+    property bool cachedOffline: false
+    property bool _adoptingCache: false
     // Wall-clock ms of the last successful forecast. Opening a dashboard view
     // must not wipe a good forecast and refetch it (3 sequential HTTPS calls):
     // refreshIfStale() keeps the data on screen and refreshes in the background.
     property double lastFetchMs: 0
     readonly property int freshMs: 15 * 60 * 1000
+    readonly property string cachePath: `${Paths.cache}/weather/forecast.json`
 
     readonly property bool locationConfigured: !!(Config.services.weatherLocation || "").trim()
     property int _requestGeneration: 0
@@ -29,8 +33,12 @@ Singleton {
     readonly property string description: {
         if (!locationConfigured)
             return qsTr("Set a location");
-        if (cc?.weatherDesc)
-            return cc.weatherDesc;
+        if (cc) {
+            if (cc.weatherCode !== undefined && cc.weatherCode !== null)
+                return getWeatherCondition(cc.weatherCode);
+            if (cc.weatherDesc)
+                return cc.weatherDesc;
+        }
         if (loading)
             return qsTr("Loading…");
         if (lastError)
@@ -49,10 +57,18 @@ Singleton {
     }
     readonly property int humidity: cc?.humidity ?? 0
     readonly property real windSpeed: cc?.windSpeed ?? 0
+    readonly property string windUnit: Config.services.useFahrenheit ? "mph" : "km/h"
     readonly property string sunrise: cc ? Qt.formatDateTime(new Date(cc.sunrise), Config.services.useTwelveHourClock ? "h:mm A" : "h:mm") : "--:--"
     readonly property string sunset: cc ? Qt.formatDateTime(new Date(cc.sunset), Config.services.useTwelveHourClock ? "h:mm A" : "h:mm") : "--:--"
 
     readonly property var cachedCities: new Map()
+
+    function formatWind(kmh: real): string {
+        if (!kmh || isNaN(kmh) || kmh <= 0)
+            return "";
+        const val = Config.services.useFahrenheit ? Math.round(kmh * 0.621371) : Math.round(kmh);
+        return `${val} ${root.windUnit}`;
+    }
 
     // Empty location is an offline state. Opening any weather view or
     // refreshing it must never infer consent to send an IP/location.
@@ -66,9 +82,16 @@ Singleton {
         hourlyForecast = [];
         city = "";
         loc = "";
+        root.cachedOffline = false;
         loading = !!configLocation;
-        if (!configLocation)
+        if (!configLocation) {
+            if (typeof root._purgeCache === "function")
+                root._purgeCache();
             return;
+        }
+
+        if (typeof root._loadCacheForLocation === "function")
+            root._loadCacheForLocation(configLocation);
 
         if (configLocation.indexOf(",") !== -1 && !isNaN(parseFloat(configLocation.split(",")[0]))) {
             _setLocation(configLocation, "");
@@ -111,6 +134,7 @@ Singleton {
             return;
         }
 
+        const unknownCity = typeof qsTr === "function" ? qsTr("Unknown City") : "Unknown City";
         const [lat, lon] = coords.split(",");
         // Identify the application as required by the Nominatim usage policy.
         const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=geocodejson`;
@@ -119,24 +143,26 @@ Singleton {
                 const geo = JSON.parse(text).features?.[0]?.properties?.geocoding;
                 if (geo) {
                     const geoCity = geo.type === "city" ? geo.name : (geo.city || geo.name || geo.state);
-                    city = geoCity || "Unknown City";
+                    city = geoCity || unknownCity;
                 } else {
-                    city = "Unknown City";
+                    city = unknownCity;
                 }
                 cachedCities.set(coords, city);
             } catch (e) {
-                city = "Unknown City";
+                city = unknownCity;
                 cachedCities.set(coords, city);
             }
         }, err => {
             console.warn("Weather: reverse geocode failed", err);
-            city = city || "Unknown City";
+            city = city || unknownCity;
             cachedCities.set(coords, city);
         }, "HorneroOS Shell (https://github.com/HorneroOS/shell; https://horneroos.com)");
     }
 
     function fetchCoordsFromCity(cityName: string): void {
-        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`;
+        const langSource = typeof Language !== "undefined" && Language.uiLocale ? Language.uiLocale : "en";
+        const geoLang = encodeURIComponent(String(langSource).split("_")[0] || "en");
+        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=${geoLang}&format=json`;
 
         request(url, text => {
             try {
@@ -167,7 +193,7 @@ Singleton {
     function refreshIfStale(): void {
         if (!locationConfigured)
             return;
-        if (ready && lastFetchMs > 0 && Date.now() - lastFetchMs < freshMs)
+        if (ready && !cachedOffline && lastFetchMs > 0 && Date.now() - lastFetchMs < freshMs)
             return;
         if (ready && loc) {
             fetchWeatherData();
@@ -233,6 +259,8 @@ Singleton {
                         hour: time.getHours(),
                         tempC: Math.round(json.hourly.temperature_2m[i]),
                         tempF: Math.round(toFahrenheit(json.hourly.temperature_2m[i])),
+                        windSpeed: json.hourly.wind_speed_10m ? json.hourly.wind_speed_10m[i] : null,
+                        precipProb: json.hourly.precipitation_probability ? json.hourly.precipitation_probability[i] : null,
                         weatherCode: json.hourly.weather_code[i],
                         icon: Icons.getWeatherIcon(String(json.hourly.weather_code[i]))
                     });
@@ -240,7 +268,9 @@ Singleton {
                 hourlyForecast = hourlyList;
                 lastError = "";
                 lastFetchMs = Date.now();
+                root.cachedOffline = false;
                 loading = false;
+                root._persistCache((Config.services.weatherLocation || "").trim());
             } catch (e) {
                 loading = false;
                 lastError = qsTr("Weather parse failed");
@@ -263,7 +293,7 @@ Singleton {
 
         const [lat, lon] = loc.split(",");
         const baseUrl = "https://api.open-meteo.com/v1/forecast";
-        const params = ["latitude=" + lat, "longitude=" + lon, "hourly=weather_code,temperature_2m", "daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset", "current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m", "timezone=auto", "forecast_days=7"];
+        const params = ["latitude=" + lat, "longitude=" + lon, "hourly=weather_code,temperature_2m,wind_speed_10m,precipitation_probability", "daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset", "current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m", "timezone=auto", "forecast_days=7"];
 
         return baseUrl + "?" + params.join("&");
     }
@@ -271,39 +301,159 @@ Singleton {
     function getWeatherCondition(code: var): string {
         const key = String(code);
         const conditions = {
-            "0": "Clear",
-            "1": "Clear",
-            "2": "Partly cloudy",
-            "3": "Overcast",
-            "45": "Fog",
-            "48": "Fog",
-            "51": "Drizzle",
-            "53": "Drizzle",
-            "55": "Drizzle",
-            "56": "Freezing drizzle",
-            "57": "Freezing drizzle",
-            "61": "Light rain",
-            "63": "Rain",
-            "65": "Heavy rain",
-            "66": "Light rain",
-            "67": "Heavy rain",
-            "71": "Light snow",
-            "73": "Snow",
-            "75": "Heavy snow",
-            "77": "Snow",
-            "80": "Light rain",
-            "81": "Rain",
-            "82": "Heavy rain",
-            "85": "Light snow showers",
-            "86": "Heavy snow showers",
-            "95": "Thunderstorm",
-            "96": "Thunderstorm with hail",
-            "99": "Thunderstorm with hail"
+            "0": qsTr("Clear"),
+            "1": qsTr("Clear"),
+            "2": qsTr("Partly cloudy"),
+            "3": qsTr("Overcast"),
+            "45": qsTr("Fog"),
+            "48": qsTr("Fog"),
+            "51": qsTr("Drizzle"),
+            "53": qsTr("Drizzle"),
+            "55": qsTr("Drizzle"),
+            "56": qsTr("Freezing drizzle"),
+            "57": qsTr("Freezing drizzle"),
+            "61": qsTr("Light rain"),
+            "63": qsTr("Rain"),
+            "65": qsTr("Heavy rain"),
+            "66": qsTr("Light rain"),
+            "67": qsTr("Heavy rain"),
+            "71": qsTr("Light snow"),
+            "73": qsTr("Snow"),
+            "75": qsTr("Heavy snow"),
+            "77": qsTr("Snow"),
+            "80": qsTr("Light rain"),
+            "81": qsTr("Rain"),
+            "82": qsTr("Heavy rain"),
+            "85": qsTr("Light snow showers"),
+            "86": qsTr("Heavy snow showers"),
+            "95": qsTr("Thunderstorm"),
+            "96": qsTr("Thunderstorm with hail"),
+            "99": qsTr("Thunderstorm with hail")
         };
-        return conditions[key] || "Unknown";
+        return conditions[key] || qsTr("Unknown");
     }
 
-    onLocChanged: fetchWeatherData()
+    function _purgeCache(): void {
+        cacheWriteProc.hasPending = false;
+        cacheWriteProc.pendingPayload = "";
+        cachePurgeProc.running = true;
+    }
+
+    function _loadCacheForLocation(locationKey: string): void {
+        if (!locationKey)
+            return;
+        cacheFile.reload();
+    }
+
+    function _persistCache(locationKey: string): void {
+        if (!locationKey || !root.locationConfigured || !root.cc || root.forecast.length === 0)
+            return;
+        const payload = JSON.stringify({
+            locationKey: locationKey,
+            loc: root.loc,
+            city: root.city,
+            cc: root.cc,
+            forecast: Array.from(root.forecast),
+            hourlyForecast: Array.from(root.hourlyForecast),
+            fetchedMs: root.lastFetchMs
+        });
+        cacheWriteProc.writeJson(payload);
+    }
+
+    FileView {
+        id: cacheFile
+
+        path: root.cachePath
+        watchChanges: false
+        onLoaded: {
+            if (!root.locationConfigured)
+                return;
+            try {
+                const parsed = JSON.parse(text());
+                const configLocation = (Config.services.weatherLocation || "").trim();
+                if (!parsed || parsed.locationKey !== configLocation)
+                    return;
+                if (root.ready && !root.cachedOffline && root.lastFetchMs > 0)
+                    return;
+                if (parsed.city && !root.city)
+                    root.city = String(parsed.city);
+                if (parsed.cc)
+                    root.cc = parsed.cc;
+                if (Array.isArray(parsed.forecast))
+                    root.forecast = parsed.forecast;
+                if (Array.isArray(parsed.hourlyForecast))
+                    root.hourlyForecast = parsed.hourlyForecast;
+                if (parsed.loc && !root.loc) {
+                    root._adoptingCache = true;
+                    root.loc = String(parsed.loc);
+                    root._adoptingCache = false;
+                }
+                if (typeof parsed.fetchedMs === "number")
+                    root.lastFetchMs = parsed.fetchedMs;
+                if (root.cc && root.forecast.length > 0)
+                    root.cachedOffline = true;
+            } catch (e) {
+                console.warn("Weather: cache parse failed", e);
+            }
+        }
+        onLoadFailed: {}
+    }
+
+    Process {
+        id: cacheWriteProc
+
+        property string sending: ""
+        property string pendingPayload: ""
+        property bool hasPending: false
+
+        function writeJson(jsonText: string): void {
+            if (cacheWriteProc.running) {
+                cacheWriteProc.pendingPayload = jsonText;
+                cacheWriteProc.hasPending = true;
+                return;
+            }
+            cacheWriteProc.sending = jsonText;
+            cacheWriteProc.command = [
+                "sh", "-c",
+                'dir="$(dirname "$1")" && mkdir -p "$dir" && tmp="$(mktemp "$dir/.forecast.XXXXXX")" && cat > "$tmp" && mv -f "$tmp" "$2"',
+                "--",
+                root.cachePath,
+                root.cachePath
+            ];
+            cacheWriteProc.stdinEnabled = true;
+            cacheWriteProc.running = true;
+        }
+
+        running: false
+        stdinEnabled: true
+        onStarted: {
+            cacheWriteProc.write(cacheWriteProc.sending);
+            cacheWriteProc.sending = "";
+            cacheWriteProc.stdinEnabled = false;
+        }
+        onExited: {
+            if (!root.locationConfigured) {
+                cacheWriteProc.hasPending = false;
+                cacheWriteProc.pendingPayload = "";
+                cachePurgeProc.running = true;
+                return;
+            }
+            if (cacheWriteProc.hasPending) {
+                const next = cacheWriteProc.pendingPayload;
+                cacheWriteProc.pendingPayload = "";
+                cacheWriteProc.hasPending = false;
+                cacheWriteProc.writeJson(next);
+            }
+        }
+    }
+
+    Process {
+        id: cachePurgeProc
+
+        command: ["rm", "-f", root.cachePath]
+    }
+
+    onLocChanged: if (!root._adoptingCache) fetchWeatherData()
 
     Connections {
         target: Config.services

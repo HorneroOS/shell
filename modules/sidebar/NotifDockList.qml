@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.config
 import Quickshell
@@ -89,6 +90,23 @@ Item {
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             preventStealing: true
             enabled: !closed
+            focus: !closed
+            activeFocusOnTab: !closed
+            onActiveFocusChanged: {
+                if (activeFocus)
+                    FocusMode.reportFocus(notif.pressed);
+            }
+            onPressedChanged: {
+                if (pressed)
+                    FocusMode.reportPointer();
+            }
+
+            Keys.onTabPressed: event => FocusMode.handleTab(notif, event, false)
+            Keys.onBacktabPressed: event => FocusMode.handleTab(notif, event, true)
+            Keys.onReturnPressed: notifInner.toggleExpand(!notifInner.expanded)
+            Keys.onEnterPressed: notifInner.toggleExpand(!notifInner.expanded)
+            Keys.onSpacePressed: notifInner.toggleExpand(!notifInner.expanded)
+            Keys.onDeletePressed: notif.closeAll()
 
             drag.target: this
             drag.axis: Drag.XAxis
@@ -155,6 +173,11 @@ Item {
                 props: root.props
                 container: root.container
                 visibilities: root.visibilities
+            }
+
+            FocusRing {
+                radius: Appearance.rounding.small + 2
+                z: 1
             }
 
             Behavior on x {

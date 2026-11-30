@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -124,7 +125,9 @@ StyledRect {
 
                 enabled: false
 
-                Anim {}
+                MotionAnim {
+                    kind: "standard"
+                }
             }
 
             Behavior on running {
@@ -133,22 +136,22 @@ StyledRect {
                         Anim {
                             target: listOrControls
                             property: "scale"
-                            to: 0.7
-                            duration: Appearance.anim.durations.short
-                            easing.bezierCurve: Appearance.anim.curves.exit
+                            to: Choreography.morph ? 0.7 : 1
+                            duration: Choreography.animated ? Choreography.quick : 0
+                            easing.bezierCurve: Choreography.curves.exit
                         }
                         Anim {
                             target: listOrControls
                             property: "opacity"
                             to: 0
-                            duration: Appearance.anim.durations.short
-                            easing.bezierCurve: Appearance.anim.curves.exit
+                            duration: Choreography.fade
+                            easing.bezierCurve: Choreography.curves.exit
                         }
                     }
                     PropertyAction {
                         target: locHeightAnim
                         property: "enabled"
-                        value: true
+                        value: Choreography.animated
                     }
                     PropertyAction {}
                     PropertyAction {
@@ -161,15 +164,15 @@ StyledRect {
                             target: listOrControls
                             property: "scale"
                             to: 1
-                            duration: Appearance.anim.durations.short
-                            easing.bezierCurve: Appearance.anim.curves.enter
+                            duration: Choreography.morph ? Choreography.quick : 0
+                            easing.bezierCurve: Choreography.curves.enter
                         }
                         Anim {
                             target: listOrControls
                             property: "opacity"
                             to: 1
-                            duration: Appearance.anim.durations.short
-                            easing.bezierCurve: Appearance.anim.curves.enter
+                            duration: Choreography.fadeIn
+                            easing.bezierCurve: Choreography.curves.enter
                         }
                     }
                 }
@@ -193,6 +196,8 @@ StyledRect {
             spacing: Appearance.spacing.normal
 
             StyledRect {
+                id: recBadge
+
                 radius: Appearance.rounding.small
                 color: Recorder.paused ? Signal.palette.phosphor : Signal.palette.alert
 
@@ -210,25 +215,32 @@ StyledRect {
                 }
 
                 Behavior on implicitWidth {
-                    Anim {}
+                    enabled: Choreography.animated
+                    MotionAnim {
+                        kind: "standard"
+                    }
                 }
 
                 SequentialAnimation on opacity {
-                    running: !Recorder.paused
+                    running: root.visible && !Recorder.paused && Choreography.animated && !Choreography.reducedMotion
                     alwaysRunToEnd: true
                     loops: Animation.Infinite
+                    onRunningChanged: {
+                        if (!running)
+                            recBadge.opacity = 1;
+                    }
 
                     Anim {
                         from: 1
                         to: 0
-                        duration: Appearance.anim.durations.long
-                        easing.bezierCurve: Appearance.anim.curves.exit
+                        duration: Choreography.extended
+                        easing.bezierCurve: Choreography.curves.exit
                     }
                     Anim {
                         from: 0
                         to: 1
-                        duration: Appearance.anim.durations.scan
-                        easing.bezierCurve: Appearance.anim.curves.enter
+                        duration: Choreography.scan
+                        easing.bezierCurve: Choreography.curves.enter
                     }
                 }
             }

@@ -3691,6 +3691,18 @@
         <translation>Mover al espacio de trabajo</translation>
     </message>
     <message>
+        <source>Collapse workspace selector</source>
+        <translation>Contraer selector de espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Expand workspace selector</source>
+        <translation>Expandir selector de espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Move window to workspace %1</source>
+        <translation>Mover ventana al espacio de trabajo %1</translation>
+    </message>
+    <message>
         <source>Tile</source>
         <translation>Mosaico</translation>
     </message>
@@ -3745,6 +3757,22 @@
 <context>
     <name>Calendar</name>
     <message>
+        <source>All day</source>
+        <translation>Todo el día</translation>
+    </message>
+    <message>
+        <source>Enter an event title</source>
+        <translation>Ingresá un título para el evento</translation>
+    </message>
+    <message>
+        <source>Use HH:MM time format (00:00–23:59)</source>
+        <translation>Usá el formato HH:MM (00:00–23:59)</translation>
+    </message>
+    <message>
+        <source>Could not save event</source>
+        <translation>No se pudo guardar el evento</translation>
+    </message>
+    <message>
         <source>Previous month</source>
         <translation>Mes anterior</translation>
     </message>
@@ -3767,6 +3795,86 @@
     <message>
         <source>today</source>
         <translation>hoy</translation>
+    </message>
+    <message>
+        <source>1 event</source>
+        <translation>1 evento</translation>
+    </message>
+    <message>
+        <source>%1 events</source>
+        <translation>%1 eventos</translation>
+    </message>
+    <message>
+        <source>Calendar status: %1</source>
+        <translation>Estado del calendario: %1</translation>
+    </message>
+    <message>
+        <source>Syncing</source>
+        <translation>Sincronizando</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Sync error</source>
+        <translation>Error de sincronización</translation>
+    </message>
+    <message>
+        <source>Synced</source>
+        <translation>Sincronizado</translation>
+    </message>
+    <message>
+        <source>Refresh calendar events</source>
+        <translation>Actualizar eventos del calendario</translation>
+    </message>
+    <message>
+        <source>Close quick-add event form</source>
+        <translation>Cerrar formulario rápido de evento</translation>
+    </message>
+    <message>
+        <source>Add local calendar event</source>
+        <translation>Agregar evento local al calendario</translation>
+    </message>
+    <message>
+        <source>Event title</source>
+        <translation>Título del evento</translation>
+    </message>
+    <message>
+        <source>All day event</source>
+        <translation>Evento de todo el día</translation>
+    </message>
+    <message>
+        <source>Start time (HH:MM)</source>
+        <translation>Hora de inicio (HH:MM)</translation>
+    </message>
+    <message>
+        <source>End time (HH:MM)</source>
+        <translation>Hora de fin (HH:MM)</translation>
+    </message>
+    <message>
+        <source>Location (optional)</source>
+        <translation>Ubicación (opcional)</translation>
+    </message>
+    <message>
+        <source>Event location</source>
+        <translation>Ubicación del evento</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Guardar</translation>
+    </message>
+    <message>
+        <source>No events on this day</source>
+        <translation>Sin eventos para este día</translation>
+    </message>
+    <message>
+        <source>Untitled event</source>
+        <translation>Evento sin título</translation>
     </message>
 </context>
 <context>
@@ -6454,6 +6562,38 @@ Huella de la clave del autor: %3</translation>
         <source>⏎ again</source>
         <translation>⏎ otra vez</translation>
     </message>
+    <message>
+        <source>Quick actions sections</source>
+        <translation>Secciones de acciones rápidas</translation>
+    </message>
+    <message>
+        <source>Controls</source>
+        <translation>Controles</translation>
+    </message>
+    <message>
+        <source>Tools</source>
+        <translation>Herramientas</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Ventana</translation>
+    </message>
+    <message>
+        <source>Expand quick actions deck</source>
+        <translation>Expandir deck de acciones rápidas</translation>
+    </message>
+    <message>
+        <source>Collapse quick actions deck</source>
+        <translation>Contraer deck de acciones rápidas</translation>
+    </message>
+    <message>
+        <source>Unpin quick actions deck</source>
+        <translation>Desfijar deck de acciones rápidas</translation>
+    </message>
+    <message>
+        <source>Pin quick actions deck</source>
+        <translation>Fijar deck de acciones rápidas</translation>
+    </message>
 </context>
 <context>
     <name>ContentList</name>
@@ -6714,6 +6854,18 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Open orbital clock and hourly weather</source>
         <translation>Abrir reloj orbital y pronóstico por hora</translation>
+    </message>
+    <message>
+        <source>All day</source>
+        <translation>Todo el día</translation>
+    </message>
+    <message>
+        <source>Next up: %1, %2</source>
+        <translation>Sigue: %1, %2</translation>
+    </message>
+    <message>
+        <source>Next up</source>
+        <translation>Sigue</translation>
     </message>
     <message>
         <source>Compact</source>
@@ -7371,6 +7523,125 @@ Huella de la clave del autor: %3</translation>
     </message>
 </context>
 <context>
+    <name>DisplayProfilesPanel</name>
+    <message>
+        <source>Profiles &amp; Persistence</source>
+        <translation>Perfiles y persistencia</translation>
+    </message>
+    <message>
+        <source>Display profile command did not respond.</source>
+        <translation>El comando de perfiles de pantalla no respondió.</translation>
+    </message>
+    <message>
+        <source>Startup drop-in not included</source>
+        <translation>El archivo de inicio no está incluido</translation>
+    </message>
+    <message>
+        <source>Niri config.kdl does not include outputs-user.kdl yet. Add `include &quot;outputs-user.kdl&quot;` to ~/.config/niri/config.kdl so confirmed settings load on login (%1).</source>
+        <translation>Tu config.kdl de Niri todavía no incluye outputs-user.kdl. Agregá `include &quot;outputs-user.kdl&quot;` en ~/.config/niri/config.kdl para que los ajustes confirmados carguen al iniciar sesión (%1).</translation>
+    </message>
+    <message>
+        <source>Hyprland config does not reference %1 yet. Load it in hyprland.lua so confirmed settings apply on login.</source>
+        <translation>La configuración de Hyprland todavía no referencia %1. Cargalo en hyprland.lua para que los ajustes confirmados se apliquen al iniciar sesión.</translation>
+    </message>
+    <message>
+        <source>Hyprland config does not source %1 yet. Include it in hyprland.conf so confirmed settings apply on login.</source>
+        <translation>La configuración de Hyprland todavía no carga %1. Incluilo en hyprland.conf para que los ajustes confirmados se apliquen al iniciar sesión.</translation>
+    </message>
+    <message>
+        <source>Startup configuration</source>
+        <translation>Configuración de inicio</translation>
+    </message>
+    <message>
+        <source>Topology %1 · drop-in %2 (%3)</source>
+        <translation>Topología %1 · archivo %2 (%3)</translation>
+    </message>
+    <message>
+        <source>unknown</source>
+        <translation>desconocida</translation>
+    </message>
+    <message>
+        <source>unavailable</source>
+        <translation>no disponible</translation>
+    </message>
+    <message>
+        <source>included</source>
+        <translation>incluido</translation>
+    </message>
+    <message>
+        <source>not included</source>
+        <translation>no incluido</translation>
+    </message>
+    <message>
+        <source>Run horneroctl displays status to inspect persistence drop-ins.</source>
+        <translation>Ejecutá horneroctl displays status para revisar los archivos de persistencia.</translation>
+    </message>
+    <message>
+        <source>Write startup config</source>
+        <translation>Guardar config. de inicio</translation>
+    </message>
+    <message>
+        <source>Create display profile</source>
+        <translation>Crear perfil de pantalla</translation>
+    </message>
+    <message>
+        <source>Snapshot current outputs for topology %1.</source>
+        <translation>Guardá una captura de las salidas actuales para la topología %1.</translation>
+    </message>
+    <message>
+        <source>connected</source>
+        <translation>conectadas</translation>
+    </message>
+    <message>
+        <source>Profile name (e.g. Desk dock)</source>
+        <translation>Nombre del perfil (ej. Escritorio)</translation>
+    </message>
+    <message>
+        <source>New display profile name</source>
+        <translation>Nombre del nuevo perfil de pantalla</translation>
+    </message>
+    <message>
+        <source>Create profile</source>
+        <translation>Crear perfil</translation>
+    </message>
+    <message>
+        <source>any topology</source>
+        <translation>cualquier topología</translation>
+    </message>
+    <message>
+        <source>%1 output(s)</source>
+        <translation>%1 salida(s)</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Activo</translation>
+    </message>
+    <message>
+        <source>Matches current displays</source>
+        <translation>Coincide con las pantallas actuales</translation>
+    </message>
+    <message>
+        <source>Activate</source>
+        <translation>Activar</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <source>No saved profiles</source>
+        <translation>No hay perfiles guardados</translation>
+    </message>
+    <message>
+        <source>Create a profile above to switch monitor layouts with 15 s Safe Apply confirmation.</source>
+        <translation>Creá un perfil arriba para cambiar la disposición de monitores con confirmación segura de 15 s.</translation>
+    </message>
+    <message>
+        <source>Profile status</source>
+        <translation>Estado del perfil</translation>
+    </message>
+</context>
+<context>
     <name>DisplaysPane</name>
     <message>
         <source>Reading displays…</source>
@@ -7405,6 +7676,10 @@ Huella de la clave del autor: %3</translation>
         <translation>Revirtiendo la configuración de pantallas a la captura anterior…</translation>
     </message>
     <message>
+        <source>Restoring previous display snapshot…</source>
+        <translation>Restaurando la captura de pantallas anterior…</translation>
+    </message>
+    <message>
         <source>Cannot disable the last active display.</source>
         <translation>No podés desactivar la última pantalla activa.</translation>
     </message>
@@ -7417,6 +7692,18 @@ Huella de la clave del autor: %3</translation>
         <translation>La configuración por salida requiere Hyprland o Niri.</translation>
     </message>
     <message>
+        <source>Set %1 as primary display</source>
+        <translation>Definir %1 como pantalla principal</translation>
+    </message>
+    <message>
+        <source>Primary output requires Hyprland or Niri.</source>
+        <translation>La salida principal requiere Hyprland o Niri.</translation>
+    </message>
+    <message>
+        <source>Profile: %1</source>
+        <translation>Perfil: %1</translation>
+    </message>
+    <message>
         <source>%1 position %2,%3</source>
         <translation>%1 posición %2,%3</translation>
     </message>
@@ -7427,6 +7714,26 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Snap %1 %2</source>
         <translation>Acoplar %1 %2</translation>
+    </message>
+    <message>
+        <source>Mirroring unsupported on Niri</source>
+        <translation>Niri no admite duplicar pantallas</translation>
+    </message>
+    <message>
+        <source>Connect an external display first.</source>
+        <translation>Conectá primero una pantalla externa.</translation>
+    </message>
+    <message>
+        <source>Connect at least two displays to arrange them.</source>
+        <translation>Conectá al menos dos pantallas para organizarlas.</translation>
+    </message>
+    <message>
+        <source>No displays available to arrange.</source>
+        <translation>No hay pantallas disponibles para organizar.</translation>
+    </message>
+    <message>
+        <source>Display arrangement requires Hyprland or Niri.</source>
+        <translation>La disposición de pantallas requiere Hyprland o Niri.</translation>
     </message>
     <message>
         <source>Applied %1 — confirm within 15 s.</source>
@@ -7443,6 +7750,18 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Failed to apply %1.</source>
         <translation>No se pudo aplicar %1.</translation>
+    </message>
+    <message>
+        <source>Failed to run display profile command.</source>
+        <translation>No se pudo ejecutar el comando de perfil de pantalla.</translation>
+    </message>
+    <message>
+        <source>Display profile was not changed</source>
+        <translation>No se cambió el perfil de pantalla</translation>
+    </message>
+    <message>
+        <source>Could not apply display profile.</source>
+        <translation>No se pudo aplicar el perfil de pantalla.</translation>
     </message>
     <message>
         <source>Reverted to previous display configuration.</source>
@@ -7467,10 +7786,6 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>%1 display(s) connected</source>
         <translation>%1 pantalla(s) conectada(s)</translation>
-    </message>
-    <message>
-        <source>Display arrangement requires Hyprland.</source>
-        <translation>La disposición de pantallas requiere Hyprland.</translation>
     </message>
     <message>
         <source>horneroctl monitors unavailable on this system.</source>
@@ -7523,10 +7838,6 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Position · %1</source>
         <translation>Posición · %1</translation>
-    </message>
-    <message>
-        <source>Drag on the map above or snap/nudge coordinates (%1,%2). Safe Apply auto-reverts in 15 s if unconfirmed.</source>
-        <translation>Arrastrá en el mapa de arriba o acoplá/ajustá coordenadas (%1,%2). La aplicación segura revierte sola en 15 s si no confirmás.</translation>
     </message>
     <message>
         <source>Snap left</source>
@@ -7605,12 +7916,40 @@ Huella de la clave del autor: %3</translation>
         <translation>Posición</translation>
     </message>
     <message>
+        <source>All supported compositor resolutions and refresh rates for the selected display.</source>
+        <translation>Todas las resoluciones y frecuencias de actualización compatibles del compositor para la pantalla seleccionada.</translation>
+    </message>
+    <message>
+        <source>%1 (active)</source>
+        <translation>%1 (activo)</translation>
+    </message>
+    <message>
         <source>No displays reported</source>
         <translation>No se informaron pantallas</translation>
     </message>
     <message>
         <source>Arrangement</source>
         <translation>Disposición</translation>
+    </message>
+    <message>
+        <source>Previous unconfirmed display change found</source>
+        <translation>Se encontró un cambio de pantalla previo sin confirmar</translation>
+    </message>
+    <message>
+        <source>Previous unconfirmed display change</source>
+        <translation>Cambio de pantalla previo sin confirmar</translation>
+    </message>
+    <message>
+        <source>“%1” was interrupted before confirmation. Restore the saved snapshot or dismiss.</source>
+        <translation>“%1” se interrumpió antes de confirmarse. Restaurá la captura guardada o descartala.</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <source>Restore snapshot</source>
+        <translation>Restaurar captura</translation>
     </message>
     <message>
         <source>%1 outputs</source>
@@ -7629,8 +7968,32 @@ Huella de la clave del autor: %3</translation>
         <translation>Salida</translation>
     </message>
     <message>
+        <source>disabled</source>
+        <translation>desactivada</translation>
+    </message>
+    <message>
+        <source>%1×%2 at %3,%4</source>
+        <translation>%1×%2 en %3,%4</translation>
+    </message>
+    <message>
+        <source>%1, primary, %2</source>
+        <translation>%1, principal, %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Drag on the map, use arrow keys (±20 px / Shift ±100 px), or snap/nudge (%1,%2). Safe Apply auto-reverts in 15 s if unconfirmed.</source>
+        <translation>Arrastrá en el mapa, usá las flechas (±20 px / Shift ±100 px) o acoplá y ajustá (%1,%2). La confirmación segura revierte en 15 s si no confirmás.</translation>
+    </message>
+    <message>
         <source>Arrange displays</source>
         <translation>Organizar pantallas</translation>
+    </message>
+    <message>
+        <source>Applied via niri msg output with 15 s Safe Apply confirmation (mirroring unsupported on Niri).</source>
+        <translation>Se aplica con niri msg output y confirmación segura de 15 s (Niri no admite duplicar pantallas).</translation>
     </message>
     <message>
         <source>Extend right</source>
@@ -7659,6 +8022,18 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>External only</source>
         <translation>Solo la externa</translation>
+    </message>
+    <message>
+        <source>%1 · Primary</source>
+        <translation>%1 · Principal</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>Principal</translation>
+    </message>
+    <message>
+        <source>Set primary</source>
+        <translation>Definir principal</translation>
     </message>
     <message>
         <source>Scale &amp; Orientation · %1</source>
@@ -7701,12 +8076,116 @@ Huella de la clave del autor: %3</translation>
         <translation>Modos · %1</translation>
     </message>
     <message>
-        <source>Reported compositor modes for the selected display.</source>
-        <translation>Modos reportados por el compositor para la pantalla seleccionada.</translation>
-    </message>
-    <message>
         <source>%1 mode %2</source>
         <translation>%1 modo %2</translation>
+    </message>
+    <message>
+        <source>Variable refresh rate (VRR) · %1</source>
+        <translation>Frecuencia de actualización variable (VRR) · %1</translation>
+    </message>
+    <message>
+        <source>Adaptive sync mode routed through 15 s Safe Apply.</source>
+        <translation>El modo de sincronización adaptativa pasa por confirmación segura de 15 s.</translation>
+    </message>
+    <message>
+        <source>Unavailable — this output does not report VRR support.</source>
+        <translation>No disponible — esta salida no informa compatibilidad con VRR.</translation>
+    </message>
+    <message>
+        <source>Hyprland VRR mode</source>
+        <translation>Modo VRR de Hyprland</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Desactivado</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activado</translation>
+    </message>
+    <message>
+        <source>Fullscreen</source>
+        <translation>Pantalla completa</translation>
+    </message>
+    <message>
+        <source>%1 VRR %2</source>
+        <translation>%1 VRR %2</translation>
+    </message>
+    <message>
+        <source>Niri VRR mode</source>
+        <translation>Modo VRR de Niri</translation>
+    </message>
+    <message>
+        <source>On-demand</source>
+        <translation>Bajo demanda</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>No disponible</translation>
+    </message>
+    <message>
+        <source>HDR &amp; 10-bit color · %1</source>
+        <translation>HDR y color de 10 bits · %1</translation>
+    </message>
+    <message>
+        <source>Wide dynamic range and 10-bit pixel format routed through 15 s Safe Apply.</source>
+        <translation>El rango dinámico amplio y el formato de 10 bits pasan por confirmación segura de 15 s.</translation>
+    </message>
+    <message>
+        <source>HDR unavailable on this Niri session</source>
+        <translation>HDR no disponible en esta sesión de Niri</translation>
+    </message>
+    <message>
+        <source>HDR unavailable on this output or compositor version.</source>
+        <translation>HDR no disponible en esta salida o versión del compositor.</translation>
+    </message>
+    <message>
+        <source>10-bit: On</source>
+        <translation>10 bits: Activado</translation>
+    </message>
+    <message>
+        <source>10-bit: Off</source>
+        <translation>10 bits: Desactivado</translation>
+    </message>
+    <message>
+        <source>%1 10-bit %2</source>
+        <translation>%1 10 bits %2</translation>
+    </message>
+    <message>
+        <source>on</source>
+        <translation>activado</translation>
+    </message>
+    <message>
+        <source>off</source>
+        <translation>desactivado</translation>
+    </message>
+    <message>
+        <source>HDR: On</source>
+        <translation>HDR: Activado</translation>
+    </message>
+    <message>
+        <source>HDR: Off</source>
+        <translation>HDR: Desactivado</translation>
+    </message>
+    <message>
+        <source>%1 HDR %2</source>
+        <translation>%1 HDR %2</translation>
+    </message>
+    <message>
+        <source>SDR brightness</source>
+        <translation>Brillo SDR</translation>
+    </message>
+    <message>
+        <source>%1 SDR brightness %2×</source>
+        <translation>%1 brillo SDR %2×</translation>
+    </message>
+    <message>
+        <source>SDR saturation</source>
+        <translation>Saturación SDR</translation>
+    </message>
+    <message>
+        <source>%1 SDR saturation %2×</source>
+        <translation>%1 saturación SDR %2×</translation>
     </message>
     <message>
         <source>Brightness</source>
@@ -7719,6 +8198,10 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Backlight</source>
         <translation>Retroiluminación</translation>
+    </message>
+    <message>
+        <source>%1 (Global system backlight via horneroctl; per-monitor DDC/CI is not used here.)</source>
+        <translation>%1 (Retroiluminación global del sistema mediante horneroctl; acá no se usa DDC/CI por monitor.)</translation>
     </message>
     <message>
         <source>Compositor</source>
@@ -10023,6 +10506,14 @@ Snapshot del plugin: %3</translation>
         <translation>Mostrar al pasar el cursor</translation>
     </message>
     <message>
+        <source>Orbital clock &amp; hourly weather</source>
+        <translation>Reloj orbital y clima por hora</translation>
+    </message>
+    <message>
+        <source>12-hour clock (AM/PM)</source>
+        <translation>Reloj de 12 horas (AM/PM)</translation>
+    </message>
+    <message>
         <source>Temperature Units</source>
         <translation>Unidades de temperatura</translation>
     </message>
@@ -10498,8 +10989,20 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>IdleInhibit</name>
     <message>
+        <source>Keep awake ended</source>
+        <translation>Fin de mantener despierto</translation>
+    </message>
+    <message>
+        <source>Timed caffeine expired; normal power management restored.</source>
+        <translation>Venció el temporizador; se restauró la gestión de energía normal.</translation>
+    </message>
+    <message>
         <source>Keep awake</source>
         <translation>Mantener despierto</translation>
+    </message>
+    <message>
+        <source>Timed · %1 left</source>
+        <translation>Temporizado · faltan %1</translation>
     </message>
     <message>
         <source>Preventing sleep mode</source>
@@ -10508,6 +11011,38 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Normal power management</source>
         <translation>Gestión de energía normal</translation>
+    </message>
+    <message>
+        <source>Keep awake indefinitely</source>
+        <translation>Mantener despierto indefinidamente</translation>
+    </message>
+    <message>
+        <source>30m</source>
+        <translation>30m</translation>
+    </message>
+    <message>
+        <source>Keep awake for 30 minutes</source>
+        <translation>Mantener despierto durante 30 minutos</translation>
+    </message>
+    <message>
+        <source>1h</source>
+        <translation>1h</translation>
+    </message>
+    <message>
+        <source>Keep awake for 1 hour</source>
+        <translation>Mantener despierto durante 1 hora</translation>
+    </message>
+    <message>
+        <source>2h</source>
+        <translation>2h</translation>
+    </message>
+    <message>
+        <source>Keep awake for 2 hours</source>
+        <translation>Mantener despierto durante 2 horas</translation>
+    </message>
+    <message>
+        <source>Ends in %1</source>
+        <translation>Termina en %1</translation>
     </message>
     <message>
         <source>Active since %1</source>
@@ -12102,6 +12637,17 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>NightLight</name>
+    <message>
+        <source>horneroctl night-mode unavailable on this system.</source>
+        <translation>horneroctl night-mode no está disponible en este sistema.</translation>
+    </message>
+    <message>
+        <source>The night-mode command did not answer.</source>
+        <translation>El comando night-mode no respondió.</translation>
+    </message>
+</context>
+<context>
     <name>NightLightPane</name>
     <message>
         <source>Applying…</source>
@@ -12120,16 +12666,8 @@ Snapshot del plugin: %3</translation>
         <translation>Deshacer quita el horario.</translation>
     </message>
     <message>
-        <source>Undo returns to %1.</source>
-        <translation>Deshacer vuelve a %1.</translation>
-    </message>
-    <message>
         <source>Night light schedule removed</source>
         <translation>Horario de luz nocturna eliminado</translation>
-    </message>
-    <message>
-        <source>Undo brings back %1.</source>
-        <translation>Deshacer recupera %1.</translation>
     </message>
     <message>
         <source>horneroctl night-mode unavailable on this system.</source>
@@ -12144,8 +12682,100 @@ Snapshot del plugin: %3</translation>
         <translation>No se cambió la luz nocturna</translation>
     </message>
     <message>
+        <source>Daylight</source>
+        <translation>Luz diurna</translation>
+    </message>
+    <message>
+        <source>Dusk transition</source>
+        <translation>Transición del atardecer</translation>
+    </message>
+    <message>
+        <source>Night</source>
+        <translation>Noche</translation>
+    </message>
+    <message>
+        <source>Dawn transition</source>
+        <translation>Transición del amanecer</translation>
+    </message>
+    <message>
+        <source>Polar night</source>
+        <translation>Noche polar</translation>
+    </message>
+    <message>
+        <source>Midnight sun</source>
+        <translation>Sol de medianoche</translation>
+    </message>
+    <message>
+        <source>Not computed</source>
+        <translation>Sin calcular</translation>
+    </message>
+    <message>
+        <source>Normal day/night cycle</source>
+        <translation>Ciclo normal de día y noche</translation>
+    </message>
+    <message>
+        <source>Polar night (sun stays below horizon)</source>
+        <translation>Noche polar (el sol queda bajo el horizonte)</translation>
+    </message>
+    <message>
+        <source>Midnight sun (sun stays above horizon)</source>
+        <translation>Sol de medianoche (el sol queda sobre el horizonte)</translation>
+    </message>
+    <message>
+        <source>Not applicable</source>
+        <translation>No aplica</translation>
+    </message>
+    <message>
+        <source>Undo restores the previous schedule.</source>
+        <translation>Deshacer restaura el horario anterior.</translation>
+    </message>
+    <message>
+        <source>Enter valid latitude (-89.9 to 89.9) and longitude (-180 to 180).</source>
+        <translation>Ingresá una latitud válida (-89.9 a 89.9) y longitud (-180 a 180).</translation>
+    </message>
+    <message>
+        <source>Night temperature (%1K) must be lower than day temperature (%2K).</source>
+        <translation>La temperatura nocturna (%1K) tiene que ser menor que la diurna (%2K).</translation>
+    </message>
+    <message>
+        <source>Solar schedule (%1, %2)</source>
+        <translation>Horario solar (%1, %2)</translation>
+    </message>
+    <message>
+        <source>Undo removes the solar schedule.</source>
+        <translation>Deshacer quita el horario solar.</translation>
+    </message>
+    <message>
+        <source>Weather location is not valid coordinates.</source>
+        <translation>La ubicación del clima no tiene coordenadas válidas.</translation>
+    </message>
+    <message>
+        <source>Color-critical Studio warning: Night Light is active at %1K</source>
+        <translation>Advertencia de color en modo Studio: la luz nocturna está activa a %1K</translation>
+    </message>
+    <message>
+        <source>Color-critical Studio mode active</source>
+        <translation>Modo Studio de precisión de color activo</translation>
+    </message>
+    <message>
+        <source>Night Light (%1K) shifts display white balance and color grading accuracy.</source>
+        <translation>La luz nocturna (%1K) altera el balance de blancos y la precisión de color de la pantalla.</translation>
+    </message>
+    <message>
+        <source>Pause for Studio</source>
+        <translation>Pausar para Studio</translation>
+    </message>
+    <message>
         <source>Warm the display for the night</source>
         <translation>Pantalla más cálida para la noche</translation>
+    </message>
+    <message>
+        <source>%1K · ON</source>
+        <translation>%1K · ACTIVADA</translation>
+    </message>
+    <message>
+        <source>OFF</source>
+        <translation>APAGADA</translation>
     </message>
     <message>
         <source>Active backend: %1 · Available: %2</source>
@@ -12176,12 +12806,44 @@ Snapshot del plugin: %3</translation>
         <translation>Actualizar</translation>
     </message>
     <message>
+        <source>Manual override active</source>
+        <translation>Anulación manual activa</translation>
+    </message>
+    <message>
+        <source>Paused/forced until next transition (%1)</source>
+        <translation>Pausada o forzada hasta la próxima transición (%1)</translation>
+    </message>
+    <message>
+        <source>Manual override active — Resume schedule</source>
+        <translation>Anulación manual activa — Reanudar horario</translation>
+    </message>
+    <message>
         <source>Temperature</source>
         <translation>Temperatura</translation>
     </message>
     <message>
         <source>Schedule</source>
         <translation>Horario</translation>
+    </message>
+    <message>
+        <source>Night light schedule mode</source>
+        <translation>Modo de horario de luz nocturna</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Manual</translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation>Fijo</translation>
+    </message>
+    <message>
+        <source>Solar</source>
+        <translation>Solar</translation>
+    </message>
+    <message>
+        <source>Manual control only. Switch to Fixed or Solar for automatic transitions.</source>
+        <translation>Solo control manual. Pasá a Fijo o Solar para tener transiciones automáticas.</translation>
     </message>
     <message>
         <source>On at %1 · Off at %2 · Enforced by timers: %3</source>
@@ -12196,12 +12858,8 @@ Snapshot del plugin: %3</translation>
         <translation>no</translation>
     </message>
     <message>
-        <source>No schedule set. Times use your local clock; timers catch up after login if a boundary was missed.</source>
-        <translation>No hay horario configurado. Los horarios usan tu reloj local; si se pasó un cambio, los temporizadores lo ponen al día después de iniciar sesión.</translation>
-    </message>
-    <message>
-        <source>Switch on and off automatically</source>
-        <translation>Encender y apagar automáticamente</translation>
+        <source>Times use your local clock; timers catch up after login if a boundary was missed.</source>
+        <translation>Los horarios usan tu reloj local; los temporizadores se ponen al día al iniciar sesión si se perdió un cambio.</translation>
     </message>
     <message>
         <source>Turn on — hour</source>
@@ -12220,8 +12878,119 @@ Snapshot del plugin: %3</translation>
         <translation>Apagar — minutos</translation>
     </message>
     <message>
+        <source>Computes local sunrise and sunset offline from latitude and longitude (NOAA solar math, zero network lookup).</source>
+        <translation>Calcula el amanecer y atardecer locales sin conexión a partir de latitud y longitud (cálculo solar NOAA, sin consultas de red).</translation>
+    </message>
+    <message>
+        <source>Latitude</source>
+        <translation>Latitud</translation>
+    </message>
+    <message>
+        <source>Longitude</source>
+        <translation>Longitud</translation>
+    </message>
+    <message>
+        <source>Use Weather location</source>
+        <translation>Usar ubicación del clima</translation>
+    </message>
+    <message>
+        <source>Weather location: %1</source>
+        <translation>Ubicación del clima: %1</translation>
+    </message>
+    <message>
+        <source>Set a location in Weather to auto-fill coordinates.</source>
+        <translation>Elegí una ubicación en Clima para autocompletar las coordenadas.</translation>
+    </message>
+    <message>
+        <source>Day temperature</source>
+        <translation>Temperatura diurna</translation>
+    </message>
+    <message>
+        <source>Night temperature</source>
+        <translation>Temperatura nocturna</translation>
+    </message>
+    <message>
+        <source>Sunrise</source>
+        <translation>Amanecer</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Atardecer</translation>
+    </message>
+    <message>
+        <source>Solar phase</source>
+        <translation>Fase solar</translation>
+    </message>
+    <message>
+        <source>Cycle state</source>
+        <translation>Estado del ciclo</translation>
+    </message>
+    <message>
+        <source>Current target</source>
+        <translation>Objetivo actual</translation>
+    </message>
+    <message>
+        <source>%1K · Timers: %2</source>
+        <translation>%1K · Temporizadores: %2</translation>
+    </message>
+    <message>
+        <source>enforced</source>
+        <translation>activos</translation>
+    </message>
+    <message>
+        <source>daemon/pending</source>
+        <translation>demonio/pendiente</translation>
+    </message>
+    <message>
+        <source>Pending coordinates</source>
+        <translation>Coordenadas pendientes</translation>
+    </message>
+    <message>
         <source>Temperature applies immediately while Night Light is on and is stored for the next time otherwise. This pane never shows a control the backend cannot honour.</source>
         <translation>La temperatura se aplica al instante mientras la luz nocturna está encendida; si no, se guarda para la próxima vez. Esta página nunca muestra un control que el backend no pueda respetar.</translation>
+    </message>
+</context>
+<context>
+    <name>NightLightQuickCard</name>
+    <message>
+        <source>Night light</source>
+        <translation>Luz nocturna</translation>
+    </message>
+    <message>
+        <source>Backend unavailable</source>
+        <translation>Backend no disponible</translation>
+    </message>
+    <message>
+        <source>%1 K · %2</source>
+        <translation>%1 K · %2</translation>
+    </message>
+    <message>
+        <source>Solar · %1–%2</source>
+        <translation>Solar · %1–%2</translation>
+    </message>
+    <message>
+        <source>Scheduled · %1</source>
+        <translation>Programada · %1</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Apagada</translation>
+    </message>
+    <message>
+        <source>Toggle Night Light</source>
+        <translation>Alternar luz nocturna</translation>
+    </message>
+    <message>
+        <source>Night Light color temperature</source>
+        <translation>Temperatura de color de luz nocturna</translation>
+    </message>
+    <message>
+        <source>Color tint active in Studio mode</source>
+        <translation>Tinte de color activo en modo Studio</translation>
+    </message>
+    <message>
+        <source>Pause for Studio</source>
+        <translation>Pausar para Studio</translation>
     </message>
 </context>
 <context>
@@ -12629,6 +13398,10 @@ Snapshot del plugin: %3</translation>
         <translation>Hora local</translation>
     </message>
     <message>
+        <source>Cached · offline</source>
+        <translation>En caché · sin conexión</translation>
+    </message>
+    <message>
         <source>Reset to current weather</source>
         <translation>Volver al clima actual</translation>
     </message>
@@ -12653,8 +13426,12 @@ Snapshot del plugin: %3</translation>
         <translation>Humedad %1 por ciento</translation>
     </message>
     <message>
-        <source>Wind %1 km/h</source>
-        <translation>Viento %1 km/h</translation>
+        <source>Wind %1</source>
+        <translation>Viento %1</translation>
+    </message>
+    <message>
+        <source>Wind unavailable</source>
+        <translation>Viento no disponible</translation>
     </message>
     <message>
         <source>Sunrise %1</source>
@@ -14927,14 +15704,81 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>QuickCalcCard</name>
+    <message>
+        <source>Quick calc &amp; units</source>
+        <translation>Calculadora rápida y unidades</translation>
+    </message>
+    <message>
+        <source>e.g. 24px to rem, 1280*0.75, 5km to mi</source>
+        <translation>ej. 24px to rem, 1280*0.75, 5km to mi</translation>
+    </message>
+    <message>
+        <source>Quick calculator expression</source>
+        <translation>Expresión de calculadora rápida</translation>
+    </message>
+    <message>
+        <source>Enter math or unit conversion</source>
+        <translation>Ingresá una cuenta o conversión de unidades</translation>
+    </message>
+    <message>
+        <source>Invalid expression</source>
+        <translation>Expresión no válida</translation>
+    </message>
+    <message>
+        <source>Copy calculation result</source>
+        <translation>Copiar resultado del cálculo</translation>
+    </message>
+</context>
+<context>
     <name>QuickToggles</name>
     <message>
         <source>Night</source>
         <translation>Noche</translation>
     </message>
     <message>
-        <source>Toggle night mode</source>
-        <translation>Activar o desactivar el modo nocturno</translation>
+        <source>Night light active in Studio mode (%1K) — pause for Studio</source>
+        <translation>Luz nocturna activa en modo Studio (%1K) — pausar para Studio</translation>
+    </message>
+    <message>
+        <source>Night light on (%1K, solar) — turn off</source>
+        <translation>Luz nocturna encendida (%1K, solar) — apagar</translation>
+    </message>
+    <message>
+        <source>Night light on (%1K) — turn off</source>
+        <translation>Luz nocturna encendida (%1K) — apagar</translation>
+    </message>
+    <message>
+        <source>Night light paused (%1K) — turn on</source>
+        <translation>Luz nocturna pausada (%1K) — encender</translation>
+    </message>
+    <message>
+        <source>Night light off (%1K) — turn on</source>
+        <translation>Luz nocturna apagada (%1K) — encender</translation>
+    </message>
+    <message>
+        <source>Studio warning: Night light %1K active</source>
+        <translation>Advertencia de Studio: luz nocturna a %1K activa</translation>
+    </message>
+    <message>
+        <source>Night light · %1K%2</source>
+        <translation>Luz nocturna · %1K%2</translation>
+    </message>
+    <message>
+        <source> · solar</source>
+        <translation> · solar</translation>
+    </message>
+    <message>
+        <source> · scheduled</source>
+        <translation> · programada</translation>
+    </message>
+    <message>
+        <source>Night light paused (override) · %1K</source>
+        <translation>Luz nocturna pausada (manual) · %1K</translation>
+    </message>
+    <message>
+        <source>Night light off · %1K</source>
+        <translation>Luz nocturna apagada · %1K</translation>
     </message>
     <message>
         <source>Game</source>
@@ -14963,6 +15807,61 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Start screen recording</source>
         <translation>Empezar a grabar la pantalla</translation>
+    </message>
+</context>
+<context>
+    <name>QuickWindowCard</name>
+    <message>
+        <source>Focused window</source>
+        <translation>Ventana enfocada</translation>
+    </message>
+    <message>
+        <source>WS %1</source>
+        <translation>ET %1</translation>
+    </message>
+    <message>
+        <source>No focused window</source>
+        <translation>Ninguna ventana enfocada</translation>
+    </message>
+    <message>
+        <source>Untitled window</source>
+        <translation>Ventana sin título</translation>
+    </message>
+    <message>
+        <source>Unknown application</source>
+        <translation>Aplicación desconocida</translation>
+    </message>
+    <message>
+        <source>Tile</source>
+        <translation>Mosaico</translation>
+    </message>
+    <message>
+        <source>Float</source>
+        <translation>Flotante</translation>
+    </message>
+    <message>
+        <source>Fullscreen</source>
+        <translation>Pantalla completa</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Desfijar</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>Fijar</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Move to workspace</source>
+        <translation>Mover al espacio de trabajo</translation>
+    </message>
+    <message>
+        <source>Move window to workspace %1</source>
+        <translation>Mover ventana al espacio de trabajo %1</translation>
     </message>
 </context>
 <context>
@@ -17500,6 +18399,57 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>TimerNotesCard</name>
+    <message>
+        <source>Timer finished</source>
+        <translation>Temporizador terminado</translation>
+    </message>
+    <message>
+        <source>%1 minute timer completed.</source>
+        <translation>Se completó el temporizador de %1 minutos.</translation>
+    </message>
+    <message>
+        <source>Timer</source>
+        <translation>Temporizador</translation>
+    </message>
+    <message>
+        <source>%1m</source>
+        <translation>%1m</translation>
+    </message>
+    <message>
+        <source>Set %1 minute timer</source>
+        <translation>Configurar temporizador de %1 minutos</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Iniciar</translation>
+    </message>
+    <message>
+        <source>Reset timer</source>
+        <translation>Reiniciar temporizador</translation>
+    </message>
+    <message>
+        <source>Scratchpad</source>
+        <translation>Notas rápidas</translation>
+    </message>
+    <message>
+        <source>Clear notes</source>
+        <translation>Borrar notas</translation>
+    </message>
+    <message>
+        <source>Quick local notes…</source>
+        <translation>Notas locales rápidas…</translation>
+    </message>
+    <message>
+        <source>Quick scratchpad notes</source>
+        <translation>Bloc de notas rápido</translation>
+    </message>
+</context>
+<context>
     <name>ToastItem</name>
     <message>
         <source>Done</source>
@@ -17527,6 +18477,38 @@ Snapshot del plugin: %3</translation>
 </context>
 <context>
     <name>Toggles</name>
+    <message>
+        <source>OCR copied</source>
+        <translation>OCR copiado</translation>
+    </message>
+    <message>
+        <source>%1 characters (%2) copied to clipboard.</source>
+        <translation>Se copiaron %1 caracteres (%2) al portapapeles.</translation>
+    </message>
+    <message>
+        <source>OCR capture</source>
+        <translation>Captura OCR</translation>
+    </message>
+    <message>
+        <source>OCR cancelled or unavailable.</source>
+        <translation>Se canceló el OCR o no está disponible.</translation>
+    </message>
+    <message>
+        <source>Color copied</source>
+        <translation>Color copiado</translation>
+    </message>
+    <message>
+        <source>%1 copied to clipboard.</source>
+        <translation>Se copió %1 al portapapeles.</translation>
+    </message>
+    <message>
+        <source>Color picker</source>
+        <translation>Selector de color</translation>
+    </message>
+    <message>
+        <source>Color pick cancelled or unavailable.</source>
+        <translation>Se canceló la selección de color o no está disponible.</translation>
+    </message>
     <message>
         <source>Quick toggles</source>
         <translation>Accesos rápidos</translation>
@@ -17558,6 +18540,22 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Toggle VPN</source>
         <translation>Activar o desactivar VPN</translation>
+    </message>
+    <message>
+        <source>Capture strip</source>
+        <translation>Barra de captura</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Captura</translation>
+    </message>
+    <message>
+        <source>OCR</source>
+        <translation>OCR</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Color</translation>
     </message>
 </context>
 <context>
@@ -18581,12 +19579,44 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>Weather</name>
     <message>
+        <source>Weather summary</source>
+        <translation>Resumen del clima</translation>
+    </message>
+    <message>
+        <source>Temperature %1</source>
+        <translation>Temperatura %1</translation>
+    </message>
+    <message>
+        <source>Temperature unavailable</source>
+        <translation>Temperatura no disponible</translation>
+    </message>
+    <message>
         <source>Weather unavailable</source>
         <translation>El clima no está disponible</translation>
     </message>
     <message>
         <source>Set a location in Settings</source>
         <translation>Elegí una ubicación en Ajustes</translation>
+    </message>
+    <message>
+        <source>Cached · offline</source>
+        <translation>En caché · sin conexión</translation>
+    </message>
+    <message>
+        <source>Humidity %1 percent</source>
+        <translation>Humedad %1 por ciento</translation>
+    </message>
+    <message>
+        <source>Wind %1</source>
+        <translation>Viento %1</translation>
+    </message>
+    <message>
+        <source>Sunrise %1, sunset %2</source>
+        <translation>Amanecer %1, atardecer %2</translation>
+    </message>
+    <message>
+        <source>Weather dashboard</source>
+        <translation>Panel del clima</translation>
     </message>
     <message>
         <source>Weather</source>
@@ -18665,6 +19695,46 @@ Snapshot del plugin: %3</translation>
         <translation>próximas 24 h</translation>
     </message>
     <message>
+        <source>24-hour temperature curve</source>
+        <translation>Curva de temperatura de 24 horas</translation>
+    </message>
+    <message>
+        <source>24-hour forecast table</source>
+        <translation>Tabla de pronóstico de 24 horas</translation>
+    </message>
+    <message>
+        <source>Chart</source>
+        <translation>Gráfico</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation>Tabla</translation>
+    </message>
+    <message>
+        <source>Hourly forecast view</source>
+        <translation>Vista del pronóstico por hora</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Hora</translation>
+    </message>
+    <message>
+        <source>Temp</source>
+        <translation>Temp.</translation>
+    </message>
+    <message>
+        <source>Precip</source>
+        <translation>Precip.</translation>
+    </message>
+    <message>
+        <source>Hourly forecast table</source>
+        <translation>Tabla de pronóstico por hora</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3, precipitation %4, wind %5</source>
+        <translation>%1, %2, %3, precipitación %4, viento %5</translation>
+    </message>
+    <message>
         <source>7-day forecast</source>
         <translation>Pronóstico de 7 días</translation>
     </message>
@@ -18685,6 +19755,10 @@ Snapshot del plugin: %3</translation>
         <translation>Sin clima</translation>
     </message>
     <message>
+        <source>Unknown City</source>
+        <translation>Ciudad desconocida</translation>
+    </message>
+    <message>
         <source>Location not found</source>
         <translation>No se encontró la ubicación</translation>
     </message>
@@ -18703,6 +19777,74 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Weather request failed</source>
         <translation>Falló la consulta del clima</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Despejado</translation>
+    </message>
+    <message>
+        <source>Partly cloudy</source>
+        <translation>Parcialmente nublado</translation>
+    </message>
+    <message>
+        <source>Overcast</source>
+        <translation>Nublado</translation>
+    </message>
+    <message>
+        <source>Fog</source>
+        <translation>Niebla</translation>
+    </message>
+    <message>
+        <source>Drizzle</source>
+        <translation>Llovizna</translation>
+    </message>
+    <message>
+        <source>Freezing drizzle</source>
+        <translation>Llovizna helada</translation>
+    </message>
+    <message>
+        <source>Light rain</source>
+        <translation>Lluvia leve</translation>
+    </message>
+    <message>
+        <source>Rain</source>
+        <translation>Lluvia</translation>
+    </message>
+    <message>
+        <source>Heavy rain</source>
+        <translation>Lluvia fuerte</translation>
+    </message>
+    <message>
+        <source>Light snow</source>
+        <translation>Nieve leve</translation>
+    </message>
+    <message>
+        <source>Snow</source>
+        <translation>Nieve</translation>
+    </message>
+    <message>
+        <source>Heavy snow</source>
+        <translation>Nieve fuerte</translation>
+    </message>
+    <message>
+        <source>Light snow showers</source>
+        <translation>Chaparrones de nieve leves</translation>
+    </message>
+    <message>
+        <source>Heavy snow showers</source>
+        <translation>Chaparrones de nieve fuertes</translation>
+    </message>
+    <message>
+        <source>Thunderstorm</source>
+        <translation>Tormenta eléctrica</translation>
+    </message>
+    <message>
+        <source>Thunderstorm with hail</source>
+        <translation>Tormenta con granizo</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>Desconocido</translation>
     </message>
 </context>
 <context>
@@ -19557,6 +20699,22 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Image files</source>
         <translation>Archivos de imagen</translation>
+    </message>
+    <message>
+        <source>Keep awake ended</source>
+        <translation>Fin de mantener despierto</translation>
+    </message>
+    <message>
+        <source>Timed caffeine expired; normal power management restored.</source>
+        <translation>Venció el temporizador; se restauró la gestión de energía normal.</translation>
+    </message>
+    <message>
+        <source>Timer finished</source>
+        <translation>Temporizador terminado</translation>
+    </message>
+    <message>
+        <source>%1 minute timer completed.</source>
+        <translation>Se completó el temporizador de %1 minutos.</translation>
     </message>
 </context>
 <context>

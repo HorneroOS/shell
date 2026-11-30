@@ -173,6 +173,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     state: root.state
+                    showAgenda: true
                 }
             }
 
@@ -316,6 +317,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     state: root.state
+                    showAgenda: true
                 }
             }
 

@@ -1,7 +1,7 @@
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.config
-import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
@@ -24,10 +24,30 @@ Item {
             Layout.fillWidth: true
             icon: "moon"
             label: qsTr("Night")
-            description: qsTr("Toggle night mode")
-            // No persistent service: the action only fires the script.
-            active: false
-            onToggled: Quickshell.execDetached(["horneroctl", "appearance", "night-mode", "toggle", "--yes"])
+            description: {
+                const temp = NightLight.mode === "solar" && NightLight.active ? NightLight.targetTemperature : NightLight.temperature;
+                if (NightLight.studioWarning)
+                    return qsTr("Night light active in Studio mode (%1K) — pause for Studio").arg(temp);
+                if (NightLight.active)
+                    return NightLight.mode === "solar"
+                        ? qsTr("Night light on (%1K, solar) — turn off").arg(temp)
+                        : qsTr("Night light on (%1K) — turn off").arg(temp);
+                if (NightLight.manualOverride && NightLight.overrideMode === "force_off")
+                    return qsTr("Night light paused (%1K) — turn on").arg(temp);
+                return qsTr("Night light off (%1K) — turn on").arg(temp);
+            }
+            tooltip: {
+                const temp = NightLight.mode === "solar" && NightLight.active ? NightLight.targetTemperature : NightLight.temperature;
+                if (NightLight.studioWarning)
+                    return qsTr("Studio warning: Night light %1K active").arg(temp);
+                if (NightLight.active)
+                    return qsTr("Night light · %1K%2").arg(temp).arg(NightLight.mode === "solar" ? qsTr(" · solar") : NightLight.mode === "fixed" ? qsTr(" · scheduled") : "");
+                if (NightLight.manualOverride && NightLight.overrideMode === "force_off")
+                    return qsTr("Night light paused (override) · %1K").arg(temp);
+                return qsTr("Night light off · %1K").arg(temp);
+            }
+            active: NightLight.active
+            onToggled: NightLight.toggle()
         }
 
         ToggleChip {
@@ -61,6 +81,7 @@ Item {
         required property string label
         required property bool active
         property string description: chip.label
+        property string tooltip: ""
         signal toggled
 
         implicitHeight: 32
@@ -74,7 +95,7 @@ Item {
         Accessible.role: Accessible.Button
         Accessible.name: chip.description
 
-        StateLayer {
+        Interactive {
             radius: parent.radius
             color: chip.active ? Signal.palette.onSignalWell : Signal.palette.ink
 
@@ -111,6 +132,18 @@ Item {
         OnAirBar {
             edge: "bottom"
             active: chip.active
+        }
+
+        Loader {
+            active: chip.tooltip !== ""
+            width: 0
+            height: 0
+            sourceComponent: Component {
+                Tooltip {
+                    target: chip
+                    text: chip.tooltip
+                }
+            }
         }
     }
 }

@@ -41,6 +41,9 @@ def test_session_tab_navigation_and_focus_contract():
     assert "FocusRing {" in text
     assert "FocusMode.reportFocus" in text
     assert "FocusMode.reportPointer" in text
+    clicked_block = text.split("function onClicked(): void {", 1)[1].split("}", 1)[0]
+    assert "entry.forceActiveFocus(Qt.MouseFocusReason)" in clicked_block
+    assert clicked_block.index("entry.forceActiveFocus(Qt.MouseFocusReason)") < clicked_block.index("FocusMode.reportPointer()")
     # Tab/Backtab must be handled before the vimKeybinds guard.
     assert text.index("Qt.Key_Tab") < text.index("if (!Config.session.vimKeybinds)")
     assert "KeyNavigation.up: reboot" in text

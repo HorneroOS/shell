@@ -2,10 +2,15 @@
 under node; the overlay surface, IPC target, settings and Control Center
 controls are pinned by source contracts."""
 import json
+import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
+
+from chromatic_ui_harness import QS, _strip_panel_windows
 
 ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "services" / "keybinds.js"
@@ -207,3 +212,123 @@ def test_keybinds_sheet_tab_unblocked_and_dialog_accessible():
     assert "Qt.Key_Tab" not in search_block
     assert "Qt.Key_Backtab" not in search_block
     assert 'sheet.mode === "confirm" && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)' in sheet
+    assert "sheet.runRequested(e);" in sheet
+    assert "runLater" not in sheet
+    undo_block = search_block.split("Qt.Key_Z", 1)[1].split("else {", 1)[0]
+    assert "Compositor.isHyprland" in undo_block
+
+
+@pytest.mark.skipif(not QS, reason="NOT RUN: quickshell (qs) is not installed")
+def test_keybinds_overlay_retained_lifecycle_and_standalone_run_offscreen(tmp_path):
+    """Both same-turn show(); hide(); and mid-fade reopen-close must release _retained;
+    standalone KeybindsSheet.runCurrent() must emit runRequested without ReferenceError."""
+    root = tmp_path / "root"
+
+    def ignore(_dir, names):
+        return [n for n in names if n in {".git", "tests", "docs", "build", "__pycache__", "assets"}]
+
+    shutil.copytree(ROOT, root, ignore=ignore, symlinks=True, ignore_dangling_symlinks=True)
+    os.symlink(ROOT / "assets", root / "assets")
+    _strip_panel_windows(root)
+    (root / "components" / "containers" / "StyledWindow.qml").write_text(
+        "import QtQuick\nWindow {\n    required property string name\n    width: 1280\n    height: 800\n    visible: true\n    color: \"transparent\"\n}\n"
+    )
+    overlay_p = root / "modules" / "keybinds" / "KeybindsOverlay.qml"
+    ot = overlay_p.read_text(encoding="utf-8")
+    ot = re.sub(r"^\s*WlrLayershell\..*$", "", ot, flags=re.M)
+    ot = re.sub(r"^\s*anchors\.(top|bottom|left|right): true$", "", ot, flags=re.M)
+    ot = re.sub(r"^\s*screen: .*$", "", ot, flags=re.M)
+    overlay_p.write_text(ot, encoding="utf-8")
+
+    (root / "shell.qml").write_text("""import qs.modules.keybinds
+import qs.services
+import Quickshell
+import QtQuick
+
+ShellRoot {
+    KeybindsOverlay { id: kbOverlay }
+    Window {
+        id: standaloneWin
+        width: 980; height: 760; visible: true
+        property int runCount: 0
+        property string lastCombo: ""
+        KeybindsSheet {
+            id: sheet
+            anchors.fill: parent
+            onRunRequested: entry => {
+                standaloneWin.runCount++;
+                standaloneWin.lastCombo = entry ? entry.combo : "";
+            }
+        }
+    }
+    property var res: ({})
+
+    function step1() {
+        Keybinds.entries = [{
+            combo: "SUPER + K", original: "SUPER + K", category: "Focus Movement (Vim-like)",
+            label: "focus(up)", action: "focus", submap: "", source: "factory",
+            dispatcher: "focus", remapped: false, mouse: false, keys: ["SUPER", "K"], shared: 1
+        }];
+        sheet.runCurrent();
+        res.standaloneRun = { count: standaloneWin.runCount, combo: standaloneWin.lastCombo };
+
+        kbOverlay.show("");
+        kbOverlay.hide();
+        t1.start();
+    }
+    Timer { id: t1; interval: 350; onTriggered: {
+        res.instant = { open: kbOverlay.open, retained: kbOverlay._retained };
+        kbOverlay.show("");
+        t2.start();
+    }}
+    Timer { id: t2; interval: 80; onTriggered: {
+        kbOverlay.hide();
+        t3.start();
+    }}
+    Timer { id: t3; interval: 50; onTriggered: {
+        kbOverlay.show("");
+        t4.start();
+    }}
+    Timer { id: t4; interval: 200; onTriggered: {
+        res.reopen = { open: kbOverlay.open, retained: kbOverlay._retained };
+        kbOverlay.hide();
+        t5.start();
+    }}
+    Timer { id: t5; interval: 350; onTriggered: {
+        res.final = { open: kbOverlay.open, retained: kbOverlay._retained };
+        console.log("KB_LIFECYCLE " + JSON.stringify(res));
+        Qt.quit();
+    }}
+    Component.onCompleted: Qt.callLater(step1)
+}
+""")
+    xdg = tmp_path / "xdg"
+    for sub in ("config/hornero", "state/hornero", "data/hornero", "cache", "home", "rt"):
+        (xdg / sub).mkdir(parents=True)
+    (xdg / "rt").chmod(0o700)
+    (xdg / "config" / "hornero" / "shell.json").write_text((ROOT / "config" / "shell.default.json").read_text())
+    env = {
+        "PATH": os.environ["PATH"],
+        "XDG_CONFIG_HOME": str(xdg / "config"),
+        "XDG_STATE_HOME": str(xdg / "state"),
+        "XDG_DATA_HOME": str(xdg / "data"),
+        "XDG_CACHE_HOME": str(xdg / "cache"),
+        "XDG_RUNTIME_DIR": str(xdg / "rt"),
+        "HOME": str(xdg / "home"),
+        "QML2_IMPORT_PATH": os.pathsep.join(filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])),
+        "QT_QPA_PLATFORM": "offscreen",
+        "LIBGL_ALWAYS_SOFTWARE": "1",
+    }
+    try:
+        proc = subprocess.run(["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
+                              capture_output=True, text=True, timeout=60, env=env, cwd=tmp_path)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    lines = [ln for ln in log.splitlines() if "KB_LIFECYCLE " in ln]
+    assert lines, f"keybinds lifecycle harness failed:\n{log[-2500:]}"
+    res = json.loads(lines[-1].split("KB_LIFECYCLE ", 1)[1])
+    assert res["standaloneRun"] == {"count": 1, "combo": "SUPER + K"}
+    assert res["instant"] == {"open": False, "retained": False}
+    assert res["reopen"] == {"open": True, "retained": True}
+    assert res["final"] == {"open": False, "retained": False}

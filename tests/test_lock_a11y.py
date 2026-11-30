@@ -67,11 +67,18 @@ def test_lock_unlock_and_media_controls_use_interactive_without_focus_hijack():
     assert "activeFocusOnTab: true" in center
     assert "Interactive {" in media
     assert "StateLayer {" not in media
+    interactive_block = media.split("Interactive {", 1)[1].split("Glyph {", 1)[0]
+    assert "Accessible.role: Accessible.Button" in interactive_block
+    assert "Accessible.name: ctl.name" in interactive_block
+    outer_before_interactive = media.split("component Control: Rectangle {", 1)[1].split("Interactive {", 1)[0]
+    assert "Accessible.role" not in outer_before_interactive
+    assert "Accessible.name" not in outer_before_interactive
 
 
 def test_lock_notif_dock_unloads_when_hidden():
     dock = (ROOT / "modules" / "lock" / "NotifDock.qml").read_text()
     assert "active: !root.contentHidden" in dock
+    assert "visible: !root.contentHidden" in dock
     assert "if (root.contentHidden)\n                            return [];" in dock
 
 

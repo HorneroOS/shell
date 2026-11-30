@@ -251,13 +251,15 @@ Column {
                 color: entry.armed ? Signal.palette.onAlertWell : Signal.palette.ink
 
                 onPressedChanged: {
-                    if (pressed)
+                    if (pressed) {
                         FocusMode.reportPointer();
+                        entry.forceActiveFocus(Qt.MouseFocusReason);
+                    }
                 }
 
                 function onClicked(): void {
+                    entry.forceActiveFocus(Qt.MouseFocusReason);
                     FocusMode.reportPointer();
-                    entry.forceActiveFocus();
                     root.runOrArm(entry.action, entry.command);
                 }
             }

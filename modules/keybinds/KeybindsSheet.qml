@@ -58,9 +58,16 @@ StyledRect {
         if (sheet.closing && opacity <= 0)
             sheet.exited();
     }
+    function _checkExited(): void {
+        if (sheet.closing && sheet.opacity <= 0)
+            sheet.exited();
+    }
+
     onClosingChanged: {
         if (!closing)
             search.forceActiveFocus();
+        else if (sheet.opacity <= 0)
+            Qt.callLater(sheet._checkExited);
     }
 
     Accessible.role: Accessible.Dialog
@@ -69,6 +76,8 @@ StyledRect {
     Component.onCompleted: {
         sheet._shown = true;
         search.forceActiveFocus();
+        if (sheet.closing && sheet.opacity <= 0)
+            Qt.callLater(sheet._checkExited);
     }
     Behavior on opacity {
         NumberAnimation {
@@ -114,13 +123,10 @@ StyledRect {
         const e = sheet.current;
         if (!e || !Keybinds.settings.runOnEnter)
             return;
-        if (Keybinds.settings.closeAfterRun) {
-            runLater.entry = e;
-            sheet.closeRequested();
-            runLater.restart();
-        } else {
+        if (Keybinds.settings.closeAfterRun)
+            sheet.runRequested(e);
+        else
             Keybinds.run(e);
-        }
     }
 
     function startCapture(): void {
@@ -301,7 +307,7 @@ StyledRect {
                             if (Compositor.isHyprland && sheet.current && sheet.current.submap === "" && sheet.current.source !== "live" && Keybinds.isLua)
                                 Keybinds.disable(sheet.current.combo);
                         } else if (ctrl && event.key === Qt.Key_Z) {
-                            if (Keybinds.undoDepth > 0)
+                            if (Compositor.isHyprland && Keybinds.isLua && Keybinds.undoDepth > 0)
                                 Keybinds.undo();
                         } else {
                             return;

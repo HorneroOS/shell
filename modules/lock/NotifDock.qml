@@ -79,6 +79,7 @@ ColumnLayout {
         Loader {
             anchors.fill: parent
             active: !root.contentHidden
+            visible: !root.contentHidden
 
             sourceComponent: StyledListView {
                 anchors.fill: parent

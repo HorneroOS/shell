@@ -115,12 +115,12 @@ RowLayout {
         border.color: Signal.palette.rule
         opacity: ctl.usable ? 1 : 0.5
 
-        Accessible.role: Accessible.Button
-        Accessible.name: ctl.name
-
         Interactive {
             disabled: !ctl.usable
             radius: parent.radius
+
+            Accessible.role: Accessible.Button
+            Accessible.name: ctl.name
 
             Keys.onEscapePressed: event => {
                 if (root.lock && typeof root.lock.focusEntryRequested === "function")

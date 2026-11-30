@@ -23,6 +23,8 @@ Scope {
     onOpenChanged: {
         if (root.open)
             root._retained = true;
+        else if (!loader.item)
+            root._retained = false;
     }
 
     function show(): void {
@@ -84,6 +86,8 @@ Scope {
     }
 
     LazyLoader {
+        id: loader
+
         active: root.open || root._retained
 
         StyledWindow {

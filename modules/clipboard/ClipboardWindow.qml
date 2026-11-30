@@ -154,15 +154,24 @@ FocusScope {
         onTriggered: sheet.nowMs = Date.now()
     }
 
+    function _checkExited(): void {
+        if (sheet.closing && panel.opacity <= 0)
+            sheet.exited();
+    }
+
     Component.onCompleted: {
         sheet._shown = true;
         sheet.nowMs = Date.now();
         sheet.forceActiveFocus();
+        if (sheet.closing && panel.opacity <= 0)
+            Qt.callLater(sheet._checkExited);
     }
     onClosingChanged: {
         if (!closing) {
             sheet.nowMs = Date.now();
             sheet.forceActiveFocus();
+        } else if (panel.opacity <= 0) {
+            Qt.callLater(sheet._checkExited);
         }
     }
 
@@ -320,7 +329,6 @@ FocusScope {
                             Layout.fillWidth: true
                             placeholderText: qsTr("Search history… (/ or Ctrl+F)")
                             font.pointSize: Appearance.font.size.normal
-                            trapTab: false
                             Accessible.name: qsTr("Search clipboard history")
                             onTextChanged: sheet.query = text
 
@@ -349,8 +357,6 @@ FocusScope {
                                     sheet.deleteSelected();
                                 } else if ((ctrl || alt) && event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
                                     sheet.selectFilterByNumber(event.key - Qt.Key_0);
-                                } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                                    sheet.forceActiveFocus();
                                 } else {
                                     return;
                                 }

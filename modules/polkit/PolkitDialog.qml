@@ -255,7 +255,7 @@ FloatingWindow {
         Well {
             Layout.fillWidth: true
             implicitHeight: secretField.implicitHeight + Appearance.padding.small * 2
-            outline: Signal.palette.ruleStrong
+            outline: Signal.palette.inkMuted
 
             FocusRing {
                 radius: parent.radius + 2

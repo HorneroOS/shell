@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 import subprocess
+import zlib
 from pathlib import Path
 
 import pytest
@@ -453,4 +454,190 @@ def test_screenshot_sources_strict_confinement_and_path_validation():
     }
     files_got = run_js("return screenshotSources(D.e, D.dir, false);", {"e": files_entry, "dir": plugins_dir})
     assert files_got == [{"source": f"file://{f}", "alt": f} for f in good_files]
+
+    # URL percent-decoding traversal (%2e%2e / %2f) and fragment/query extension
+    # bypasses (#.png / ?.png) plus whitespace in relative paths must be rejected
+    # across both marketplace.screenshots[].path and screenshot_files[].file, and
+    # across pluginsDir / installed.path / plugin id.
+    url_bad_rel_paths = [
+        "%2e%2e/%2e%2e/outside.png",
+        "assets/..%2f..%2foutside.png",
+        "assets/evil.svg#.png",
+        "assets/evil.svg?.png",
+        "assets/my shot.png",
+        "assets/shot.png#frag",
+        "assets/shot.png?q=1",
+    ]
+    assert run_js(
+        "return screenshotSources(D.e, D.dir, {installed: true});",
+        {
+            "e": {"id": "foo", "name": "Foo", "marketplace": {"screenshots": [{"path": p} for p in url_bad_rel_paths]}},
+            "dir": plugins_dir,
+        },
+    ) == []
+
+    url_bad_files = [
+        f"{plugins_dir}/foo/%2e%2e/%2e%2e/outside.png",
+        f"{plugins_dir}/foo/assets/..%2f..%2foutside.png",
+        f"{plugins_dir}/foo/assets/evil.svg#.png",
+        f"{plugins_dir}/foo/assets/evil.svg?.png",
+        "/tmp/cache/evil.png#frag",
+        "/tmp/cache/evil.png?v=1",
+        "/tmp/cache/my evil.png",
+    ]
+    assert run_js(
+        "return screenshotSources(D.e, D.dir, false);",
+        {"e": {"id": "foo", "name": "Foo", "screenshot_files": [{"file": f} for f in url_bad_files]}, "dir": plugins_dir},
+    ) == []
+
+    # URL metacharacters in pluginsDir, installed.path, or plugin id must also be rejected.
+    assert run_js(
+        "return screenshotSources(D.e, D.dir, {installed: true});",
+        {"e": entry, "dir": "/tmp/%2e%2e/plugins"},
+    ) == []
+    assert run_js(
+        "return screenshotSources(D.e, D.dir, {installed: true});",
+        {"e": entry, "dir": "/tmp/my plugins"},
+    ) == []
+    assert run_js(
+        "return screenshotSources(D.e, D.dir, {installed: true, path: '/usr/share/hornero/plugins/store/foo#bar'});",
+        {"e": entry, "dir": plugins_dir},
+    ) == [{"source": f"file://{plugins_dir}/foo/assets/shot.png", "alt": "Shot"}]
+    for bad_id in ("%2e%2e", "foo#bar", "foo?bar", "foo bar"):
+        assert run_js(
+            "return screenshotSources(D.e, D.dir, {installed: true});",
+            {"e": {"id": bad_id, "marketplace": {"screenshots": [{"path": "assets/shot.png"}]}}, "dir": plugins_dir},
+        ) == []
+
+
+def test_screenshot_sources_resolver_and_map_confinement():
+    entry = {"id": "foo", "name": "Foo", "marketplace": {"screenshots": [{"path": "assets/shot.png", "alt": "Shot"}]}}
+    user_root = "/home/user/.local/share/hornero/plugins"
+
+    # Unconfined function/map outputs must be rejected (returning [], no unsafe fallback).
+    assert run_js("return screenshotSources(D.e, () => '/etc', {installed: true});", {"e": entry}) == []
+    assert run_js("return screenshotSources(D.e, id => '/tmp/evil/' + id, {installed: true});", {"e": entry}) == []
+    assert run_js("return screenshotSources(D.e, id => '/usr/share/hornero/plugins/store/bar', {installed: true});", {"e": entry}) == []
+    assert run_js("return screenshotSources(D.e, {'foo': '/tmp/evil/foo'}, {installed: true});", {"e": entry}) == []
+    assert run_js("return screenshotSources(D.e, {'foo': '/usr/share/hornero/plugins/store/bar'}, {installed: true});", {"e": entry}) == []
+    assert run_js("return screenshotSources(D.e, {'foo': '/usr/share/hornero/plugins/store/foo#frag'}, {installed: true});", {"e": entry}) == []
+    assert run_js(
+        "return screenshotSources({id: 'toString', marketplace: {screenshots: [{path: 'assets/shot.png'}]}}, {}, {installed: true});"
+    ) == []
+
+    # Canonical system store paths succeed for both resolver fn and map.
+    assert run_js(
+        "return screenshotSources(D.e, id => '/usr/share/hornero/plugins/store/' + id, {installed: true});",
+        {"e": entry},
+    ) == [{"source": "file:///usr/share/hornero/plugins/store/foo/assets/shot.png", "alt": "Shot"}]
+    assert run_js(
+        "return screenshotSources(D.e, {'foo': '/usr/share/hornero/plugins/store/foo'}, {installed: true});",
+        {"e": entry},
+    ) == [{"source": "file:///usr/share/hornero/plugins/store/foo/assets/shot.png", "alt": "Shot"}]
+
+    # Explicit userRoot (5th arg or 4th options object) allows confined user payload paths and still blocks outside paths.
+    assert run_js(
+        "return screenshotSources(D.e, id => D.ur + '/' + id, {installed: true}, undefined, D.ur);",
+        {"e": entry, "ur": user_root},
+    ) == [{"source": f"file://{user_root}/foo/assets/shot.png", "alt": "Shot"}]
+    assert run_js(
+        "return screenshotSources(D.e, {'foo': D.ur + '/foo'}, {installed: true}, {userRoot: D.ur});",
+        {"e": entry, "ur": user_root},
+    ) == [{"source": f"file://{user_root}/foo/assets/shot.png", "alt": "Shot"}]
+    assert run_js(
+        "return screenshotSources(D.e, {'foo': '/tmp/evil/foo'}, {installed: true}, {userRoot: D.ur});",
+        {"e": entry, "ur": user_root},
+    ) == []
+    assert run_js(
+        "return screenshotSources(D.e, {'foo': '/opt/custom/plugins/store/foo'}, {installed: true}, {systemRoots: ['/opt/custom/plugins'], userRoot: D.ur});",
+        {"e": entry, "ur": user_root},
+    ) == [{"source": "file:///opt/custom/plugins/store/foo/assets/shot.png", "alt": "Shot"}]
+    # Fail-closed when systemRoots is explicitly [] and no userRoot is provided.
+    assert run_js(
+        "return screenshotSources(D.e, {'foo': '/usr/share/hornero/plugins/store/foo'}, {installed: true}, []);",
+        {"e": entry},
+    ) == []
+
+
+def test_screenshot_sources_qt_image_blocks_url_bypass_offscreen(tmp_path):
+    """Execute real extensionstore.js inside offscreen Qt6 qmltestrunner with an
+    Image element and real outside.png / evil.svg files on disk to verify URL
+    percent-decoding and fragment/query bypasses yield zero loadable sources."""
+    from tests.pluginkit_harness import qmltestrunner
+
+    runner = qmltestrunner()
+    if runner is None:
+        pytest.skip("NOT RUN (offscreen): Qt6 qmltestrunner not available")
+
+    def _chunk(tag: bytes, data: bytes) -> bytes:
+        return len(data).to_bytes(4, "big") + tag + data + zlib.crc32(tag + data).to_bytes(4, "big")
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + _chunk(b"IHDR", (1).to_bytes(4, "big") + (1).to_bytes(4, "big") + bytes([8, 6, 0, 0, 0]))
+        + _chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00\xff"))
+        + _chunk(b"IEND", b"")
+    )
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16"/></svg>'
+
+    outside_png = tmp_path / "outside.png"
+    outside_png.write_bytes(png)
+    plugins_root = tmp_path / "plugins"
+    assets_dir = plugins_root / "foo" / "assets"
+    assets_dir.mkdir(parents=True)
+    (assets_dir / "shot.png").write_bytes(png)
+    (assets_dir / "evil.svg").write_bytes(svg)
+
+    shutil.copy(JS, tmp_path / "extensionstore.js")
+    test_qml = tmp_path / "tst_screenshot_urls.qml"
+    test_qml.write_text(
+        "import QtQuick\n"
+        "import QtTest\n"
+        'import "extensionstore.js" as Store\n'
+        "Item {\n"
+        "    Image { id: img; asynchronous: false }\n"
+        "    TestCase {\n"
+        "        name: 'ExtensionStoreScreenshotUrlSecurity'\n"
+        "        function test_blocks_percent_fragment_query_and_loads_valid() {\n"
+        f"            const pluginsDir = {json.dumps(str(plugins_root))};\n"
+        "            const maliciousRel = {\n"
+        "                id: 'foo',\n"
+        "                marketplace: {\n"
+        "                    screenshots: [\n"
+        "                        { path: '%2e%2e/%2e%2e/outside.png', alt: 'pct' },\n"
+        "                        { path: 'assets/..%2f..%2foutside.png', alt: 'pctslash' },\n"
+        "                        { path: 'assets/evil.svg#.png', alt: 'hash' },\n"
+        "                        { path: 'assets/evil.svg?.png', alt: 'query' }\n"
+        "                    ]\n"
+        "                }\n"
+        "            };\n"
+        "            compare(Store.screenshotSources(maliciousRel, pluginsDir, { installed: true }).length, 0);\n"
+        "            const maliciousFiles = {\n"
+        "                id: 'foo',\n"
+        "                screenshot_files: [\n"
+        "                    { file: pluginsDir + '/foo/%2e%2e/%2e%2e/outside.png' },\n"
+        "                    { file: pluginsDir + '/foo/assets/evil.svg#.png' },\n"
+        "                    { file: pluginsDir + '/foo/assets/evil.svg?.png' }\n"
+        "                ]\n"
+        "            };\n"
+        "            compare(Store.screenshotSources(maliciousFiles, pluginsDir, false).length, 0);\n"
+        "            const validEntry = { id: 'foo', marketplace: { screenshots: [{ path: 'assets/shot.png', alt: 'ok' }] } };\n"
+        "            const sources = Store.screenshotSources(validEntry, pluginsDir, { installed: true });\n"
+        "            compare(sources.length, 1);\n"
+        "            img.source = sources[0].source;\n"
+        "            compare(img.status, Image.Ready);\n"
+        "        }\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    res = subprocess.run(
+        [str(runner), "-input", str(test_qml), "-o", "-,txt"],
+        capture_output=True, text=True, timeout=60,
+        env={"QT_QPA_PLATFORM": "offscreen", "PATH": "/usr/bin"},
+    )
+    out = res.stdout + res.stderr
+    assert "ExtensionStoreScreenshotUrlSecurity" in out, out
+    assert ", 0 failed" in out, out
+    assert res.returncode == 0, out
 

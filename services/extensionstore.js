@@ -348,13 +348,13 @@ var SCREENSHOT_IMAGE_EXT = /\.(?:png|jpg|jpeg|webp)$/i;
 function _validPluginId(id) {
     return typeof id === "string" && id.length > 0 && id !== "." && id !== ".."
         && id.indexOf("/") < 0 && id.indexOf("\\") < 0 && id.indexOf("..") < 0
-        && !/[\u0000-\u001f\u007f]/.test(id);
+        && !/[%#?\s\u0000-\u001f\u007f]/.test(id);
 }
 
 function _isCanonicalAbsPath(path) {
     if (typeof path !== "string" || path.length <= 1 || path.charAt(0) !== "/" || path.charAt(path.length - 1) === "/")
         return false;
-    if (path.indexOf("\\") >= 0 || path.indexOf("//") >= 0 || /[\u0000-\u001f\u007f]/.test(path))
+    if (path.indexOf("\\") >= 0 || path.indexOf("//") >= 0 || /[%#?\s\u0000-\u001f\u007f]/.test(path))
         return false;
     var segments = path.split("/");
     for (var i = 1; i < segments.length; i++) {
@@ -377,7 +377,7 @@ function _isSafeScreenshotRelPath(path) {
         return false;
     if (path.charAt(0) === "/" || path.charAt(path.length - 1) === "/")
         return false;
-    if (path.indexOf("\\") >= 0 || path.indexOf("//") >= 0 || /[\u0000-\u001f\u007f]/.test(path))
+    if (!/^[A-Za-z0-9._\/-]+$/.test(path) || path.indexOf("//") >= 0)
         return false;
     var segments = path.split("/");
     for (var i = 0; i < segments.length; i++) {
@@ -430,26 +430,43 @@ function _confinedPayloadPath(candidate, pluginId, allowedBaseDir, allowedSystem
 // and cached (screenshot_files), or packaged previews of an installed
 // copy (supporting per-entry payloadDir resolver, path map, direct
 // system payload path, or legacy pluginsDir). Never a remote URL.
-function screenshotSources(catalogueEntry, pluginsDirOrResolver, installed, allowedSystemRoots) {
+function screenshotSources(catalogueEntry, pluginsDirOrResolver, installed, allowedSystemRootsOrOptions, allowedBaseDir) {
     var e = catalogueEntry || {};
     var out = [];
     asArray(e.screenshot_files).forEach(function (s) {
         if (s && _isSafeScreenshotFile(s.file))
             out.push({ source: "file://" + s.file, alt: String(s.alt || e.name || e.id || "") });
     });
+    var allowedSystemRoots = undefined;
+    var explicitUserRoot = "";
+    if (isList(allowedSystemRootsOrOptions)) {
+        allowedSystemRoots = allowedSystemRootsOrOptions;
+        if (_isCanonicalAbsPath(allowedBaseDir))
+            explicitUserRoot = allowedBaseDir;
+    } else if (allowedSystemRootsOrOptions && typeof allowedSystemRootsOrOptions === "object") {
+        if (allowedSystemRootsOrOptions.systemRoots !== undefined && allowedSystemRootsOrOptions.systemRoots !== null)
+            allowedSystemRoots = allowedSystemRootsOrOptions.systemRoots;
+        var rawUserRoot = allowedSystemRootsOrOptions.userRoot !== undefined
+            ? allowedSystemRootsOrOptions.userRoot
+            : (allowedSystemRootsOrOptions.allowedBaseDir !== undefined ? allowedSystemRootsOrOptions.allowedBaseDir : allowedBaseDir);
+        if (_isCanonicalAbsPath(rawUserRoot))
+            explicitUserRoot = rawUserRoot;
+    } else if (_isCanonicalAbsPath(allowedBaseDir)) {
+        explicitUserRoot = allowedBaseDir;
+    }
     var decision = (installed && typeof installed === "object" && (installed.user_decision || installed.userDecision))
         || (e.local && e.local.user_decision) || "";
     var isInstalled = !!installed && decision !== "removed" && (typeof installed !== "object" || installed.installed !== false);
     if (out.length === 0 && isInstalled && _validPluginId(e.id) && e.marketplace && isList(e.marketplace.screenshots)) {
         var baseDir = "";
         if (typeof pluginsDirOrResolver === "function") {
-            var resolved = String(pluginsDirOrResolver(e.id) || "");
-            if (_isCanonicalAbsPath(resolved))
-                baseDir = resolved;
+            var rawResolved = pluginsDirOrResolver(e.id);
+            var resolved = typeof rawResolved === "string" ? rawResolved : "";
+            baseDir = _confinedPayloadPath(resolved, e.id, explicitUserRoot, allowedSystemRoots);
         } else if (pluginsDirOrResolver && typeof pluginsDirOrResolver === "object") {
-            var mapped = String(pluginsDirOrResolver[e.id] || "");
-            if (_isCanonicalAbsPath(mapped))
-                baseDir = mapped;
+            var rawMapped = Object.prototype.hasOwnProperty.call(pluginsDirOrResolver, e.id) ? pluginsDirOrResolver[e.id] : "";
+            var mapped = typeof rawMapped === "string" ? rawMapped : "";
+            baseDir = _confinedPayloadPath(mapped, e.id, explicitUserRoot, allowedSystemRoots);
         } else if (typeof pluginsDirOrResolver === "string" && pluginsDirOrResolver !== "") {
             if (_isAllowedSystemPayloadPath(pluginsDirOrResolver, e.id, allowedSystemRoots)) {
                 baseDir = pluginsDirOrResolver;

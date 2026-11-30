@@ -131,17 +131,32 @@ Singleton {
     function _validPluginId(id: var): bool {
         return typeof id === "string" && id.length > 0 && id !== "." && id !== ".."
             && !id.includes("/") && !id.includes("\\") && !id.includes("..")
-            && !/[\u0000-\u001f\u007f]/.test(id);
+            && !/[%#?\s\u0000-\u001f\u007f]/.test(id);
     }
 
     function _isCanonicalAbsPath(path: var): bool {
         if (typeof path !== "string" || path.length <= 1 || !path.startsWith("/") || path.endsWith("/"))
             return false;
-        if (path.includes("\\") || path.includes("//") || /[\u0000-\u001f\u007f]/.test(path))
+        if (path.includes("\\") || path.includes("//") || /[%#?\s\u0000-\u001f\u007f]/.test(path))
             return false;
         const segments = path.split("/");
         for (let i = 1; i < segments.length; i++) {
             if (segments[i] === "." || segments[i] === "..")
+                return false;
+        }
+        return true;
+    }
+
+    function _isSafeRelPath(path: var): bool {
+        if (typeof path !== "string" || path === "" || path.length > 240)
+            return false;
+        if (path.startsWith("/") || path.endsWith("/"))
+            return false;
+        if (!/^[A-Za-z0-9._\/-]+$/.test(path) || path.includes("//"))
+            return false;
+        const segments = path.split("/");
+        for (let i = 0; i < segments.length; i++) {
+            if (segments[i] === "" || segments[i] === "." || segments[i] === "..")
                 return false;
         }
         return true;
@@ -180,6 +195,8 @@ Singleton {
         if (!root._validPluginId(id))
             return "";
         const fallback = `${root.pluginsDir}/${id}`;
+        if (!root._isCanonicalAbsPath(fallback))
+            return "";
         const entry = root.entryFor(id);
         const candidate = entry && typeof entry.path === "string" ? entry.path : "";
         if (!root._isCanonicalAbsPath(candidate) || !candidate.endsWith(`/${id}`))
@@ -588,7 +605,7 @@ Singleton {
     // the entrypoint is keyed; a same-version edit needs a restart.
     function entrypointUrl(id: string, entrypoint: string): string {
         const dir = root.payloadDir(id);
-        if (dir === "" || typeof entrypoint !== "string" || entrypoint === "")
+        if (dir === "" || !root._isSafeRelPath(entrypoint))
             return "";
         const entry = root.entryFor(id);
         const version = entry && typeof entry.version === "string" ? entry.version : "";

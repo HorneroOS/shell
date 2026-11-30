@@ -101,7 +101,34 @@ var LINEAR_UNITS = {
     "hours": { "cat": "time", "factor": 3600, "label": "h" },
     "d": { "cat": "time", "factor": 86400, "label": "d" },
     "day": { "cat": "time", "factor": 86400, "label": "d" },
-    "days": { "cat": "time", "factor": 86400, "label": "d" }
+    "days": { "cat": "time", "factor": 86400, "label": "d" },
+    // CSS / Typography (base: px, 1rem = 16px, 1pt = 96/72 px)
+    "px": { "cat": "css", "factor": 1, "label": "px" },
+    "rem": { "cat": "css", "factor": 16, "label": "rem" },
+    "em": { "cat": "css", "factor": 16, "label": "em" },
+    "pt": { "cat": "css", "factor": 96 / 72, "label": "pt" },
+    // Speed (base: m/s)
+    "mps": { "cat": "speed", "factor": 1, "label": "m/s" },
+    "kmh": { "cat": "speed", "factor": 1000 / 3600, "label": "km/h" },
+    "kph": { "cat": "speed", "factor": 1000 / 3600, "label": "km/h" },
+    "mph": { "cat": "speed", "factor": 1609.344 / 3600, "label": "mph" },
+    "kn": { "cat": "speed", "factor": 1852 / 3600, "label": "kn" },
+    "knot": { "cat": "speed", "factor": 1852 / 3600, "label": "kn" },
+    "knots": { "cat": "speed", "factor": 1852 / 3600, "label": "kn" },
+    // Volume (base: ml)
+    "ml": { "cat": "volume", "factor": 1, "label": "mL" },
+    "l": { "cat": "volume", "factor": 1000, "label": "L" },
+    "liter": { "cat": "volume", "factor": 1000, "label": "L" },
+    "liters": { "cat": "volume", "factor": 1000, "label": "L" },
+    "floz": { "cat": "volume", "factor": 29.5735295625, "label": "fl oz" },
+    "cup": { "cat": "volume", "factor": 236.5882365, "label": "cup" },
+    "cups": { "cat": "volume", "factor": 236.5882365, "label": "cup" },
+    "gal": { "cat": "volume", "factor": 3785.411784, "label": "gal" },
+    "gallon": { "cat": "volume", "factor": 3785.411784, "label": "gal" },
+    "gallons": { "cat": "volume", "factor": 3785.411784, "label": "gal" },
+    // Angle (base: deg)
+    "deg": { "cat": "angle", "factor": 1, "label": "deg" },
+    "rad": { "cat": "angle", "factor": 180 / Math.PI, "label": "rad" }
 };
 
 var TEMP_UNITS = {
@@ -112,6 +139,55 @@ var TEMP_UNITS = {
     "k": { "id": "k", "label": "K" },
     "kelvin": { "id": "k", "label": "K" }
 };
+
+var CURRENCY_CODES = {
+    "usd": true, "eur": true, "gbp": true, "ars": true, "brl": true,
+    "jpy": true, "cad": true, "aud": true, "chf": true, "mxn": true,
+    "clp": true, "uyu": true, "cny": true, "inr": true, "krw": true,
+    "sek": true, "nok": true, "dkk": true, "nzd": true, "pln": true,
+    "try": true, "zar": true, "btc": true, "eth": true
+};
+
+var _cachedFxRates = null;
+
+function normalizeFxTable(payload) {
+    if (!payload)
+        return null;
+    var obj = payload;
+    if (typeof payload === "string") {
+        try {
+            obj = JSON.parse(payload);
+        } catch (e) {
+            return null;
+        }
+    }
+    if (!obj || typeof obj !== "object")
+        return null;
+    var rawRates = (obj.rates && typeof obj.rates === "object") ? obj.rates : obj;
+    var table = {};
+    var keys = Object.keys(rawRates);
+    for (var i = 0; i < keys.length; i++) {
+        var code = String(keys[i]).trim().toUpperCase();
+        var rate = Number(rawRates[keys[i]]);
+        if (/^[A-Z]{3}$/.test(code) && isFinite(rate) && rate > 0)
+            table[code] = rate;
+    }
+    if (typeof obj.base === "string") {
+        var baseCode = obj.base.trim().toUpperCase();
+        if (/^[A-Z]{3}$/.test(baseCode) && !table[baseCode])
+            table[baseCode] = 1;
+    }
+    return Object.keys(table).length > 0 ? table : null;
+}
+
+function setFxRates(payload) {
+    _cachedFxRates = normalizeFxTable(payload);
+    return _cachedFxRates !== null;
+}
+
+function clearFxRates() {
+    _cachedFxRates = null;
+}
 
 function convertTemperature(value, fromId, toId) {
     var celsius;
@@ -129,8 +205,8 @@ function convertTemperature(value, fromId, toId) {
     return celsius + 273.15;
 }
 
-function evaluateUnitConversion(input) {
-    var match = input.trim().match(/^(.+?)\s*([a-zA-Z]+)\s+(?:to|in)\s+([a-zA-Z]+)$/i);
+function evaluateUnitConversion(input, fxRates) {
+    var match = input.trim().match(/^(.+?)\s*°?([a-zA-Z]+)\s+(?:to|in)\s+°?([a-zA-Z]+)$/i);
     if (!match)
         return null;
     var exprStr = match[1].trim();
@@ -168,18 +244,41 @@ function evaluateUnitConversion(input) {
         };
     }
 
+    if (Object.prototype.hasOwnProperty.call(CURRENCY_CODES, fromKey) && Object.prototype.hasOwnProperty.call(CURRENCY_CODES, toKey)) {
+        var table = fxRates ? normalizeFxTable(fxRates) : _cachedFxRates;
+        var fromCode = fromKey.toUpperCase();
+        var toCode = toKey.toUpperCase();
+        if (!table || !table[fromCode] || !table[toCode]) {
+            return {
+                "ok": false,
+                "error": "fx_offline",
+                "text": "FX rates unavailable offline"
+            };
+        }
+        var fxVal = parsed.value * (table[toCode] / table[fromCode]);
+        if (!isFinite(fxVal))
+            return null;
+        var fxRounded = Math.round(fxVal * 10000) / 10000;
+        return {
+            "ok": true,
+            "value": fxVal,
+            "text": format(fxRounded) + " " + toCode,
+            "fx": true
+        };
+    }
+
     return null;
 }
 
 // Returns { ok: true, value: number, text: string } or
 // { ok: false, error: string }. Never throws on bad input.
-function evaluate(input) {
+function evaluate(input, fxRates) {
     if (typeof input !== "string" || input.trim().length === 0)
         return {
             "ok": false,
             "error": "empty"
         };
-    var conv = evaluateUnitConversion(input);
+    var conv = evaluateUnitConversion(input, fxRates);
     if (conv)
         return conv;
     return evaluateArithmetic(input);
@@ -284,8 +383,9 @@ function format(value) {
 function looksLikeExpression(input) {
     if (typeof input !== "string")
         return false;
-    if (evaluateUnitConversion(input) !== null)
-        return true;
+    var conv = evaluateUnitConversion(input);
+    if (conv !== null)
+        return conv.ok === true;
     if (!/[+\-*\/%()]/.test(input))
         return false;
     return evaluateArithmetic(input).ok;

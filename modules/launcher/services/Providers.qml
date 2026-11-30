@@ -147,24 +147,46 @@ Singleton {
     // before the user types the separator. Longest token wins.
     function routeFor(text: string): var {
         const actionPrefix = Config.launcher.actionPrefix;
-        if (!text.startsWith(actionPrefix))
-            return null;
         let best = null;
         let bestToken = "";
-        for (const p of providers) {
-            for (const token of routeTokens(p)) {
-                if (token.length === 0)
+        let isBare = false;
+
+        if (text.startsWith(actionPrefix)) {
+            for (const p of providers) {
+                for (const token of routeTokens(p)) {
+                    if (token.length === 0)
+                        continue;
+                    const route = `${actionPrefix}${token}`;
+                    const matched = text === route || text.startsWith(`${route} `) || (token === "?" && text.startsWith(route) && text.length > route.length);
+                    if (matched && token.length > bestToken.length) {
+                        best = p;
+                        bestToken = token;
+                        isBare = false;
+                    }
+                }
+            }
+        } else {
+            for (const p of providers) {
+                if (!p.bare)
                     continue;
-                const route = `${actionPrefix}${token}`;
-                if ((text === route || text.startsWith(`${route} `)) && token.length > bestToken.length) {
-                    best = p;
-                    bestToken = token;
+                for (const token of routeTokens(p)) {
+                    if (token.length === 0)
+                        continue;
+                    const route = token;
+                    const matched = text === route || text.startsWith(`${route} `) || (token === "?" && text.startsWith(route) && text.length > route.length);
+                    if (matched && token.length > bestToken.length) {
+                        best = p;
+                        bestToken = token;
+                        isBare = true;
+                    }
                 }
             }
         }
+
         return best ? {
             "provider": best,
-            "token": bestToken
+            "token": bestToken,
+            "isBare": isBare
         } : null;
     }
 
@@ -186,8 +208,10 @@ Singleton {
         const route = routeFor(text);
         if (!route)
             return text;
-        const routeLength = Config.launcher.actionPrefix.length + route.token.length;
-        return text.length > routeLength ? text.slice(routeLength + 1) : "";
+        const routeLength = (route.isBare ? 0 : Config.launcher.actionPrefix.length) + route.token.length;
+        if (text.length <= routeLength)
+            return "";
+        return text.charAt(routeLength) === " " ? text.slice(routeLength + 1) : text.slice(routeLength);
     }
 
     function query(text: string): list<var> {
@@ -358,6 +382,26 @@ Singleton {
                     InlineAsk.cancel("launcher");
                 else
                     InlineAsk.ask((result.payload?.question ?? result.title ?? "").toString(), "launcher");
+            }
+        });
+        registerProvider({
+            "id": "web",
+            "prefix": "?",
+            "aliases": ["web", "search"],
+            "icon": "world",
+            "section": "Web Search",
+            "bare": true,
+            "query": text => WebSearch.query(text).map(w => ({
+                        "providerId": "web",
+                        "section": "Web Search",
+                        "icon": w.icon,
+                        "title": w.title,
+                        "subtitle": w.subtitle,
+                        "payload": w
+                    })),
+            "activate": (result, list) => {
+                if (WebSearch.activate(result?.payload) && list)
+                    list.visibilities.launcher = false;
             }
         });
         root.builtinsRegistered = true;

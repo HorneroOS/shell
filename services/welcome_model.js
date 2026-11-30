@@ -346,37 +346,166 @@ function validateTypedAction(actionOrUri) {
     return { valid: false, reason: "unknown action type: " + type };
 }
 
+function isBatteryOnlyExtension(ext) {
+    if (!ext || typeof ext !== "object")
+        return false;
+    var id = String(ext.id || "").trim().toLowerCase();
+    if (id === "hornero-battery" || id === "hornero-device-battery")
+        return true;
+    if (ext.requires === "battery")
+        return true;
+    if (Array.isArray(ext.requires) && ext.requires.indexOf("battery") !== -1)
+        return true;
+    return false;
+}
+
+function shortcutKeyGlyph(key) {
+    var k = String(key || "");
+    var glyphs = {
+        "apostrophe": "'",
+        "comma": ",",
+        "period": ".",
+        "minus": "-",
+        "equal": "=",
+        "slash": "/",
+        "question": "?",
+        "Return": "Enter",
+        "return": "Enter",
+        "escape": "Esc",
+        "left": "←",
+        "right": "→",
+        "up": "↑",
+        "down": "↓",
+        "mouse:272": "Left click",
+        "mouse:273": "Right click",
+        "mouse_down": "Scroll down",
+        "mouse_up": "Scroll up"
+    };
+    if (Object.prototype.hasOwnProperty.call(glyphs, k))
+        return glyphs[k];
+    if (k.indexOf("XF86") === 0)
+        return k.substring(4).replace(/([a-z])([A-Z])/g, "$1 $2");
+    return k;
+}
+
+function formatShortcutKeys(entry) {
+    if (!entry || typeof entry !== "object")
+        return "";
+    var parts = [];
+    var mods = Array.isArray(entry.mods) ? entry.mods : [];
+    for (var i = 0; i < mods.length; i++) {
+        if (typeof mods[i] === "string" && mods[i] !== "")
+            parts.push(mods[i]);
+    }
+    if (typeof entry.key === "string" && entry.key !== "")
+        parts.push(shortcutKeyGlyph(entry.key));
+    return parts.join(" + ");
+}
+
+function describeShortcut(entry) {
+    if (!entry || typeof entry !== "object")
+        return "";
+    var disp = String(entry.dispatcher || "");
+    var args = String(entry.args || "").trim();
+    var id = String(entry.id || "");
+    var exact = {
+        "killactive|": "Close active window",
+        "centerwindow|": "Move window to center",
+        "togglefloating|": "Toggle floating",
+        "fullscreen|0": "Toggle fullscreen",
+        "fullscreen|1": "Toggle maximize",
+        "pin|": "Pin window (all workspaces)",
+        "focuscurrentorlast|": "Focus current or last window",
+        "togglegroup|": "Toggle group",
+        "lockactivegroup|toggle": "Toggle group lock",
+        "changegroupactive|f": "Focus next window in group",
+        "changegroupactive|b": "Focus previous window in group",
+        "togglespecialworkspace|magic": "Toggle scratchpad",
+        "movewindow|": "Drag to move window",
+        "resizewindow|": "Drag to resize window",
+        "submap|resize": "Window-resize keys",
+        "submap|reset": "Reset keys",
+        "scrolloverview:overview|toggle": "Toggle overview",
+        "scrolloverview:overview|select": "Select in overview",
+        "scrolloverview:overview|off": "Hide overview",
+        "layoutmsg|promote": "Promote focused window into its own column",
+        "layoutmsg|togglefit": "Toggle focus fit behavior (center/fit)",
+        "layoutmsg|move -col": "Move viewport left one column",
+        "layoutmsg|move +col": "Move viewport right one column",
+        "layoutmsg|swapcol l": "Swap column with left neighbor",
+        "layoutmsg|swapcol r": "Swap column with right neighbor",
+        "layoutmsg|colresize +conf": "Widen column",
+        "layoutmsg|colresize -conf": "Narrow column",
+        "layoutmsg|colresize +0.05": "Widen column (fine)",
+        "layoutmsg|colresize -0.05": "Narrow column (fine)",
+        "layoutmsg|fit active": "Fit active window to column",
+        "layoutmsg|fit visible": "Fit all visible columns"
+    };
+    if (Object.prototype.hasOwnProperty.call(exact, disp + "|" + args))
+        return exact[disp + "|" + args];
+    var dir = { "l": "left", "r": "right", "u": "up", "d": "down" };
+    if (disp === "workspace") {
+        if (args === "e+1")
+            return "Next workspace";
+        if (args === "e-1")
+            return "Previous workspace";
+        return "Go to workspace " + args;
+    }
+    if (disp === "movetoworkspace") {
+        if (args === "special:magic")
+            return "Move window to scratchpad";
+        return "Move window to workspace " + args;
+    }
+    if (disp === "movetoworkspacesilent")
+        return "Move window to workspace " + args + " (silent)";
+    if ((disp === "movefocus" || disp === "movewindow") && dir[args] !== undefined)
+        return (disp === "movefocus" ? "Focus window " : "Move window ") + dir[args];
+    if (disp === "resizeactive")
+        return "Resize active window (" + args.split(/\s+/).join(", ") + ")";
+    if (disp === "scrolloverview:navigate")
+        return "Navigate overview " + args;
+    if (/^(exec|ipc|app)-/.test(id))
+        return id.replace(/^(exec|ipc|app)-/, "").replace(/[-_:]+/g, " ").replace(/^./, function (c) { return c.toUpperCase(); });
+    var pretty = disp.replace(/[-_:]+/g, " ").replace(/^./, function (c) { return c.toUpperCase(); });
+    return args === "" ? pretty : pretty + ": " + args;
+}
+
 function evaluateCapability(requires, caps) {
     var req = String(requires || "none").trim();
     var c = caps || {};
     if (req === "" || req === "none")
-        return { available: true, reason: "" };
+        return { available: true, reason: "", reasonKey: "" };
     if (req === "hyprland") {
         return c.hyprland === true
-            ? { available: true, reason: "" }
-            : { available: false, reason: "Hyprland session required" };
+            ? { available: true, reason: "", reasonKey: "" }
+            : { available: false, reason: "Hyprland session required", reasonKey: "hyprland" };
     }
     if (req === "studioAudio") {
         return c.studioAudio === true
-            ? { available: true, reason: "" }
-            : { available: false, reason: "Studio low-latency audio not configured" };
+            ? { available: true, reason: "", reasonKey: "" }
+            : { available: false, reason: "Studio low-latency audio not configured", reasonKey: "studioAudio" };
     }
     if (req === "companion") {
         return c.companion !== false
-            ? { available: true, reason: "" }
-            : { available: false, reason: "Javi companion is disabled" };
+            ? { available: true, reason: "", reasonKey: "" }
+            : { available: false, reason: "Javi companion is disabled", reasonKey: "companion" };
     }
     if (req === "assistantGateway") {
         return c.assistantGateway === true
-            ? { available: true, reason: "" }
-            : { available: false, reason: "Optional local Hermes assistant is not enabled" };
+            ? { available: true, reason: "", reasonKey: "" }
+            : { available: false, reason: "Optional local Hermes assistant is not enabled", reasonKey: "assistantGateway" };
     }
     if (req === "btrfsSnapshots") {
         return c.btrfsSnapshots === true
-            ? { available: true, reason: "" }
-            : { available: false, reason: "OS Btrfs snapshots are not configured on this disk" };
+            ? { available: true, reason: "", reasonKey: "" }
+            : { available: false, reason: "OS Btrfs snapshots are not configured on this disk", reasonKey: "btrfsSnapshots" };
     }
-    return { available: true, reason: "" };
+    if (req === "battery") {
+        return c.hasBattery === true
+            ? { available: true, reason: "", reasonKey: "" }
+            : { available: false, reason: "No laptop battery detected on this device", reasonKey: "battery" };
+    }
+    return { available: true, reason: "", reasonKey: "" };
 }
 
 function _scoreMatch(q, title, summary, keywords) {
@@ -423,6 +552,7 @@ function searchDiscovery(query, features, shortcuts, apps, extensions, caps) {
                 badge: String(f.availability || "supported"),
                 available: cap.available,
                 unavailableReason: cap.reason,
+                unavailableReasonKey: cap.reasonKey || "",
                 icon: String(f.icon || "compass"),
                 action: f.action || null,
                 score: fScore + 5
@@ -479,9 +609,12 @@ function searchDiscovery(query, features, shortcuts, apps, extensions, caps) {
     }
 
     if (Array.isArray(extensions)) {
+        var omitBatteryExt = caps && caps.hasBattery === false;
         for (i = 0; i < extensions.length; i++) {
             var ext = extensions[i];
             if (!ext || !ext.id)
+                continue;
+            if (omitBatteryExt && isBatteryOnlyExtension(ext))
                 continue;
             var extScore = _scoreMatch(q, ext.name || ext.id, ext.description, [ext.category || "", "extension", "plugin"]);
             if (extScore <= 0)
@@ -495,6 +628,7 @@ function searchDiscovery(query, features, shortcuts, apps, extensions, caps) {
                 badge: ext.installed ? "Installed" : "Extension",
                 available: true,
                 unavailableReason: "",
+                unavailableReasonKey: "",
                 icon: "puzzle",
                 action: { type: "controlCenter", target: "extensions", section: "" },
                 score: extScore
@@ -508,4 +642,133 @@ function searchDiscovery(query, features, shortcuts, apps, extensions, caps) {
         return a.title.localeCompare(b.title);
     });
     return results;
+}
+
+// Composition-aware curated extension list for Welcome ExtensionsScene.
+// Merges `horneroctl --json plugin composition` with ExtensionStore.catalogue
+// and live Plugins.entries, honoring `defaultEnabled: false`,
+// `requiresExplicitConsent: true`, bundled/system scope, `reauth_required`,
+// and battery hardware omission, with graceful fallback to filtered catalogue.
+function buildWelcomeExtensions(catalogue, compositionPlugins, installedEntries, caps) {
+    var catList = Array.isArray(catalogue) ? catalogue : [];
+    var compList = Array.isArray(compositionPlugins) ? compositionPlugins : [];
+    var liveList = Array.isArray(installedEntries) ? installedEntries : [];
+    var c = caps || {};
+    var omitBattery = c.hasBattery === false;
+
+    var catById = {};
+    var i;
+    for (i = 0; i < catList.length; i++) {
+        var ce = catList[i];
+        if (ce && ce.id)
+            catById[ce.id] = ce;
+    }
+
+    var liveById = {};
+    for (i = 0; i < liveList.length; i++) {
+        var le = liveList[i];
+        if (le && le.id)
+            liveById[le.id] = le;
+    }
+
+    function _enrich(id, compItem, catItem, liveItem) {
+        var installed = liveItem
+            ? liveItem.installed === true
+            : (compItem ? compItem.installed === true : !!(catItem && catItem.installed === true));
+        var reauthRequired = liveItem
+            ? (liveItem.reauth_required === true || liveItem.reauthRequired === true)
+            : !!(compItem && compItem.reauth_required === true);
+        var authorized = liveItem
+            ? (liveItem.authorized !== false && !reauthRequired)
+            : (compItem ? (compItem.authorized !== false && !reauthRequired) : !reauthRequired);
+        var enabled = !!(liveItem ? liveItem.enabled === true : (compItem && compItem.enabled === true)) && authorized && !reauthRequired;
+        var userDecision = String(
+            (liveItem && (liveItem.user_decision || liveItem.userDecision))
+            || (compItem && (compItem.user_decision || compItem.userDecision))
+            || "unset"
+        );
+        var scope = liveItem
+            ? String(liveItem.scope || "")
+            : (compItem ? String(compItem.scope || "") : "");
+        var bundled = scope === "system" || (installed && scope !== "user" && !!(compItem && compItem.path));
+        return {
+            id: id,
+            name: (catItem && catItem.name) || (liveItem && liveItem.name) || id,
+            description: (catItem && catItem.description) || (liveItem && liveItem.description) || "",
+            author: (catItem && catItem.author) || (liveItem && liveItem.author) || "",
+            trust: (catItem && catItem.trust) || (liveItem && liveItem.trust) || (compItem && compItem.provenance) || "official",
+            installed: installed,
+            enabled: enabled,
+            authorized: authorized,
+            reauthRequired: reauthRequired,
+            userDecision: userDecision,
+            scope: scope,
+            bundled: bundled,
+            defaultEnabled: false,
+            requiresExplicitConsent: true,
+            activationPolicy: compItem ? String(compItem.activation_policy || "") : "",
+            welcomeBundle: compItem ? String(compItem.welcome_bundle || "") : "",
+            inCatalogue: !!catItem
+        };
+    }
+
+    var out = [];
+    var seen = {};
+    if (compList.length > 0) {
+        var policyRank = {
+            "recommended-first-flight": 0,
+            "contextual-hardware": 1,
+            "contextual-mode": 2,
+            "opt-in": 3,
+            "on-demand": 4
+        };
+        var ranked = [];
+        for (i = 0; i < compList.length; i++) {
+            var item = compList[i];
+            if (!item || !item.id || seen[item.id])
+                continue;
+            seen[item.id] = true;
+            if (item.activation_policy === "discoverable-only")
+                continue;
+            var catEntry = catById[item.id] || null;
+            var liveEntry = liveById[item.id] || null;
+            if (omitBattery && (item.hardware_predicate === "battery"
+                    || isBatteryOnlyExtension(item)
+                    || isBatteryOnlyExtension(catEntry)
+                    || isBatteryOnlyExtension(liveEntry)))
+                continue;
+            var rank = Object.prototype.hasOwnProperty.call(policyRank, item.activation_policy)
+                ? policyRank[item.activation_policy]
+                : 5;
+            ranked.push({ item: item, rank: rank, idx: i });
+        }
+        ranked.sort(function (a, b) {
+            if (a.rank !== b.rank)
+                return a.rank - b.rank;
+            return a.idx - b.idx;
+        });
+        for (i = 0; i < ranked.length; i++) {
+            var r = ranked[i].item;
+            var enrichedComp = _enrich(r.id, r, catById[r.id] || null, liveById[r.id] || null);
+            if (enrichedComp.userDecision === "removed")
+                continue;
+            out.push(enrichedComp);
+        }
+        return out;
+    }
+
+    for (i = 0; i < catList.length; i++) {
+        var cat = catList[i];
+        if (!cat || !cat.id || seen[cat.id])
+            continue;
+        seen[cat.id] = true;
+        var liveCat = liveById[cat.id] || null;
+        if (omitBattery && (isBatteryOnlyExtension(cat) || isBatteryOnlyExtension(liveCat)))
+            continue;
+        var enrichedCat = _enrich(cat.id, null, cat, liveCat);
+        if (enrichedCat.userDecision === "removed")
+            continue;
+        out.push(enrichedCat);
+    }
+    return out;
 }

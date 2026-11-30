@@ -455,7 +455,7 @@ ColumnLayout {
         required property bool selected
         signal clicked
 
-        Layout.preferredHeight: chipLabel.implicitHeight + 10
+        Layout.preferredHeight: Math.max(28, chipLabel.implicitHeight + 10)
         Layout.preferredWidth: chipLabel.implicitWidth + 24
 
         // Fixed rectangular cell: selected = signalWell fill, signal
@@ -465,6 +465,16 @@ ColumnLayout {
         border.width: 1
         border.color: chip.selected ? Signal.palette.signal : Signal.palette.ruleStrong
 
+        Accessible.role: Accessible.Button
+        Accessible.name: chip.label
+        Accessible.checked: chip.selected
+
+        Interactive {
+            radius: chip.radius
+            color: chip.selected ? Signal.palette.onSignalWell : Signal.palette.ink
+            onClicked: chip.clicked()
+        }
+
         StyledText {
             id: chipLabel
 
@@ -473,17 +483,6 @@ ColumnLayout {
             font.pointSize: Appearance.font.size.smaller
             font.weight: chip.selected ? 600 : 400
             color: chip.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-
-            Accessible.role: Accessible.Button
-            Accessible.name: chip.label
-            Accessible.checked: chip.selected
-
-            onClicked: chip.clicked()
         }
     }
 }

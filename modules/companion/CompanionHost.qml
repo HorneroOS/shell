@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import "habitat.js" as Habitat
 import "suppression.js" as Suppression
+import qs.components
+import qs.components.controls
 import qs.components.motion
 import qs.config
 import qs.modules.companion
@@ -222,13 +224,32 @@ Scope {
             readonly property int screenW: win.modelData.width
             readonly property int screenH: win.modelData.height
             readonly property bool screenKnown: Quickshell.screens.some(s => s.name === CompanionStore.screenName)
-            readonly property string targetScreen: (CompanionStore.screenName !== "" && win.screenKnown) ? CompanionStore.screenName : (Compositor.focusedOutputName || Quickshell.screens[0].name)
+            readonly property string targetScreen: (CompanionStore.screenName !== "" && win.screenKnown) ? CompanionStore.screenName : (Compositor.focusedOutputName || (Quickshell.screens[0]?.name ?? ""))
             readonly property bool isMine: win.modelData.name === win.targetScreen
             readonly property bool peekMode: CompanionStore.state === "peeking"
             readonly property bool menuOpen: menu.visible
             readonly property bool flipped: (win.px + win.sizePx / 2) > win.screenW / 2
             readonly property bool reducedMotion: Appearance.anim.reduced || CompanionStore.reducedMotion
             readonly property string resolvedTheme: CompanionStore.bubbleTheme === "auto" ? (Signal.light ? "light" : "dark") : CompanionStore.bubbleTheme
+
+            onReducedMotionChanged: {
+                if (win.reducedMotion) {
+                    flyAnim.stop();
+                    landAnim.stop();
+                    flyOutAnim.stop();
+                    sprite.scale = 1.0;
+                    if (CompanionStore.state === "leaving") {
+                        CompanionStore.requestState("hidden");
+                    } else if (CompanionStore.state === "entering" || CompanionStore.state === "landing" || CompanionStore.state === "flying") {
+                        win.syncFromStore();
+                        CompanionStore.requestState("idle");
+                        if (win.pendingSleep) {
+                            CompanionStore.requestState("sleeping");
+                            win.pendingSleep = false;
+                        }
+                    }
+                }
+            }
 
             // Spoken state for assistive tech (literal qsTr per state).
             readonly property string stateLabel: {
@@ -334,6 +355,7 @@ Scope {
                 win.py = Math.round(win.screenH * 0.45);
                 flyTargetX = Math.round(CompanionStore.posX * win.screenW - win.sizePx / 2);
                 flyTargetY = Math.round(CompanionStore.posY * win.screenH - win.sizePx);
+                win.flyDuration = Choreography.effectiveDuration(1100, win.reducedMotion);
                 flyAnim.start();
             }
 
@@ -350,7 +372,7 @@ Scope {
             property int flyTargetX: 0
             property int flyTargetY: 0
             property int flyOutTargetX: 0
-            property int flyDuration: 1100
+            property int flyDuration: Choreography.effectiveDuration(1100, win.reducedMotion)
             property bool pendingSleep: false
 
             ParallelAnimation {
@@ -361,14 +383,16 @@ Scope {
                     property: "px"
                     to: win.flyTargetX
                     duration: win.flyDuration
-                    easing.type: Easing.InOutQuad
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Choreography.curves.sweep
                 }
                 NumberAnimation {
                     target: win
                     property: "py"
                     to: win.flyTargetY
                     duration: win.flyDuration
-                    easing.type: Easing.InOutQuad
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Choreography.curves.sweep
                 }
                 onFinished: {
                     win.clampPos();
@@ -396,15 +420,17 @@ Scope {
                     target: sprite
                     property: "scale"
                     to: 1.18
-                    duration: 120
-                    easing.type: Easing.OutQuad
+                    duration: Choreography.effectiveDuration(120, win.reducedMotion)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Choreography.curves.enter
                 }
                 NumberAnimation {
                     target: sprite
                     property: "scale"
                     to: 1.0
-                    duration: 260
-                    easing.type: Easing.OutBounce
+                    duration: Choreography.effectiveDuration(260, win.reducedMotion)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Choreography.curves.settle
                 }
                 onFinished: {
                     if (CompanionStore.state === "entering" || CompanionStore.state === "landing" || CompanionStore.state === "flying")
@@ -428,8 +454,9 @@ Scope {
                     target: win
                     property: "px"
                     to: win.flyOutTargetX
-                    duration: 700
-                    easing.type: Easing.InQuad
+                    duration: Choreography.effectiveDuration(700, win.reducedMotion)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Choreography.curves.exit
                 }
                 onFinished: {
                     if (CompanionStore.state === "leaving")
@@ -443,7 +470,8 @@ Scope {
             // (about 1.6 % of a core extra) whether it moved the surface
             // margin or the sprite, because the cost is the per-frame
             // commit. Stepping keeps the motion and drops the work.
-            // Never runs under reduced motion, while sleeping or busy.
+            // Never runs under reduced motion, Performance ambientIntensity==0,
+            // hidden windows, while sleeping or busy.
             Timer {
                 id: bobTimer
 
@@ -451,7 +479,7 @@ Scope {
 
                 interval: 450
                 repeat: true
-                running: !win.reducedMotion && Choreography.spatial && (CompanionStore.state === "idle" || CompanionStore.state === "hovering") && !win.dragging
+                running: win.visible && !win.reducedMotion && Choreography.spatial && Choreography.ambientIntensity > 0 && (CompanionStore.state === "idle" || CompanionStore.state === "hovering") && !win.dragging
                 onTriggered: {
                     bobTimer.step = (bobTimer.step + 1) % 4;
                     win.bobY = [0, -3, 0, 3][bobTimer.step];
@@ -566,7 +594,7 @@ Scope {
                 flyTargetX = Math.round(fx * win.screenW - win.sizePx / 2);
                 flyTargetY = Math.round(fy * win.screenH - win.sizePx);
                 const dist = Math.hypot(flyTargetX - win.px, flyTargetY - win.py);
-                flyDuration = Math.max(600, Math.min(1600, Math.round(500 + dist * 0.9)));
+                flyDuration = Choreography.effectiveDuration(Math.max(600, Math.min(1600, Math.round(500 + dist * 0.9))), win.reducedMotion);
                 CompanionStore.requestState("flying");
                 flyAnim.start();
             }
@@ -735,7 +763,7 @@ Scope {
                         anchors.fill: parent
                         fallbackFrame: Companion.frameSource("default", "idle")
                         holdStill: win.reducedMotion
-                        paused: CompanionStore.suppressed
+                        paused: !win.visible || CompanionStore.suppressed
                         onFinished: {
                             if (win.lastIdleAnim === "work")
                                 CompanionStore.advanceNest();
@@ -765,7 +793,7 @@ Scope {
                     }
 
                     IdleScheduler {
-                        active: CompanionStore.idleAnimEnabled && CompanionStore.state === "idle" && CompanionStore.visible && !CompanionStore.suppressed && !win.reducedMotion && Choreography.spatial
+                        active: win.visible && CompanionStore.idleAnimEnabled && CompanionStore.state === "idle" && CompanionStore.visible && !CompanionStore.suppressed && !win.reducedMotion && Choreography.spatial
                         activityLevel: CompanionStore.activityLevel
                         skin: CompanionStore.effectiveSkin
                         wanderEnabled: CompanionStore.wanderEnabled
@@ -936,7 +964,7 @@ Scope {
                 // the surface bounds (negative x when flipped) and the
                 // compositor clipped its entries. Hidden menus take no
                 // space in a positioner, and the sprite never moves.
-                Rectangle {
+                StyledRect {
                     id: menu
 
                     visible: false
@@ -944,10 +972,10 @@ Scope {
                     height: menuCol.implicitHeight + 16
                     implicitWidth: 190
                     implicitHeight: menuCol.implicitHeight + 16
-                    color: win.resolvedTheme === "light" ? "#fffdf7" : win.resolvedTheme === "pampa" ? "#faf3e3" : "#211d17"
-                    border.color: win.resolvedTheme === "pampa" ? "#74acdf" : "#4a4438"
+                    color: Signal.palette.panel
+                    border.color: Signal.palette.ruleStrong
                     border.width: 1
-                    radius: 10
+                    radius: Appearance.rounding.small
                     z: 10
                     focus: true
 
@@ -955,17 +983,46 @@ Scope {
                     Accessible.name: qsTr("Javi menu")
 
                     Keys.onEscapePressed: menu.close()
+                    Keys.onUpPressed: menu.moveFocus(-1)
+                    Keys.onDownPressed: menu.moveFocus(1)
+
+                    function visibleEntries(): var {
+                        const out = [];
+                        for (let i = 0; i < menuCol.children.length; ++i) {
+                            const c = menuCol.children[i];
+                            if (c && c.visible && typeof c.focusControl === "function")
+                                out.push(c);
+                        }
+                        return out;
+                    }
+
+                    function moveFocus(delta: int): void {
+                        const items = menu.visibleEntries();
+                        if (!items.length)
+                            return;
+                        let idx = -1;
+                        for (let i = 0; i < items.length; ++i) {
+                            if (items[i].hasFocus()) {
+                                idx = i;
+                                break;
+                            }
+                        }
+                        const next = idx < 0
+                            ? (delta > 0 ? 0 : items.length - 1)
+                            : (idx + delta + items.length) % items.length;
+                        items[next].focusControl();
+                    }
 
                     function open(): void {
                         menu.visible = true;
-                        menu.forceActiveFocus();
+                        const items = menu.visibleEntries();
+                        if (items.length > 0)
+                            items[0].focusControl();
+                        else
+                            menu.forceActiveFocus();
                     }
                     function close(): void {
                         menu.visible = false;
-                    }
-
-                    function fg(): color {
-                        return win.resolvedTheme === "dark" ? "#f5f1e8" : "#201d18";
                     }
 
                     Column {
@@ -975,27 +1032,51 @@ Scope {
                         anchors.margins: 8
                         spacing: 2
 
-                        component Entry: Text {
+                        component Entry: StyledRect {
+                            id: entry
+
                             required property string label
                             signal chosen()
-                            width: menuCol.width
-                            leftPadding: 8
-                            rightPadding: 8
-                            topPadding: 6
-                            bottomPadding: 6
-                            text: label
-                            color: menu.fg()
-                            font.pixelSize: 13
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
 
+                            function hasFocus(): bool {
+                                return entryLayer.activeFocus;
+                            }
+
+                            function focusControl(): void {
+                                entryLayer.forceActiveFocus();
+                            }
+
+                            width: menuCol.width
+                            implicitHeight: Math.max(28, entryLabel.implicitHeight + 12)
+                            height: visible ? implicitHeight : 0
+                            radius: Appearance.rounding.small
+                            color: (entryLayer.containsMouse || entryLayer.activeFocus) ? Signal.palette.raised : "transparent"
+
+                            Interactive {
+                                id: entryLayer
+
+                                radius: entry.radius
+                                color: Signal.palette.ink
                                 Accessible.role: Accessible.MenuItem
                                 Accessible.name: parent.label
+                                onClicked: entry.chosen()
+                                Keys.onUpPressed: menu.moveFocus(-1)
+                                Keys.onDownPressed: menu.moveFocus(1)
+                                Keys.onEscapePressed: menu.close()
+                            }
 
-                                onEntered: parent.opacity = 0.6
-                                onExited: parent.opacity = 1.0
-                                onClicked: parent.chosen()
+                            StyledText {
+                                id: entryLabel
+
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
+                                text: entry.label
+                                color: Signal.palette.ink
+                                font.pointSize: Appearance.font.size.small
+                                elide: Text.ElideRight
                             }
                         }
 
@@ -1025,7 +1106,6 @@ Scope {
                         }
                         Entry {
                             visible: JaviRadio.allowed("menu")
-                            height: visible ? implicitHeight : 0
                             label: qsTr("Javi Radio")
                             onChosen: {
                                 menu.close();

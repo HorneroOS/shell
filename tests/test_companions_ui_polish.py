@@ -170,3 +170,84 @@ def test_unified_reduced_motion_and_smooth_bubble_chat_reveal():
     assert "MotionAnim" in chat
     assert "Choreography.spatial" in chat
     assert "visible: opacity > 0" in chat
+
+
+def test_data_companion_host_horizontal_mirror_and_runtime_fixes():
+    data_host = (COMP / "DataCompanionHost.qml").read_text(encoding="utf-8")
+    frame_player = (COMP / "CompanionFramePlayer.qml").read_text(encoding="utf-8")
+
+    # Generic companions mirror horizontally via Scale { xScale }, never Item.scale = -1 (which flips Y upside-down)
+    assert "property bool mirror: false" in frame_player
+    assert "xScale: root.mirror ? -1 : 1" in frame_player
+    assert "mirror: (win.px + win.contentW / 2)" in data_host
+    assert "scale: (win.px" not in data_host
+
+    # CompanionFramePlayer.completeReel must not overwrite root.action (destroys DataCompanionHost binding)
+    complete_fn = frame_player.split("function completeReel")[1].split("function restart")[0]
+    assert "root.action =" not in complete_fn
+    assert "onReelChanged:" in frame_player
+    assert "onPlayingChanged:" in frame_player
+    assert "Component.onCompleted:" in frame_player
+    assert "property int _reelSeq" in frame_player
+    assert "onReducedMotionChanged:" in frame_player
+    assert "sourceSize:" in frame_player
+
+    # DataCompanionHost mask, bubble dismiss, local-delta drag, targetScreen tracking, habitat Accessible
+    assert "item: sprite" in data_host and "item: bubble.visible ? bubble : null" in data_host
+    assert 'Accessible.name: qsTr("Dismiss companion message")' in data_host
+    assert "dragLastX" in data_host and "mapToGlobal" not in data_host
+    assert "onTargetScreenChanged:" in data_host
+    assert "Accessible.role: Accessible.Graphic" in data_host
+    assert "onScreenNameChanged" not in data_host
+
+
+def test_player_preserves_playing_binding_and_completes_under_reduced_motion():
+    player = (COMP / "Player.qml").read_text(encoding="utf-8")
+    assert "root.playing = false" not in player
+    assert "_oneShotDone" in player
+    assert "property int _reelSeq" in player
+    assert "root.holdStill ? 0 :" in player
+    assert "root.holdStill || root.frames.length <= 1" in player
+    assert "onHoldStillChanged:" in player
+    assert "onPlayingChanged:" in player
+    assert "onPausedChanged:" in player
+
+
+def test_companion_idle_ambient_and_contrast_a11y_gates():
+    host = (COMP / "CompanionHost.qml").read_text(encoding="utf-8")
+    habitat = (COMP / "NestHabitat.qml").read_text(encoding="utf-8")
+    chat = (COMP / "ChatPanel.qml").read_text(encoding="utf-8")
+    bubble = (COMP / "Bubble.qml").read_text(encoding="utf-8")
+
+    # Idle & Performance ambientIntensity gates
+    bob_block = host.split("id: bobTimer")[1].split("onTriggered:")[0]
+    assert "win.visible" in bob_block
+    assert "Choreography.ambientIntensity > 0" in bob_block
+    assert "paused: !win.visible || CompanionStore.suppressed" in host
+    idle_block = host.split("IdleScheduler {")[1].split("onTriggered:")[0]
+    assert "win.visible" in idle_block
+
+    led_block = habitat.split("interval: 700")[1].split("onTriggered:")[0]
+    assert "Choreography.ambientIntensity > 0" in led_block
+
+    dot_block = chat.split("interval: 400")[1].split("onTriggered:")[0]
+    assert "root.visible" in dot_block
+    assert "(Appearance.anim.reduced || CompanionStore.reducedMotion) ? 0.25 : 0.45" in chat
+
+    # ChatPanel WCAG AA contrast & keyboard-accessible activity trace toggle
+    assert "color: Signal.palette.ruleStrong" not in chat
+    assert "SHOW ACTIVITY TRACE" in chat and "HIDE ACTIVITY TRACE" in chat
+    assert "MouseArea" not in chat
+    assert "TextButton {" in chat and "horizontalPadding: Appearance.padding.small" in chat
+
+    # CompanionHost right-click menu: Signal Bezel tokens, zero opacity wash, keyboard navigation
+    menu_block = host.split("id: menu\n")[1].split("function openWorkbench")[0]
+    for banned in ("#fffdf7", "#faf3e3", "#211d17", "#74acdf", "#4a4438", "#f5f1e8", "#201d18", "opacity = 0.6"):
+        assert banned not in menu_block, f"CompanionHost menu still has hardcoded {banned}"
+    for required in ("Signal.palette.panel", "Signal.palette.ruleStrong", "Signal.palette.raised",
+                     "Signal.palette.ink", "Appearance.rounding.small", "Interactive {",
+                     "Keys.onUpPressed", "Keys.onDownPressed", "Math.max(28"):
+        assert required in menu_block, f"CompanionHost menu missing {required}"
+
+    # Bubble pampa dark/HC contrast
+    assert "Signal.light ? Signal.palette.cue : Signal.palette.inverseSignal" in bubble

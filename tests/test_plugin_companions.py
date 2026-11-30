@@ -205,8 +205,12 @@ def test_host_never_loads_data_only_entrypoint():
     assert "function companionList()" in SERVICE and "entry.dataOnly !== true" in SERVICE
     registry = (ROOT / "modules/companion/CompanionRegistry.qml").read_text()
     # Definition asset paths are package-relative; the render base
-    # must be the package root or frames resolve to a doubled path.
-    assert '`${Plugins.pluginsDir}/${contribution.pluginId}`' in registry
+    # must resolve through multi-root Plugins.payloadDir (with pluginsDir
+    # fallback) so frames never double-resolve and system-bundled packs work.
+    assert "Plugins.payloadDir" in registry
+    assert "`${Plugins.pluginsDir}/${pluginId}`" in registry
+    assert "const basePath = root._pluginBaseDir(contribution.pluginId)" in registry
+    assert "if (!baseDir)" in registry and "if (!basePath)" in registry
     assert "Loader" not in DATA_HOST.split("CompanionFramePlayer")[0][-2000:]
 
 

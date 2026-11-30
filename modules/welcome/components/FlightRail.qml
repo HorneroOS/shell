@@ -20,7 +20,12 @@ StyledRect {
     required property string currentScene
     required property int sceneIndex
 
-    property bool showDeepDives: root.sceneIndex >= 4 && root.sceneIndex <= 7
+    property bool _manualDeepDivesSet: false
+    property bool _manualDeepDivesValue: false
+    readonly property bool _inDeepDiveRange: root.sceneIndex >= 4 && root.sceneIndex <= 7
+    readonly property bool showDeepDives: _manualDeepDivesSet ? _manualDeepDivesValue : _inDeepDiveRange
+
+    on_InDeepDiveRangeChanged: _manualDeepDivesSet = false
 
     readonly property var chapters: [
         { id: "arrival", num: "01", label: qsTr("Arrival"), core: true },
@@ -64,6 +69,7 @@ StyledRect {
 
                     focusPolicy: Qt.TabFocus
                     checked: WelcomeModule.State.showOnLogin
+                    Accessible.role: Accessible.CheckBox
                     Accessible.name: qsTr("Show Welcome on login")
                     onToggled: WelcomeModule.State.writeShowOnLogin(checked)
                 }
@@ -199,7 +205,10 @@ StyledRect {
                         text: root.showDeepDives ? qsTr("Core 5") : qsTr("+4 Deep Dives")
                         horizontalPadding: Appearance.padding.small
                         verticalPadding: Appearance.padding.small
-                        onClicked: root.showDeepDives = !root.showDeepDives
+                        onClicked: {
+                            root._manualDeepDivesValue = !root.showDeepDives;
+                            root._manualDeepDivesSet = true;
+                        }
                     }
                 }
             }

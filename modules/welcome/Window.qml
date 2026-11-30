@@ -188,6 +188,10 @@ FloatingWindow {
     IconButton {
         parent: chrome.trailingSlotTarget ?? win.contentItem
         anchors.centerIn: parent
+        implicitWidth: 32
+        implicitHeight: 32
+        width: 32
+        height: 32
         type: IconButton.Text
         icon: "x"
         accessibleName: qsTr("Close Welcome")

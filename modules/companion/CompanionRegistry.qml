@@ -118,12 +118,22 @@ Singleton {
         }
     }
 
+    function _pluginBaseDir(pluginId: string): string {
+        if (typeof Plugins.payloadDir === "function")
+            return Plugins.payloadDir(pluginId);
+        if (typeof pluginId !== "string" || pluginId === "" || pluginId === "." || pluginId === ".."
+                || pluginId.indexOf("..") >= 0 || pluginId.indexOf("/") >= 0 || pluginId.indexOf("\\") >= 0
+                || !/^[a-z0-9._-]+$/i.test(pluginId))
+            return "";
+        return `${Plugins.pluginsDir}/${pluginId}`;
+    }
+
     function refresh(): void {
         const list = Plugins.companionList();
         const addons = Plugins.companionAddonList();
         const fingerprint = JSON.stringify([
-            list.map(c => [c.key, c.definition, c.version || ""]),
-            addons.map(a => [a.key, a.addonId, a.definition, a.version || ""])
+            list.map(c => [c.key, c.definition, c.version || "", root._pluginBaseDir(c.pluginId)]),
+            addons.map(a => [a.key, a.addonId, a.definition, a.version || "", root._pluginBaseDir(a.pluginId)])
         ]);
         if (fingerprint === root._fingerprint)
             return;
@@ -137,17 +147,23 @@ Singleton {
         root._appliedAddons = ({});
         root.diagnostics = [];
         for (const contribution of list) {
+            const baseDir = root._pluginBaseDir(contribution.pluginId);
+            if (!baseDir)
+                continue;
             const loader = definitionLoader.createObject(root, {
                 "contributionData": contribution,
-                "path": `${Plugins.pluginsDir}/${contribution.pluginId}/${contribution.definition}`
+                "path": `${baseDir}/${contribution.definition}`
             });
             if (loader)
                 root._loaders.push(loader);
         }
         for (const addon of addons) {
+            const baseDir = root._pluginBaseDir(addon.pluginId);
+            if (!baseDir)
+                continue;
             const loader = addonLoader.createObject(root, {
                 "contributionData": addon,
-                "path": `${Plugins.pluginsDir}/${addon.pluginId}/${addon.definition}`
+                "path": `${baseDir}/${addon.definition}`
             });
             if (loader)
                 root._loaders.push(loader);
@@ -177,7 +193,11 @@ Singleton {
                     // Frame/preview paths in a definition are
                     // package-relative, so the render base is the
                     // package root, not the definition directory.
-                    const basePath = `${Plugins.pluginsDir}/${contribution.pluginId}`;
+                    const basePath = root._pluginBaseDir(contribution.pluginId);
+                    if (!basePath) {
+                        root.diagnostics = root.diagnostics.concat([`${contribution.key}: unsafe plugin path`]);
+                        return;
+                    }
                     const next = Object.assign({}, root._definitions);
                     next[contribution.key] = {
                         key: contribution.key,

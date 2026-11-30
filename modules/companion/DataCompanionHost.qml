@@ -74,6 +74,13 @@ Scope {
                 return focused || Quickshell.screens[0] || null;
             }
 
+            onTargetScreenChanged: {
+                if (!win.dragging)
+                    win.placeFromInstance();
+                if (!habitatWin.dragging)
+                    habitatWin.placeFromInstance();
+            }
+
             PanelWindow {
                 id: win
 
@@ -88,8 +95,8 @@ Scope {
                 property int py: 0
                 property bool positioned: false
                 property bool dragging: false
-                property real dragStartGlobalX: 0
-                property real dragStartGlobalY: 0
+                property real dragLastX: 0
+                property real dragLastY: 0
                 property int dragStartPx: 0
                 property int dragStartPy: 0
                 property string action: "idle"
@@ -109,7 +116,14 @@ Scope {
                 margins.top: py
                 implicitWidth: Math.max(1, contentW)
                 implicitHeight: Math.max(1, contentH)
-                mask: stage
+                mask: Region {
+                    Region {
+                        item: sprite
+                    }
+                    Region {
+                        item: bubble.visible ? bubble : null
+                    }
+                }
 
                 function placeFromInstance(): void {
                     if (!slot.instance || !slot.targetScreen)
@@ -164,13 +178,6 @@ Scope {
                     }
                 }
 
-                Connections {
-                    target: slot.instance ? CompanionStore : null
-
-                    function onScreenNameChanged(): void {
-                    }
-                }
-
                 Timer {
                     id: bubbleTimer
 
@@ -216,11 +223,14 @@ Scope {
                         playing: win.visible
                         reducedMotion: root.reducedMotion
                         accessoryIds: slot.instance ? slot.instance.accessories : []
-                        scale: (win.px + win.contentW / 2) > (slot.targetScreen ? slot.targetScreen.width / 2 : 0) ? -1 : 1
+                        mirror: (win.px + win.contentW / 2) > (slot.targetScreen ? slot.targetScreen.width / 2 : 0)
                         Accessible.role: Accessible.Graphic
                         Accessible.name: slot.character ? CompanionRegistry.displayName(slot.character) : ""
                         onFinished: action => {
-                            if (action !== "idle")
+                            const next = sprite.reel && sprite.reel.next ? sprite.reel.next : "";
+                            if (next && next !== action)
+                                win.action = next;
+                            else if (action !== "idle")
                                 win.action = "idle";
                         }
                     }
@@ -235,6 +245,18 @@ Scope {
                         text: win.bubbleText
                         theme: CompanionStore.bubbleTheme === "auto" ? (Signal.light ? "light" : "dark") : CompanionStore.bubbleTheme
                         flip: (win.px + win.contentW / 2) > (slot.targetScreen ? slot.targetScreen.width / 2 : 0)
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Dismiss companion message")
+                            Accessible.description: win.bubbleText
+                            onClicked: {
+                                bubbleTimer.stop();
+                                win.bubbleText = "";
+                            }
+                        }
                     }
 
                     MouseArea {
@@ -242,19 +264,21 @@ Scope {
                         acceptedButtons: Qt.LeftButton
                         cursorShape: win.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                         onPressed: mouse => {
-                            const global = sprite.mapToGlobal(mouse.x, mouse.y);
-                            win.dragStartGlobalX = global.x;
-                            win.dragStartGlobalY = global.y;
+                            win.dragLastX = mouse.x;
+                            win.dragLastY = mouse.y;
                             win.dragStartPx = win.px;
                             win.dragStartPy = win.py;
                             win.dragging = true;
                         }
                         onPositionChanged: mouse => {
-                            if (!win.dragging)
+                            if (!win.dragging || !slot.targetScreen)
                                 return;
-                            const global = sprite.mapToGlobal(mouse.x, mouse.y);
-                            win.px = Math.max(0, Math.min(slot.targetScreen.width - win.contentW, win.dragStartPx + global.x - win.dragStartGlobalX));
-                            win.py = Math.max(0, Math.min(slot.targetScreen.height - win.contentH, win.dragStartPy + global.y - win.dragStartGlobalY));
+                            const dx = Math.round(mouse.x - win.dragLastX);
+                            const dy = Math.round(mouse.y - win.dragLastY);
+                            win.px = Math.max(0, Math.min(slot.targetScreen.width - win.contentW, win.px + dx));
+                            win.py = Math.max(0, Math.min(slot.targetScreen.height - win.contentH, win.py + dy));
+                            win.dragLastX = mouse.x;
+                            win.dragLastY = mouse.y;
                         }
                         onReleased: mouse => {
                             const moved = Math.abs(win.px - win.dragStartPx) + Math.abs(win.py - win.dragStartPy) > 6;
@@ -278,8 +302,8 @@ Scope {
                 property int px: 0
                 property int py: 0
                 property bool dragging: false
-                property real dragStartGlobalX: 0
-                property real dragStartGlobalY: 0
+                property real dragLastX: 0
+                property real dragLastY: 0
                 property int dragStartPx: 0
                 property int dragStartPy: 0
 
@@ -322,26 +346,29 @@ Scope {
                     fillMode: Image.PreserveAspectFit
                     smooth: !(slot.definition?.canvas?.pixelArt === true)
                     source: slot.habitat ? "file://" + slot.character.basePath + "/" + slot.habitat.image : ""
-                    Accessible.ignored: true
+                    Accessible.role: Accessible.Graphic
+                    Accessible.name: slot.character ? qsTr("%1 habitat").arg(CompanionRegistry.displayName(slot.character)) : qsTr("Companion habitat")
 
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.LeftButton
                         cursorShape: habitatWin.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                         onPressed: mouse => {
-                            const global = habitatImg.mapToGlobal(mouse.x, mouse.y);
-                            habitatWin.dragStartGlobalX = global.x;
-                            habitatWin.dragStartGlobalY = global.y;
+                            habitatWin.dragLastX = mouse.x;
+                            habitatWin.dragLastY = mouse.y;
                             habitatWin.dragStartPx = habitatWin.px;
                             habitatWin.dragStartPy = habitatWin.py;
                             habitatWin.dragging = true;
                         }
                         onPositionChanged: mouse => {
-                            if (!habitatWin.dragging)
+                            if (!habitatWin.dragging || !slot.targetScreen)
                                 return;
-                            const global = habitatImg.mapToGlobal(mouse.x, mouse.y);
-                            habitatWin.px = Math.max(0, Math.min(slot.targetScreen.width - habitatWin.implicitWidth, habitatWin.dragStartPx + global.x - habitatWin.dragStartGlobalX));
-                            habitatWin.py = Math.max(0, Math.min(slot.targetScreen.height - habitatWin.implicitHeight, habitatWin.dragStartPy + global.y - habitatWin.dragStartGlobalY));
+                            const dx = Math.round(mouse.x - habitatWin.dragLastX);
+                            const dy = Math.round(mouse.y - habitatWin.dragLastY);
+                            habitatWin.px = Math.max(0, Math.min(slot.targetScreen.width - habitatWin.implicitWidth, habitatWin.px + dx));
+                            habitatWin.py = Math.max(0, Math.min(slot.targetScreen.height - habitatWin.implicitHeight, habitatWin.py + dy));
+                            habitatWin.dragLastX = mouse.x;
+                            habitatWin.dragLastY = mouse.y;
                         }
                         onReleased: {
                             habitatWin.dragging = false;

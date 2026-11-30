@@ -27,6 +27,8 @@ Singleton {
     property string currentLayoutPreset: ""
     property bool _layoutChangedOnDisk: false
     property bool _themeChangedOnDisk: false
+    property string _stagedChromaticVariant: ""
+    property string _pendingChromaticVariant: ""
 
     readonly property bool active: _tx.active === true
     readonly property bool dirty: _tx.dirty === true
@@ -37,12 +39,21 @@ Singleton {
         txFile.setText(TxModel.serialize(root._tx));
     }
 
+    function _inferDefaultLayoutPreset(): string {
+        const bars = Config.bar && Config.bar.bars ? Config.bar.bars : [];
+        if (bars.length === 1 && bars[0]?.edge === "right")
+            return "hornero-right";
+        if (bars.length >= 2)
+            return "cockpit";
+        return "hornero-left";
+    }
+
     function _baselineSnapshot(): var {
         return {
             themeId: Signal.themeId || Config.appearance.theme || "hornero-signal-night",
             themeMode: Signal.themeMode || "dark",
             wallpaperPath: Wallpapers.actualCurrent || "",
-            layoutPreset: root.currentLayoutPreset || "",
+            layoutPreset: root.currentLayoutPreset || root._inferDefaultLayoutPreset(),
             chromaticActive: Signal.themeId === "hornero-chromatic"
         };
     }
@@ -52,6 +63,8 @@ Singleton {
             return;
         root._layoutChangedOnDisk = false;
         root._themeChangedOnDisk = false;
+        root._stagedChromaticVariant = "";
+        root._pendingChromaticVariant = "";
         const snap = root._baselineSnapshot();
         root._tx = TxModel.begin(root._tx, snap, Date.now(), new Date().toISOString());
         root._writeTxFile();
@@ -62,6 +75,8 @@ Singleton {
         if (id === "")
             return;
         root.beginIfNeeded();
+        root._stagedChromaticVariant = "";
+        root._pendingChromaticVariant = "";
         const scheme = ThemePipeline.schemeFor(id);
         let mode = "dark";
         if (scheme) {
@@ -71,7 +86,7 @@ Singleton {
             const meta = ThemeCatalogue.themeById(id);
             mode = meta && meta.mode === "light" ? "light" : "dark";
             root._themeChangedOnDisk = true;
-            ThemePipeline.applyTheme(id, "");
+            ThemePipeline.applyTheme(id, Wallpapers.actualCurrent || "");
         }
         root._tx = TxModel.update(root._tx, {
             themeId: id,
@@ -111,8 +126,20 @@ Singleton {
         if (v === "")
             return;
         root.beginIfNeeded();
-        if (ChromaticPreview.set)
-            ChromaticPreview.set("variant", v);
+        root._stagedChromaticVariant = v;
+        const cached = ChromaticPreview.variantSchemes ? ChromaticPreview.variantSchemes[v] : null;
+        if (cached) {
+            root._pendingChromaticVariant = "";
+            Signal.beginPreview(cached);
+        } else {
+            root._pendingChromaticVariant = v;
+            ChromaticPreview.variantPreviewsWanted = true;
+            ChromaticPreview.refreshVariantPreviews();
+            if (ChromaticPreview.result && ChromaticPreview.result.scheme && ChromaticPreview.request?.variant === v) {
+                root._pendingChromaticVariant = "";
+                Signal.beginPreview(ChromaticPreview.result.scheme);
+            }
+        }
         root._tx = TxModel.update(root._tx, {
             themeId: "hornero-chromatic",
             chromaticActive: true
@@ -125,10 +152,21 @@ Singleton {
         if (!root.active)
             return;
         root.applying = true;
+        const wantsChromatic = (root._tx.staged && root._tx.staged.chromaticActive === true);
+        const stagedVariant = root._stagedChromaticVariant;
         const plan = TxModel.commit(root._tx);
-        if (plan.persistTheme) {
+        if (wantsChromatic && (plan.persistTheme || stagedVariant !== "")) {
             Signal.commitPreview();
-            ThemePipeline.applyTheme(plan.targetThemeId, plan.persistWallpaper ? plan.targetWallpaperPath : "");
+            if (plan.persistWallpaper)
+                Wallpapers.setWallpaper(plan.targetWallpaperPath);
+            if (stagedVariant !== "" && ChromaticPreview.set)
+                ChromaticPreview.set("variant", stagedVariant);
+            if (ChromaticPreview.enable)
+                ChromaticPreview.enable();
+        } else if (plan.persistTheme) {
+            Signal.commitPreview();
+            const keepWallpaper = plan.persistWallpaper ? plan.targetWallpaperPath : (Wallpapers.actualCurrent || "");
+            ThemePipeline.applyTheme(plan.targetThemeId, keepWallpaper);
         } else {
             Signal.commitPreview();
             if (plan.persistWallpaper)
@@ -139,6 +177,8 @@ Singleton {
         root._tx = plan.tx;
         root._layoutChangedOnDisk = false;
         root._themeChangedOnDisk = false;
+        root._stagedChromaticVariant = "";
+        root._pendingChromaticVariant = "";
         root._writeTxFile();
         root.applying = false;
         root.lastStatus = qsTr("Changes applied");
@@ -149,11 +189,19 @@ Singleton {
         if (!root.active)
             return;
         const plan = TxModel.revert(root._tx);
+        root._stagedChromaticVariant = "";
+        root._pendingChromaticVariant = "";
         Signal.cancelPreview();
+        if (ChromaticPreview.cancel)
+            ChromaticPreview.cancel();
         Wallpapers.stopPreview();
         if (plan.baseline) {
-            if (root._themeChangedOnDisk && plan.baseline.themeId)
-                ThemePipeline.applyTheme(plan.baseline.themeId, "");
+            if (root._themeChangedOnDisk && plan.baseline.themeId) {
+                if (plan.baseline.themeId === "hornero-chromatic")
+                    ChromaticPreview.enable();
+                else
+                    ThemePipeline.applyTheme(plan.baseline.themeId, plan.baseline.wallpaperPath || Wallpapers.actualCurrent || "");
+            }
             if (root._layoutChangedOnDisk && plan.baseline.layoutPreset) {
                 root.currentLayoutPreset = plan.baseline.layoutPreset;
                 PresetApply.apply(plan.baseline.layoutPreset, plan.baseline.layoutPreset, false);
@@ -164,6 +212,20 @@ Singleton {
         root._themeChangedOnDisk = false;
         root._writeTxFile();
         root.lastStatus = qsTr("Reverted to previous look");
+    }
+
+    Connections {
+        target: ChromaticPreview
+
+        function onVariantSchemesChanged(): void {
+            if (!root.active || root._pendingChromaticVariant === "")
+                return;
+            const scheme = ChromaticPreview.variantSchemes?.[root._pendingChromaticVariant];
+            if (scheme) {
+                root._pendingChromaticVariant = "";
+                Signal.beginPreview(scheme);
+            }
+        }
     }
 
     function checkAndRecoverOnStartup(): bool {

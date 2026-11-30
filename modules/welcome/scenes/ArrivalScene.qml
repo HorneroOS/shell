@@ -39,6 +39,14 @@ Item {
 
     property real pointerOffsetX: 0
     property real pointerOffsetY: 0
+    readonly property bool parallaxActive: Choreography.morph && root.windowActive
+
+    onParallaxActiveChanged: {
+        if (!parallaxActive) {
+            root.pointerOffsetX = 0;
+            root.pointerOffsetY = 0;
+        }
+    }
 
     // Full-bleed verified Argentine photography
     Image {
@@ -82,7 +90,7 @@ Item {
 
     // Pointer parallax capped at +/-10 px X / +/-6 px Y (disabled on reduced motion)
     HoverHandler {
-        enabled: Choreography.morph && root.windowActive
+        enabled: root.parallaxActive
         onPointChanged: {
             if (root.width <= 0 || root.height <= 0)
                 return;

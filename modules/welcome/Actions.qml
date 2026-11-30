@@ -8,6 +8,7 @@ import qs.modules.controlcenter
 import qs.modules.welcome as WelcomeModule
 import qs.services
 import Quickshell
+import Quickshell.Services.UPower
 import QtQuick
 
 // Allowlisted in-shell actions and typed deep-link dispatcher for the
@@ -29,12 +30,23 @@ Singleton {
     readonly property var storeCollections: AppsStore.collections
     readonly property var storeDoctor: AppsStore.doctorReport
 
-    // Reactive Extensions bindings.
+    // Reactive Extensions & hardware capability bindings.
     readonly property var extensionCatalogue: ExtensionStore.catalogue
     readonly property bool extensionCatalogueLoading: ExtensionStore.catalogueLoading
+    readonly property bool extensionCatalogueLoaded: ExtensionStore.catalogueLoaded
     readonly property string extensionCatalogueError: ExtensionStore.catalogueError
     readonly property bool extensionBusy: ExtensionStore.busy
+    readonly property string extensionProgressText: ExtensionStore.progressText()
+    readonly property string extensionJobPluginId: ExtensionStore.job ? ExtensionStore.job.id : ""
     readonly property var installedPlugins: Plugins.entries
+    readonly property var extensionCompositionPlugins: TrustDiagnostics.compositionPlugins
+    readonly property bool extensionCompositionAvailable: TrustDiagnostics.compositionAvailable
+    readonly property string extensionCompositionEdition: TrustDiagnostics.compositionEdition
+    readonly property bool hasBattery: UPower.displayDevice?.isLaptopBattery ?? false
+
+    function extensionOutcome(pluginId: string): var {
+        return ExtensionStore.outcome(pluginId);
+    }
 
     function openLauncher(): void {
         if (root.hasFullscreen)
@@ -143,10 +155,13 @@ Singleton {
     function ensureExtensionsLoaded(): void {
         if (ExtensionStore.catalogue.length === 0 && !ExtensionStore.catalogueLoading)
             ExtensionStore.refreshCatalogue();
+        if (!TrustDiagnostics.compositionLoaded && !TrustDiagnostics.compositionLoading)
+            TrustDiagnostics.refreshExtensionComposition();
     }
 
     function refreshExtensions(): void {
         ExtensionStore.refreshCatalogue();
+        TrustDiagnostics.refreshExtensionComposition();
     }
 
     function installExtension(pluginId: string, name: string): bool {

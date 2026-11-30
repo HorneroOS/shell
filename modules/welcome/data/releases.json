@@ -31,6 +31,22 @@
           "availability": "supported",
           "icon": "palette",
           "action": { "type": "welcome", "target": "personalize", "section": "" }
+        },
+        {
+          "id": "calendar-insights-lyrics",
+          "title": "Calendar .ics Agenda, Insights & Synced Lyrics",
+          "summary": "Local .ics calendar events with redaction, opt-in privacy-first Workstation Insights, and synchronized .lrc lyrics.",
+          "availability": "supported",
+          "icon": "calendar-month",
+          "action": { "type": "drawer", "target": "dashboard", "section": "" }
+        },
+        {
+          "id": "launcher-units-ocr-eq",
+          "title": "Launcher ?, OCR/Color Picker & 10-Band Audio EQ",
+          "summary": "Private ? web bangs, CSS px/rem & FX unit math, local Tesseract OCR & HEX color picking, and 10-band PipeWire DSP EQ.",
+          "availability": "supported",
+          "icon": "adjustments-horizontal",
+          "action": { "type": "controlCenter", "target": "audio", "section": "" }
         }
       ]
     },

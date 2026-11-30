@@ -76,6 +76,10 @@ QtObject {
     // always forces "off".
     readonly property string motionLevel: Appearance.anim.effectiveLevel
     readonly property bool reducedMotion: root.motionLevel === "off" || root.motionLevel === "reduced"
+    readonly property string motionProfile: Appearance.anim.motionProfile ?? (root.reducedMotion ? "reduced" : "balanced")
+    readonly property bool spatial: Appearance.anim.spatial !== undefined ? Appearance.anim.spatial : (root.motionLevel === "full" || root.motionLevel === "standard")
+    readonly property bool animated: root.motionLevel !== "off"
+    readonly property real ambientIntensity: Appearance.anim.ambientIntensity !== undefined ? Appearance.anim.ambientIntensity : (root.motionProfile === "expressive" ? 1.0 : root.motionProfile === "balanced" ? 0.6 : 0.0)
 
     // Luminous accent (RFC amendment 2, visual language §9). Only live
     // telemetry traces may glow, only in the `signal` experience, never
@@ -106,5 +110,21 @@ QtObject {
     // Duration helper honouring reduced motion and the host scale.
     function duration(name: string): int {
         return Appearance.anim.durations[name] ?? 0;
+    }
+
+    // Scale an arbitrary duration (ms) by the active motion profile and scale.
+    function effectiveDuration(ms: int): int {
+        if (root.motionLevel === "off" || Appearance.anim.reduced)
+            return 0;
+        const scale = Appearance.anim.durations?.scale ?? 1;
+        const factor = root.motionLevel === "reduced" ? scale * 0.5 : scale;
+        return Math.max(0, Math.round(ms * factor));
+    }
+
+    // Clamp or zero travel distances (px) according to spatial motion gates.
+    function effectiveTravel(px: real): real {
+        if (root.motionLevel === "off" || Appearance.anim.reduced)
+            return 0;
+        return root.spatial ? px : Math.min(px, 4);
     }
 }

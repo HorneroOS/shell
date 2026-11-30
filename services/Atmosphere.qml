@@ -60,8 +60,9 @@ Singleton {
     // Legible alert text on any surface (tooltips included).
     readonly property color alertText: chips.alertText
     readonly property real plateTracking: settings.plateTracking
-    // Warm-white used for inner highlights: ink pulled toward the lamp.
-    readonly property color highlight: Model.mix(String(Signal.palette.ink), String(chips.lamp), 0.45)
+    // Warm-white used for inner highlights: in day themes lift gently toward
+    // the crisp surface rather than mixing with dark ink.
+    readonly property color highlight: Signal.light ? Model.mix(String(Signal.palette.lifted), String(chips.lamp), 0.15) : Model.mix(String(Signal.palette.ink), String(chips.lamp), 0.45)
 
     readonly property bool mascot: active && settings.mascot
     readonly property string tone: settings.tone

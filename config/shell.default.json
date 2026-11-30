@@ -3,6 +3,7 @@
     "theme": "hornero-signal-night",
     "highContrast": false,
     "reducedMotion": false,
+    "motionProfile": "balanced",
     "cozyChips": true,
     "rounding": {
       "scale": 1
@@ -163,6 +164,9 @@
     "enabled": true,
     "wallpaperEnabled": true,
     "wallpaperFit": "crop",
+    "wallpaperTransition": "circular",
+    "wallpaperTransitionOrigin": "cursor",
+    "wallpaperTransitionMs": 650,
     "desktopClock": {
       "enabled": true,
       "scale": 1.0,
@@ -365,6 +369,8 @@
     "sensorUpdateInterval": 2000,
     "diskUpdateInterval": 30000,
     "dragThreshold": 50,
+    "vinylMode": true,
+    "orbitalWeather": true,
     "performance": {
       "showBattery": true,
       "showGpu": true,

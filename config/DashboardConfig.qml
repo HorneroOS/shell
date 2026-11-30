@@ -14,6 +14,9 @@ JsonObject {
     property int sensorUpdateInterval: 2000
     property int diskUpdateInterval: 30000
     property int dragThreshold: 50
+    // Optional Living Desktop widgets in the dashboard.
+    property bool vinylMode: true
+    property bool orbitalWeather: true
     property Sizes sizes: Sizes {}
     property Performance performance: Performance {}
     property Workspaces workspaces: Workspaces {}

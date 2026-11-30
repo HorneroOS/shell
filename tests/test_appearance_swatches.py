@@ -34,4 +34,7 @@ def test_no_material_scheme_variants_in_appearance_pane():
         # ChromaticPreview's own API (hoveredVariant, variantSchemes) names
         # Signal Chromatic styles, not Material scheme types.
         text = re.sub(r"ChromaticPreview\.(hoveredVariant|variantSchemes)", "", path.read_text())
+        if path.name == "AnimationsSection.qml":
+            # Global Motion Profile includes "expressive" (motion, not a colour scheme variant).
+            text = re.sub(r'id:\s*"expressive"|qsTr\("Expressive"\)', "", text)
         assert not pattern.search(text), f"{path.name} mentions a Material scheme variant"

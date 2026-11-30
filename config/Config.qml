@@ -288,6 +288,7 @@ Singleton {
             theme: appearance.theme,
             highContrast: appearance.highContrast,
             reducedMotion: appearance.reducedMotion,
+            motionProfile: appearance.motionProfile,
             cozyChips: appearance.cozyChips,
             rounding: {
                 scale: appearance.rounding.scale
@@ -409,6 +410,9 @@ Singleton {
             enabled: background.enabled,
             wallpaperEnabled: background.wallpaperEnabled,
             wallpaperFit: background.wallpaperFit,
+            wallpaperTransition: background.wallpaperTransition,
+            wallpaperTransitionOrigin: background.wallpaperTransitionOrigin,
+            wallpaperTransitionMs: background.wallpaperTransitionMs,
             desktopClock: {
                 enabled: background.desktopClock.enabled,
                 scale: background.desktopClock.scale,
@@ -562,6 +566,8 @@ Singleton {
             sensorUpdateInterval: dashboard.sensorUpdateInterval,
             diskUpdateInterval: dashboard.diskUpdateInterval,
             dragThreshold: dashboard.dragThreshold,
+            vinylMode: dashboard.vinylMode,
+            orbitalWeather: dashboard.orbitalWeather,
             performance: {
                 showBattery: dashboard.performance.showBattery,
                 showGpu: dashboard.performance.showGpu,

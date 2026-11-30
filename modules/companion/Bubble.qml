@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import qs.services
 import QtQuick
 
 // Companion speech bubble: wrapping text, a max width, edge flipping,
@@ -21,9 +22,9 @@ Item {
     Accessible.role: Accessible.StaticText
     Accessible.name: root.text
 
-    readonly property color bg: root.theme === "light" ? "#fffdf7" : root.theme === "pampa" ? "#faf3e3" : "#211d17"
-    readonly property color fg: root.theme === "light" ? "#201d18" : root.theme === "pampa" ? "#1a1a1a" : "#f5f1e8"
-    readonly property color edge: root.kind === "alert" ? "#F08B43" : root.kind === "tip" ? "#91C8A2" : root.theme === "pampa" ? "#74acdf" : root.theme === "light" ? "#d8d2c4" : "#4a4438"
+    readonly property color bg: root.theme === "light" ? (Signal.light ? Signal.palette.lifted : Signal.palette.inverse) : root.theme === "pampa" ? (Signal.light ? Signal.palette.raised : Signal.palette.inverse) : (Signal.light ? Signal.palette.inverse : Signal.palette.panel)
+    readonly property color fg: root.theme === "dark" ? (Signal.light ? Signal.palette.onInverse : Signal.palette.ink) : (Signal.light ? Signal.palette.ink : Signal.palette.onInverse)
+    readonly property color edge: root.kind === "alert" ? Signal.palette.alert : root.kind === "tip" ? Signal.palette.phosphor : root.theme === "pampa" ? Signal.palette.cue : root.theme === "light" ? (Signal.light ? Signal.palette.ruleStrong : Signal.palette.rule) : Signal.palette.ruleStrong
 
     // Natural width comes from an unwrapped measure probe, never the
     // wrapped label: the label wraps to the bubble width, so sizing the

@@ -255,7 +255,7 @@ CollapsibleSection {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: `${screenName}: ${Strings.wallpaperDisplayName(Wallpapers.wallpaperFor(screenName)) || qsTr("Default")}`
+                    text: screenName + ": " + (Strings.wallpaperDisplayName(Wallpapers.wallpaperFor(screenName)) || qsTr("Default"))
                     color: Signal.palette.ink
                     font.pointSize: Appearance.font.size.small
                     elide: Text.ElideRight

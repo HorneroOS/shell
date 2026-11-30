@@ -2379,6 +2379,134 @@
         <translation>Ajuste del fondo: %1</translation>
     </message>
     <message>
+        <source>Slideshow</source>
+        <translation>Presentación automática</translation>
+    </message>
+    <message>
+        <source>Wallpaper slideshow</source>
+        <translation>Presentación de fondos</translation>
+    </message>
+    <message>
+        <source>Paused (%1)</source>
+        <translation>En pausa (%1)</translation>
+    </message>
+    <message>
+        <source>Interval</source>
+        <translation>Intervalo</translation>
+    </message>
+    <message>
+        <source>1m</source>
+        <translation>1m</translation>
+    </message>
+    <message>
+        <source>5m</source>
+        <translation>5m</translation>
+    </message>
+    <message>
+        <source>15m</source>
+        <translation>15m</translation>
+    </message>
+    <message>
+        <source>30m</source>
+        <translation>30m</translation>
+    </message>
+    <message>
+        <source>1h</source>
+        <translation>1h</translation>
+    </message>
+    <message>
+        <source>Slideshow interval: %1</source>
+        <translation>Intervalo de la presentación: %1</translation>
+    </message>
+    <message>
+        <source>Order</source>
+        <translation>Orden</translation>
+    </message>
+    <message>
+        <source>Sequential</source>
+        <translation>Secuencial</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Aleatorio</translation>
+    </message>
+    <message>
+        <source>Slideshow order: %1</source>
+        <translation>Orden de la presentación: %1</translation>
+    </message>
+    <message>
+        <source>Scope</source>
+        <translation>Alcance</translation>
+    </message>
+    <message>
+        <source>All wallpapers</source>
+        <translation>Todos los fondos</translation>
+    </message>
+    <message>
+        <source>Favorites only</source>
+        <translation>Solo favoritos</translation>
+    </message>
+    <message>
+        <source>Slideshow scope: %1</source>
+        <translation>Alcance de la presentación: %1</translation>
+    </message>
+    <message>
+        <source>Pause slideshow on battery</source>
+        <translation>Pausar la presentación con batería</translation>
+    </message>
+    <message>
+        <source>Pause slideshow on fullscreen</source>
+        <translation>Pausar la presentación en pantalla completa</translation>
+    </message>
+    <message>
+        <source>Pause slideshow when desktop covered</source>
+        <translation>Pausar la presentación cuando el escritorio está tapado</translation>
+    </message>
+    <message>
+        <source>Per-monitor wallpapers</source>
+        <translation>Fondos por monitor</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predeterminado</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Restablecer</translation>
+    </message>
+    <message>
+        <source>Reset wallpaper override for %1</source>
+        <translation>Restablecer el fondo personalizado de %1</translation>
+    </message>
+    <message>
+        <source>Video wallpapers</source>
+        <translation>Fondos en video</translation>
+    </message>
+    <message>
+        <source>Video wallpapers enabled</source>
+        <translation>Fondos en video activados</translation>
+    </message>
+    <message>
+        <source>Pause video on fullscreen</source>
+        <translation>Pausar el video en pantalla completa</translation>
+    </message>
+    <message>
+        <source>Pause video in Gaming mode</source>
+        <translation>Pausar el video en modo Gaming</translation>
+    </message>
+    <message>
+        <source>Pause video when desktop covered</source>
+        <translation>Pausar el video cuando el escritorio está tapado</translation>
+    </message>
+    <message>
+        <source>Pause video on low battery</source>
+        <translation>Pausar el video con batería baja</translation>
+    </message>
+    <message>
+        <source>Battery pause threshold</source>
+        <translation>Umbral de batería para pausar</translation>
+    </message>
+    <message>
         <source>Desktop Clock</source>
         <translation>Reloj de escritorio</translation>
     </message>
@@ -3461,6 +3589,10 @@
     <message>
         <source>Video wallpaper</source>
         <translation>Fondo en video</translation>
+    </message>
+    <message>
+        <source>Open source page</source>
+        <translation>Abrir la página de origen</translation>
     </message>
     <message>
         <source>Remove from favorites</source>
@@ -6717,6 +6849,53 @@ Huella de la clave del autor: %3</translation>
     </message>
 </context>
 <context>
+    <name>DiscoverService</name>
+    <message>
+        <source>Wikimedia</source>
+        <translation>Wikimedia</translation>
+    </message>
+    <message>
+        <source>Wallhaven</source>
+        <translation>Wallhaven</translation>
+    </message>
+    <message>
+        <source>Remote discovery failed.</source>
+        <translation>Falló la búsqueda remota.</translation>
+    </message>
+    <message>
+        <source>Discovered wallpaper</source>
+        <translation>Fondo descubierto</translation>
+    </message>
+    <message>
+        <source>Could not parse discovery results.</source>
+        <translation>No se pudieron leer los resultados de búsqueda.</translation>
+    </message>
+    <message>
+        <source>Download completed without output.</source>
+        <translation>La descarga terminó sin devolver nada.</translation>
+    </message>
+    <message>
+        <source>Wallpaper download failed.</source>
+        <translation>Falló la descarga del fondo.</translation>
+    </message>
+    <message>
+        <source>Download completed without a local wallpaper path.</source>
+        <translation>La descarga terminó sin una ruta local de fondo.</translation>
+    </message>
+    <message>
+        <source>Enter a search query first.</source>
+        <translation>Ingresá una búsqueda primero.</translation>
+    </message>
+    <message>
+        <source>Remote discovery failed (exit %1)</source>
+        <translation>Falló la búsqueda remota (código %1)</translation>
+    </message>
+    <message>
+        <source>Wallpaper download failed (exit %1)</source>
+        <translation>Falló la descarga del fondo (código %1)</translation>
+    </message>
+</context>
+<context>
     <name>DisplaysPane</name>
     <message>
         <source>Reading displays…</source>
@@ -8902,12 +9081,28 @@ Snapshot del plugin: %3</translation>
         <translation>Grilla</translation>
     </message>
     <message>
+        <source>List</source>
+        <translation>Lista</translation>
+    </message>
+    <message>
         <source>Switch to diagonal carousel view</source>
         <translation>Cambiar a vista de carrusel diagonal</translation>
     </message>
     <message>
+        <source>Search %1…</source>
+        <translation>Buscar en %1…</translation>
+    </message>
+    <message>
         <source>Switch to grid view</source>
         <translation>Cambiar a vista de grilla</translation>
+    </message>
+    <message>
+        <source>Wikimedia</source>
+        <translation>Wikimedia</translation>
+    </message>
+    <message>
+        <source>Switch to list view</source>
+        <translation>Pasar a la vista de lista</translation>
     </message>
     <message>
         <source>Local</source>
@@ -8928,10 +9123,6 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Toggle wallpaper search</source>
         <translation>Alternar búsqueda de fondos</translation>
-    </message>
-    <message>
-        <source>Search Wikimedia / Wallhaven…</source>
-        <translation>Buscar en Wikimedia / Wallhaven…</translation>
     </message>
     <message>
         <source>Filter wallpapers…</source>
@@ -8974,6 +9165,10 @@ Snapshot del plugin: %3</translation>
         <translation>Iniciar presentación de fondos</translation>
     </message>
     <message>
+        <source>Slideshow paused (%1)</source>
+        <translation>Presentación en pausa (%1)</translation>
+    </message>
+    <message>
         <source>Slideshow active</source>
         <translation>Presentación activa</translation>
     </message>
@@ -8982,20 +9177,44 @@ Snapshot del plugin: %3</translation>
         <translation>Iniciar presentación</translation>
     </message>
     <message>
+        <source>%1h</source>
+        <translation>%1 h</translation>
+    </message>
+    <message>
+        <source>%1m</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>Slideshow interval: %1</source>
+        <translation>Intervalo de la presentación: %1</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Aleatorio</translation>
+    </message>
+    <message>
+        <source>Sequential</source>
+        <translation>Secuencial</translation>
+    </message>
+    <message>
+        <source>Slideshow order: %1</source>
+        <translation>Orden de la presentación: %1</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Todos</translation>
+    </message>
+    <message>
+        <source>Slideshow scope: %1</source>
+        <translation>Alcance de la presentación: %1</translation>
+    </message>
+    <message>
         <source>Target display: %1</source>
         <translation>Pantalla destino: %1</translation>
     </message>
     <message>
         <source>Wallpaper transition style: %1</source>
         <translation>Estilo de transición del fondo: %1</translation>
-    </message>
-    <message>
-        <source>Source: Wallhaven</source>
-        <translation>Fuente: Wallhaven</translation>
-    </message>
-    <message>
-        <source>Source: Wikimedia</source>
-        <translation>Fuente: Wikimedia</translation>
     </message>
     <message>
         <source>Cycle remote discovery source</source>
@@ -9012,6 +9231,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Run remote wallpaper search</source>
         <translation>Ejecutar búsqueda remota de fondos</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Cancel remote wallpaper operation</source>
+        <translation>Cancelar la operación remota de fondos</translation>
     </message>
     <message>
         <source>Try query: %1</source>
@@ -17406,6 +17633,10 @@ Snapshot del plugin: %3</translation>
         <source>Browse wallpapers</source>
         <translation>Explorar fondos de pantalla</translation>
     </message>
+    <message>
+        <source>Video wallpaper unavailable</source>
+        <translation>Fondo en video no disponible</translation>
+    </message>
 </context>
 <context>
     <name>WallpaperGalleryHost</name>
@@ -17417,30 +17648,6 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>WallpaperGalleryWindow</name>
     <message>
-        <source>Enter a search query first.</source>
-        <translation>Ingresá una búsqueda primero.</translation>
-    </message>
-    <message>
-        <source>Remote discovery failed (exit %1)</source>
-        <translation>Falló la búsqueda remota (código %1)</translation>
-    </message>
-    <message>
-        <source>Discovered wallpaper</source>
-        <translation>Fondo descubierto</translation>
-    </message>
-    <message>
-        <source>Could not parse discovery results.</source>
-        <translation>No se pudieron leer los resultados de búsqueda.</translation>
-    </message>
-    <message>
-        <source>Wallpaper download failed (exit %1)</source>
-        <translation>Falló la descarga del fondo (código %1)</translation>
-    </message>
-    <message>
-        <source>Download completed without a local wallpaper path.</source>
-        <translation>La descarga terminó sin una ruta local de fondo.</translation>
-    </message>
-    <message>
         <source>Wallpaper Gallery</source>
         <translation>Galería de fondos</translation>
     </message>
@@ -17449,12 +17656,36 @@ Snapshot del plugin: %3</translation>
         <translation>%1 elementos</translation>
     </message>
     <message>
-        <source>←/→ Browse · Enter Apply · F Favorite · R Random · G Grid · / Search · Esc Close</source>
-        <translation>←/→ Explorar · Enter Aplicar · F Favorito · R Aleatorio · G Grilla · / Buscar · Esc Cerrar</translation>
+        <source>←/→ Browse · Enter Apply · F Favorite · R Random · G Grid · L List · / Search · Esc Close</source>
+        <translation>←/→ Navegar · Enter Aplicar · F Favorito · R Aleatorio · G Grilla · L Lista · / Buscar · Esc Cerrar</translation>
     </message>
     <message>
         <source>Close wallpaper gallery</source>
         <translation>Cerrar galería de fondos</translation>
+    </message>
+    <message>
+        <source>%1, current wallpaper</source>
+        <translation>%1, fondo actual</translation>
+    </message>
+    <message>
+        <source>Video wallpaper</source>
+        <translation>Fondo en video</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Actual</translation>
+    </message>
+    <message>
+        <source>Open source page</source>
+        <translation>Abrir la página de origen</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Quitar de favoritos</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Agregar a favoritos</translation>
     </message>
     <message>
         <source>Searching remote wallpapers…</source>
@@ -17522,6 +17753,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>%1, current</source>
         <translation>%1, actual</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
     </message>
 </context>
 <context>

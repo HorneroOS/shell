@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
+import qs.components.widgets
 import qs.services
 import qs.config
 import qs.modules.instruments as Instruments
@@ -10,20 +12,26 @@ import Quickshell
 import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 
-// Media tab (Signal Bezel): the playback strip at full size. Cover well,
-// identity, transport, a segmented seek meter with timecode, and a
-// spectrum well drawn from the real audio spectrum (cava). With no player
-// the deck says so, disables its controls and draws an empty spectrum.
+// Media tab (Signal Bezel): the playback strip at full size. Cover well
+// (supporting rotating VinylDisc or CrossfadeImage square art), identity,
+// transport, a segmented seek meter with timecode, and a spectrum well
+// drawn from real PipeWire/Cava audio (bar or radial arc mode). With no
+// player the deck says so, disables its controls and draws an empty spectrum.
 Item {
     id: root
 
     required property PersistentProperties visibilities
 
+    property string spectrumMode: "bars" // "bars" | "radial"
+
     readonly property var player: Players.active
     readonly property bool hasPlayer: !!player
+    readonly property bool playing: hasPlayer && (player.isPlaying ?? false)
     readonly property bool timed: hasPlayer && (player.length ?? -1) > 0
     readonly property real progress: timed ? Math.max(0, Math.min(1, player.position / player.length)) : 0
+    readonly property bool spectrumActive: root.visible && root.playing && root.visibilities.dashboard && !Appearance.anim.reduced
 
     function timecode(seconds: real): string {
         if (!(seconds >= 0))
@@ -45,11 +53,12 @@ Item {
         onTriggered: root.player?.positionChanged()
     }
 
-    readonly property bool playing: hasPlayer && (player.isPlaying ?? false)
-
-    // Sample audio only while something plays and the dashboard is open.
-    ServiceRef {
-        service: root.playing && root.visibilities.dashboard ? Audio.cava : null
+    // Sample audio only while visible, playing, dashboard is open, and motion is not reduced.
+    Instantiator {
+        active: root.visible && root.playing && root.visibilities.dashboard && !Appearance.anim.reduced
+        delegate: ServiceRef {
+            service: root.playing && root.visibilities.dashboard ? Audio.cava : null
+        }
     }
 
     Instruments.Frame {
@@ -94,6 +103,8 @@ Item {
             spacing: Appearance.spacing.large
 
             Instruments.Well {
+                id: coverWell
+
                 Layout.preferredWidth: 176
                 Layout.preferredHeight: 176
                 Layout.alignment: Qt.AlignTop
@@ -102,20 +113,94 @@ Item {
                 Glyph {
                     anchors.centerIn: parent
 
+                    visible: !Config.dashboard.vinylMode && squareArt.status !== Image.Ready
                     name: root.hasPlayer ? "playlist" : "music-off"
                     color: Signal.palette.inkMuted
                     font.pointSize: Appearance.font.size.extraLarge
                 }
 
-                Image {
+                CrossfadeImage {
+                    id: squareArt
+
                     anchors.fill: parent
                     anchors.margins: 1
-
+                    visible: root.hasPlayer && !Config.dashboard.vinylMode
                     source: root.player?.trackArtUrl ?? "" // qmllint disable incompatible-type
-                    asynchronous: true
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: width
-                    sourceSize.height: height
+                    sourceSize: Qt.size(Math.max(64, width * 2), Math.max(64, height * 2))
+                }
+
+                VinylDisc {
+                    anchors.fill: parent
+                    anchors.margins: Appearance.padding.small
+                    visible: root.hasPlayer && Config.dashboard.vinylMode
+                    source: root.player?.trackArtUrl ?? "" // qmllint disable incompatible-type
+                    playing: root.playing && root.visibilities.dashboard
+                    spinEnabled: Config.dashboard.vinylMode
+                    accessibleName: qsTr("Album disc")
+                }
+
+                // Subtle inline vinyl / square cover art mode toggle.
+                TactileLayer {
+                    id: vinylToggleBtn
+
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: Appearance.padding.small
+                    implicitWidth: vinylGlyph.implicitHeight + Appearance.padding.small * 2
+                    implicitHeight: implicitWidth
+                    pressed: vinylStateLayer.pressed
+                    hovered: vinylStateLayer.containsMouse
+                    activeFocusOnTab: root.hasPlayer
+                    accessibleName: Config.dashboard.vinylMode ? qsTr("Switch to square album art") : qsTr("Switch to vinyl disc mode")
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            FocusMode.reportFocus(false);
+                    }
+                    Keys.onTabPressed: event => FocusMode.handleTab(vinylToggleBtn, event, false)
+                    Keys.onBacktabPressed: event => FocusMode.handleTab(vinylToggleBtn, event, true)
+                    Keys.onReturnPressed: event => {
+                        Config.dashboard.vinylMode = !Config.dashboard.vinylMode;
+                        Config.save();
+                        event.accepted = true;
+                    }
+                    Keys.onSpacePressed: event => {
+                        Config.dashboard.vinylMode = !Config.dashboard.vinylMode;
+                        Config.save();
+                        event.accepted = true;
+                    }
+
+                    StyledRect {
+                        anchors.fill: parent
+                        radius: Appearance.rounding.small
+                        color: Qt.alpha(Signal.palette.ground, 0.82)
+                        border.width: 1
+                        border.color: Config.dashboard.vinylMode ? Signal.palette.signal : Signal.palette.rule
+
+                        StateLayer {
+                            id: vinylStateLayer
+
+                            radius: Appearance.rounding.small
+                            color: Signal.palette.ink
+
+                            function onClicked(): void {
+                                Config.dashboard.vinylMode = !Config.dashboard.vinylMode;
+                                Config.save();
+                            }
+                        }
+
+                        Glyph {
+                            id: vinylGlyph
+
+                            anchors.centerIn: parent
+                            name: Config.dashboard.vinylMode ? "photo" : "circle-dot"
+                            size: Appearance.font.size.small
+                            color: Config.dashboard.vinylMode ? Signal.palette.signal : Signal.palette.inkMuted
+                        }
+                    }
+
+                    FocusRing {
+                        radius: Appearance.rounding.small
+                    }
                 }
             }
 
@@ -189,6 +274,14 @@ Item {
 
                     Item {
                         Layout.fillWidth: true
+                    }
+
+                    IconButton {
+                        type: IconButton.Text
+                        icon: root.spectrumMode === "bars" ? "radar" : "chart-bar"
+                        accessibleName: root.spectrumMode === "bars" ? qsTr("Switch to radial spectrum") : qsTr("Switch to bar spectrum")
+                        inactiveOnColour: Signal.palette.inkMuted
+                        onClicked: root.spectrumMode = (root.spectrumMode === "bars" ? "radial" : "bars")
                     }
 
                     IconButton {
@@ -312,8 +405,8 @@ Item {
                     }
                 }
 
-                // Spectrum: one column of 3 px segments per cava band, drawn
-                // by one scene-graph item that sleeps once it settles.
+                // Spectrum: one column of 3 px segments per cava band, or radial arc mode,
+                // driven by real PipeWire/Cava data and sleeping when paused/hidden.
                 Instruments.Well {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 56
@@ -322,15 +415,75 @@ Item {
                     Instruments.Spectrum {
                         anchors.fill: parent
                         anchors.margins: 6
+                        visible: root.spectrumMode === "bars"
 
                         values: Audio.cava.values
-                        active: root.playing
+                        active: root.spectrumActive
                         offColor: Signal.palette.rule
                         hotThreshold: 2
                         peakHold: false
                         segment: 3
                         segmentGap: 2
                         bandGap: 2
+                    }
+
+                    // Radial/arc spectrum mode backed by real Audio.cava.values.
+                    Item {
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        visible: root.spectrumMode === "radial"
+
+                        readonly property var bands: Audio.cava.values ?? []
+                        readonly property int count: Math.min(24, bands.length)
+
+                        Shape {
+                            anchors.fill: parent
+                            preferredRendererType: Shape.CurveRenderer
+                            asynchronous: true
+
+                            ShapePath {
+                                strokeWidth: 1
+                                strokeColor: Signal.palette.rule
+                                fillColor: "transparent"
+
+                                PathAngleArc {
+                                    centerX: width / 2
+                                    centerY: height - 4
+                                    radiusX: Math.max(12, Math.min(width * 0.42, height - 10))
+                                    radiusY: Math.max(12, Math.min(width * 0.42, height - 10))
+                                    startAngle: 180
+                                    sweepAngle: 180
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: parent.count
+
+                            Item {
+                                id: radialTick
+
+                                required property int index
+                                readonly property real raw: root.spectrumActive ? Math.max(0, Math.min(1, (Audio.cava.values[index] ?? 0))) : 0
+                                readonly property real baseR: Math.max(12, Math.min(parent.width * 0.24, parent.height - 16))
+                                readonly property real len: 4 + raw * Math.max(8, parent.height - baseR - 6)
+                                readonly property real angleRad: Math.PI + (index / Math.max(1, parent.count - 1)) * Math.PI
+
+                                x: parent.width / 2 + Math.cos(angleRad) * baseR
+                                y: (parent.height - 4) + Math.sin(angleRad) * baseR
+
+                                Rectangle {
+                                    width: 3
+                                    height: radialTick.len
+                                    radius: 1
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.top
+                                    transformOrigin: Item.Bottom
+                                    rotation: (radialTick.angleRad * 180 / Math.PI) + 90
+                                    color: radialTick.raw > 0.72 ? Signal.palette.signal : (radialTick.raw > 0.05 ? Signal.palette.phosphor : Signal.palette.rule)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -345,7 +498,7 @@ Item {
         activeIcon: "gif"
     }
 
-    component Transport: Rectangle {
+    component Transport: TactileLayer {
         id: btn
 
         required property string glyph
@@ -358,31 +511,38 @@ Item {
 
         implicitWidth: 40
         implicitHeight: 36
-        radius: Appearance.rounding.small
-        color: btn.lit ? Signal.palette.signalWell : Signal.palette.lifted
-        border.width: 1
-        border.color: btn.lit ? Signal.palette.signal : Signal.palette.rule
-        opacity: btn.usable ? 1 : 0.5
+        enabled: btn.usable
+        pressed: btnState.pressed
+        hovered: btnState.containsMouse
+        accessibleName: btn.name
 
-        Accessible.role: Accessible.Button
-        Accessible.name: btn.name
+        Rectangle {
+            anchors.fill: parent
+            radius: Appearance.rounding.small
+            color: btn.lit ? Signal.palette.signalWell : Signal.palette.lifted
+            border.width: 1
+            border.color: btn.lit ? Signal.palette.signal : Signal.palette.rule
+            opacity: btn.usable ? 1 : 0.5
 
-        StateLayer {
-            disabled: !btn.usable
-            radius: parent.radius
-            color: btn.lit ? Signal.palette.onSignalWell : Signal.palette.ink
+            StateLayer {
+                id: btnState
 
-            function onClicked(): void {
-                btn.onClicked();
+                disabled: !btn.usable
+                radius: parent.radius
+                color: btn.lit ? Signal.palette.onSignalWell : Signal.palette.ink
+
+                function onClicked(): void {
+                    btn.onClicked();
+                }
             }
-        }
 
-        Glyph {
-            anchors.centerIn: parent
+            Glyph {
+                anchors.centerIn: parent
 
-            name: btn.glyph
-            color: btn.lit ? Signal.palette.onSignalWell : btn.usable ? Signal.palette.ink : Signal.palette.inkMuted
-            font.pointSize: Appearance.font.size.large
+                name: btn.glyph
+                color: btn.lit ? Signal.palette.onSignalWell : btn.usable ? Signal.palette.ink : Signal.palette.inkMuted
+                font.pointSize: Appearance.font.size.large
+            }
         }
     }
 }

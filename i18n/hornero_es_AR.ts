@@ -1889,36 +1889,84 @@
         <translation>Dispositivo sin nombre</translation>
     </message>
     <message>
-        <source>Output device</source>
-        <translation>Dispositivo de salida</translation>
-    </message>
-    <message>
         <source>No output device</source>
         <translation>Sin dispositivo de salida</translation>
-    </message>
-    <message>
-        <source>Input device</source>
-        <translation>Dispositivo de entrada</translation>
     </message>
     <message>
         <source>No input device</source>
         <translation>Sin dispositivo de entrada</translation>
     </message>
     <message>
-        <source>Volume (%1)</source>
-        <translation>Volumen (%1)</translation>
+        <source>Master volume</source>
+        <translation>Volumen principal</translation>
+    </message>
+    <message>
+        <source>Use liquid volume gauge</source>
+        <translation>Usar medidor de volumen líquido</translation>
+    </message>
+    <message>
+        <source>Use precision volume slider</source>
+        <translation>Usar control deslizante de precisión</translation>
+    </message>
+    <message>
+        <source>Unmute master volume</source>
+        <translation>Activar sonido del volumen principal</translation>
+    </message>
+    <message>
+        <source>Mute master volume</source>
+        <translation>Silenciar volumen principal</translation>
     </message>
     <message>
         <source>Muted</source>
         <translation>Silenciado</translation>
     </message>
     <message>
+        <source>+%1%</source>
+        <translation>+%1%</translation>
+    </message>
+    <message>
         <source>Volume</source>
         <translation>Volumen</translation>
     </message>
     <message>
+        <source>Audio mixer tabs</source>
+        <translation>Pestañas del mezclador de audio</translation>
+    </message>
+    <message>
+        <source>Outputs</source>
+        <translation>Salidas</translation>
+    </message>
+    <message>
+        <source>Inputs</source>
+        <translation>Entradas</translation>
+    </message>
+    <message>
+        <source>Apps (%1)</source>
+        <translation>Apps (%1)</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
+        <source>Volume for %1</source>
+        <translation>Volumen de %1</translation>
+    </message>
+    <message>
+        <source>Mute %1</source>
+        <translation>Silenciar %1</translation>
+    </message>
+    <message>
+        <source>No applications playing audio</source>
+        <translation>No hay aplicaciones reproduciendo audio</translation>
+    </message>
+    <message>
         <source>Open settings</source>
         <translation>Abrir ajustes</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Silencio</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -2646,6 +2694,22 @@
         <source>Reason: %1</source>
         <translation>Motivo: %1</translation>
     </message>
+    <message>
+        <source>Profile: %1</source>
+        <translation>Perfil: %1</translation>
+    </message>
+    <message>
+        <source>Power saver profile</source>
+        <translation>Perfil de ahorro de energía</translation>
+    </message>
+    <message>
+        <source>Balanced power profile</source>
+        <translation>Perfil de energía equilibrado</translation>
+    </message>
+    <message>
+        <source>Performance power profile</source>
+        <translation>Perfil de máximo rendimiento</translation>
+    </message>
 </context>
 <context>
     <name>BatteryGauge</name>
@@ -2660,6 +2724,18 @@
     <message>
         <source>Charging</source>
         <translation>Cargando</translation>
+    </message>
+    <message>
+        <source>Reading battery…</source>
+        <translation>Leyendo batería…</translation>
+    </message>
+    <message>
+        <source>Low battery</source>
+        <translation>Batería baja</translation>
+    </message>
+    <message>
+        <source>On battery</source>
+        <translation>Con batería</translation>
     </message>
     <message>
         <source>%1h %2m</source>
@@ -2684,6 +2760,18 @@
     <message>
         <source>Battery %1%, %2</source>
         <translation>Batería %1%, %2</translation>
+    </message>
+    <message>
+        <source>Input:</source>
+        <translation>Entrada:</translation>
+    </message>
+    <message>
+        <source>Draw:</source>
+        <translation>Consumo:</translation>
+    </message>
+    <message>
+        <source>Health:</source>
+        <translation>Salud:</translation>
     </message>
 </context>
 <context>
@@ -2758,6 +2846,38 @@
         <translation>Bluetooth</translation>
     </message>
     <message>
+        <source>Bluetooth proximity radar</source>
+        <translation>Radar de proximidad Bluetooth</translation>
+    </message>
+    <message>
+        <source>Scanning spectrum…</source>
+        <translation>Escaneando espectro…</translation>
+    </message>
+    <message>
+        <source>Ready to pair</source>
+        <translation>Listo para emparejar</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Conectado</translation>
+    </message>
+    <message>
+        <source>Idle</source>
+        <translation>En espera</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>Desconectar %1</translation>
+    </message>
+    <message>
+        <source>device</source>
+        <translation>dispositivo</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
         <source>Enabled</source>
         <translation>Activado</translation>
     </message>
@@ -2768,6 +2888,18 @@
     <message>
         <source>Unknown</source>
         <translation>Desconocido</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>Conectar %1</translation>
+    </message>
+    <message>
+        <source>Pair %1</source>
+        <translation>Emparejar %1</translation>
+    </message>
+    <message>
+        <source>Forget %1</source>
+        <translation>Olvidar %1</translation>
     </message>
     <message>
         <source>Open settings</source>
@@ -9743,6 +9875,10 @@ Snapshot del plugin: %3</translation>
         <translation>Espectro del canal izquierdo</translation>
     </message>
     <message>
+        <source>Album disc</source>
+        <translation>Disco del álbum</translation>
+    </message>
+    <message>
         <source>NO SIGNAL</source>
         <translation>SIN SEÑAL</translation>
     </message>
@@ -9771,6 +9907,14 @@ Snapshot del plugin: %3</translation>
         <translation>en pausa</translation>
     </message>
     <message>
+        <source>Switch to square album art</source>
+        <translation>Cambiar a carátula cuadrada</translation>
+    </message>
+    <message>
+        <source>Switch to vinyl disc mode</source>
+        <translation>Cambiar a modo disco de vinilo</translation>
+    </message>
+    <message>
         <source>Position %1 of %2</source>
         <translation>Posición %1 de %2</translation>
     </message>
@@ -9789,6 +9933,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Nothing playing. Start a player and its controls appear here.</source>
         <translation>No se está reproduciendo nada. Abrí un reproductor y sus controles van a aparecer acá.</translation>
+    </message>
+    <message>
+        <source>Switch to radial spectrum</source>
+        <translation>Cambiar a espectro radial</translation>
+    </message>
+    <message>
+        <source>Switch to bar spectrum</source>
+        <translation>Cambiar a espectro de barras</translation>
     </message>
     <message>
         <source>Raise player</source>
@@ -10041,6 +10193,50 @@ Snapshot del plugin: %3</translation>
         <translation>Inalámbrica</translation>
     </message>
     <message>
+        <source>Wi-Fi signal radar</source>
+        <translation>Radar de señal Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Wi-Fi is off</source>
+        <translation>Wi-Fi desactivado</translation>
+    </message>
+    <message>
+        <source>Scanning networks…</source>
+        <translation>Buscando redes…</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Secured</source>
+        <translation>Protegida</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abierta</translation>
+    </message>
+    <message>
+        <source>Enable Wi-Fi to scan</source>
+        <translation>Activá Wi-Fi para buscar redes</translation>
+    </message>
+    <message>
+        <source>Listening for access points</source>
+        <translation>Buscando puntos de acceso</translation>
+    </message>
+    <message>
+        <source>Select a network below</source>
+        <translation>Elegí una red abajo</translation>
+    </message>
+    <message>
+        <source>Disconnect from %1</source>
+        <translation>Desconectar de %1</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
         <source>Enabled</source>
         <translation>Activado</translation>
     </message>
@@ -10049,12 +10245,32 @@ Snapshot del plugin: %3</translation>
         <translation>%1 redes disponibles</translation>
     </message>
     <message>
+        <source>Connect to %1</source>
+        <translation>Conectar a %1</translation>
+    </message>
+    <message>
         <source>Rescan networks</source>
         <translation>Volver a buscar redes</translation>
     </message>
     <message>
         <source>Ethernet</source>
         <translation>Ethernet</translation>
+    </message>
+    <message>
+        <source>Ethernet disconnected</source>
+        <translation>Ethernet desconectado</translation>
+    </message>
+    <message>
+        <source>No active wired link</source>
+        <translation>Sin enlace cableado activo</translation>
+    </message>
+    <message>
+        <source>Connected · %1</source>
+        <translation>Conectado · %1</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Conectado</translation>
     </message>
     <message>
         <source>%1 devices available</source>

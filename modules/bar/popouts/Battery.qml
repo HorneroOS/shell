@@ -1,21 +1,24 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell.Services.UPower
 import QtQuick
+import QtQuick.Layouts
 
-Column {
+ColumnLayout {
     id: root
 
     spacing: Appearance.spacing.normal
     width: Config.bar.sizes.batteryWidth
 
-    // Charge and time left as a gauge (see BatteryGauge.qml).
+    // Charge ring, telemetry and time left as a gauge (see BatteryGauge.qml).
     BatteryGauge {
         visible: UPower.displayDevice.isLaptopBattery
-        width: parent.width
+        Layout.fillWidth: true
     }
 
     // Two lines that wrap inside the card: the old single "No battery
@@ -23,7 +26,7 @@ Column {
     // was cut off at its edge (shell#513).
     StyledText {
         visible: !UPower.displayDevice.isLaptopBattery
-        width: parent.width
+        Layout.fillWidth: true
         text: qsTr("No battery detected")
         color: Signal.palette.inkMuted
         wrapMode: Text.Wrap
@@ -31,18 +34,16 @@ Column {
 
     StyledText {
         visible: !UPower.displayDevice.isLaptopBattery
-        width: parent.width
+        Layout.fillWidth: true
         text: qsTr("Power profile: %1").arg(PowerProfile.toString(PowerProfiles.profile))
         color: Signal.palette.inkMuted
         wrapMode: Text.Wrap
     }
 
     Loader {
-        anchors.horizontalCenter: parent.horizontalCenter
-
+        Layout.alignment: Qt.AlignHCenter
         active: PowerProfiles.degradationReason !== PerformanceDegradationReason.None
-
-        height: active ? (item?.implicitHeight ?? 0) : 0
+        Layout.preferredHeight: active ? (item?.implicitHeight ?? 0) : 0
 
         sourceComponent: StyledRect {
             implicitWidth: child.implicitWidth + Appearance.padding.normal * 2
@@ -95,95 +96,111 @@ Column {
         }
     }
 
-    StyledRect {
-        id: profiles
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: Appearance.spacing.small
 
-        property string current: {
-            const p = PowerProfiles.profile;
-            if (p === PowerProfile.PowerSaver)
-                return saver.icon;
-            if (p === PowerProfile.Performance)
-                return perf.icon;
-            return balance.icon;
+        StyledText {
+            visible: UPower.displayDevice.isLaptopBattery
+            Layout.alignment: Qt.AlignHCenter
+            mono: true
+            font.pointSize: Appearance.font.size.small
+            color: Signal.palette.inkMuted
+            text: qsTr("Profile: %1").arg(PowerProfile.toString(PowerProfiles.profile))
         }
-
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        implicitWidth: saver.implicitHeight + balance.implicitHeight + perf.implicitHeight + Appearance.padding.normal * 2 + Appearance.spacing.large * 2
-        implicitHeight: Math.max(saver.implicitHeight, balance.implicitHeight, perf.implicitHeight) + Appearance.padding.small * 2
-
-        color: Signal.tPalette.panel
-        radius: Appearance.rounding.small
 
         StyledRect {
-            id: indicator
+            id: profiles
 
-            color: Signal.palette.signal
+            property string current: {
+                const p = PowerProfiles.profile;
+                if (p === PowerProfile.PowerSaver)
+                    return saver.icon;
+                if (p === PowerProfile.Performance)
+                    return perf.icon;
+                return balance.icon;
+            }
+
+            Layout.alignment: Qt.AlignHCenter
+            implicitWidth: saver.implicitHeight + balance.implicitHeight + perf.implicitHeight + Appearance.padding.normal * 2 + Appearance.spacing.large * 2
+            implicitHeight: Math.max(saver.implicitHeight, balance.implicitHeight, perf.implicitHeight) + Appearance.padding.small * 2
+
+            color: Signal.tPalette.panel
             radius: Appearance.rounding.small
-            state: profiles.current
 
-            states: [
-                State {
-                    name: saver.icon
+            StyledRect {
+                id: indicator
 
-                    Fill {
-                        item: saver
+                color: Signal.palette.signal
+                radius: Appearance.rounding.small
+                state: profiles.current
+
+                states: [
+                    State {
+                        name: saver.icon
+
+                        Fill {
+                            item: saver
+                        }
+                    },
+                    State {
+                        name: balance.icon
+
+                        Fill {
+                            item: balance
+                        }
+                    },
+                    State {
+                        name: perf.icon
+
+                        Fill {
+                            item: perf
+                        }
                     }
-                },
-                State {
-                    name: balance.icon
+                ]
 
-                    Fill {
-                        item: balance
+                transitions: Transition {
+                    AnchorAnimation {
+                        duration: Choreography.medium
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Choreography.curves.standard
                     }
-                },
-                State {
-                    name: perf.icon
-
-                    Fill {
-                        item: perf
-                    }
-                }
-            ]
-
-            transitions: Transition {
-                AnchorAnimation {
-                    duration: Appearance.anim.durations.medium
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.anim.curves.standard
                 }
             }
-        }
 
-        Profile {
-            id: saver
+            Profile {
+                id: saver
 
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.leftMargin: Appearance.padding.small
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left
+                anchors.leftMargin: Appearance.padding.small
 
-            profile: PowerProfile.PowerSaver
-            icon: "leaf"
-        }
+                profile: PowerProfile.PowerSaver
+                icon: "leaf"
+                accessibleName: qsTr("Power saver profile")
+            }
 
-        Profile {
-            id: balance
+            Profile {
+                id: balance
 
-            anchors.centerIn: parent
+                anchors.centerIn: parent
 
-            profile: PowerProfile.Balanced
-            icon: "scale"
-        }
+                profile: PowerProfile.Balanced
+                icon: "scale"
+                accessibleName: qsTr("Balanced power profile")
+            }
 
-        Profile {
-            id: perf
+            Profile {
+                id: perf
 
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.right: parent.right
-            anchors.rightMargin: Appearance.padding.small
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.right: parent.right
+                anchors.rightMargin: Appearance.padding.small
 
-            profile: PowerProfile.Performance
-            icon: "rocket"
+                profile: PowerProfile.Performance
+                icon: "rocket"
+                accessibleName: qsTr("Performance power profile")
+            }
         }
     }
 
@@ -197,30 +214,58 @@ Column {
         anchors.bottom: item.bottom
     }
 
-    component Profile: Item {
+    component Profile: TactileLayer {
+        id: profItem
+
         required property string icon
         required property int profile
 
-        implicitWidth: icon.implicitHeight + Appearance.padding.small * 2
-        implicitHeight: icon.implicitHeight + Appearance.padding.small * 2
+        implicitWidth: iconGlyph.implicitHeight + Appearance.padding.small * 2
+        implicitHeight: iconGlyph.implicitHeight + Appearance.padding.small * 2
+        pressed: profStateLayer.pressed
+        hovered: profStateLayer.containsMouse
+        activeFocusOnTab: true
+        accessibleRole: Accessible.RadioButton
+        Accessible.checked: PowerProfiles.profile === profItem.profile
+
+        onActiveFocusChanged: {
+            if (activeFocus)
+                FocusMode.reportFocus(false);
+        }
+        Keys.onTabPressed: event => FocusMode.handleTab(profItem, event, false)
+        Keys.onBacktabPressed: event => FocusMode.handleTab(profItem, event, true)
+        Keys.onReturnPressed: event => {
+            PowerProfiles.profile = profItem.profile;
+            event.accepted = true;
+        }
+        Keys.onSpacePressed: event => {
+            PowerProfiles.profile = profItem.profile;
+            event.accepted = true;
+        }
 
         StateLayer {
+            id: profStateLayer
+
             radius: Appearance.rounding.small
-            color: profiles.current === parent.icon ? Signal.palette.onSignal : Signal.palette.ink
+            color: profiles.current === profItem.icon ? Signal.palette.onSignal : Signal.palette.ink
 
             function onClicked(): void {
-                PowerProfiles.profile = parent.profile;
+                PowerProfiles.profile = profItem.profile;
             }
         }
 
         Glyph {
-            id: icon
+            id: iconGlyph
 
             anchors.centerIn: parent
 
-            name: parent.icon
+            name: profItem.icon
             font.pointSize: Appearance.font.size.large
-            color: profiles.current === text ? Signal.palette.onSignal : Signal.palette.ink
+            color: profiles.current === profItem.icon ? Signal.palette.onSignal : Signal.palette.ink
+        }
+
+        FocusRing {
+            radius: Appearance.rounding.small
         }
     }
 }

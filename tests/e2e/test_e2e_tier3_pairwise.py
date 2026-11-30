@@ -143,7 +143,7 @@ def test_t3_pairwise_compositor_by_reveal_origin(
     assert res["backendId"] == expected_backend
     assert 0.0 <= res["resolvedOrigin"]["x"] <= 1.0
     assert 0.0 <= res["resolvedOrigin"]["y"] <= 1.0
-    if compositor == "niri" and origin == "center":
+    if compositor == "niri" and origin in ("center", "cursor"):
         assert res["resolvedOrigin"]["x"] == pytest.approx(0.5)
         assert res["resolvedOrigin"]["y"] == pytest.approx(0.5)
 

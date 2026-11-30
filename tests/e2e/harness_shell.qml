@@ -4,16 +4,11 @@ import "modules/bar" as BarMod
 import "modules/bar/popouts" as Popouts
 import "modules/companion" as CompanionMod
 import "modules/controlcenter" as CC
-import "modules/controlcenter/audio" as AudioCC
-import "modules/controlcenter/capture" as CaptureCC
-import "modules/controlcenter/displays" as DisplaysCC
 import "modules/dashboard" as Dashboard
 import "modules/dashboard/dash" as Dash
 import "modules/lock" as LockMod
 import "modules/plugins" as PluginsMod
 import "modules/wallpaper" as WallpaperMod
-import "modules/welcome/components" as WelcomeComp
-import "modules/welcome/views" as WelcomeViews
 import Hornero.PluginKit as Kit
 import QtQuick
 import QtQuick.Window
@@ -324,13 +319,13 @@ ShellRoot {
                         property alias liquid: liquidGauge
                         property alias vinyl: vinylDisc
                         property alias orbital: orbitalClock
-                        property alias perf: perfTab
-                        property alias audioPane: audioCcPane
-                        property alias capturePane: captureCcPane
-                        property alias displaysPane: displaysCcPane
-                        property alias exploreView: welcomeExplore
-                        property alias flightRail: welcomeRail
-                        property alias lockContent: lockSurfaceContent
+                        readonly property var perf: perfTabLoader.item
+                        readonly property var audioPane: audioPaneLoader.item
+                        readonly property var capturePane: capturePaneLoader.item
+                        readonly property var displaysPane: displaysPaneLoader.item
+                        readonly property var exploreView: exploreViewLoader.item
+                        readonly property var flightRail: flightRailLoader.item
+                        readonly property var lockContent: lockContentLoader.item
 
                         RadarOrbit {
                             id: radarOrbit
@@ -362,55 +357,155 @@ ShellRoot {
                             x: 390
                             width: 300
                         }
-                        Dashboard.Performance {
-                            id: perfTab
+                        Loader {
+                            id: perfTabLoader
                             y: 160
                             width: 600
                             height: 360
+                            Component.onCompleted: setSource("modules/dashboard/Performance.qml", {})
                         }
-                        AudioCC.AudioPane {
-                            id: audioCcPane
+                        Item {
                             x: 620
                             y: 160
                             width: 480
                             height: 360
-                            session: ccSession
+                            Loader {
+                                id: audioPaneLoader
+                                anchors.fill: parent
+                                Component.onCompleted: setSource("modules/controlcenter/audio/AudioPane.qml", { session: ccSession })
+                            }
                         }
-                        CaptureCC.CapturePane {
-                            id: captureCcPane
+                        Item {
                             x: 620
                             y: 530
                             width: 480
                             height: 240
-                            session: ccSession
+                            Loader {
+                                id: capturePaneLoader
+                                anchors.fill: parent
+                                Component.onCompleted: setSource("modules/controlcenter/capture/CapturePane.qml", { session: ccSession })
+                            }
                         }
-                        DisplaysCC.DisplaysPane {
-                            id: displaysCcPane
+                        Item {
                             x: 10
                             y: 530
                             width: 580
                             height: 240
-                            session: ccSession
+                            Loader {
+                                id: displaysPaneLoader
+                                anchors.fill: parent
+                                Component.onCompleted: setSource("modules/controlcenter/displays/DisplaysPane.qml", { session: ccSession })
+                            }
                         }
-                        WelcomeViews.ExploreView {
-                            id: welcomeExplore
+                        Loader {
+                            id: exploreViewLoader
                             x: 720
                             width: 420
                             height: 150
+                            Component.onCompleted: setSource("modules/welcome/views/ExploreView.qml", {})
                         }
-                        WelcomeComp.FlightRail {
-                            id: welcomeRail
+                        Loader {
+                            id: flightRailLoader
                             x: 1150
-                            currentScene: "arrival"
-                            sceneIndex: 0
+                            Component.onCompleted: setSource("modules/welcome/components/FlightRail.qml", { currentScene: "arrival", sceneIndex: 0 })
                         }
-                        LockMod.Content {
-                            id: lockSurfaceContent
+                        Loader {
+                            id: lockContentLoader
                             x: 1150
                             y: 160
                             width: 400
                             height: 260
-                            lock: fakeLock
+                            Component.onCompleted: setSource("modules/lock/Content.qml", { lock: fakeLock })
+                        }
+                    }
+                }
+            }
+
+            // ── Scene: panel_* (isolated Tier 1 per-subsystem probes) ─────
+            Item {
+                id: panelStage
+                anchors.fill: parent
+                visible: root.scene.indexOf("panel_") === 0
+
+                Loader {
+                    id: panelMainLoader
+                    width: root.scene === "panel_displays" ? 580 : (root.scene === "panel_perf" ? 600 : (root.scene === "panel_audio" || root.scene === "panel_capture" ? 480 : (root.scene === "panel_welcome" ? 420 : 400)))
+                    height: root.scene === "panel_perf" || root.scene === "panel_audio" ? 360 : (root.scene === "panel_lock" ? 260 : (root.scene === "panel_displays" || root.scene === "panel_capture" ? 240 : 150))
+                    active: root.scene === "panel_lock" || root.scene === "panel_welcome" || root.scene === "panel_audio" || root.scene === "panel_displays" || root.scene === "panel_perf" || root.scene === "panel_capture"
+                    function loadPanel() {
+                        if (!active)
+                            return;
+                        if (root.scene === "panel_lock")
+                            setSource("modules/lock/Content.qml", { lock: fakeLock });
+                        else if (root.scene === "panel_welcome")
+                            setSource("modules/welcome/views/ExploreView.qml", {});
+                        else if (root.scene === "panel_audio")
+                            setSource("modules/controlcenter/audio/AudioPane.qml", { session: ccSession });
+                        else if (root.scene === "panel_displays")
+                            setSource("modules/controlcenter/displays/DisplaysPane.qml", { session: ccSession });
+                        else if (root.scene === "panel_perf")
+                            setSource("modules/dashboard/Performance.qml", {});
+                        else if (root.scene === "panel_capture")
+                            setSource("modules/controlcenter/capture/CapturePane.qml", { session: ccSession });
+                    }
+                    Component.onCompleted: loadPanel()
+                    onActiveChanged: loadPanel()
+                }
+
+                Loader {
+                    id: panelRailLoader
+                    x: 440
+                    active: root.scene === "panel_welcome"
+                    function loadRail() {
+                        if (active)
+                            setSource("modules/welcome/components/FlightRail.qml", { currentScene: "arrival", sceneIndex: 0 });
+                    }
+                    Component.onCompleted: loadRail()
+                    onActiveChanged: loadRail()
+                }
+
+                Loader {
+                    id: panelWidgetsLoader
+                    anchors.fill: parent
+                    active: root.scene === "panel_widgets" || root.scene === "panel_orbital"
+                    sourceComponent: Component {
+                        Item {
+                            anchors.fill: parent
+                            property alias radar: pRadar
+                            property alias liquid: pLiquid
+                            property alias vinyl: pVinyl
+                            property alias orbital: pOrbital
+
+                            RadarOrbit {
+                                id: pRadar
+                                width: 140
+                                height: 140
+                                scanning: true
+                                nodes: [
+                                    { angle: 30, distance: 0.4, active: true, color: Signal.palette.signal, label: "Headphones" },
+                                    { angle: 160, distance: 0.75, active: false, color: Signal.palette.cue, label: "Keyboard" }
+                                ]
+                            }
+                            LiquidGauge {
+                                id: pLiquid
+                                x: 160
+                                width: 72
+                                height: 72
+                                value: 0.65
+                            }
+                            VinylDisc {
+                                id: pVinyl
+                                x: 250
+                                width: 120
+                                height: 120
+                                playing: true
+                                spinEnabled: true
+                            }
+                            OrbitalClockWeather {
+                                id: pOrbital
+                                x: 390
+                                width: 300
+                            }
                         }
                     }
                 }
@@ -493,7 +588,10 @@ ShellRoot {
                         property alias bg: cpBg
                         Background.Wallpaper {
                             id: cpBg
-                            anchors.fill: parent
+                            x: 400
+                            y: 300
+                            width: 400
+                            height: 300
                         }
                     }
                 }
@@ -745,6 +843,20 @@ ShellRoot {
                 captureWait.start();
                 return;
             }
+            if (root.actionMode === "liquid_clamp") {
+                lp.liquid.valueModified.connect(function(nv) { lp.liquid.value = nv; });
+                lp.liquid._commitValue(1.5);
+                const highVal = lp.liquid.value;
+                lp.liquid._commitValue(-0.5);
+                const lowVal = lp.liquid.value;
+                root.emitAndQuit({
+                    scene: s,
+                    action: root.actionMode,
+                    highVal: highVal,
+                    lowVal: lowVal
+                });
+                return;
+            }
             lp.liquid.forceActiveFocus();
             const beforeVol = lp.liquid.value;
             lp.liquid.valueModified.connect(function(nv) { lp.liquid.value = nv; });
@@ -831,6 +943,136 @@ ShellRoot {
             return;
         }
 
+        if (s === "glow_budget") {
+            const limit = Experience.glowLimit;
+            const heldBefore = Experience.glowHeld;
+            const a1 = Experience.acquireGlow("e2e-slot-1", 0);
+            const a2 = Experience.acquireGlow("e2e-slot-2", 0);
+            const a3 = Experience.acquireGlow("e2e-slot-3", 0);
+            const a4Denied = Experience.acquireGlow("e2e-slot-4", 0);
+            Experience.releaseGlow("e2e-slot-3");
+            const reserveDenied = Experience.acquireGlow("e2e-reserve", 1);
+            const afterRelease = Kit.ExperienceBridge.acquireGlow("e2e-bridge-slot", 0);
+            const heldPeak = Experience.glowHeld;
+            Experience.releaseGlow("e2e-slot-1");
+            Experience.releaseGlow("e2e-slot-2");
+            Kit.ExperienceBridge.releaseGlow("e2e-bridge-slot");
+            root.emitAndQuit({
+                scene: s,
+                glowLimit: limit,
+                bridgeGlowLimit: Kit.ExperienceBridge.glowLimit,
+                heldBefore: heldBefore,
+                a1: a1,
+                a2: a2,
+                a3: a3,
+                a4Denied: a4Denied,
+                reserveDenied: reserveDenied,
+                afterRelease: afterRelease,
+                heldPeak: heldPeak,
+                heldAfterCleanup: Experience.glowHeld
+            });
+            return;
+        }
+
+        if (s === "panel_lock") {
+            const item = panelMainLoader.item;
+            root.grabAndEmit(stage, root.outPng, {
+                scene: s,
+                lockVisible: item ? item.visible : false
+            });
+            return;
+        }
+
+        if (s === "panel_welcome") {
+            const ev = panelMainLoader.item;
+            const fr = panelRailLoader.item;
+            root.emitAndQuit({
+                scene: s,
+                exploreCount: ev ? ev.explorerModules.length : 0,
+                flightScene: fr ? fr.currentScene : ""
+            });
+            return;
+        }
+
+        if (s === "panel_audio") {
+            const ap = panelMainLoader.item;
+            root.emitAndQuit({
+                scene: s,
+                eqPresets: ap ? ap.eqPresetNames.length : 0,
+                eqFreqs: ap ? ap.eqFrequencies.length : 0,
+                eqStudioGuard: ap ? ap.eqStudioGuarded : false
+            });
+            return;
+        }
+
+        if (s === "panel_displays") {
+            const dp = panelMainLoader.item;
+            root.emitAndQuit({
+                scene: s,
+                displaysCount: dp ? dp.visualOutputs.length : 0
+            });
+            return;
+        }
+
+        if (s === "panel_perf") {
+            const pf = panelMainLoader.item;
+            if (pf) {
+                pf.viewMode = "bars";
+                pf.sampleWindow = 15;
+            }
+            root.emitAndQuit({
+                scene: s,
+                perfViewMode: pf ? pf.viewMode : "",
+                perfWindow: pf ? pf.sampleWindow : 0
+            });
+            return;
+        }
+
+        if (s === "panel_capture") {
+            const cp = panelMainLoader.item;
+            root.emitAndQuit({
+                scene: s,
+                userTessdata: cp ? cp.userTessdataDir : ""
+            });
+            return;
+        }
+
+        if (s === "panel_widgets") {
+            const pw = panelWidgetsLoader.item;
+            pw.liquid.forceActiveFocus();
+            const beforeVol = pw.liquid.value;
+            pw.liquid.valueModified.connect(function(nv) { pw.liquid.value = nv; });
+            pw.liquid._commitValue(beforeVol + 0.1);
+            const afterVol = pw.liquid.value;
+            pw.radar.scanning = false;
+            const radarStopped = !pw.radar.scanning;
+            pw.vinyl.playing = false;
+            const vinylStopped = !pw.vinyl.shouldSpin;
+            root.emitAndQuit({
+                scene: s,
+                radarNodes: pw.radar.nodes.length,
+                radarStopped: radarStopped,
+                liquidBefore: beforeVol,
+                liquidAfter: afterVol,
+                liquidWaveInReduced: Appearance.anim.reduced ? pw.liquid.waveActive : null,
+                vinylStopped: vinylStopped
+            });
+            return;
+        }
+
+        if (s === "panel_orbital") {
+            const pw = panelWidgetsLoader.item;
+            const beforeOrbit = pw.orbital.orbitalActive;
+            pw.orbital.userLinearOverride = true;
+            const afterLinear = pw.orbital.orbitalActive;
+            root.emitAndQuit({
+                scene: s,
+                orbitalBefore: beforeOrbit,
+                orbitalAfterLinear: afterLinear
+            });
+            return;
+        }
+
         root.emitAndQuit({ scene: s, error: "unknown_scene" });
     }
 
@@ -851,6 +1093,22 @@ ShellRoot {
             const pw = bm ? bm.popWrap : null;
             const geom = pw ? [pw.x, pw.y, pw.width, pw.height] : [0, 0, 0, 0];
             const insideScreen = pw ? (pw.x >= -0.5 && pw.y >= -0.5 && pw.x + pw.width <= root.sw + 0.5 && pw.y + pw.height <= root.sh + 0.5) : false;
+            let popoutTexts = [];
+            let batteryGaugeVisible = false;
+            if (pw && pw.current) {
+                const collectVisible = function(node) {
+                    if (!node || !node.visible)
+                        return;
+                    if (typeof node.text === "string" && node.text.length > 0)
+                        popoutTexts.push(node.text);
+                    if ("shownLevel" in node && "low" in node)
+                        batteryGaugeVisible = true;
+                    const kids = node.children || [];
+                    for (let i = 0; i < kids.length; i++)
+                        collectVisible(kids[i]);
+                };
+                collectVisible(pw.current);
+            }
             root.grabAndEmit(stage, root.outPng, {
                 scene: root.scene,
                 popout: root.popoutName,
@@ -858,6 +1116,8 @@ ShellRoot {
                 popoutPhase: pw ? pw.phase : "",
                 popoutGeom: geom,
                 popoutInsideScreen: insideScreen,
+                popoutTexts: popoutTexts,
+                batteryGaugeVisible: batteryGaugeVisible,
                 bars: audit.bars,
                 issues: audit.issues
             });

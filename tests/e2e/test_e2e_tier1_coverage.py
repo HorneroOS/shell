@@ -73,13 +73,10 @@ def _install_test_plugin(plugins_dir: Path, plugin_id: str, placement: str, body
 
 
 @pytest.fixture(scope="module")
-def living_panels_probe(e2e_shell_tree, tmp_path_factory):
-    wdir = tmp_path_factory.mktemp("t1_living_panels")
-    png = wdir / "living_panels.png"
-    res, log, paths = run_qs_scene(
-        e2e_shell_tree, wdir, "living_panels", extra_env={"E2E_OUT": str(png)}
-    )
-    return res, png, paths
+def panel_widgets_probe(e2e_shell_tree, tmp_path_factory):
+    wdir = tmp_path_factory.mktemp("t1_panel_widgets")
+    res, log, paths = run_qs_scene(e2e_shell_tree, wdir, "panel_widgets")
+    return res, paths
 
 
 @pytest.fixture(scope="module")
@@ -366,8 +363,9 @@ def test_t1_f04_bar_presets_render_across_all_four_edges(e2e_shell_tree, tmp_pat
 
 
 @requires_qs
-def test_t1_f04_lock_content_renders_offscreen_without_leaking_telemetry(living_panels_probe):
-    res, png, _ = living_panels_probe
+def test_t1_f04_lock_content_renders_offscreen_without_leaking_telemetry(e2e_shell_tree, tmp_path):
+    png = tmp_path / "lock.png"
+    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "panel_lock", extra_env={"E2E_OUT": str(png)})
     assert res["lockVisible"] is True
     assert_image_non_blank(png)
 
@@ -420,8 +418,8 @@ console.log(JSON.stringify({
 
 
 @requires_qs
-def test_t1_f05_welcome_explore_view_exposes_8_living_modules(living_panels_probe):
-    res, _, _ = living_panels_probe
+def test_t1_f05_welcome_explore_view_exposes_8_living_modules(e2e_shell_tree, tmp_path):
+    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "panel_welcome")
     assert res["exploreCount"] >= 8
     assert res["flightScene"] == "arrival"
 
@@ -594,23 +592,23 @@ console.log(JSON.stringify({
 
 
 @requires_qs
-def test_t1_f08_radar_orbit_and_vinyl_disc_instantiate_cleanly(living_panels_probe):
-    res, _, _ = living_panels_probe
+def test_t1_f08_radar_orbit_and_vinyl_disc_instantiate_cleanly(panel_widgets_probe):
+    res, _ = panel_widgets_probe
     assert res["radarNodes"] == 2
     assert res["radarStopped"] is True
     assert res["vinylStopped"] is True
 
 
 @requires_qs
-def test_t1_f08_liquid_gauge_updates_value_via_keyboard_commit(living_panels_probe):
-    res, _, _ = living_panels_probe
+def test_t1_f08_liquid_gauge_updates_value_via_keyboard_commit(panel_widgets_probe):
+    res, _ = panel_widgets_probe
     assert res["liquidBefore"] == pytest.approx(0.65)
     assert res["liquidAfter"] == pytest.approx(0.75)
 
 
 @requires_qs
-def test_t1_f08_audio_pane_exposes_10_band_eq_and_6_presets(living_panels_probe):
-    res, _, _ = living_panels_probe
+def test_t1_f08_audio_pane_exposes_10_band_eq_and_6_presets(e2e_shell_tree, tmp_path):
+    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "panel_audio")
     assert res["eqFreqs"] == 10
     assert res["eqPresets"] == 6
 
@@ -654,8 +652,8 @@ def test_t1_f08_battery_and_audio_bar_popouts_open_cleanly(e2e_shell_tree, tmp_p
 
 
 @requires_qs
-def test_t1_f09_orbital_clock_weather_toggles_linear_override(living_panels_probe):
-    res, _, _ = living_panels_probe
+def test_t1_f09_orbital_clock_weather_toggles_linear_override(e2e_shell_tree, tmp_path):
+    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "panel_orbital")
     assert res["orbitalAfterLinear"] is False
 
 
@@ -689,8 +687,8 @@ console.log(JSON.stringify({valid: p.valid, count: p.events.length}));
 
 
 @requires_qs
-def test_t1_f09_displays_pane_discovers_outputs(living_panels_probe):
-    res, _, _ = living_panels_probe
+def test_t1_f09_displays_pane_discovers_outputs(e2e_shell_tree, tmp_path):
+    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "panel_displays")
     assert res["displaysCount"] >= 1
 
 
@@ -700,8 +698,8 @@ def test_t1_f09_displays_pane_discovers_outputs(living_panels_probe):
 
 
 @requires_qs
-def test_t1_f10_performance_insights_switches_mode_and_window(living_panels_probe):
-    res, _, _ = living_panels_probe
+def test_t1_f10_performance_insights_switches_mode_and_window(e2e_shell_tree, tmp_path):
+    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "panel_perf")
     assert res["perfViewMode"] == "bars"
     assert res["perfWindow"] == 15
 
@@ -746,8 +744,8 @@ def test_t1_f10_launcher_calcparser_js_evaluates_math_and_units():
 
 
 @requires_qs
-def test_t1_f10_capture_pane_resolves_isolated_user_tessdata(living_panels_probe):
-    res, _, paths = living_panels_probe
+def test_t1_f10_capture_pane_resolves_isolated_user_tessdata(e2e_shell_tree, tmp_path):
+    res, _, paths = run_qs_scene(e2e_shell_tree, tmp_path, "panel_capture")
     assert str(paths["xdg"] / "data" / "hornero" / "tessdata") == res["userTessdata"]
 
 
@@ -758,7 +756,7 @@ def test_t1_f10_capture_pane_resolves_isolated_user_tessdata(living_panels_probe
 
 @requires_qs
 def test_t1_f11_liquid_gauge_suppresses_wave_in_reduced_motion(e2e_shell_tree, tmp_path):
-    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "living_panels", motion_profile="reduced")
+    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "panel_widgets", motion_profile="reduced")
     assert res["liquidWaveInReduced"] is False
 
 
@@ -769,8 +767,8 @@ def test_t1_f11_performance_profile_sets_zero_ambient_intensity(e2e_shell_tree, 
 
 
 @requires_qs
-def test_t1_f11_radar_orbit_and_vinyl_suspend_when_inactive(living_panels_probe):
-    res, _, _ = living_panels_probe
+def test_t1_f11_radar_orbit_and_vinyl_suspend_when_inactive(panel_widgets_probe):
+    res, _ = panel_widgets_probe
     assert res["radarStopped"] is True
     assert res["vinylStopped"] is True
 
@@ -1070,7 +1068,7 @@ console.log(JSON.stringify({
 
 @requires_qs
 def test_t1_f16_isolated_xdg_run_never_touches_host_config(e2e_shell_tree, tmp_path):
-    res, _, paths = run_qs_scene(e2e_shell_tree, tmp_path, "living_panels")
+    res, _, paths = run_qs_scene(e2e_shell_tree, tmp_path, "panel_capture")
     assert str(paths["xdg"]) in res["userTessdata"]
     assert str(Path.home() / ".local/share") not in res["userTessdata"]
 

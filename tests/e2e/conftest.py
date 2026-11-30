@@ -75,7 +75,9 @@ KNOWN_BAR_OVERFLOW_CALL_LATER_RE = re.compile(
 # (onPlacementChanged mutates root._lastSide synchronously while placement binds
 # to previousSide: root._lastSide when WeatherPopout resizes asynchronously).
 KNOWN_ANCHORED_PLACEMENT_LOOP_RE = re.compile(
-    r'Binding loop detected for property "placement"'
+    r'(?:@components/placement/AnchoredSurface\.qml\[\d+:\d+\]:.*Binding loop detected for property "placement"'
+    r'|QML (?:Wrapper|AnchoredSurface) at @(?:shell\.qml|modules/bar/popouts/Wrapper\.qml|components/placement/AnchoredSurface\.qml)\[\d+:\d+\]: Binding loop detected for property "placement":\n'
+    r'\s*(?:qs:@/qs/)?components/placement/AnchoredSurface\.qml:\d+:\d+)'
 )
 # Escalated upstream shell bug in modules/bar/popouts/Network.qml:436
 # (rescanTactile TactileLayer implicitWidth/implicitHeight binding loop).
@@ -448,11 +450,14 @@ def run_qs_scene(
     lines = [ln for ln in log.splitlines() if "E2E_JSON " in ln]
     assert lines, f"harness_shell.qml ({scene}) did not emit E2E_JSON (rc={proc.returncode}):\n{log[-3000:]}"
     if not allow_qml_errors:
+        log_lines = log.splitlines()
         bad = [
-            ln for ln in log.splitlines()
+            ln for idx, ln in enumerate(log_lines)
             if FATAL_QML_RE.search(ln)
             and not KNOWN_BAR_OVERFLOW_CALL_LATER_RE.search(ln)
-            and not KNOWN_ANCHORED_PLACEMENT_LOOP_RE.search(ln)
+            and not KNOWN_ANCHORED_PLACEMENT_LOOP_RE.search(
+                ln + ("\n" + log_lines[idx + 1] if idx + 1 < len(log_lines) else "")
+            )
             and not KNOWN_NETWORK_TACTILE_LOOP_RE.search(ln)
         ]
         assert not bad, f"QML runtime errors in scene {scene}:\n" + "\n".join(bad[:15])

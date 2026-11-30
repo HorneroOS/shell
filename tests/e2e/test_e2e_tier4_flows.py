@@ -175,6 +175,9 @@ def test_t4_flow_08_wifi_signal_and_battery_ring_honesty(e2e_shell_tree, tmp_pat
         res = run_qs_scene(e2e_shell_tree, sub, "bar_matrix", preset_name="cockpit", extra_env={"E2E_POPOUT": pop, "E2E_OUT": str(png)})[0]
         assert res["popoutVisible"] is True
         assert res["issues"] == []
+        if pop == "battery" and not res["batteryGaugeVisible"]:
+            assert any("No battery detected" in t for t in res["popoutTexts"]), res["popoutTexts"]
+            assert not any("Low battery" in t for t in res["popoutTexts"]), res["popoutTexts"]
         assert_image_non_blank(png)
 
 
@@ -352,5 +355,5 @@ def test_t4_flow_20_compositor_parity_niri_vs_hyprland_and_a11y(e2e_shell_tree, 
     assert rn["capabilities"]["specialWorkspaces"] is False
     assert rh["capabilities"]["specialWorkspaces"] is True
     assert rn["hasScreencastSession"] is True and rh["hasScreencastSession"] is False
-    assert 0.0 <= rn["resolvedOrigin"]["x"] <= 1.0
-    assert 0.0 <= rn["resolvedOrigin"]["y"] <= 1.0
+    assert rn["resolvedOrigin"]["x"] == pytest.approx(0.5)
+    assert rn["resolvedOrigin"]["y"] == pytest.approx(0.5)

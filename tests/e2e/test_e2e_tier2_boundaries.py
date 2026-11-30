@@ -559,8 +559,11 @@ def test_t2_f07_fixed_night_theme_unaffected_by_olive_wallpaper(e2e_shell_tree, 
 
 @requires_qs
 def test_t2_f08_liquid_gauge_clamps_above_1_and_below_0(e2e_shell_tree, tmp_path):
-    res, _, _ = run_qs_scene(e2e_shell_tree, tmp_path, "living_panels")
-    assert 0.0 <= res["liquidAfter"] <= 1.0
+    res, _, _ = run_qs_scene(
+        e2e_shell_tree, tmp_path, "living_panels", extra_env={"E2E_ACTION": "liquid_clamp"}
+    )
+    assert res["highVal"] == pytest.approx(1.0)
+    assert res["lowVal"] == pytest.approx(0.0)
 
 
 @requires_qs
@@ -610,6 +613,13 @@ def test_t2_f08_battery_popout_honest_no_battery_fallback(e2e_shell_tree, tmp_pa
     )
     assert res["popoutVisible"] is True
     assert res["issues"] == []
+    texts = res["popoutTexts"]
+    if not res["batteryGaugeVisible"]:
+        assert any("No battery detected" in t for t in texts), texts
+        assert any("Power profile:" in t for t in texts), texts
+        assert not any("Low battery" in t for t in texts), texts
+    else:
+        assert any("%" in t for t in texts), texts
 
 
 # ===========================================================================
@@ -811,14 +821,31 @@ def test_t2_f11_liquid_gauge_stops_wave_in_performance_profile(e2e_shell_tree, t
 
 
 @requires_qs
-def test_t2_f11_pluginkit_glow_budget_rations_max_3_simultaneous(tmp_path):
+def test_t2_f11_pluginkit_glow_budget_rations_max_3_simultaneous(e2e_shell_tree, tmp_path):
+    # 1. Probe real services/Experience.qml + real ExperienceBridge.qml in offscreen Quickshell
+    qs_dir = tmp_path / "qs_glow"
+    qs_dir.mkdir()
+    res, _, _ = run_qs_scene(e2e_shell_tree, qs_dir, "glow_budget")
+    assert res["glowLimit"] == 3
+    assert res["bridgeGlowLimit"] == 3
+    assert res["heldBefore"] == 0
+    assert res["a1"] is True and res["a2"] is True and res["a3"] is True
+    assert res["a4Denied"] is False
+    assert res["reserveDenied"] is False
+    assert res["afterRelease"] is True
+    assert res["heldPeak"] == 3
+    assert res["heldAfterCleanup"] == 0
+
+    # 2. Also verify standalone PluginKit qmltestrunner contract
     import pluginkit_harness
     from tests.e2e.conftest import QMLTESTRUNNER
 
     if not QMLTESTRUNNER:
         pytest.skip("NOT RUN: qmltestrunner required")
-    pluginkit_harness.build(tmp_path, experience="signal")
-    tst = tmp_path / "tst_glow.qml"
+    kit_dir = tmp_path / "kit_glow"
+    kit_dir.mkdir()
+    pluginkit_harness.build(kit_dir, experience="signal")
+    tst = kit_dir / "tst_glow.qml"
     tst.write_text(
         """import QtQuick
 import QtTest
@@ -841,7 +868,7 @@ Item {
         encoding="utf-8",
     )
     proc = subprocess.run(
-        [QMLTESTRUNNER, "-import", str(tmp_path), "-input", str(tst)],
+        [QMLTESTRUNNER, "-import", str(kit_dir), "-input", str(tst)],
         capture_output=True, text=True, timeout=60,
         env={"PATH": pluginkit_harness.os.environ["PATH"], "QT_QPA_PLATFORM": "offscreen", "LIBGL_ALWAYS_SOFTWARE": "1"},
     )
@@ -914,8 +941,8 @@ def test_t2_f12_niri_cursor_origin_falls_back_to_center(e2e_shell_tree, tmp_path
             niri_socket=srv.socket_path,
             wallpaper_origin="cursor",
         )
-    assert 0.0 <= res_cursor["resolvedOrigin"]["x"] <= 1.0
-    assert 0.0 <= res_cursor["resolvedOrigin"]["y"] <= 1.0
+    assert res_cursor["resolvedOrigin"]["x"] == pytest.approx(0.5)
+    assert res_cursor["resolvedOrigin"]["y"] == pytest.approx(0.5)
     sub_center = tmp_path / "center"
     sub_center.mkdir()
     with MockNiriSocketServer(sub_center / "niri_center.sock") as srv:

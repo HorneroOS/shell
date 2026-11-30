@@ -8,6 +8,7 @@ import qs.components.effects
 import qs.components.containers
 import qs.config
 import qs.services
+import qs.utils
 import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
@@ -43,10 +44,30 @@ Item {
     property string actionText: ""
     property bool busy: false
 
+    property bool tesseractPresent: false
+    property string tessdataPath: ""
+    property var ocrLanguages: []
+    property string selectedOcrLang: "eng"
+    readonly property string userTessdataDir: `${Paths.data}/tessdata`
+
     function refresh(): void {
         statusProc.out = "";
         statusProc.command = ["horneroctl", "capture", "status", "--json"];
         statusProc.running = true;
+        root.refreshOcr();
+    }
+
+    function refreshOcr(): void {
+        if (ocrProbeProc.running)
+            return;
+        ocrProbeProc.out = "";
+        ocrProbeProc.command = ["tesseract", "--list-langs"];
+        ocrProbeProc.running = true;
+    }
+
+    function openUserTessdataDir(): void {
+        if (!mkdirTessProc.running)
+            mkdirTessProc.running = true;
     }
 
     function runAction(argv: var): void {
@@ -114,6 +135,57 @@ Item {
             }
             root.refresh();
         }
+    }
+
+    Process {
+        id: ocrProbeProc
+
+        property string out: ""
+
+        stdout: StdioCollector {
+            onStreamFinished: ocrProbeProc.out = text
+        }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0 || exitStatus !== 0) {
+                root.tesseractPresent = false;
+                root.tessdataPath = "";
+                root.ocrLanguages = [];
+                return;
+            }
+            root.tesseractPresent = true;
+            const lines = ocrProbeProc.out.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let dir = "";
+            const langs = [];
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                const hdr = line.match(/^List of available languages in "([^"]+)"/i);
+                if (hdr) {
+                    dir = hdr[1];
+                } else if (/^[a-zA-Z0-9_-]+$/.test(line)) {
+                    langs.push(line);
+                }
+            }
+            root.tessdataPath = dir;
+            root.ocrLanguages = langs;
+            if (langs.length > 0 && langs.indexOf(root.selectedOcrLang) < 0)
+                root.selectedOcrLang = langs.indexOf("eng") >= 0 ? "eng" : langs[0];
+        }
+    }
+
+    Process {
+        id: mkdirTessProc
+
+        command: ["mkdir", "-p", root.userTessdataDir]
+        onExited: exitCode => {
+            if (exitCode === 0 && !openTessProc.running)
+                openTessProc.running = true;
+        }
+    }
+
+    Process {
+        id: openTessProc
+
+        command: ["xdg-open", root.userTessdataDir]
     }
 
     ClippingRectangle {
@@ -276,6 +348,74 @@ Item {
                             font.pointSize: Appearance.font.size.small
                             color: Signal.palette.inkMuted
                             wrapMode: Text.Wrap
+                        }
+                    }
+                }
+
+                ChannelPanel {
+                    title: qsTr("OCR & Language Packs")
+                    readoutAvailable: root.tesseractPresent
+                    readout: root.tesseractPresent ? qsTr("%1 languages").arg(root.ocrLanguages.length) : ""
+
+                    SettingRow {
+                        label: qsTr("Local Tesseract OCR")
+                        description: root.tesseractPresent
+                            ? (root.ocrLanguages.length > 0
+                                ? qsTr("Detected tessdata at %1").arg(root.tessdataPath || root.userTessdataDir)
+                                : qsTr("Tesseract is installed, but no tessdata language packs were found."))
+                            : qsTr("Tesseract is not installed. Install tesseract and language packs (e.g. tesseract-data-eng, tesseract-data-spa) for offline OCR.")
+
+                        TextButton {
+                            text: qsTr("Refresh")
+                            Accessible.name: qsTr("Refresh OCR languages")
+                            type: TextButton.Tonal
+                            disabled: root.busy
+                            onClicked: root.refreshOcr()
+                        }
+                    }
+
+                    SettingRow {
+                        visible: root.tesseractPresent && root.ocrLanguages.length > 0
+                        label: qsTr("Active OCR language")
+                        description: qsTr("Selected language pack: %1").arg(root.selectedOcrLang)
+
+                        below: Flow {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            Repeater {
+                                model: root.ocrLanguages
+
+                                delegate: ToggleButton {
+                                    required property string modelData
+
+                                    toggled: root.selectedOcrLang === modelData
+                                    label: modelData
+                                    accent: "signal"
+                                    horizontalPadding: Appearance.padding.normal
+                                    verticalPadding: Appearance.padding.smaller
+                                    onClicked: root.selectedOcrLang = modelData
+                                }
+                            }
+                        }
+                    }
+
+                    SettingRow {
+                        label: qsTr("OCR capture & local tessdata")
+                        description: qsTr("Place custom .traineddata packs in %1 or install system tesseract-data packages.").arg(root.userTessdataDir)
+
+                        TextButton {
+                            visible: root.tesseractPresent && root.ocrLanguages.length > 0
+                            text: qsTr("Capture OCR")
+                            type: TextButton.Filled
+                            disabled: root.busy
+                            onClicked: root.runAction(["horneroctl", "capture", "ocr", "--lang", root.selectedOcrLang, "--yes", "--json"])
+                        }
+
+                        TextButton {
+                            text: qsTr("Open tessdata folder")
+                            type: TextButton.Tonal
+                            onClicked: root.openUserTessdataDir()
                         }
                     }
                 }

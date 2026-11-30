@@ -1996,8 +1996,28 @@
 <context>
     <name>AudioPane</name>
     <message>
+        <source>Preset %1 staged (Studio Pro-Audio bypass guard active).</source>
+        <translation>Preset %1 preparado (protección de bypass Pro-Audio de Studio activa).</translation>
+    </message>
+    <message>
+        <source>Equalizer reset to Flat.</source>
+        <translation>Ecualizador restablecido a Plano.</translation>
+    </message>
+    <message>
         <source>Default</source>
         <translation>Predeterminado</translation>
+    </message>
+    <message>
+        <source>DSP apply failed (exit %1).</source>
+        <translation>Falló la aplicación del DSP (salida %1).</translation>
+    </message>
+    <message>
+        <source>DSP Equalizer bypassed.</source>
+        <translation>Ecualizador DSP en bypass.</translation>
+    </message>
+    <message>
+        <source>DSP Equalizer active (%1).</source>
+        <translation>Ecualizador DSP activo (%1).</translation>
     </message>
     <message>
         <source>Routing update failed.</source>
@@ -2138,6 +2158,150 @@
     <message>
         <source>Refresh audio stream routing</source>
         <translation>Actualizar el ruteo de flujos de audio</translation>
+    </message>
+    <message>
+        <source>Audio Equalizer (PipeWire DSP)</source>
+        <translation>Ecualizador de audio (PipeWire DSP)</translation>
+    </message>
+    <message>
+        <source>BYPASS</source>
+        <translation>BYPASS</translation>
+    </message>
+    <message>
+        <source>Studio Pro-Audio Bypass Guard</source>
+        <translation>Protección de bypass Pro-Audio de Studio</translation>
+    </message>
+    <message>
+        <source>Studio low-latency mode is active. DSP equalization is bypassed to keep studio monitors uncolored.</source>
+        <translation>El modo Studio de baja latencia está activo. La ecualización DSP queda en bypass para mantener los monitores sin coloración.</translation>
+    </message>
+    <message>
+        <source>Studio mode is active with bypass guard overridden — monitor coloration may occur.</source>
+        <translation>El modo Studio está activo con la protección de bypass anulada — puede haber coloración en los monitores.</translation>
+    </message>
+    <message>
+        <source>Guard active</source>
+        <translation>Protección activa</translation>
+    </message>
+    <message>
+        <source>Override</source>
+        <translation>Anular</translation>
+    </message>
+    <message>
+        <source>DSP backend unavailable</source>
+        <translation>Backend DSP no disponible</translation>
+    </message>
+    <message>
+        <source>No PipeWire filter-chain, EasyEffects, or horneroctl audio eq backend was detected. Install EasyEffects or update horneroctl to enable live EQ processing.</source>
+        <translation>No se detectó PipeWire filter-chain, EasyEffects ni horneroctl audio eq. Instalá EasyEffects o actualizá horneroctl para habilitar el procesamiento EQ en vivo.</translation>
+    </message>
+    <message>
+        <source>Probe</source>
+        <translation>Detectar</translation>
+    </message>
+    <message>
+        <source>Probe DSP equalizer backend</source>
+        <translation>Detectar backend del ecualizador DSP</translation>
+    </message>
+    <message>
+        <source>Equalizer &amp; Spectrum separation</source>
+        <translation>Separación entre Ecualizador y Espectro</translation>
+    </message>
+    <message>
+        <source>10-band PipeWire DSP / EasyEffects stage (independent of the read-only Spectrum Visualizer).</source>
+        <translation>Etapa DSP de 10 bandas con PipeWire / EasyEffects (independiente del visualizador de espectro de solo lectura).</translation>
+    </message>
+    <message>
+        <source>Bypass</source>
+        <translation>Bypass</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Restablecer</translation>
+    </message>
+    <message>
+        <source>Reset equalizer to Flat</source>
+        <translation>Restablecer ecualizador a Plano</translation>
+    </message>
+    <message>
+        <source>Presets</source>
+        <translation>Presets</translation>
+    </message>
+    <message>
+        <source>Active curve: %1</source>
+        <translation>Curva activa: %1</translation>
+    </message>
+    <message>
+        <source>10-band EQ (32Hz – 16kHz)</source>
+        <translation>EQ de 10 bandas (32Hz – 16kHz)</translation>
+    </message>
+    <message>
+        <source>Range -12.0 dB to +12.0 dB per ISO octave band.</source>
+        <translation>Rango de -12.0 dB a +12.0 dB por banda de octava ISO.</translation>
+    </message>
+    <message>
+        <source>%1 equalizer band</source>
+        <translation>Banda del ecualizador %1</translation>
+    </message>
+    <message>
+        <source>Preamp &amp; safety headroom</source>
+        <translation>Preamplificador y margen de seguridad</translation>
+    </message>
+    <message>
+        <source>Safety cap active: preamp clamped to %1 dB to prevent clipping on +%2 dB boost.</source>
+        <translation>Tope de seguridad activo: preamplificador limitado a %1 dB para evitar recorte con +%2 dB de realce.</translation>
+    </message>
+    <message>
+        <source>Manual preamp gain: %1 dB (safety headroom cap off).</source>
+        <translation>Ganancia manual del preamplificador: %1 dB (tope de seguridad desactivado).</translation>
+    </message>
+    <message>
+        <source>Preamp gain safety cap</source>
+        <translation>Tope de seguridad del preamplificador</translation>
+    </message>
+    <message>
+        <source>Preamp</source>
+        <translation>Preamplificador</translation>
+    </message>
+    <message>
+        <source>Equalizer preamp gain</source>
+        <translation>Ganancia de preamplificación del ecualizador</translation>
+    </message>
+    <message>
+        <source>Stereo balance &amp; mono fold-down</source>
+        <translation>Balance estéreo y mezcla a mono</translation>
+    </message>
+    <message>
+        <source>Mono output enabled (L+R summed).</source>
+        <translation>Salida mono activada (L+R sumados).</translation>
+    </message>
+    <message>
+        <source>Balance centered.</source>
+        <translation>Balance centrado.</translation>
+    </message>
+    <message>
+        <source>Shifted %1% left.</source>
+        <translation>Desplazado %1% a la izquierda.</translation>
+    </message>
+    <message>
+        <source>Shifted %1% right.</source>
+        <translation>Desplazado %1% a la derecha.</translation>
+    </message>
+    <message>
+        <source>Mono</source>
+        <translation>Mono</translation>
+    </message>
+    <message>
+        <source>L</source>
+        <translation>I</translation>
+    </message>
+    <message>
+        <source>Stereo balance</source>
+        <translation>Balance estéreo</translation>
+    </message>
+    <message>
+        <source>R</source>
+        <translation>D</translation>
     </message>
 </context>
 <context>
@@ -3106,6 +3270,49 @@
     </message>
 </context>
 <context>
+    <name>CalendarEvents</name>
+    <message>
+        <source>Private event</source>
+        <translation>Evento privado</translation>
+    </message>
+    <message>
+        <source>Untitled event</source>
+        <translation>Evento sin título</translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <translation>Personal</translation>
+    </message>
+    <message>
+        <source>Subscription</source>
+        <translation>Suscripción</translation>
+    </message>
+    <message>
+        <source>Invalid calendar feed</source>
+        <translation>Fuente de calendario inválida</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Sin conexión</translation>
+    </message>
+    <message>
+        <source>Upcoming event</source>
+        <translation>Próximo evento</translation>
+    </message>
+    <message>
+        <source>Could not read local calendar</source>
+        <translation>No se pudo leer el calendario local</translation>
+    </message>
+    <message>
+        <source>Local calendars</source>
+        <translation>Calendarios locales</translation>
+    </message>
+    <message>
+        <source>Could not save local calendar</source>
+        <translation>No se pudo guardar el calendario local</translation>
+    </message>
+</context>
+<context>
     <name>CapturePane</name>
     <message>
         <source>Reading capture state…</source>
@@ -3190,6 +3397,58 @@
     <message>
         <source>Screenshot and recording defaults live in horneroctl capture (XDG pictures/videos directories); this pane never shows a control the backend cannot honour.</source>
         <translation>Los valores predeterminados de capturas y grabación están en horneroctl capture (carpetas XDG de imágenes y videos); esta página nunca muestra un control que el backend no pueda cumplir.</translation>
+    </message>
+    <message>
+        <source>OCR &amp; Language Packs</source>
+        <translation>OCR y paquetes de idioma</translation>
+    </message>
+    <message>
+        <source>%1 languages</source>
+        <translation>%1 idiomas</translation>
+    </message>
+    <message>
+        <source>Local Tesseract OCR</source>
+        <translation>Tesseract OCR local</translation>
+    </message>
+    <message>
+        <source>Detected tessdata at %1</source>
+        <translation>Se detectó tessdata en %1</translation>
+    </message>
+    <message>
+        <source>Tesseract is installed, but no tessdata language packs were found.</source>
+        <translation>Tesseract está instalado, pero no se encontraron paquetes de idioma tessdata.</translation>
+    </message>
+    <message>
+        <source>Tesseract is not installed. Install tesseract and language packs (e.g. tesseract-data-eng, tesseract-data-spa) for offline OCR.</source>
+        <translation>Tesseract no está instalado. Instalá tesseract y los paquetes de idioma (ej. tesseract-data-eng, tesseract-data-spa) para OCR sin conexión.</translation>
+    </message>
+    <message>
+        <source>Refresh OCR languages</source>
+        <translation>Actualizar idiomas de OCR</translation>
+    </message>
+    <message>
+        <source>Active OCR language</source>
+        <translation>Idioma OCR activo</translation>
+    </message>
+    <message>
+        <source>Selected language pack: %1</source>
+        <translation>Paquete de idioma seleccionado: %1</translation>
+    </message>
+    <message>
+        <source>OCR capture &amp; local tessdata</source>
+        <translation>Captura OCR y tessdata local</translation>
+    </message>
+    <message>
+        <source>Place custom .traineddata packs in %1 or install system tesseract-data packages.</source>
+        <translation>Colocá tus paquetes .traineddata en %1 o instalá los paquetes tesseract-data del sistema.</translation>
+    </message>
+    <message>
+        <source>Capture OCR</source>
+        <translation>Capturar OCR</translation>
+    </message>
+    <message>
+        <source>Open tessdata folder</source>
+        <translation>Abrir carpeta tessdata</translation>
     </message>
 </context>
 <context>
@@ -10203,6 +10462,17 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>Lyrics</name>
+    <message>
+        <source>Lyrics not found</source>
+        <translation>Letra no encontrada</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Sin conexión</translation>
+    </message>
+</context>
+<context>
     <name>Media</name>
     <message>
         <source>Unknown title</source>
@@ -12268,6 +12538,57 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Open Layout Picker</source>
         <translation>Abrir selector de diseño</translation>
+    </message>
+</context>
+<context>
+    <name>Picker</name>
+    <message>
+        <source>OCR unavailable — install tesseract and tessdata (e.g. tesseract-data-eng)</source>
+        <translation>OCR no disponible — instalá tesseract y tessdata (ej. tesseract-data-eng)</translation>
+    </message>
+    <message>
+        <source>No tessdata language packs found — install tesseract-data-eng</source>
+        <translation>No se encontraron paquetes tessdata — instalá tesseract-data-eng</translation>
+    </message>
+    <message>
+        <source>Color picker unavailable — install hyprpicker or update horneroctl</source>
+        <translation>Selector de color no disponible — instalá hyprpicker o actualizá horneroctl</translation>
+    </message>
+    <message>
+        <source>Click anywhere to sample a HEX color</source>
+        <translation>Hacé clic en cualquier lugar para copiar un color HEX</translation>
+    </message>
+    <message>
+        <source>Drag a region to copy recognized text</source>
+        <translation>Arrastrá una región para copiar el texto reconocido</translation>
+    </message>
+    <message>
+        <source>Color picker unavailable</source>
+        <translation>Selector de color no disponible</translation>
+    </message>
+    <message>
+        <source>Install hyprpicker or update horneroctl to pick HEX colors.</source>
+        <translation>Instalá hyprpicker o actualizá horneroctl para capturar colores HEX.</translation>
+    </message>
+    <message>
+        <source>OCR unavailable</source>
+        <translation>OCR no disponible</translation>
+    </message>
+    <message>
+        <source>Install tesseract and tessdata (e.g. tesseract-data-eng).</source>
+        <translation>Instalá tesseract y tessdata (ej. tesseract-data-eng).</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Captura de pantalla</translation>
+    </message>
+    <message>
+        <source>OCR (Copy Text)</source>
+        <translation>OCR (Copiar texto)</translation>
+    </message>
+    <message>
+        <source>Color Picker (HEX)</source>
+        <translation>Selector de color (HEX)</translation>
     </message>
 </context>
 <context>
@@ -17770,6 +18091,13 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>No workspaces open</source>
         <translation>No hay espacios de trabajo abiertos</translation>
+    </message>
+</context>
+<context>
+    <name>WorkstationInsights</name>
+    <message>
+        <source>Workstation Insights is off by default. When enabled, it stores only active application IDs, categories, session durations, and local AI agent run time on this device in $XDG_STATE_HOME/hornero/insights/usage.json. It never collects keystrokes, window titles, screen contents, browser history, prompts, or cloud telemetry.</source>
+        <translation>Workstation Insights está desactivado por defecto. Al activarlo, guarda solo IDs de aplicaciones activas, categorías, duraciones de sesión y tiempo de ejecución local del agente IA en este dispositivo en $XDG_STATE_HOME/hornero/insights/usage.json. Nunca recopila pulsaciones de teclas, títulos de ventanas, contenido de pantalla, historial del navegador, prompts ni telemetría en la nube.</translation>
     </message>
 </context>
 <context>

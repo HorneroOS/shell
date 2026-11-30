@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.modules.plugins
@@ -32,8 +33,34 @@ Item {
     readonly property string timeFamily: Density.clean ? Appearance.font.family.sans : Appearance.font.family.display
     readonly property int timeWeight: Density.clean ? Density.textWeight : Font.Medium
 
+    signal popoutRequested(string how)
+
     implicitWidth: layout.implicitWidth
     implicitHeight: layout.implicitHeight
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: `${Time.hourStr}:${Time.minuteStr} ${Time.format("dddd, d MMMM yyyy")}`
+    onActiveFocusChanged: {
+        if (activeFocus)
+            FocusMode.reportFocus(false);
+    }
+    Keys.onReturnPressed: event => {
+        root.popoutRequested("keyboard");
+        event.accepted = true;
+    }
+    Keys.onEnterPressed: event => {
+        root.popoutRequested("keyboard");
+        event.accepted = true;
+    }
+    Keys.onSpacePressed: event => {
+        root.popoutRequested("keyboard");
+        event.accepted = true;
+    }
+
+    FocusRing {
+        radius: Appearance.rounding.small
+    }
 
     Tooltip {
         target: root
@@ -48,16 +75,37 @@ Item {
         radius: Appearance.rounding.small
     }
 
-    GridLayout {
-        id: layout
+    MouseArea {
+        id: clockHit
 
-        anchors.centerIn: parent
+        anchors.fill: parent
+        z: -1
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.popoutRequested("click")
+    }
 
-        flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-        rows: root.vertical ? -1 : 1
-        columns: root.vertical ? 1 : -1
-        rowSpacing: Appearance.spacing.small
-        columnSpacing: Appearance.spacing.small
+    TactileLayer {
+        id: tactile
+
+        anchors.fill: parent
+        implicitWidth: layout.implicitWidth
+        implicitHeight: layout.implicitHeight
+        interactive: false
+        pressed: clockHit.pressed
+        hovered: clockHit.containsMouse
+        pressScale: 0.96
+
+        GridLayout {
+            id: layout
+
+            anchors.centerIn: parent
+
+            flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+            rows: root.vertical ? -1 : 1
+            columns: root.vertical ? 1 : -1
+            rowSpacing: Appearance.spacing.small
+            columnSpacing: Appearance.spacing.small
 
         Loader {
             Layout.alignment: Qt.AlignCenter
@@ -203,6 +251,7 @@ Item {
             thickness: Density.inner
             screenName: root.screen.name
             barEdge: root.barEdge
+        }
         }
     }
 }

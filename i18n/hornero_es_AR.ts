@@ -3089,6 +3089,14 @@
         <translation>Ir al mes actual</translation>
     </message>
     <message>
+        <source>Today</source>
+        <translation>Hoy</translation>
+    </message>
+    <message>
+        <source>Jump to today</source>
+        <translation>Ir a hoy</translation>
+    </message>
+    <message>
         <source>Next month</source>
         <translation>Mes siguiente</translation>
     </message>
@@ -4253,6 +4261,13 @@
     <message>
         <source>↑↓ navigate · Enter copy · P pin · O open · Del remove · Shift+Del clear · / search · Esc close</source>
         <translation>↑↓ navegar · Enter copiar · P fijar · O abrir · Supr borrar · Shift+Supr limpiar · / buscar · Esc cerrar</translation>
+    </message>
+</context>
+<context>
+    <name>ClockCalendar</name>
+    <message>
+        <source>Dashboard</source>
+        <translation>Panel</translation>
     </message>
 </context>
 <context>
@@ -5485,6 +5500,18 @@ Huella de la clave del autor: %3</translation>
         <translation>BLOQUEOS</translation>
     </message>
     <message>
+        <source>08 · CLOCK</source>
+        <translation>08 · RELOJ</translation>
+    </message>
+    <message>
+        <source>09 · WEATHER</source>
+        <translation>09 · CLIMA</translation>
+    </message>
+    <message>
+        <source>OFFLINE</source>
+        <translation>SIN CONEXIÓN</translation>
+    </message>
+    <message>
         <source>07 · TRAY</source>
         <translation>07 · BANDEJA</translation>
     </message>
@@ -5866,6 +5893,25 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Resources</source>
         <translation>Recursos</translation>
+    </message>
+</context>
+<context>
+    <name>DateTime</name>
+    <message>
+        <source>Orbit</source>
+        <translation>Órbita</translation>
+    </message>
+    <message>
+        <source>Open orbital clock and hourly weather</source>
+        <translation>Abrir reloj orbital y pronóstico por hora</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <translation>Compacto</translation>
+    </message>
+    <message>
+        <source>Return to compact clock</source>
+        <translation>Volver al reloj compacto</translation>
     </message>
 </context>
 <context>
@@ -6418,8 +6464,68 @@ Huella de la clave del autor: %3</translation>
         <translation>Restaurando…</translation>
     </message>
     <message>
+        <source>Display configuration</source>
+        <translation>Configuración de pantallas</translation>
+    </message>
+    <message>
+        <source>Display configuration kept.</source>
+        <translation>Se mantuvo la configuración de pantallas.</translation>
+    </message>
+    <message>
+        <source>Reverting display configuration to previous snapshot…</source>
+        <translation>Revirtiendo la configuración de pantallas a la captura anterior…</translation>
+    </message>
+    <message>
+        <source>Cannot disable the last active display.</source>
+        <translation>No podés desactivar la última pantalla activa.</translation>
+    </message>
+    <message>
         <source>Applying %1…</source>
         <translation>Aplicando %1…</translation>
+    </message>
+    <message>
+        <source>Per-output configuration requires Hyprland or Niri.</source>
+        <translation>La configuración por salida requiere Hyprland o Niri.</translation>
+    </message>
+    <message>
+        <source>%1 position %2,%3</source>
+        <translation>%1 posición %2,%3</translation>
+    </message>
+    <message>
+        <source>Center %1 at 0,0</source>
+        <translation>Centrar %1 en 0,0</translation>
+    </message>
+    <message>
+        <source>Snap %1 %2</source>
+        <translation>Acoplar %1 %2</translation>
+    </message>
+    <message>
+        <source>Applied %1 — confirm within 15 s.</source>
+        <translation>Se aplicó %1 — confirmá dentro de 15 s.</translation>
+    </message>
+    <message>
+        <source>Display setting was not changed</source>
+        <translation>No se cambió la configuración de pantalla</translation>
+    </message>
+    <message>
+        <source>The compositor rejected the display command.</source>
+        <translation>El compositor rechazó el comando de pantalla.</translation>
+    </message>
+    <message>
+        <source>Failed to apply %1.</source>
+        <translation>No se pudo aplicar %1.</translation>
+    </message>
+    <message>
+        <source>Reverted to previous display configuration.</source>
+        <translation>Se revirtió a la configuración de pantallas anterior.</translation>
+    </message>
+    <message>
+        <source>Rollback failed</source>
+        <translation>Falló la reversión</translation>
+    </message>
+    <message>
+        <source>Could not restore the saved display configuration.</source>
+        <translation>No se pudo restaurar la configuración de pantallas guardada.</translation>
     </message>
     <message>
         <source>Brightness backend unavailable on this system.</source>
@@ -6458,6 +6564,78 @@ Huella de la clave del autor: %3</translation>
         <translation>Deshacer devuelve cada pantalla a donde estaba.</translation>
     </message>
     <message>
+        <source>Keep these display settings? Reverting in %1 seconds</source>
+        <translation>¿Mantenés esta configuración de pantallas? Se revierte en %1 segundos</translation>
+    </message>
+    <message>
+        <source>Keep these display settings? Reverting in %1 s</source>
+        <translation>¿Mantenés esta configuración de pantallas? Se revierte en %1 s</translation>
+    </message>
+    <message>
+        <source>If your screen looks wrong or blank, wait %1 s for automatic recovery.</source>
+        <translation>Si la pantalla se ve mal o queda en negro, esperá %1 s para recuperarla automáticamente.</translation>
+    </message>
+    <message>
+        <source>Revert now</source>
+        <translation>Revertir ahora</translation>
+    </message>
+    <message>
+        <source>Keep changes</source>
+        <translation>Mantener cambios</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <translation>Desactivada</translation>
+    </message>
+    <message>
+        <source>Move %1 to %2,%3</source>
+        <translation>Mover %1 a %2,%3</translation>
+    </message>
+    <message>
+        <source>Position · %1</source>
+        <translation>Posición · %1</translation>
+    </message>
+    <message>
+        <source>Drag on the map above or snap/nudge coordinates (%1,%2). Safe Apply auto-reverts in 15 s if unconfirmed.</source>
+        <translation>Arrastrá en el mapa de arriba o acoplá/ajustá coordenadas (%1,%2). La aplicación segura revierte sola en 15 s si no confirmás.</translation>
+    </message>
+    <message>
+        <source>Snap left</source>
+        <translation>Acoplar izquierda</translation>
+    </message>
+    <message>
+        <source>Snap right</source>
+        <translation>Acoplar derecha</translation>
+    </message>
+    <message>
+        <source>Snap above</source>
+        <translation>Acoplar arriba</translation>
+    </message>
+    <message>
+        <source>Snap below</source>
+        <translation>Acoplar abajo</translation>
+    </message>
+    <message>
+        <source>← 100</source>
+        <translation>← 100</translation>
+    </message>
+    <message>
+        <source>→ 100</source>
+        <translation>→ 100</translation>
+    </message>
+    <message>
+        <source>↑ 100</source>
+        <translation>↑ 100</translation>
+    </message>
+    <message>
+        <source>↓ 100</source>
+        <translation>↓ 100</translation>
+    </message>
+    <message>
+        <source>Applied through horneroctl (Hyprland) with 15 s Safe Apply confirmation.</source>
+        <translation>Se aplica con horneroctl (Hyprland) y confirmación segura de 15 s.</translation>
+    </message>
+    <message>
         <source>Outputs</source>
         <translation>Salidas</translation>
     </message>
@@ -6472,6 +6650,14 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>model unavailable</source>
         <translation>modelo no disponible</translation>
+    </message>
+    <message>
+        <source>Selected</source>
+        <translation>Seleccionada</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Seleccionar</translation>
     </message>
     <message>
         <source>Resolution</source>
@@ -6492,14 +6678,6 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>No displays reported</source>
         <translation>No se informaron pantallas</translation>
-    </message>
-    <message>
-        <source>Resolution, refresh and scale</source>
-        <translation>Resolución, frecuencia y escala</translation>
-    </message>
-    <message>
-        <source>Read-only for now: horneroctl does not yet expose per-output mode editing, and this pane never hand-edits compositor config.</source>
-        <translation>Por ahora es solo lectura: horneroctl todavía no permite editar el modo de cada salida, y esta página nunca edita a mano la configuración del compositor.</translation>
     </message>
     <message>
         <source>Arrangement</source>
@@ -6524,10 +6702,6 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Arrange displays</source>
         <translation>Organizar pantallas</translation>
-    </message>
-    <message>
-        <source>Applied through horneroctl (Hyprland). With a single display most modes change nothing.</source>
-        <translation>Se aplica con horneroctl (Hyprland). Con una sola pantalla, la mayoría de los modos no cambian nada.</translation>
     </message>
     <message>
         <source>Extend right</source>
@@ -6556,6 +6730,54 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>External only</source>
         <translation>Solo la externa</translation>
+    </message>
+    <message>
+        <source>Scale &amp; Orientation · %1</source>
+        <translation>Escala y orientación · %1</translation>
+    </message>
+    <message>
+        <source>Scale &amp; Orientation</source>
+        <translation>Escala y orientación</translation>
+    </message>
+    <message>
+        <source>Changes enter a 15-second Safe Apply window with automatic rollback.</source>
+        <translation>Los cambios entran en una ventana segura de 15 segundos con reversión automática.</translation>
+    </message>
+    <message>
+        <source>%1 scale %2×</source>
+        <translation>%1 escala %2×</translation>
+    </message>
+    <message>
+        <source>%1 orientation %2</source>
+        <translation>%1 orientación %2</translation>
+    </message>
+    <message>
+        <source>Enable output</source>
+        <translation>Activar salida</translation>
+    </message>
+    <message>
+        <source>Disable output</source>
+        <translation>Desactivar salida</translation>
+    </message>
+    <message>
+        <source>Disable %1</source>
+        <translation>Desactivar %1</translation>
+    </message>
+    <message>
+        <source>Enable %1</source>
+        <translation>Activar %1</translation>
+    </message>
+    <message>
+        <source>Modes · %1</source>
+        <translation>Modos · %1</translation>
+    </message>
+    <message>
+        <source>Reported compositor modes for the selected display.</source>
+        <translation>Modos reportados por el compositor para la pantalla seleccionada.</translation>
+    </message>
+    <message>
+        <source>%1 mode %2</source>
+        <translation>%1 modo %2</translation>
     </message>
     <message>
         <source>Brightness</source>
@@ -7152,6 +7374,126 @@ Huella de la clave del autor: %3</translation>
 <context>
     <name>ExploreView</name>
     <message>
+        <source>Calendar &amp; Temporal Clock</source>
+        <translation>Calendario y reloj temporal</translation>
+    </message>
+    <message>
+        <source>LIVING TIME</source>
+        <translation>TIEMPO VIVO</translation>
+    </message>
+    <message>
+        <source>Orbital hourly weather nodes around a crisp IBM Plex Mono clock, paired with an animated calendar and bar popouts.</source>
+        <translation>Nodos orbitales de clima por hora alrededor de un reloj IBM Plex Mono nítido, junto a un calendario animado y popouts en la barra.</translation>
+    </message>
+    <message>
+        <source>Open Dashboard</source>
+        <translation>Abrir Panel</translation>
+    </message>
+    <message>
+        <source>Liquid Volume &amp; Audio</source>
+        <translation>Volumen líquido y audio</translation>
+    </message>
+    <message>
+        <source>PIPEWIRE</source>
+        <translation>PIPEWIRE</translation>
+    </message>
+    <message>
+        <source>Tactile segmented meters, liquid gauges, and live output/input routing right from the bar and OSD.</source>
+        <translation>Medidores segmentados táctiles, indicadores líquidos y ruteo de entrada/salida en vivo desde la barra y el OSD.</translation>
+    </message>
+    <message>
+        <source>Open Audio</source>
+        <translation>Abrir Audio</translation>
+    </message>
+    <message>
+        <source>Workspaces</source>
+        <translation>Espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>COMPOSITOR</source>
+        <translation>COMPOSITOR</translation>
+    </message>
+    <message>
+        <source>Needle-travel workspace rail with live window glyphs, special workspaces, and instant keyboard focus.</source>
+        <translation>Riel de espacios con aguja en movimiento, íconos de ventanas en vivo, espacios especiales y foco inmediato con teclado.</translation>
+    </message>
+    <message>
+        <source>Cinematic Wallpapers</source>
+        <translation>Fondos cinematográficos</translation>
+    </message>
+    <message>
+        <source>ATMOSPHERE</source>
+        <translation>ATMÓSFERA</translation>
+    </message>
+    <message>
+        <source>Smooth crossfade transitions, Chromatic palette extraction, and curated Signal Day &amp; Night scenes.</source>
+        <translation>Transiciones suaves por fundido cruzado, extracción de paleta Chromatic y escenas Signal Día y Noche.</translation>
+    </message>
+    <message>
+        <source>Open Appearance</source>
+        <translation>Abrir Apariencia</translation>
+    </message>
+    <message>
+        <source>Dashboard Insights</source>
+        <translation>Métricas del panel</translation>
+    </message>
+    <message>
+        <source>TELEMETRY</source>
+        <translation>TELEMETRÍA</translation>
+    </message>
+    <message>
+        <source>Real CPU, GPU, memory, storage, and network traces with animated bar charts and honest sensor states.</source>
+        <translation>Trazas reales de CPU, GPU, memoria, almacenamiento y red con gráficos de barras animados y estados honestos.</translation>
+    </message>
+    <message>
+        <source>Light &amp; Dark Signal Themes</source>
+        <translation>Temas Signal Claro y Oscuro</translation>
+    </message>
+    <message>
+        <source>SIGNAL BEZEL</source>
+        <translation>SIGNAL BEZEL</translation>
+    </message>
+    <message>
+        <source>High-legibility Day and Night palettes, density scales, and four calibrated motion profiles.</source>
+        <translation>Paletas Día y Noche de alta legibilidad, escalas de densidad y cuatro perfiles de movimiento calibrados.</translation>
+    </message>
+    <message>
+        <source>Open Themes</source>
+        <translation>Abrir Temas</translation>
+    </message>
+    <message>
+        <source>Companions</source>
+        <translation>Compañeros</translation>
+    </message>
+    <message>
+        <source>JAVI</source>
+        <translation>JAVI</translation>
+    </message>
+    <message>
+        <source>Meet Javi on your desktop — optional pixel-art bird companion with ambient presence and quick actions.</source>
+        <translation>Conocé a Javi en tu escritorio: un hornero en pixel art opcional con presencia ambiental y acciones rápidas.</translation>
+    </message>
+    <message>
+        <source>Open Companion</source>
+        <translation>Abrir Compañero</translation>
+    </message>
+    <message>
+        <source>Hornero Apps &amp; AI Agents</source>
+        <translation>Hornero Apps y agentes de IA</translation>
+    </message>
+    <message>
+        <source>SOFTWARE</source>
+        <translation>SOFTWARE</translation>
+    </message>
+    <message>
+        <source>Verified packages, Flatpaks, isolated Web Apps, and local AI runtimes with transparent provenance.</source>
+        <translation>Paquetes verificados, Flatpaks, Web Apps aisladas y entornos de IA locales con procedencia transparente.</translation>
+    </message>
+    <message>
+        <source>Open Hornero Apps</source>
+        <translation>Abrir Hornero Apps</translation>
+    </message>
+    <message>
         <source>All</source>
         <translation>Todo</translation>
     </message>
@@ -7218,6 +7560,18 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Resume First Flight</source>
         <translation>Retomar Primer Vuelo</translation>
+    </message>
+    <message>
+        <source>INTERACTIVE MODULE EXPLORER</source>
+        <translation>EXPLORADOR INTERACTIVO DE MÓDULOS</translation>
+    </message>
+    <message>
+        <source>Hide preview</source>
+        <translation>Ocultar vista previa</translation>
+    </message>
+    <message>
+        <source>Show preview</source>
+        <translation>Mostrar vista previa</translation>
     </message>
     <message>
         <source>Search features, settings, shortcuts, apps, or extensions…</source>
@@ -10902,6 +11256,69 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>OrbitalClockWeather</name>
+    <message>
+        <source>Weather unavailable</source>
+        <translation>Clima no disponible</translation>
+    </message>
+    <message>
+        <source>Set a location in Settings</source>
+        <translation>Configurá una ubicación en Ajustes</translation>
+    </message>
+    <message>
+        <source>Now</source>
+        <translation>Ahora</translation>
+    </message>
+    <message>
+        <source>Temporal clock and hourly weather</source>
+        <translation>Reloj temporal y clima por hora</translation>
+    </message>
+    <message>
+        <source>Forecast</source>
+        <translation>Pronóstico</translation>
+    </message>
+    <message>
+        <source>Local Time</source>
+        <translation>Hora local</translation>
+    </message>
+    <message>
+        <source>Reset to current weather</source>
+        <translation>Volver al clima actual</translation>
+    </message>
+    <message>
+        <source>List</source>
+        <translation>Lista</translation>
+    </message>
+    <message>
+        <source>Orbit</source>
+        <translation>Órbita</translation>
+    </message>
+    <message>
+        <source>Switch to linear hourly list</source>
+        <translation>Cambiar a lista horaria lineal</translation>
+    </message>
+    <message>
+        <source>Switch to orbital weather clock</source>
+        <translation>Cambiar a reloj orbital del clima</translation>
+    </message>
+    <message>
+        <source>Humidity %1 percent</source>
+        <translation>Humedad %1 por ciento</translation>
+    </message>
+    <message>
+        <source>Wind %1 km/h</source>
+        <translation>Viento %1 km/h</translation>
+    </message>
+    <message>
+        <source>Sunrise %1</source>
+        <translation>Amanecer %1</translation>
+    </message>
+    <message>
+        <source>Sunset %1</source>
+        <translation>Atardecer %1</translation>
+    </message>
+</context>
+<context>
     <name>OsIcon</name>
     <message>
         <source>Open launcher</source>
@@ -11443,6 +11860,10 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>Performance</name>
     <message>
+        <source>Now</source>
+        <translation>Ahora</translation>
+    </message>
+    <message>
         <source>Performance</source>
         <translation>Rendimiento</translation>
     </message>
@@ -11453,6 +11874,42 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Turn instruments on under Settings, Dashboard.</source>
         <translation>Activá los instrumentos en Ajustes, Dashboard.</translation>
+    </message>
+    <message>
+        <source>Workstation Insights</source>
+        <translation>Métricas de la estación</translation>
+    </message>
+    <message>
+        <source>%1 samples buffered</source>
+        <translation>%1 muestras en memoria</translation>
+    </message>
+    <message>
+        <source>Telemetry view mode</source>
+        <translation>Modo de vista de telemetría</translation>
+    </message>
+    <message>
+        <source>Live</source>
+        <translation>En vivo</translation>
+    </message>
+    <message>
+        <source>Recent bars</source>
+        <translation>Barras recientes</translation>
+    </message>
+    <message>
+        <source>Sample window</source>
+        <translation>Ventana de muestras</translation>
+    </message>
+    <message>
+        <source>15s</source>
+        <translation>15 s</translation>
+    </message>
+    <message>
+        <source>30s</source>
+        <translation>30 s</translation>
+    </message>
+    <message>
+        <source>60s</source>
+        <translation>60 s</translation>
     </message>
     <message>
         <source>CPU · %1</source>
@@ -11471,8 +11928,20 @@ Snapshot del plugin: %3</translation>
         <translation>Carga · 25 %/div</translation>
     </message>
     <message>
+        <source>Recent CPU load · %</source>
+        <translation>Carga reciente de CPU · %</translation>
+    </message>
+    <message>
         <source>CPU load trace, %1 seconds, now %2%</source>
         <translation>Traza de carga de CPU, %1 segundos, ahora %2%</translation>
+    </message>
+    <message>
+        <source>Collecting samples…</source>
+        <translation>Recolectando muestras…</translation>
+    </message>
+    <message>
+        <source>Recent CPU utilization chart</source>
+        <translation>Gráfico de uso reciente de CPU</translation>
     </message>
     <message>
         <source>Usage</source>
@@ -11483,12 +11952,20 @@ Snapshot del plugin: %3</translation>
         <translation>Temp.</translation>
     </message>
     <message>
+        <source>Unavailable</source>
+        <translation>No disponible</translation>
+    </message>
+    <message>
         <source>Cores · %1</source>
         <translation>Núcleos · %1</translation>
     </message>
     <message>
         <source>Core %1 %2%</source>
         <translation>Núcleo %1 %2%</translation>
+    </message>
+    <message>
+        <source>Per-core CPU utilization</source>
+        <translation>Uso de CPU por núcleo</translation>
     </message>
     <message>
         <source>GPU · %1</source>
@@ -11499,8 +11976,32 @@ Snapshot del plugin: %3</translation>
         <translation>GPU</translation>
     </message>
     <message>
+        <source>unavailable</source>
+        <translation>no disponible</translation>
+    </message>
+    <message>
+        <source>GPU &amp; VRAM telemetry unavailable on this system.</source>
+        <translation>La telemetría de GPU y VRAM no está disponible en este equipo.</translation>
+    </message>
+    <message>
+        <source>Recent GPU load · %</source>
+        <translation>Carga reciente de GPU · %</translation>
+    </message>
+    <message>
         <source>GPU load trace, %1 seconds, now %2%</source>
         <translation>Traza de carga de GPU, %1 segundos, ahora %2%</translation>
+    </message>
+    <message>
+        <source>Collecting GPU samples…</source>
+        <translation>Recolectando muestras de GPU…</translation>
+    </message>
+    <message>
+        <source>Recent GPU utilization chart</source>
+        <translation>Gráfico de uso reciente de GPU</translation>
+    </message>
+    <message>
+        <source>Temp · VRAM</source>
+        <translation>Temp · VRAM</translation>
     </message>
     <message>
         <source>Memory</source>
@@ -11515,8 +12016,20 @@ Snapshot del plugin: %3</translation>
         <translation>%1 en uso</translation>
     </message>
     <message>
-        <source>%1 % in use</source>
-        <translation>%1 % en uso</translation>
+        <source>Collecting memory samples…</source>
+        <translation>Recolectando muestras de memoria…</translation>
+    </message>
+    <message>
+        <source>Recent memory usage chart</source>
+        <translation>Gráfico de uso reciente de memoria</translation>
+    </message>
+    <message>
+        <source>% in use</source>
+        <translation>% en uso</translation>
+    </message>
+    <message>
+        <source>VRAM: Unavailable</source>
+        <translation>VRAM: No disponible</translation>
     </message>
     <message>
         <source>Storage</source>
@@ -11533,6 +12046,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>No mounted disks reported</source>
         <translation>No se informaron discos montados</translation>
+    </message>
+    <message>
+        <source>Disk usage distribution</source>
+        <translation>Distribución de uso de discos</translation>
     </message>
     <message>
         <source>%1 %2%</source>
@@ -11555,6 +12072,14 @@ Snapshot del plugin: %3</translation>
         <translation>Subida</translation>
     </message>
     <message>
+        <source>Waiting for network samples…</source>
+        <translation>Esperando muestras de red…</translation>
+    </message>
+    <message>
+        <source>Recent download throughput chart</source>
+        <translation>Gráfico de descarga reciente</translation>
+    </message>
+    <message>
         <source>Battery</source>
         <translation>Batería</translation>
     </message>
@@ -11565,6 +12090,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>full</source>
         <translation>completa</translation>
+    </message>
+    <message>
+        <source>Battery / power sensor unavailable on this workstation.</source>
+        <translation>Sensor de batería / energía no disponible en esta estación.</translation>
     </message>
     <message>
         <source>Battery %1%</source>
@@ -16486,6 +17015,10 @@ Snapshot del plugin: %3</translation>
         <translation>Atardecer</translation>
     </message>
     <message>
+        <source>Condition</source>
+        <translation>Condición</translation>
+    </message>
+    <message>
         <source>Hourly forecast</source>
         <translation>Pronóstico por hora</translation>
     </message>
@@ -16532,6 +17065,37 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Weather request failed</source>
         <translation>Falló la consulta del clima</translation>
+    </message>
+</context>
+<context>
+    <name>WeatherPopout</name>
+    <message>
+        <source>Choose a city in Settings, Dashboard to enable forecasts.</source>
+        <translation>Elegí una ciudad en Ajustes › Panel para activar los pronósticos.</translation>
+    </message>
+    <message>
+        <source>Fetching current conditions and hourly forecast…</source>
+        <translation>Obteniendo condiciones actuales y pronóstico por hora…</translation>
+    </message>
+    <message>
+        <source>Check your connection or try refreshing.</source>
+        <translation>Revisá tu conexión o probá actualizar.</translation>
+    </message>
+    <message>
+        <source>Feels like %1</source>
+        <translation>Sensación térmica %1</translation>
+    </message>
+    <message>
+        <source>Updating…</source>
+        <translation>Actualizando…</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>Dashboard</source>
+        <translation>Panel</translation>
     </message>
 </context>
 <context>

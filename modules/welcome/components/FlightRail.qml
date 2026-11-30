@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.modules.welcome
 import qs.modules.welcome as WelcomeModule
 import qs.services
@@ -10,8 +11,9 @@ import QtQuick
 import QtQuick.Layouts
 
 // Bottom First Flight navigation rail: Show-on-login persistence toggle,
-// adaptive 5-chapter core rail + optional deep-dive chapters (05..08),
-// Back, Skip to Ready, and primary Next / Enter Desktop CTA.
+// adaptive 5-chapter core rail + optional deep-dive chapters (05..08) with
+// a smooth animated active-chapter indicator, Back, Skip to Ready, and
+// primary Next / Enter Desktop CTA.
 StyledRect {
     id: root
 
@@ -78,71 +80,127 @@ StyledRect {
             }
 
             // Center: adaptive 5-chapter default rail + expandable optional deep dives
-            RowLayout {
+            Item {
+                id: railHost
+
                 visible: Welcome.mode === "first-flight"
-                spacing: Appearance.spacing.small
+                implicitWidth: railRow.implicitWidth
+                implicitHeight: railRow.implicitHeight
 
-                Repeater {
-                    model: root.chapters
+                readonly property Item activeChapterItem: {
+                    void root.currentScene;
+                    void root.showDeepDives;
+                    for (let i = 0; i < chapterRepeater.count; i++) {
+                        const it = chapterRepeater.itemAt(i);
+                        if (it && it.isCurrent)
+                            return it;
+                    }
+                    return null;
+                }
 
-                    delegate: StyledRect {
-                        id: stepBtn
+                // Animated active-chapter indicator sliding between chapter buttons
+                StyledRect {
+                    id: chapterIndicator
 
-                        required property int index
-                        required property var modelData
+                    visible: railHost.activeChapterItem !== null
+                    x: railHost.activeChapterItem ? railHost.activeChapterItem.x : 0
+                    y: railHost.activeChapterItem ? railHost.activeChapterItem.y : 0
+                    width: railHost.activeChapterItem ? railHost.activeChapterItem.width : 0
+                    height: railHost.activeChapterItem ? railHost.activeChapterItem.height : 30
+                    radius: Appearance.rounding.small
+                    color: Signal.palette.signalWell
+                    border.width: 1
+                    border.color: Signal.palette.signal
 
-                        readonly property bool isCurrent: root.currentScene === modelData.id
-                        readonly property bool isPast: index < root.sceneIndex
-                        readonly property bool visibleInRail: modelData.core || root.showDeepDives || isCurrent
-
-                        visible: visibleInRail
-                        implicitWidth: stepRow.implicitWidth + Appearance.padding.normal
-                        implicitHeight: 30
-                        radius: Appearance.rounding.small
-                        color: isCurrent ? Signal.palette.signalWell : (isPast ? Signal.palette.raised : "transparent")
-                        border.width: 1
-                        border.color: isCurrent ? Signal.palette.signal : Signal.palette.rule
-
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Chapter %1: %2").arg(stepBtn.modelData.num).arg(stepBtn.modelData.label)
-                        Accessible.checked: stepBtn.isCurrent
-
-                        Interactive {
-                            color: stepBtn.isCurrent ? Signal.palette.onSignalWell : Signal.palette.ink
-                            onClicked: Welcome.goToScene(stepBtn.modelData.id)
+                    Behavior on x {
+                        enabled: Choreography.spatial
+                        MotionAnim {
+                            kind: "settle"
                         }
+                    }
 
-                        RowLayout {
-                            id: stepRow
-
-                            anchors.centerIn: parent
-                            spacing: 4
-
-                            StyledText {
-                                text: stepBtn.modelData.num
-                                mono: true
-                                font.pointSize: Appearance.font.size.small
-                                font.weight: stepBtn.isCurrent ? Appearance.font.weight.strong : Appearance.font.weight.regular
-                                color: stepBtn.isCurrent ? Signal.palette.onSignalWell : (stepBtn.isPast ? Signal.palette.phosphor : Signal.palette.inkMuted)
-                            }
-
-                            StyledText {
-                                visible: stepBtn.isCurrent || stepBtn.modelData.core
-                                text: stepBtn.modelData.label
-                                font.pointSize: Appearance.font.size.small
-                                font.weight: stepBtn.isCurrent ? Appearance.font.weight.strong : Appearance.font.weight.regular
-                                color: stepBtn.isCurrent ? Signal.palette.onSignalWell : Signal.palette.inkMuted
-                            }
+                    Behavior on width {
+                        enabled: Choreography.spatial
+                        MotionAnim {
+                            kind: "settleFast"
                         }
+                    }
+
+                    OnAirBar {
+                        edge: "bottom"
+                        active: chapterIndicator.visible
                     }
                 }
 
-                TextButton {
-                    type: TextButton.Text
-                    text: root.showDeepDives ? qsTr("Core 5") : qsTr("+4 Deep Dives")
-                    horizontalPadding: Appearance.padding.small
-                    verticalPadding: Appearance.padding.small
-                    onClicked: root.showDeepDives = !root.showDeepDives
+                RowLayout {
+                    id: railRow
+
+                    spacing: Appearance.spacing.small
+
+                    Repeater {
+                        id: chapterRepeater
+
+                        model: root.chapters
+
+                        delegate: StyledRect {
+                            id: stepBtn
+
+                            required property int index
+                            required property var modelData
+
+                            readonly property bool isCurrent: root.currentScene === modelData.id
+                            readonly property bool isPast: index < root.sceneIndex
+                            readonly property bool visibleInRail: modelData.core || root.showDeepDives || isCurrent
+
+                            visible: visibleInRail
+                            implicitWidth: stepRow.implicitWidth + Appearance.padding.normal
+                            implicitHeight: 30
+                            radius: Appearance.rounding.small
+                            color: isCurrent ? "transparent" : (isPast ? Signal.palette.raised : "transparent")
+                            border.width: isCurrent ? 0 : 1
+                            border.color: Signal.palette.rule
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Chapter %1: %2").arg(stepBtn.modelData.num).arg(stepBtn.modelData.label)
+                            Accessible.checked: stepBtn.isCurrent
+
+                            Interactive {
+                                color: stepBtn.isCurrent ? Signal.palette.onSignalWell : Signal.palette.ink
+                                onClicked: Welcome.goToScene(stepBtn.modelData.id)
+                            }
+
+                            RowLayout {
+                                id: stepRow
+
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                StyledText {
+                                    text: stepBtn.modelData.num
+                                    mono: true
+                                    font.pointSize: Appearance.font.size.small
+                                    font.weight: stepBtn.isCurrent ? Appearance.font.weight.strong : Appearance.font.weight.regular
+                                    color: stepBtn.isCurrent ? Signal.palette.onSignalWell : (stepBtn.isPast ? Signal.palette.phosphor : Signal.palette.inkMuted)
+                                }
+
+                                StyledText {
+                                    visible: stepBtn.isCurrent || stepBtn.modelData.core
+                                    text: stepBtn.modelData.label
+                                    font.pointSize: Appearance.font.size.small
+                                    font.weight: stepBtn.isCurrent ? Appearance.font.weight.strong : Appearance.font.weight.regular
+                                    color: stepBtn.isCurrent ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                                }
+                            }
+                        }
+                    }
+
+                    TextButton {
+                        type: TextButton.Text
+                        text: root.showDeepDives ? qsTr("Core 5") : qsTr("+4 Deep Dives")
+                        horizontalPadding: Appearance.padding.small
+                        verticalPadding: Appearance.padding.small
+                        onClicked: root.showDeepDives = !root.showDeepDives
+                    }
                 }
             }
 

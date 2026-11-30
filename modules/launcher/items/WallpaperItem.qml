@@ -1,6 +1,7 @@
 import qs.components
 import qs.components.effects
 import qs.components.images
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.utils
@@ -14,12 +15,12 @@ Item {
     required property FileSystemEntry modelData
     required property PersistentProperties visibilities
 
-    scale: 0.5
+    scale: Choreography.morph ? 0.92 : 1.0
     opacity: 0
     z: PathView.z ?? 0
 
     Component.onCompleted: {
-        scale = Qt.binding(() => PathView.isCurrentItem ? 1 : PathView.onPath ? 0.8 : 0);
+        scale = Qt.binding(() => !Choreography.morph ? 1 : (PathView.isCurrentItem ? 1 : PathView.onPath ? 0.85 : 0.92));
         opacity = Qt.binding(() => PathView.onPath ? 1 : 0);
     }
 
@@ -93,10 +94,17 @@ Item {
     }
 
     Behavior on scale {
-        Anim {}
+        enabled: Choreography.morph
+        MotionAnim {
+            kind: "settleFast"
+        }
     }
 
     Behavior on opacity {
-        Anim {}
+        NumberAnimation {
+            duration: Choreography.fadeIn
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Choreography.curves.enter
+        }
     }
 }

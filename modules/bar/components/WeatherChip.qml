@@ -1,5 +1,6 @@
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -16,38 +17,80 @@ Item {
     property bool vertical
     property string density: "values"
 
+    signal popoutRequested(string how)
+
     visible: Weather.ready
     implicitWidth: visible ? layout.implicitWidth : 0
     implicitHeight: visible ? layout.implicitHeight : 0
 
-    Accessible.role: Accessible.StaticText
+    activeFocusOnTab: visible
+    Accessible.role: Accessible.Button
     Accessible.name: `${Weather.description} ${Weather.temp}`
+    onActiveFocusChanged: {
+        if (activeFocus)
+            FocusMode.reportFocus(false);
+    }
+    Keys.onReturnPressed: event => {
+        root.popoutRequested("keyboard");
+        event.accepted = true;
+    }
+    Keys.onEnterPressed: event => {
+        root.popoutRequested("keyboard");
+        event.accepted = true;
+    }
+    Keys.onSpacePressed: event => {
+        root.popoutRequested("keyboard");
+        event.accepted = true;
+    }
+
+    Behavior on opacity {
+        MotionAnim {
+            kind: "enter"
+            speed: "quick"
+        }
+    }
+
+    FocusRing {
+        radius: Appearance.rounding.small
+    }
 
     Tooltip {
         target: root
         text: `${Weather.description} · ${Weather.temp}`
     }
 
-    GridLayout {
-        id: layout
+    TactileLayer {
+        anchors.fill: parent
+        implicitWidth: layout.implicitWidth
+        implicitHeight: layout.implicitHeight
+        interactive: root.visible
+        pressScale: 0.96
+        accessibleRole: Accessible.Button
+        accessibleName: root.Accessible.name
+        onClicked: root.popoutRequested("click")
 
-        flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-        rowSpacing: 0
-        columnSpacing: Appearance.spacing.smaller / 2
+        GridLayout {
+            id: layout
 
-        Glyph {
-            Layout.alignment: Qt.AlignCenter
-            name: Weather.icon
-            color: root.tone.ink
-            font.pointSize: Density.iconPt
-        }
+            anchors.centerIn: parent
+            flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+            rowSpacing: 0
+            columnSpacing: Appearance.spacing.smaller / 2
 
-        BarText {
-            Layout.alignment: Qt.AlignCenter
-            verticalAlignment: Text.AlignVCenter
-            visible: root.density === "values" || root.vertical
-            text: Weather.temp
-            color: root.tone.ink
+            Glyph {
+                Layout.alignment: Qt.AlignCenter
+                name: Weather.icon
+                color: root.tone.ink
+                font.pointSize: Density.iconPt
+            }
+
+            BarText {
+                Layout.alignment: Qt.AlignCenter
+                verticalAlignment: Text.AlignVCenter
+                visible: root.density === "values" || root.vertical
+                text: Weather.temp
+                color: root.tone.ink
+            }
         }
     }
 }

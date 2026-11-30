@@ -4,6 +4,7 @@ import "../../../services/welcome_model.js" as WelcomeModel
 import qs.components
 import qs.components.containers
 import qs.components.controls
+import qs.components.motion
 import qs.modules.companion
 import qs.modules.welcome
 import qs.modules.welcome as WelcomeModule
@@ -27,6 +28,84 @@ Item {
     property string selectedCategory: Welcome.exploreCategory || ""
     property string kindFilter: "all"
     property var featuresData: []
+    property int activeExplorerIndex: 0
+    property bool explorerOpen: true
+
+    readonly property var explorerModules: [
+        {
+            id: "temporal",
+            icon: "clock",
+            title: qsTr("Calendar & Temporal Clock"),
+            tag: qsTr("LIVING TIME"),
+            summary: qsTr("Orbital hourly weather nodes around a crisp IBM Plex Mono clock, paired with an animated calendar and bar popouts."),
+            cta: qsTr("Open Dashboard"),
+            action: "drawer://dashboard"
+        },
+        {
+            id: "audio",
+            icon: "volume",
+            title: qsTr("Liquid Volume & Audio"),
+            tag: qsTr("PIPEWIRE"),
+            summary: qsTr("Tactile segmented meters, liquid gauges, and live output/input routing right from the bar and OSD."),
+            cta: qsTr("Open Audio"),
+            action: "controlCenter://audio"
+        },
+        {
+            id: "workspaces",
+            icon: "layout-dashboard",
+            title: qsTr("Workspaces"),
+            tag: qsTr("COMPOSITOR"),
+            summary: qsTr("Needle-travel workspace rail with live window glyphs, special workspaces, and instant keyboard focus."),
+            cta: qsTr("Open Dashboard"),
+            action: "drawer://dashboard"
+        },
+        {
+            id: "wallpapers",
+            icon: "wallpaper",
+            title: qsTr("Cinematic Wallpapers"),
+            tag: qsTr("ATMOSPHERE"),
+            summary: qsTr("Smooth crossfade transitions, Chromatic palette extraction, and curated Signal Day & Night scenes."),
+            cta: qsTr("Open Appearance"),
+            action: "controlCenter://appearance"
+        },
+        {
+            id: "insights",
+            icon: "activity",
+            title: qsTr("Dashboard Insights"),
+            tag: qsTr("TELEMETRY"),
+            summary: qsTr("Real CPU, GPU, memory, storage, and network traces with animated bar charts and honest sensor states."),
+            cta: qsTr("Open Dashboard"),
+            action: "drawer://dashboard"
+        },
+        {
+            id: "signal",
+            icon: "palette",
+            title: qsTr("Light & Dark Signal Themes"),
+            tag: qsTr("SIGNAL BEZEL"),
+            summary: qsTr("High-legibility Day and Night palettes, density scales, and four calibrated motion profiles."),
+            cta: qsTr("Open Themes"),
+            action: "controlCenter://appearance"
+        },
+        {
+            id: "companions",
+            icon: "feather",
+            title: qsTr("Companions"),
+            tag: qsTr("JAVI"),
+            summary: qsTr("Meet Javi on your desktop — optional pixel-art bird companion with ambient presence and quick actions."),
+            cta: qsTr("Open Companion"),
+            action: "controlCenter://companion"
+        },
+        {
+            id: "apps",
+            icon: "apps",
+            title: qsTr("Hornero Apps & AI Agents"),
+            tag: qsTr("SOFTWARE"),
+            summary: qsTr("Verified packages, Flatpaks, isolated Web Apps, and local AI runtimes with transparent provenance."),
+            cta: qsTr("Open Hornero Apps"),
+            action: "apps://ai"
+        }
+    ]
+    readonly property var activeExplorerModule: root.explorerModules[Math.max(0, Math.min(root.activeExplorerIndex, root.explorerModules.length - 1))]
 
     readonly property var categoryFilters: [
         { id: "", label: qsTr("All") },
@@ -211,6 +290,240 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: Appearance.spacing.small
+
+            // ── Interactive Animated Module Explorer ────────────────────────
+            StyledRect {
+                id: moduleExplorer
+
+                Layout.fillWidth: true
+                implicitHeight: explorerCol.implicitHeight + Appearance.padding.normal * 2
+                radius: Appearance.rounding.small
+                color: Signal.palette.panel
+                border.width: 1
+                border.color: Signal.palette.rule
+
+                ColumnLayout {
+                    id: explorerCol
+
+                    anchors.fill: parent
+                    anchors.margins: Appearance.padding.normal
+                    spacing: Appearance.spacing.small
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.small
+
+                        StyledText {
+                            text: qsTr("INTERACTIVE MODULE EXPLORER")
+                            mono: true
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.signal
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        TextButton {
+                            type: TextButton.Text
+                            text: root.explorerOpen ? qsTr("Hide preview") : qsTr("Show preview")
+                            horizontalPadding: Appearance.padding.small
+                            verticalPadding: 2
+                            onClicked: root.explorerOpen = !root.explorerOpen
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.explorerOpen
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.normal
+
+                        // Selectable module cards
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            Repeater {
+                                model: root.explorerModules
+
+                                delegate: TactileLayer {
+                                    id: modChip
+
+                                    required property int index
+                                    required property var modelData
+
+                                    readonly property bool selected: root.activeExplorerIndex === index
+
+                                    interactive: true
+                                    pressScale: 0.96
+                                    implicitWidth: modChipRow.implicitWidth + Appearance.padding.normal * 2
+                                    implicitHeight: modChipRow.implicitHeight + Appearance.padding.small * 2
+                                    accessibleRole: Accessible.Button
+                                    accessibleName: modChip.modelData.title
+                                    onClicked: root.activeExplorerIndex = modChip.index
+
+                                    StyledRect {
+                                        anchors.fill: parent
+                                        radius: Appearance.rounding.small
+                                        color: modChip.selected ? Signal.palette.signalWell : (modChip.isHovered ? Signal.palette.raised : Signal.palette.sunken)
+                                        border.width: 1
+                                        border.color: modChip.selected ? Signal.palette.signal : Signal.palette.rule
+
+                                        Behavior on color {
+                                            CAnim {}
+                                        }
+                                    }
+
+                                    Row {
+                                        id: modChipRow
+
+                                        anchors.centerIn: parent
+                                        spacing: 6
+
+                                        Glyph {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            name: modChip.modelData.icon
+                                            font.pointSize: Appearance.font.size.small
+                                            color: modChip.selected ? Signal.palette.signal : Signal.palette.inkMuted
+                                        }
+
+                                        StyledText {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: modChip.modelData.title
+                                            font.pointSize: Appearance.font.size.small
+                                            font.weight: modChip.selected ? Appearance.font.weight.strong : Appearance.font.weight.regular
+                                            color: modChip.selected ? Signal.palette.onSignalWell : Signal.palette.ink
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Animated live mini-preview stage + safe Open / Try CTA
+                        StyledRect {
+                            id: previewStage
+
+                            Layout.preferredWidth: 320
+                            Layout.minimumWidth: 280
+                            implicitHeight: stageCol.implicitHeight + Appearance.padding.normal * 2
+                            radius: Appearance.rounding.small
+                            color: Signal.palette.sunken
+                            border.width: 1
+                            border.color: Signal.palette.rule
+
+                            property int step: 0
+
+                            onVisibleChanged: {
+                                if (visible)
+                                    step = (step + 1) % 4;
+                            }
+
+                            Timer {
+                                interval: 1400
+                                repeat: true
+                                running: root.visible && root.windowActive && root.explorerOpen && !Choreography.reducedMotion && Welcome.exploreSubView !== "shortcuts"
+                                onTriggered: previewStage.step = (previewStage.step + 1) % 4
+                            }
+
+                            ColumnLayout {
+                                id: stageCol
+
+                                anchors.fill: parent
+                                anchors.margins: Appearance.padding.normal
+                                spacing: Appearance.spacing.small
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small
+
+                                    Glyph {
+                                        name: root.activeExplorerModule.icon
+                                        color: Signal.palette.signal
+                                        font.pointSize: Appearance.font.size.large
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: root.activeExplorerModule.tag
+                                        mono: true
+                                        font.pointSize: Appearance.font.size.small
+                                        color: Signal.palette.signal
+                                    }
+                                }
+
+                                // Animated miniature preview canvas
+                                StyledRect {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 54
+                                    radius: Appearance.rounding.small
+                                    color: Signal.palette.base
+                                    border.width: 1
+                                    border.color: Signal.palette.rule
+                                    clip: true
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 6
+
+                                        Repeater {
+                                            model: 7
+
+                                            Rectangle {
+                                                required property int index
+
+                                                readonly property real wave: 0.35 + 0.65 * Math.abs(Math.sin(((previewStage.step + root.activeExplorerIndex) * 0.85) + index * 0.65))
+                                                readonly property bool lit: index === ((previewStage.step * 2 + root.activeExplorerIndex) % 7)
+
+                                                anchors.bottom: parent.bottom
+                                                width: 18
+                                                height: root.activeExplorerModule.id === "workspaces"
+                                                    ? 18
+                                                    : Math.max(8, Math.round(32 * wave))
+                                                radius: Appearance.rounding.small
+                                                color: lit ? Signal.palette.signal : (index % 2 === 0 ? Signal.palette.cue : Signal.palette.ruleStrong)
+
+                                                Behavior on height {
+                                                    enabled: Choreography.animated
+                                                    MotionAnim {
+                                                        kind: "standard"
+                                                        speed: "medium"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: root.activeExplorerModule.summary
+                                    font.pointSize: Appearance.font.size.small
+                                    color: Signal.palette.inkMuted
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 3
+                                    elide: Text.ElideRight
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+
+                                    Item {
+                                        Layout.fillWidth: true
+                                    }
+
+                                    TextButton {
+                                        type: TextButton.Filled
+                                        text: root.activeExplorerModule.cta
+                                        horizontalPadding: Appearance.padding.normal
+                                        verticalPadding: Appearance.padding.small
+                                        onClicked: Actions.executeTypedAction(root.activeExplorerModule.action)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             SearchBar {
                 id: discoverySearch

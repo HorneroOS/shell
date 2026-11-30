@@ -125,7 +125,7 @@ input|Input
 keybinds|Keybinds
 power|Power
 capture|Capture
-companion|Javi
+companion|Companions
 agents|Agent Center
 studio|Studio
 gaming|Gaming

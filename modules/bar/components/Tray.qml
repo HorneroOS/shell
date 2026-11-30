@@ -49,32 +49,54 @@ StyledRect {
     // island keeps its inset from the bar edge. Set by Bar.qml.
     property int cross: Density.inner
 
-    clip: true
+    readonly property real targetImplicitWidth: vertical ? cross : nonAnimWidth
+    readonly property real targetImplicitHeight: vertical ? nonAnimHeight : cross
+    property string _widthKind: "settle"
+    property string _heightKind: "settle"
+    onTargetImplicitWidthChanged: {
+        const delta = Math.abs(targetImplicitWidth - width);
+        _widthKind = (delta > 200 || delta * Choreography.curves.settleOvershoot > 8) ? "enter" : "settle";
+    }
+    onTargetImplicitHeightChanged: {
+        const delta = Math.abs(targetImplicitHeight - height);
+        _heightKind = (delta > 200 || delta * Choreography.curves.settleOvershoot > 8) ? "enter" : "settle";
+    }
+
     visible: vertical ? height > 0 : width > 0
 
-    implicitWidth: vertical ? cross : nonAnimWidth
-    implicitHeight: vertical ? nonAnimHeight : cross
+    implicitWidth: targetImplicitWidth
+    implicitHeight: targetImplicitHeight
 
     color: Qt.alpha(Signal.tPalette.panel, (root.chip && items.count > 0) ? Signal.tPalette.panel.a : 0)
     radius: Appearance.rounding.small
 
-    Loader {
-        id: layout
+    Item {
+        id: layoutClip
 
-        anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-        anchors.top: root.vertical ? parent.top : undefined
-        anchors.topMargin: root.padding
-        anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
-        anchors.left: root.vertical ? undefined : parent.left
-        anchors.leftMargin: root.padding
+        anchors.centerIn: parent
+        width: root.vertical ? Math.max(root.cross, 28) : root.width
+        height: root.vertical ? root.height : Math.max(root.cross, 28)
+        clip: Config.bar.tray.compact
 
-        opacity: root.expanded || !Config.bar.tray.compact ? 1 : 0
+        Loader {
+            id: layout
 
-        sourceComponent: root.vertical ? columnComp : rowComp
+            anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
+            anchors.top: root.vertical ? parent.top : undefined
+            anchors.topMargin: root.padding
+            anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
+            anchors.left: root.vertical ? undefined : parent.left
+            anchors.leftMargin: root.padding
 
-        Behavior on opacity {
-            FadeAnim {
-                leaving: !(root.expanded || !Config.bar.tray.compact)
+            opacity: root.expanded || !Config.bar.tray.compact ? 1 : 0
+            enabled: opacity > 0
+
+            sourceComponent: root.vertical ? columnComp : rowComp
+
+            Behavior on opacity {
+                FadeAnim {
+                    leaving: !(root.expanded || !Config.bar.tray.compact)
+                }
             }
         }
     }
@@ -193,13 +215,15 @@ StyledRect {
 
     Behavior on implicitHeight {
         MotionAnim {
-            kind: "settle"
+            kind: root._heightKind
+            speed: "settle"
         }
     }
 
     Behavior on implicitWidth {
         MotionAnim {
-            kind: "settle"
+            kind: root._widthKind
+            speed: "settle"
         }
     }
 }

@@ -27,17 +27,23 @@ StateLayer {
     Keys.onTabPressed: event => FocusMode.handleTab(root, event, false)
     Keys.onBacktabPressed: event => FocusMode.handleTab(root, event, true)
 
-    Keys.onReturnPressed: {
-        if (!root.disabled)
-            root.clicked();
+    Keys.onReturnPressed: event => {
+        if (!root.disabled) {
+            root.clicked(null);
+            event.accepted = true;
+        }
     }
-    Keys.onEnterPressed: {
-        if (!root.disabled)
-            root.clicked();
+    Keys.onEnterPressed: event => {
+        if (!root.disabled) {
+            root.clicked(null);
+            event.accepted = true;
+        }
     }
-    Keys.onSpacePressed: {
-        if (!root.disabled)
-            root.clicked();
+    Keys.onSpacePressed: event => {
+        if (!root.disabled) {
+            root.clicked(null);
+            event.accepted = true;
+        }
     }
 
     FocusRing {

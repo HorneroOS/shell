@@ -130,9 +130,6 @@ Item {
                     implicitWidth: Math.max(24, actionInner.implicitWidth + Appearance.padding.normal * 2)
                     implicitHeight: Math.max(24, actionInner.implicitHeight + Appearance.padding.small * 2)
 
-                    Accessible.role: Accessible.Button
-                    Accessible.name: action.actionLabel
-
                     // Fixed square cell in every state: no width or radius
                     // morph on press.
                     radius: Appearance.rounding.small

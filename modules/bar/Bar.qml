@@ -1000,10 +1000,14 @@ Item {
                 implicitWidth: fallbackExt.implicitWidth
                 implicitHeight: fallbackExt.implicitHeight
 
-                ClearInkHalo {
+                Loader {
                     active: root.clear && fallbackExt.visible
-                    tone: fallbackExtHost.regionTone
-                    sourceItem: fallbackExt
+                    z: -1
+                    sourceComponent: ClearInkHalo {
+                        active: true
+                        tone: fallbackExtHost.regionTone
+                        sourceItem: fallbackExt
+                    }
                 }
 
                 ExtensionsIsland {

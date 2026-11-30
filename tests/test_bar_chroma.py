@@ -35,7 +35,7 @@ def test_mark_defaults_to_the_hornero_mark_in_signal():
     cfg = json.loads((ROOT / "config/shell.default.json").read_text(encoding="utf-8"))
     assert cfg["bar"]["mark"] == "hornero"
     icon = (COMPONENTS / "OsIcon.qml").read_text(encoding="utf-8")
-    assert "assets/mark.svg" in icon and "Signal.palette.signal" in icon
+    assert "assets/mark.svg" in icon and "root.tone.signal" in icon
     assert (ROOT / "assets/mark.svg").is_file()
 
 

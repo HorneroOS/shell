@@ -38,16 +38,13 @@ Item {
     implicitWidth: root.shown ? Math.max(24, layout.implicitWidth + Appearance.padding.small * 2) : 0
     implicitHeight: root.shown ? Math.max(24, layout.implicitHeight + Appearance.padding.small * 2, Density.inner - Appearance.padding.small * 2) : 0
 
-    Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Experience mode: %1").arg(Experience.label)
-    Accessible.description: qsTr("Opens Settings")
-
     Interactive {
         id: interaction
 
         radius: Appearance.rounding.small
         Accessible.role: Accessible.Button
-        Accessible.name: root.Accessible.name
+        Accessible.name: qsTr("Experience mode: %1").arg(Experience.label)
+        Accessible.description: qsTr("Opens Settings")
         onClicked: ShellActions.run("settings")
     }
 

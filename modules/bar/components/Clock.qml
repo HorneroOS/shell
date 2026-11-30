@@ -38,8 +38,8 @@ Item {
 
     signal popoutRequested(string how)
 
-    implicitWidth: layout.implicitWidth
-    implicitHeight: layout.implicitHeight
+    implicitWidth: Math.max(24, layout.implicitWidth)
+    implicitHeight: Math.max(24, layout.implicitHeight)
 
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -92,8 +92,8 @@ Item {
         id: tactile
 
         anchors.fill: parent
-        implicitWidth: layout.implicitWidth
-        implicitHeight: layout.implicitHeight
+        implicitWidth: Math.max(24, layout.implicitWidth)
+        implicitHeight: Math.max(24, layout.implicitHeight)
         interactive: false
         pressed: clockHit.pressed
         hovered: clockHit.containsMouse

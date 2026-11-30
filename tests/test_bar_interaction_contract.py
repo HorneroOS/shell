@@ -126,23 +126,30 @@ def test_motion_and_bar_affordances_are_documented():
 
 
 def test_bar_interactive_controls_meet_24px_floor_and_keyboard_contract():
-    for rel in ("OsIcon.qml", "Power.qml", "TrayItem.qml", "PinnedApps.qml", "BarButton.qml", "ModeIndicator.qml"):
+    for rel in ("OsIcon.qml", "Power.qml", "TrayItem.qml", "PinnedApps.qml", "BarButton.qml", "ModeIndicator.qml", "RadioButton.qml"):
         src = (ROOT / "modules/bar/components" / rel).read_text(encoding="utf-8")
         assert "Interactive {" in src, f"{rel} must use Interactive"
         assert "Accessible.role: Accessible.Button" in src, f"{rel} missing Accessible.role"
         assert "Accessible.name:" in src, f"{rel} missing Accessible.name"
         assert "24" in src, f"{rel} missing >=24 target floor"
+    clock = (ROOT / "modules/bar/components/Clock.qml").read_text(encoding="utf-8")
+    assert "Math.max(24, layout.implicitWidth)" in clock
+    assert "Math.max(24, layout.implicitHeight)" in clock
     status = (ROOT / "modules/bar/components/StatusIcons.qml").read_text(encoding="utf-8")
     assert "Math.max(24, loader.implicitWidth)" in status
     assert "Math.max(24, loader.implicitHeight)" in status
+    assert "\n    clip: true\n" not in status
     chip = (ROOT / "modules/bar/components/WeatherChip.qml").read_text(encoding="utf-8")
     assert "Math.max(24, layout.implicitWidth)" in chip
     assert "Math.max(24, layout.implicitHeight)" in chip
+    interactive = (ROOT / "components/controls/Interactive.qml").read_text(encoding="utf-8")
+    assert interactive.count("root.clicked(null)") == 3
 
 
 def test_clearink_hygiene_and_idle_render_gates_in_bar():
     bar = (ROOT / "modules/bar/Bar.qml").read_text(encoding="utf-8")
     assert "live: halo.visible" in bar
+    assert "active: root.clear && fallbackExt.visible" in bar
     assert "centerGroup.active && centerGroup.entries.some(e => e.enabled)" in bar
     os_icon = (ROOT / "modules/bar/components/OsIcon.qml").read_text(encoding="utf-8")
     assert 'Config.bar.mark === "distro" ? root.tone.ink : root.tone.signal' in os_icon
@@ -151,6 +158,11 @@ def test_clearink_hygiene_and_idle_render_gates_in_bar():
     assert "opacity: 0.78" not in resources
     status = (ROOT / "modules/bar/components/StatusIcons.qml").read_text(encoding="utf-8")
     assert "root.visible && visible && Choreography.animated && !Choreography.reducedMotion" in status
+    assert "duration: Choreography.fade" in status and "duration: Choreography.fadeIn" in status
     assert "Behavior on implicitWidth" in status
+    for rel in ("Tray.qml", "ExtensionsIsland.qml"):
+        island = (ROOT / "modules/bar/components" / rel).read_text(encoding="utf-8")
+        assert "Choreography.curves.settleOvershoot > 8" in island, rel
+        assert "Math.max(root.cross, 28)" in island, rel
     slider = (ROOT / "modules/bar/components/InlineSlider.qml").read_text(encoding="utf-8")
     assert "Behavior on text" not in slider

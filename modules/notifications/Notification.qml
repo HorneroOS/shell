@@ -275,9 +275,6 @@ StyledRect {
             Item {
                 id: expandBtn
 
-                Accessible.role: Accessible.Button
-                Accessible.name: root.expanded ? qsTr("Collapse notification") : qsTr("Expand notification")
-
                 implicitWidth: 24
                 implicitHeight: 24
 
@@ -285,7 +282,7 @@ StyledRect {
                     radius: Appearance.rounding.small
                     color: Signal.palette.ink
                     Accessible.role: Accessible.Button
-                    Accessible.name: expandBtn.Accessible.name
+                    Accessible.name: root.expanded ? qsTr("Collapse notification") : qsTr("Expand notification")
 
                     onClicked: root.expanded = !root.expanded
                 }
@@ -397,9 +394,6 @@ StyledRect {
         id: action
 
         required property var modelData
-
-        Accessible.role: Accessible.Button
-        Accessible.name: action.modelData.text
 
         radius: Appearance.rounding.small
         color: "transparent"

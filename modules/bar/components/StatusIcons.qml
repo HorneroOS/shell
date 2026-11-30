@@ -41,7 +41,6 @@ StyledRect {
     // island keeps its inset from the bar edge. Set by Bar.qml.
     property int cross: Density.inner
 
-    clip: true
     implicitWidth: vertical ? cross : iconGrid.implicitWidth + Appearance.padding.smaller * 2
     implicitHeight: vertical ? iconGrid.implicitHeight + Appearance.padding.smaller * 2 - (Config.bar.status.showLockStatus && Compositor.supports("lockStatus") && !Compositor.capsLock && !Compositor.numLock ? iconGrid.rowSpacing : 0) : cross
 
@@ -348,14 +347,19 @@ StyledRect {
                                 alwaysRunToEnd: true
                                 loops: Animation.Infinite
 
-                                FadeAnim {
+                                NumberAnimation {
                                     from: 1
                                     to: 0
-                                    leaving: true
+                                    duration: Choreography.fade
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Choreography.curves.exit
                                 }
-                                FadeAnim {
+                                NumberAnimation {
                                     from: 0
                                     to: 1
+                                    duration: Choreography.fadeIn
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Choreography.curves.enter
                                 }
                             }
                         }

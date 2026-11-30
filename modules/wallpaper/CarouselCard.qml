@@ -10,6 +10,7 @@ import Quickshell
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
+import "discoverhelpers.js" as DiscoverHelpers
 
 Item {
     id: card
@@ -27,27 +28,96 @@ Item {
     property real distanceFromFocus: 0
 
     readonly property bool isRemote: Boolean(modelData?.isRemote)
+    readonly property bool hasSafeSourceUrl: isRemote && DiscoverHelpers.isSafeSourceUrl(modelData?.sourceUrl ?? "")
     readonly property string entryPath: modelData?.path ?? ""
     readonly property string entryName: modelData?.name ?? modelData?.title ?? ""
-    readonly property bool isVideoEntry: !isRemote && Images.isVideo(entryPath)
+    readonly property string lowerPath: entryPath.toLowerCase()
+    readonly property bool isVideoEntry: !isRemote && Images.isVideo(lowerPath)
+    readonly property string videoPosterPath: isVideoEntry ? (Wallpapers.videoPosterMap[entryPath] ?? "") : ""
     readonly property string thumbSource: {
         if (isRemote)
             return modelData?.thumbUrl || modelData?.url || "";
-        if (!entryPath || isVideoEntry)
+        if (!entryPath)
             return "";
+        if (isVideoEntry)
+            return videoPosterPath ? (videoPosterPath.startsWith("file://") ? videoPosterPath : `file://${videoPosterPath}`) : "";
         return entryPath.startsWith("file://") ? entryPath : `file://${entryPath}`;
     }
+    readonly property real dpr: Math.max(1.0, QsWindow.window?.devicePixelRatio ?? 1.0)
+    readonly property real focusProximity: Math.max(0.0, 1.0 - Math.min(1.0, Math.abs(distanceFromFocus)))
     readonly property bool useParallelogramShader: card.carouselMode && Choreography.morph
     readonly property real skewFactor: 0.20
+
+    property bool suppressFocusReport: false
+    property bool _shaderSettled: false
 
     signal activated(real originX, real originY)
     signal selectedRequested()
     signal favoriteToggled()
 
+    function _refreshShaderCache(): void {
+        _shaderSettled = false;
+        shaderSettleTimer.restart();
+    }
+
+    function _ensurePoster(): void {
+        if (card.isVideoEntry && card.entryPath)
+            Wallpapers.ensureVideoPoster(card.entryPath);
+    }
+
     width: cardWidth
     height: cardHeight
     z: isSelected ? 3 : 1
-    scale: carouselMode ? (isSelected ? 1.0 : 0.76) : (hoverHandler.hovered ? 1.02 : 1.0)
+    scale: carouselMode ? (0.76 + 0.24 * focusProximity) : (hoverHandler.hovered ? 1.02 : 1.0)
+
+    focus: true
+    activeFocusOnTab: card.isSelected
+    onActiveFocusChanged: {
+        if (activeFocus && !card.suppressFocusReport)
+            FocusMode.reportFocus(cardMouse.pressed);
+    }
+    onIsSelectedChanged: _refreshShaderCache()
+    onThumbSourceChanged: _refreshShaderCache()
+    onCardWidthChanged: _refreshShaderCache()
+    onCardHeightChanged: _refreshShaderCache()
+    onEntryPathChanged: _ensurePoster()
+
+    Component.onCompleted: {
+        _ensurePoster();
+        _refreshShaderCache();
+    }
+
+    Keys.onReturnPressed: event => {
+        const pt = card.mapToItem(null, card.width * 0.5, card.height * 0.5);
+        card.activated(pt.x, pt.y);
+        event.accepted = true;
+    }
+    Keys.onEnterPressed: event => {
+        const pt = card.mapToItem(null, card.width * 0.5, card.height * 0.5);
+        card.activated(pt.x, pt.y);
+        event.accepted = true;
+    }
+    Keys.onSpacePressed: event => {
+        const pt = card.mapToItem(null, card.width * 0.5, card.height * 0.5);
+        card.activated(pt.x, pt.y);
+        event.accepted = true;
+    }
+
+    Timer {
+        id: shaderSettleTimer
+
+        interval: 350
+        repeat: false
+        running: false
+        onTriggered: card._shaderSettled = true
+    }
+
+    Connections {
+        target: Signal
+        function onPaletteRevisionChanged(): void {
+            card._refreshShaderCache();
+        }
+    }
 
     Accessible.role: Accessible.Button
     Accessible.name: {
@@ -86,12 +156,14 @@ Item {
             width: card.cardWidth
             height: card.cardHeight
             source: card.thumbSource
-            sourceSize: Qt.size(480, 270)
+            sourceSize: Qt.size(Math.round(card.cardWidth * card.dpr), Math.round(card.cardHeight * card.dpr))
             asynchronous: true
             cache: true
             fillMode: Image.PreserveAspectCrop
             smooth: true
             opacity: status === Image.Ready ? 1 : 0
+
+            onStatusChanged: card._refreshShaderCache()
 
             Behavior on opacity {
                 FadeAnim {}
@@ -101,7 +173,7 @@ Item {
         // Video or loading fallback inside the card frame.
         Item {
             anchors.fill: parent
-            visible: card.isVideoEntry || thumb.status !== Image.Ready
+            visible: thumb.status !== Image.Ready
             z: -1
 
             Column {
@@ -187,6 +259,8 @@ Item {
                         text: {
                             if (card.isRemote) {
                                 const bits = [];
+                                if (card.modelData?.source)
+                                    bits.push(card.modelData.source);
                                 if (card.modelData?.author)
                                     bits.push(card.modelData.author);
                                 if (card.modelData?.license)
@@ -223,7 +297,7 @@ Item {
             property var source: ShaderEffectSource {
                 sourceItem: mediaFrame
                 hideSource: true
-                live: true
+                live: !card._shaderSettled || thumb.status === Image.Loading || Signal.transitionActive || ChromaticPreview.applying
                 smooth: true
             }
             property color borderColor: card.isSelected
@@ -239,6 +313,11 @@ Item {
         }
     }
 
+    FocusRing {
+        z: 6
+        radius: Appearance.rounding.small + 2
+    }
+
     HoverHandler {
         id: hoverHandler
     }
@@ -249,16 +328,28 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        Accessible.role: Accessible.Button
-        Accessible.name: card.Accessible.name
 
+        onPressedChanged: {
+            if (pressed) {
+                FocusMode.reportPointer();
+                card.forceActiveFocus(Qt.MouseFocusReason);
+            }
+        }
         onClicked: mouse => {
+            if (card.carouselMode && !card.isSelected) {
+                card.selectedRequested();
+                return;
+            }
+            const pt = card.mapToItem(null, mouse.x, mouse.y);
+            card.activated(pt.x, pt.y);
+        }
+        onDoubleClicked: mouse => {
             const pt = card.mapToItem(null, mouse.x, mouse.y);
             card.activated(pt.x, pt.y);
         }
     }
 
-    // Top-right corner badges: current indicator, remote download, favorite heart.
+    // Top-right corner badges: video marker, current indicator, remote download, attribution link, favorite heart.
     Row {
         anchors.top: parent.top
         anchors.right: parent.right
@@ -268,9 +359,28 @@ Item {
         z: 4
 
         StyledRect {
+            visible: card.isVideoEntry
+            width: Math.max(24, videoBadgeGlyph.implicitWidth + Appearance.padding.small * 2)
+            height: Math.max(24, videoBadgeGlyph.implicitHeight + Appearance.padding.smaller * 2)
+            radius: Appearance.rounding.small
+            color: Qt.alpha(Signal.palette.panel, 0.90)
+            border.width: 1
+            border.color: Signal.palette.rule
+
+            Glyph {
+                id: videoBadgeGlyph
+
+                anchors.centerIn: parent
+                name: "movie"
+                color: Signal.palette.inkMuted
+                font.pointSize: Appearance.font.size.small
+            }
+        }
+
+        StyledRect {
             visible: card.isCurrent
-            width: currentGlyph.implicitWidth + Appearance.padding.small * 2
-            height: currentGlyph.implicitHeight + Appearance.padding.smaller * 2
+            width: Math.max(24, currentGlyph.implicitWidth + Appearance.padding.small * 2)
+            height: Math.max(24, currentGlyph.implicitHeight + Appearance.padding.smaller * 2)
             radius: Appearance.rounding.small
             color: Signal.palette.signal
 
@@ -286,10 +396,10 @@ Item {
 
         StyledRect {
             visible: card.isRemote
-            width: dlGlyph.implicitWidth + Appearance.padding.small * 2
-            height: dlGlyph.implicitHeight + Appearance.padding.smaller * 2
+            width: Math.max(24, dlGlyph.implicitWidth + Appearance.padding.small * 2)
+            height: Math.max(24, dlGlyph.implicitHeight + Appearance.padding.smaller * 2)
             radius: Appearance.rounding.small
-            color: card.isDownloading ? Signal.palette.cueWell : Qt.alpha(Signal.palette.panel, 0.9)
+            color: card.isDownloading ? Signal.palette.cueWell : Qt.alpha(Signal.palette.panel, 0.90)
             border.width: 1
             border.color: card.isDownloading ? Signal.palette.cue : Signal.palette.rule
 
@@ -303,14 +413,48 @@ Item {
             }
         }
 
+        IconButton {
+            visible: card.hasSafeSourceUrl
+            disabled: !card.hasSafeSourceUrl
+            icon: "external-link"
+            type: IconButton.Tonal
+            implicitWidth: Math.max(26, label.implicitHeight + padding * 2)
+            implicitHeight: Math.max(26, label.implicitHeight + padding * 2)
+            accessibleName: qsTr("Open source page")
+            stateLayer.focus: false
+            stateLayer.activeFocusOnTab: card.isSelected && card.hasSafeSourceUrl
+            onClicked: {
+                const url = String(card.modelData?.sourceUrl ?? "");
+                if (DiscoverHelpers.isSafeSourceUrl(url))
+                    Quickshell.execDetached(["xdg-open", url]);
+            }
+        }
+
         StyledRect {
             visible: !card.isRemote
-            width: favGlyph.implicitWidth + Appearance.padding.small * 2
-            height: favGlyph.implicitHeight + Appearance.padding.smaller * 2
+            width: Math.max(24, favGlyph.implicitWidth + Appearance.padding.small * 2)
+            height: Math.max(24, favGlyph.implicitHeight + Appearance.padding.smaller * 2)
             radius: Appearance.rounding.small
-            color: card.isFavorite ? Signal.palette.signalWell : Qt.alpha(Signal.palette.panel, 0.85)
+            color: card.isFavorite ? Signal.palette.signalWell : Qt.alpha(Signal.palette.panel, 0.90)
             border.width: 1
             border.color: card.isFavorite ? Signal.palette.signal : Signal.palette.rule
+
+            Accessible.role: Accessible.Button
+            Accessible.name: card.isFavorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+
+            Interactive {
+                id: favInteractive
+
+                radius: parent.radius
+                disabled: card.isRemote
+                focus: false
+                color: card.isFavorite ? Signal.palette.signal : Signal.palette.ink
+                activeFocusOnTab: card.isSelected && !card.isRemote
+
+                function onClicked(): void {
+                    card.favoriteToggled();
+                }
+            }
 
             Glyph {
                 id: favGlyph
@@ -319,17 +463,6 @@ Item {
                 name: "heart"
                 color: card.isFavorite ? Signal.palette.signal : Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                Accessible.role: Accessible.Button
-                Accessible.name: card.isFavorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
-                onClicked: mouse => {
-                    mouse.accepted = true;
-                    card.favoriteToggled();
-                }
             }
         }
     }

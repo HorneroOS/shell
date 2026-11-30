@@ -7,9 +7,10 @@ import qs.services
 import qs.config
 import qs.utils
 import Quickshell
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Widgets
+import "discoverhelpers.js" as DiscoverHelpers
 
 // Floating Cinematic Diagonal Wallpaper Gallery & Contextual Toolbar.
 // Lives over the live desktop so GPU Circular/Multi-Mode wallpaper reveals
@@ -21,26 +22,26 @@ FocusScope {
 
     signal closeRequested()
 
+    property string viewMode: "carousel" // "carousel" | "grid" | "list"
     property bool gridMode: false
     property string sourceTab: "local" // "local" | "favorites" | "discover"
     property string searchQuery: ""
     property string resolutionFilter: "all" // "all" | "1080p" | "4k"
     property string targetMonitor: "" // "" = all monitors
     property int selectedIndex: 0
+    property bool _preservePointerMode: false
 
-    // Discover remote state (100% offline-safe unless user submits query).
-    property string discoverSource: "wikimedia"
-    property var discoverResults: []
-    property bool discoverLoading: false
-    property string discoverError: ""
-    property string lastDiscoverQuery: ""
-    property int _discoverSeq: 0
-
-    // Pending download state for remote entries.
-    property string downloadingUrl: ""
-    property real pendingOriginX: 0.5
-    property real pendingOriginY: 0.5
-    property int _downloadSeq: 0
+    // Compatibility aliases for callers/tests inspecting gallery discovery state directly.
+    property alias discoverSource: discoverService.activeSource
+    readonly property alias discoverResults: discoverService.results
+    readonly property alias discoverLoading: discoverService.loading
+    readonly property alias discoverError: discoverService.error
+    readonly property alias lastDiscoverQuery: discoverService.lastQuery
+    readonly property alias _discoverSeq: discoverService._discoverSeq
+    readonly property alias downloadingUrl: discoverService.downloadingUrl
+    readonly property alias pendingOriginX: discoverService.pendingOriginX
+    readonly property alias pendingOriginY: discoverService.pendingOriginY
+    readonly property alias _downloadSeq: discoverService._downloadSeq
 
     readonly property var transitionModes: ["circular", "diagonal", "aperture", "crossfade", "scanline"]
     readonly property var resolutionModes: ["all", "1080p", "4k"]
@@ -55,12 +56,16 @@ FocusScope {
         const q = (searchQuery || "").trim().toLowerCase();
         const resMode = resolutionFilter;
         const out = [];
+        const seen = ({});
 
         for (let i = 0; i < raw.length; i++) {
             const entry = raw[i];
             if (!entry || entry.isDir || !entry.path)
                 continue;
             const path = String(entry.path);
+            if (seen[path])
+                continue;
+            seen[path] = true;
             const name = String(entry.name || entry.relativePath || path);
             const lowerName = name.toLowerCase();
             if (!Images.isValidImageByName(lowerName) && !Images.isAnimatedImage(lowerName))
@@ -92,7 +97,7 @@ FocusScope {
     }
 
     readonly property var remoteFilteredItems: {
-        const raw = discoverResults || [];
+        const raw = discoverService.results || [];
         const filterColor = (Wallpapers.colorFilter || "").toLowerCase();
         const resMode = resolutionFilter;
         return raw.filter(item => {
@@ -114,10 +119,30 @@ FocusScope {
         ? displayModel[selectedIndex]
         : null
 
-    readonly property real cardWidth: Math.round(Math.max(280, Math.min(420, gallery.width * 0.26)))
+    readonly property bool portraitMode: gallery.height > gallery.width
+    readonly property real maxCardWByStage: Math.max(180, gallery.width - Appearance.padding.large * 4)
+    readonly property real maxCardHByStage: Math.max(110, (gallery.height - 220) * 0.60)
+    readonly property real _targetCardW: portraitMode
+        ? Math.min(380, gallery.width * 0.68)
+        : Math.max(220, Math.min(420, gallery.width * 0.26))
+    readonly property real cardWidth: Math.round(Math.min(_targetCardW, maxCardWByStage, maxCardHByStage * 16 / 9))
     readonly property real cardHeight: Math.round(cardWidth * 9 / 16)
+    readonly property real dpr: Math.max(1.0, QsWindow.window?.devicePixelRatio ?? 1.0)
 
     focus: true
+
+    onViewModeChanged: {
+        const nextGrid = viewMode === "grid";
+        if (gridMode !== nextGrid)
+            gridMode = nextGrid;
+    }
+
+    onGridModeChanged: {
+        if (gridMode && viewMode !== "grid")
+            viewMode = "grid";
+        else if (!gridMode && viewMode === "grid")
+            viewMode = "carousel";
+    }
 
     onDisplayModelChanged: {
         if (displayModel.length === 0) {
@@ -129,10 +154,8 @@ FocusScope {
 
     onSourceTabChanged: {
         selectedIndex = 0;
-        if (sourceTab !== "discover") {
-            discoverLoading = false;
-            discoverProc.running = false;
-        }
+        if (sourceTab !== "discover")
+            discoverService.cancelSearch();
     }
 
     Component.onCompleted: {
@@ -144,10 +167,16 @@ FocusScope {
     }
 
     Component.onDestruction: {
-        _discoverSeq++;
-        _downloadSeq++;
-        discoverProc.running = false;
-        downloadProc.running = false;
+        discoverService.cancelAll();
+    }
+
+    function cycleViewMode(): void {
+        if (viewMode === "carousel")
+            viewMode = "grid";
+        else if (viewMode === "grid")
+            viewMode = "list";
+        else
+            viewMode = "carousel";
     }
 
     function normalizedOrigin(screenX: real, screenY: real): var {
@@ -163,10 +192,7 @@ FocusScope {
         if (!path)
             return;
         Wallpapers.setTransitionOrigin(nx, ny);
-        if (gallery.targetMonitor)
-            Wallpapers.setWallpaperForScreen(path, gallery.targetMonitor);
-        else
-            Wallpapers.setWallpaper(path);
+        Wallpapers.setWallpaperForScreen(path, gallery.targetMonitor);
     }
 
     function activateEntry(entry: var, screenX: real, screenY: real): void {
@@ -174,7 +200,7 @@ FocusScope {
             return;
         const pt = normalizedOrigin(screenX, screenY);
         if (entry.isRemote) {
-            startRemoteDownload(entry, pt.x, pt.y);
+            discoverService.download(entry, pt.x, pt.y);
             return;
         }
         applyPathWithOrigin(entry.path, pt.x, pt.y);
@@ -233,38 +259,15 @@ FocusScope {
     }
 
     function cycleDiscoverSource(): void {
-        discoverSource = discoverSource === "wikimedia" ? "wallhaven" : "wikimedia";
+        discoverService.cycleSource();
     }
 
     function submitDiscover(query: string): void {
-        const trimmed = (query || "").trim();
-        if (!trimmed) {
-            discoverError = qsTr("Enter a search query first.");
-            return;
-        }
-        lastDiscoverQuery = trimmed;
-        discoverError = "";
-        discoverLoading = true;
-        _discoverSeq++;
-        discoverProc.activeSeq = _discoverSeq;
-        discoverProc.running = false;
-        discoverProc.queryText = trimmed;
-        discoverProc.sourceProvider = discoverSource;
-        discoverProc.running = true;
+        discoverService.search(query, discoverService.activeSource);
     }
 
     function startRemoteDownload(entry: var, nx: real, ny: real): void {
-        const url = entry?.url || entry?.thumbUrl || "";
-        if (!url)
-            return;
-        _downloadSeq++;
-        downloadProc.activeSeq = _downloadSeq;
-        downloadingUrl = url;
-        pendingOriginX = nx;
-        pendingOriginY = ny;
-        downloadProc.running = false;
-        downloadProc.targetUrl = url;
-        downloadProc.running = true;
+        discoverService.download(entry, nx, ny);
     }
 
     function handleEscape(): void {
@@ -294,24 +297,48 @@ FocusScope {
             handleEscape();
             event.accepted = true;
         } else if (event.key === Qt.Key_Left) {
+            if (stage.activeFocus)
+                FocusMode.reportFocus(false);
             moveSelection(-1);
             event.accepted = true;
         } else if (event.key === Qt.Key_Right) {
+            if (stage.activeFocus)
+                FocusMode.reportFocus(false);
             moveSelection(1);
             event.accepted = true;
-        } else if (event.key === Qt.Key_Up && gridMode) {
-            const cols = Math.max(1, Math.floor((gallery.width - Appearance.padding.large * 4) / (gallery.cardWidth + Appearance.spacing.normal)));
+        } else if (event.key === Qt.Key_Up && viewMode === "grid") {
+            if (stage.activeFocus)
+                FocusMode.reportFocus(false);
+            const sidePad = gallery.width < 700 ? Appearance.padding.normal * 2 : Appearance.padding.large * 4;
+            const cols = Math.max(1, Math.floor((gallery.width - sidePad) / (gallery.cardWidth + Appearance.spacing.normal)));
             moveSelection(-cols);
             event.accepted = true;
-        } else if (event.key === Qt.Key_Down && gridMode) {
-            const cols = Math.max(1, Math.floor((gallery.width - Appearance.padding.large * 4) / (gallery.cardWidth + Appearance.spacing.normal)));
+        } else if (event.key === Qt.Key_Down && viewMode === "grid") {
+            if (stage.activeFocus)
+                FocusMode.reportFocus(false);
+            const sidePad = gallery.width < 700 ? Appearance.padding.normal * 2 : Appearance.padding.large * 4;
+            const cols = Math.max(1, Math.floor((gallery.width - sidePad) / (gallery.cardWidth + Appearance.spacing.normal)));
             moveSelection(cols);
             event.accepted = true;
+        } else if (event.key === Qt.Key_Up && viewMode === "list") {
+            if (stage.activeFocus)
+                FocusMode.reportFocus(false);
+            moveSelection(-1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Down && viewMode === "list") {
+            if (stage.activeFocus)
+                FocusMode.reportFocus(false);
+            moveSelection(1);
+            event.accepted = true;
         } else if (event.key === Qt.Key_Home) {
+            if (stage.activeFocus)
+                FocusMode.reportFocus(false);
             if (displayModel.length > 0)
                 selectedIndex = 0;
             event.accepted = true;
         } else if (event.key === Qt.Key_End) {
+            if (stage.activeFocus)
+                FocusMode.reportFocus(false);
             if (displayModel.length > 0)
                 selectedIndex = displayModel.length - 1;
             event.accepted = true;
@@ -325,7 +352,10 @@ FocusScope {
             applyRandom();
             event.accepted = true;
         } else if (!ctrl && !alt && event.key === Qt.Key_G) {
-            gridMode = !gridMode;
+            viewMode = viewMode === "grid" ? "carousel" : "grid";
+            event.accepted = true;
+        } else if (!ctrl && !alt && event.key === Qt.Key_L) {
+            viewMode = viewMode === "list" ? "carousel" : "list";
             event.accepted = true;
         } else if ((ctrl && event.key === Qt.Key_F) || (!ctrl && !alt && event.key === Qt.Key_Slash)) {
             toolbar.focusSearchInput();
@@ -333,83 +363,12 @@ FocusScope {
         }
     }
 
-    Process {
-        id: discoverProc
+    DiscoverService {
+        id: discoverService
 
-        property int activeSeq: 0
-        property string queryText: ""
-        property string sourceProvider: "wikimedia"
-
-        command: ["horneroctl", "--json", "wallpaper", "discover", discoverProc.queryText, "--source", discoverProc.sourceProvider, "--limit", "16"]
-        running: false
-        stdout: StdioCollector { id: discoverStdout }
-        stderr: StdioCollector { id: discoverStderr }
-        onExited: (exitCode, exitStatus) => {
-            if (discoverProc.activeSeq !== gallery._discoverSeq)
-                return;
-            gallery.discoverLoading = false;
-            if (exitCode !== 0) {
-                const errMsg = (discoverStderr.text || discoverStdout.text || "").trim();
-                gallery.discoverError = errMsg || qsTr("Remote discovery failed (exit %1)").arg(exitCode);
-                return;
-            }
-            try {
-                const parsed = JSON.parse(discoverStdout.text || "[]");
-                const items = Array.isArray(parsed)
-                    ? parsed
-                    : (parsed.results ?? parsed.items ?? parsed.wallpapers ?? []);
-                gallery.discoverResults = items.map((item, idx) => ({
-                    "id": item.id ?? item.url ?? String(idx),
-                    "path": item.path ?? "",
-                    "name": item.title ?? item.name ?? item.id ?? qsTr("Discovered wallpaper"),
-                    "url": item.url ?? item.downloadUrl ?? item.imageUrl ?? "",
-                    "thumbUrl": item.thumbUrl ?? item.thumbnailUrl ?? item.previewUrl ?? item.thumb ?? item.url ?? "",
-                    "author": item.author ?? item.creator ?? item.artist ?? "",
-                    "license": item.license ?? item.licenseShort ?? "",
-                    "width": Number(item.width ?? 0),
-                    "height": Number(item.height ?? 0),
-                    "tags": item.tags ?? "",
-                    "color": item.color ?? "",
-                    "isRemote": true
-                }));
-                gallery.selectedIndex = 0;
-            } catch (e) {
-                gallery.discoverError = qsTr("Could not parse discovery results.");
-            }
-        }
-    }
-
-    Process {
-        id: downloadProc
-
-        property int activeSeq: 0
-        property string targetUrl: ""
-
-        command: ["horneroctl", "--json", "wallpaper", "download", downloadProc.targetUrl]
-        running: false
-        stdout: StdioCollector { id: downloadStdout }
-        stderr: StdioCollector { id: downloadStderr }
-        onExited: (exitCode, exitStatus) => {
-            if (downloadProc.activeSeq !== gallery._downloadSeq)
-                return;
-            gallery.downloadingUrl = "";
-            if (exitCode !== 0) {
-                const errMsg = (downloadStderr.text || downloadStdout.text || "").trim();
-                gallery.discoverError = errMsg || qsTr("Wallpaper download failed (exit %1)").arg(exitCode);
-                return;
-            }
-            let downloadedPath = "";
-            const raw = (downloadStdout.text || "").trim();
-            try {
-                const parsed = JSON.parse(raw);
-                downloadedPath = parsed.path || parsed.file || parsed.wallpaper || "";
-            } catch (e) {
-                downloadedPath = raw.split("\n")[0] || "";
-            }
-            if (downloadedPath)
-                gallery.applyPathWithOrigin(downloadedPath, gallery.pendingOriginX, gallery.pendingOriginY);
-            else
-                gallery.discoverError = qsTr("Download completed without a local wallpaper path.");
+        onResultsUpdated: gallery.selectedIndex = 0
+        onDownloadCompleted: (localPath, originX, originY) => {
+            gallery.applyPathWithOrigin(localPath, originX, originY);
         }
     }
 
@@ -423,14 +382,16 @@ FocusScope {
         implicitWidth: Math.min(gallery.width - Appearance.padding.large * 2, headerRow.implicitWidth + Appearance.padding.large * 2)
         implicitHeight: headerRow.implicitHeight + Appearance.padding.small * 2
         radius: Appearance.rounding.normal
-        color: Qt.alpha(Signal.palette.panel, 0.90)
+        color: Qt.alpha(Signal.palette.panel, 0.96)
         border.width: 1
         border.color: Signal.palette.rule
 
         RowLayout {
             id: headerRow
 
-            anchors.centerIn: parent
+            anchors.fill: parent
+            anchors.leftMargin: Appearance.padding.large
+            anchors.rightMargin: Appearance.padding.large
             spacing: Appearance.spacing.normal
 
             Glyph {
@@ -440,10 +401,13 @@ FocusScope {
             }
 
             StyledText {
+                Layout.fillWidth: gallery.width < 960
                 text: qsTr("Wallpaper Gallery")
                 color: Signal.palette.ink
                 font.pointSize: Appearance.font.size.normal
                 font.weight: Appearance.font.weight.medium
+                elide: Text.ElideRight
+                maximumLineCount: 1
             }
 
             StyledText {
@@ -453,9 +417,9 @@ FocusScope {
             }
 
             StyledText {
-                visible: gallery.width >= 900
-                text: qsTr("←/→ Browse · Enter Apply · F Favorite · R Random · G Grid · / Search · Esc Close")
-                color: Signal.palette.inkFaint
+                visible: gallery.width >= 960
+                text: qsTr("←/→ Browse · Enter Apply · F Favorite · R Random · G Grid · L List · / Search · Esc Close")
+                color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
             }
 
@@ -468,8 +432,8 @@ FocusScope {
         }
     }
 
-    // Center gallery stage (Diagonal Carousel OR Responsive Grid).
-    Item {
+    // Center gallery stage (Diagonal Carousel, Responsive Grid, or Accessible List).
+    FocusScope {
         id: stage
 
         anchors.top: headerPill.bottom
@@ -484,19 +448,39 @@ FocusScope {
             id: carouselLoader
 
             anchors.fill: parent
-            active: !gallery.gridMode && gallery.displayModel.length > 0
+            active: gallery.viewMode === "carousel" && gallery.displayModel.length > 0
 
             sourceComponent: Item {
                 anchors.fill: parent
 
                 WheelHandler {
+                    id: ribbonWheel
+
+                    property real accum: 0
+
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: event => {
-                        const delta = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
-                        if (delta < 0)
-                            gallery.moveSelection(1);
-                        else if (delta > 0)
-                            gallery.moveSelection(-1);
+                        const resetPhase = event.phase === Qt.ScrollBegin || event.phase === Qt.ScrollEnd;
+                        const res = DiscoverHelpers.accumulateWheelStep(
+                            accum,
+                            resetPhase,
+                            event.angleDelta.x,
+                            event.angleDelta.y,
+                            event.pixelDelta.x,
+                            event.pixelDelta.y
+                        );
+                        accum = res.accum;
+                        if (res.steps !== 0) {
+                            const keepPointer = !FocusMode.keyboard;
+                            if (keepPointer)
+                                gallery._preservePointerMode = true;
+                            const dir = res.steps > 0 ? 1 : -1;
+                            const count = Math.abs(res.steps);
+                            for (let i = 0; i < count; i++)
+                                gallery.moveSelection(dir);
+                            if (keepPointer)
+                                gallery._preservePointerMode = false;
+                        }
                     }
                 }
 
@@ -509,6 +493,7 @@ FocusScope {
                     model: gallery.displayModel
                     currentIndex: gallery.selectedIndex
                     clip: false
+                    keyNavigationEnabled: false
 
                     preferredHighlightBegin: (width - gallery.cardWidth) / 2
                     preferredHighlightEnd: (width + gallery.cardWidth) / 2
@@ -523,6 +508,14 @@ FocusScope {
                             gallery.selectedIndex = currentIndex;
                     }
 
+                    onCurrentItemChanged: {
+                        if (stage.activeFocus && FocusMode.keyboard && currentItem) {
+                            const target = currentItem.cardItem;
+                            if (target)
+                                target.forceActiveFocus(Qt.TabFocusReason);
+                        }
+                    }
+
                     Connections {
                         target: gallery
                         function onSelectedIndexChanged(): void {
@@ -531,30 +524,49 @@ FocusScope {
                         }
                     }
 
-                    delegate: Item {
+                    delegate: FocusScope {
                         id: ribbonSlot
 
                         required property var modelData
                         required property int index
+                        readonly property Item cardItem: slotCard
 
                         width: gallery.cardWidth
                         height: ribbon.height
 
                         CarouselCard {
+                            id: slotCard
+
                             anchors.centerIn: parent
                             modelData: ribbonSlot.modelData
                             index: ribbonSlot.index
                             isSelected: ribbonSlot.index === gallery.selectedIndex
                             isCurrent: !ribbonSlot.modelData.isRemote && ribbonSlot.modelData.path === gallery.activeAppliedPath
                             isFavorite: !ribbonSlot.modelData.isRemote && Wallpapers.isFavorite(ribbonSlot.modelData.path)
-                            isDownloading: ribbonSlot.modelData.isRemote && gallery.downloadingUrl === (ribbonSlot.modelData.url || ribbonSlot.modelData.thumbUrl)
+                            isDownloading: ribbonSlot.modelData.isRemote && discoverService.downloadingUrl === (ribbonSlot.modelData.url || ribbonSlot.modelData.thumbUrl)
                             carouselMode: true
+                            suppressFocusReport: gallery._preservePointerMode
                             cardWidth: gallery.cardWidth
                             cardHeight: gallery.cardHeight
-                            distanceFromFocus: ribbonSlot.index - gallery.selectedIndex
+                            distanceFromFocus: ribbon.width > 0
+                                ? ((ribbonSlot.x + ribbonSlot.width * 0.5) - (ribbon.contentX + ribbon.width * 0.5)) / Math.max(1, gallery.cardWidth + ribbon.spacing)
+                                : (ribbonSlot.index - gallery.selectedIndex)
 
-                            onActivated: (originX, originY) => {
+                            onSelectedRequested: {
+                                const keepPointer = !FocusMode.keyboard;
+                                if (keepPointer)
+                                    gallery._preservePointerMode = true;
                                 gallery.selectedIndex = ribbonSlot.index;
+                                if (keepPointer)
+                                    gallery._preservePointerMode = false;
+                            }
+                            onActivated: (originX, originY) => {
+                                const keepPointer = !FocusMode.keyboard;
+                                if (keepPointer)
+                                    gallery._preservePointerMode = true;
+                                gallery.selectedIndex = ribbonSlot.index;
+                                if (keepPointer)
+                                    gallery._preservePointerMode = false;
                                 gallery.activateEntry(ribbonSlot.modelData, originX, originY);
                             }
                             onFavoriteToggled: {
@@ -572,9 +584,9 @@ FocusScope {
             id: gridLoader
 
             anchors.fill: parent
-            anchors.leftMargin: Appearance.padding.large * 2
-            anchors.rightMargin: Appearance.padding.large * 2
-            active: gallery.gridMode && gallery.displayModel.length > 0
+            anchors.leftMargin: gallery.width < 700 ? Appearance.padding.normal : Appearance.padding.large * 2
+            anchors.rightMargin: gallery.width < 700 ? Appearance.padding.normal : Appearance.padding.large * 2
+            active: gallery.viewMode === "grid" && gallery.displayModel.length > 0
 
             sourceComponent: GridView {
                 id: gridView
@@ -587,6 +599,7 @@ FocusScope {
                 model: gallery.displayModel
                 currentIndex: gallery.selectedIndex
                 clip: true
+                keyNavigationEnabled: false
 
                 StyledScrollBar.vertical: StyledScrollBar {
                     flickable: gridView
@@ -595,6 +608,14 @@ FocusScope {
                 onCurrentIndexChanged: {
                     if (gallery.selectedIndex !== currentIndex && currentIndex >= 0)
                         gallery.selectedIndex = currentIndex;
+                }
+
+                onCurrentItemChanged: {
+                    if (stage.activeFocus && FocusMode.keyboard && currentItem) {
+                        const target = currentItem.cardItem;
+                        if (target)
+                            target.forceActiveFocus(Qt.TabFocusReason);
+                    }
                 }
 
                 Connections {
@@ -607,35 +628,312 @@ FocusScope {
                     }
                 }
 
-                delegate: Item {
+                delegate: FocusScope {
                     id: gridSlot
 
                     required property var modelData
                     required property int index
+                    readonly property Item cardItem: gridCard
 
                     width: gridView.cellWidth
                     height: gridView.cellHeight
 
                     CarouselCard {
+                        id: gridCard
+
                         anchors.centerIn: parent
                         modelData: gridSlot.modelData
                         index: gridSlot.index
                         isSelected: gridSlot.index === gallery.selectedIndex
                         isCurrent: !gridSlot.modelData.isRemote && gridSlot.modelData.path === gallery.activeAppliedPath
                         isFavorite: !gridSlot.modelData.isRemote && Wallpapers.isFavorite(gridSlot.modelData.path)
-                        isDownloading: gridSlot.modelData.isRemote && gallery.downloadingUrl === (gridSlot.modelData.url || gridSlot.modelData.thumbUrl)
+                        isDownloading: gridSlot.modelData.isRemote && discoverService.downloadingUrl === (gridSlot.modelData.url || gridSlot.modelData.thumbUrl)
                         carouselMode: false
-                        cardWidth: Math.min(gallery.cardWidth, gridView.cellWidth - Appearance.spacing.normal)
+                        suppressFocusReport: gallery._preservePointerMode
+                        cardWidth: Math.max(160, Math.min(gallery.cardWidth, gridView.cellWidth - Appearance.spacing.normal))
                         cardHeight: Math.round(cardWidth * 9 / 16)
 
                         onActivated: (originX, originY) => {
+                            const keepPointer = !FocusMode.keyboard;
+                            if (keepPointer)
+                                gallery._preservePointerMode = true;
                             gallery.selectedIndex = gridSlot.index;
+                            if (keepPointer)
+                                gallery._preservePointerMode = false;
                             gallery.activateEntry(gridSlot.modelData, originX, originY);
                         }
                         onFavoriteToggled: {
                             if (!gridSlot.modelData.isRemote)
                                 Wallpapers.toggleFavorite(gridSlot.modelData.path);
                         }
+                    }
+                }
+            }
+        }
+
+        // ── Mode C: Accessible List Mode ────────────────────────────────
+        Loader {
+            id: listLoader
+
+            anchors.fill: parent
+            anchors.leftMargin: gallery.width < 700 ? Appearance.padding.normal : Appearance.padding.large * 2
+            anchors.rightMargin: gallery.width < 700 ? Appearance.padding.normal : Appearance.padding.large * 2
+            active: gallery.viewMode === "list" && gallery.displayModel.length > 0
+
+            sourceComponent: ListView {
+                id: listView
+
+                anchors.fill: parent
+                spacing: Appearance.spacing.small
+                clip: true
+                model: gallery.displayModel
+                currentIndex: gallery.selectedIndex
+                keyNavigationEnabled: false
+
+                StyledScrollBar.vertical: StyledScrollBar {
+                    flickable: listView
+                }
+
+                onCurrentIndexChanged: {
+                    if (gallery.selectedIndex !== currentIndex && currentIndex >= 0)
+                        gallery.selectedIndex = currentIndex;
+                }
+
+                onCurrentItemChanged: {
+                    if (stage.activeFocus && FocusMode.keyboard && currentItem)
+                        currentItem.forceActiveFocus(Qt.TabFocusReason);
+                }
+
+                Connections {
+                    target: gallery
+                    function onSelectedIndexChanged(): void {
+                        if (listView.currentIndex !== gallery.selectedIndex) {
+                            listView.currentIndex = gallery.selectedIndex;
+                            listView.positionViewAtIndex(gallery.selectedIndex, ListView.Contain);
+                        }
+                    }
+                }
+
+                delegate: StyledRect {
+                    id: listRow
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool isSelected: index === gallery.selectedIndex
+                    readonly property bool isRemote: Boolean(modelData?.isRemote)
+                    readonly property bool hasSafeSourceUrl: isRemote && DiscoverHelpers.isSafeSourceUrl(modelData?.sourceUrl ?? "")
+                    readonly property string entryPath: modelData?.path ?? ""
+                    readonly property string entryName: modelData?.name ?? modelData?.title ?? ""
+                    readonly property string lowerPath: entryPath.toLowerCase()
+                    readonly property bool isVideoEntry: !isRemote && Images.isVideo(lowerPath)
+                    readonly property string videoPosterPath: isVideoEntry ? (Wallpapers.videoPosterMap[entryPath] ?? "") : ""
+                    readonly property bool isCurrent: !isRemote && entryPath === gallery.activeAppliedPath
+                    readonly property bool isFavorite: !isRemote && Wallpapers.isFavorite(entryPath)
+                    readonly property string thumbSrc: {
+                        if (isRemote)
+                            return modelData?.thumbUrl || modelData?.url || "";
+                        if (!entryPath)
+                            return "";
+                        if (isVideoEntry)
+                            return videoPosterPath ? (videoPosterPath.startsWith("file://") ? videoPosterPath : `file://${videoPosterPath}`) : "";
+                        return entryPath.startsWith("file://") ? entryPath : `file://${entryPath}`;
+                    }
+
+                    width: listView.width
+                    height: 64
+                    radius: Appearance.rounding.small
+                    color: isSelected ? Qt.alpha(Signal.palette.signalWell, 0.45) : Qt.alpha(Signal.palette.panel, 0.94)
+                    border.width: isSelected ? 2 : 1
+                    border.color: isSelected ? Signal.palette.signal : (isCurrent ? Signal.palette.cue : Signal.palette.rule)
+
+                    focus: true
+                    activeFocusOnTab: index === gallery.selectedIndex
+                    onActiveFocusChanged: {
+                        if (activeFocus && !gallery._preservePointerMode)
+                            FocusMode.reportFocus(listRowMouse.pressed);
+                    }
+
+                    Component.onCompleted: {
+                        if (isVideoEntry && entryPath)
+                            Wallpapers.ensureVideoPoster(entryPath);
+                    }
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: {
+                        const label = Strings.wallpaperDisplayName(entryName || entryPath);
+                        return isCurrent ? qsTr("%1, current wallpaper").arg(label) : label;
+                    }
+
+                    Keys.onReturnPressed: event => {
+                        const pt = listRow.mapToItem(null, listRow.width * 0.5, listRow.height * 0.5);
+                        gallery.activateEntry(listRow.modelData, pt.x, pt.y);
+                        event.accepted = true;
+                    }
+                    Keys.onEnterPressed: event => {
+                        const pt = listRow.mapToItem(null, listRow.width * 0.5, listRow.height * 0.5);
+                        gallery.activateEntry(listRow.modelData, pt.x, pt.y);
+                        event.accepted = true;
+                    }
+                    Keys.onSpacePressed: event => {
+                        const pt = listRow.mapToItem(null, listRow.width * 0.5, listRow.height * 0.5);
+                        gallery.activateEntry(listRow.modelData, pt.x, pt.y);
+                        event.accepted = true;
+                    }
+
+                    MouseArea {
+                        id: listRowMouse
+
+                        anchors.fill: parent
+                        z: 0
+                        cursorShape: Qt.PointingHandCursor
+                        onPressedChanged: {
+                            if (pressed) {
+                                FocusMode.reportPointer();
+                                listRow.forceActiveFocus(Qt.MouseFocusReason);
+                            }
+                        }
+                        onClicked: mouse => {
+                            const keepPointer = !FocusMode.keyboard;
+                            if (keepPointer)
+                                gallery._preservePointerMode = true;
+                            gallery.selectedIndex = listRow.index;
+                            if (keepPointer)
+                                gallery._preservePointerMode = false;
+                            const pt = listRow.mapToItem(null, mouse.x, mouse.y);
+                            gallery.activateEntry(listRow.modelData, pt.x, pt.y);
+                        }
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Appearance.padding.normal
+                        anchors.rightMargin: Appearance.padding.normal
+                        spacing: Appearance.spacing.normal
+                        z: 2
+
+                        ClippingRectangle {
+                            Layout.preferredWidth: 80
+                            Layout.preferredHeight: 46
+                            radius: Appearance.rounding.small
+                            color: Signal.palette.base
+
+                            Image {
+                                id: listThumb
+
+                                anchors.fill: parent
+                                asynchronous: true
+                                cache: true
+                                fillMode: Image.PreserveAspectCrop
+                                source: listRow.thumbSrc
+                                sourceSize: Qt.size(Math.round(80 * gallery.dpr), Math.round(46 * gallery.dpr))
+                                opacity: status === Image.Ready ? 1 : 0
+                            }
+
+                            Glyph {
+                                anchors.centerIn: parent
+                                visible: listThumb.status !== Image.Ready
+                                name: listRow.isVideoEntry ? "movie" : (listThumb.status === Image.Error ? "photo-off" : "photo")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.normal
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: Strings.wallpaperDisplayName(listRow.entryName || listRow.entryPath)
+                                color: listRow.isSelected ? Signal.palette.signal : Signal.palette.ink
+                                font.pointSize: Appearance.font.size.normal
+                                font.weight: Appearance.font.weight.medium
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: {
+                                    if (listRow.isRemote) {
+                                        const bits = [];
+                                        if (listRow.modelData?.source)
+                                            bits.push(listRow.modelData.source);
+                                        if (listRow.modelData?.author)
+                                            bits.push(listRow.modelData.author);
+                                        if (listRow.modelData?.license)
+                                            bits.push(listRow.modelData.license);
+                                        if (listRow.modelData?.width && listRow.modelData?.height)
+                                            bits.push(`${listRow.modelData.width}×${listRow.modelData.height}`);
+                                        return bits.join(" · ");
+                                    }
+                                    const res = Wallpapers.resolutionFor(listRow.entryPath);
+                                    if (res && res.width && res.height)
+                                        return `${res.width}×${res.height}`;
+                                    return listRow.isVideoEntry ? qsTr("Video wallpaper") : "";
+                                }
+                                visible: text.length > 0
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+                        }
+
+                        StyledRect {
+                            visible: listRow.isCurrent
+                            implicitWidth: currentBadgeText.implicitWidth + Appearance.padding.normal
+                            implicitHeight: currentBadgeText.implicitHeight + Appearance.padding.smaller
+                            radius: Appearance.rounding.small
+                            color: Signal.palette.signal
+
+                            StyledText {
+                                id: currentBadgeText
+
+                                anchors.centerIn: parent
+                                text: qsTr("Current")
+                                color: Signal.palette.onSignal
+                                font.pointSize: Appearance.font.size.small
+                            }
+                        }
+
+                        IconButton {
+                            visible: listRow.hasSafeSourceUrl
+                            disabled: !listRow.hasSafeSourceUrl
+                            icon: "external-link"
+                            type: IconButton.Tonal
+                            implicitWidth: Math.max(28, label.implicitHeight + padding * 2)
+                            implicitHeight: Math.max(28, label.implicitHeight + padding * 2)
+                            accessibleName: qsTr("Open source page")
+                            stateLayer.focus: false
+                            stateLayer.activeFocusOnTab: listRow.isSelected && listRow.hasSafeSourceUrl
+                            onClicked: {
+                                const url = String(listRow.modelData?.sourceUrl ?? "");
+                                if (DiscoverHelpers.isSafeSourceUrl(url))
+                                    Quickshell.execDetached(["xdg-open", url]);
+                            }
+                        }
+
+                        IconButton {
+                            visible: !listRow.isRemote
+                            disabled: listRow.isRemote
+                            icon: "heart"
+                            toggle: true
+                            checked: listRow.isFavorite
+                            type: listRow.isFavorite ? IconButton.Filled : IconButton.Tonal
+                            implicitWidth: Math.max(28, label.implicitHeight + padding * 2)
+                            implicitHeight: Math.max(28, label.implicitHeight + padding * 2)
+                            accessibleName: listRow.isFavorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                            stateLayer.focus: false
+                            stateLayer.activeFocusOnTab: listRow.isSelected && !listRow.isRemote
+                            onClicked: Wallpapers.toggleFavorite(listRow.entryPath)
+                        }
+                    }
+
+                    FocusRing {
+                        z: 5
+                        radius: listRow.radius + 2
                     }
                 }
             }
@@ -661,8 +959,8 @@ FocusScope {
 
                 Glyph {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    name: gallery.sourceTab === "discover" ? (gallery.discoverLoading ? "refresh" : "world") : (gallery.sourceTab === "favorites" ? "heart" : "photo")
-                    color: gallery.discoverError ? Signal.palette.alert : Signal.palette.signal
+                    name: gallery.sourceTab === "discover" ? (discoverService.loading ? "refresh" : "world") : (gallery.sourceTab === "favorites" ? "heart" : "photo")
+                    color: discoverService.error ? Signal.palette.alert : Signal.palette.signal
                     font.pointSize: Appearance.font.size.extraLarge
                 }
 
@@ -675,9 +973,9 @@ FocusScope {
                     font.weight: Appearance.font.weight.medium
                     text: {
                         if (gallery.sourceTab === "discover") {
-                            if (gallery.discoverLoading)
+                            if (discoverService.loading)
                                 return qsTr("Searching remote wallpapers…");
-                            if (gallery.discoverError)
+                            if (discoverService.error)
                                 return qsTr("Discovery unavailable");
                             return qsTr("Search Wikimedia or Wallhaven above");
                         }
@@ -695,8 +993,8 @@ FocusScope {
                     font.pointSize: Appearance.font.size.small
                     text: {
                         if (gallery.sourceTab === "discover") {
-                            if (gallery.discoverError)
-                                return gallery.discoverError;
+                            if (discoverService.error)
+                                return discoverService.error;
                             return qsTr("Pick a suggestion chip below or enter a query and press Enter. Local & Favorites never touch the network.");
                         }
                         if (gallery.sourceTab === "favorites")
@@ -718,20 +1016,23 @@ FocusScope {
 
         maxToolbarWidth: gallery.width - Appearance.padding.large * 2
         gridMode: gallery.gridMode
+        viewMode: gallery.viewMode
         sourceTab: gallery.sourceTab
         searchQuery: gallery.searchQuery
         resolutionFilter: gallery.resolutionFilter
         targetMonitor: gallery.targetMonitor
-        discoverSource: gallery.discoverSource
-        discoverLoading: gallery.discoverLoading
-        discoverError: gallery.discoverError
-        discoverHasResults: gallery.discoverResults.length > 0
+        discoverSource: discoverService.activeSource
+        discoverSourceLabel: discoverService.sourceLabel(discoverService.activeSource)
+        discoverLoading: discoverService.loading
+        downloadingUrl: discoverService.downloadingUrl
+        discoverError: discoverService.error
+        discoverHasResults: discoverService.results.length > 0
 
         onSearchQueryChanged: {
             if (gallery.searchQuery !== searchQuery)
                 gallery.searchQuery = searchQuery;
         }
-        onToggleViewModeRequested: gallery.gridMode = !gallery.gridMode
+        onToggleViewModeRequested: gallery.cycleViewMode()
         onSourceTabSelected: tab => {
             gallery.sourceTab = tab;
             if (tab === "discover")
@@ -744,6 +1045,7 @@ FocusScope {
         onCycleResolutionRequested: gallery.cycleResolution()
         onCycleTransitionRequested: gallery.cycleTransition()
         onCycleDiscoverSourceRequested: gallery.cycleDiscoverSource()
-        onRetryDiscoverRequested: gallery.submitDiscover(gallery.lastDiscoverQuery || gallery.searchQuery)
+        onRetryDiscoverRequested: gallery.submitDiscover(discoverService.lastQuery || gallery.searchQuery)
+        onCancelDiscoverRequested: discoverService.cancelAll()
     }
 }

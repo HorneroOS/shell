@@ -7,6 +7,8 @@ import qs.components.controls
 import qs.components.containers
 import qs.services
 import qs.config
+import qs.utils
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
@@ -86,6 +88,262 @@ CollapsibleSection {
                 Accessible.name: qsTr("Wallpaper fit: %1").arg(modelData.label)
                 onClicked: {
                     Config.background.wallpaperFit = modelData.id;
+                    Config.save();
+                }
+            }
+        }
+    }
+
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
+
+        StyledText {
+            text: qsTr("Slideshow")
+            font.pointSize: Appearance.font.size.larger
+            font.weight: Appearance.font.weight.medium
+        }
+
+        SwitchRow {
+            label: qsTr("Wallpaper slideshow")
+            checked: Wallpapers.slideshowEnabled
+            onToggled: checked => Wallpapers.setSlideshowEnabled(checked)
+        }
+
+        StyledText {
+            visible: Wallpapers.slideshowPaused
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.small
+            text: qsTr("Paused (%1)").arg(Wallpapers.slideshowPausedReason)
+        }
+
+        StyledText {
+            visible: Wallpapers.slideshowEnabled
+            text: qsTr("Interval")
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.small
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            visible: Wallpapers.slideshowEnabled
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: [
+                    { ms: 60000, label: qsTr("1m") },
+                    { ms: 300000, label: qsTr("5m") },
+                    { ms: 900000, label: qsTr("15m") },
+                    { ms: 1800000, label: qsTr("30m") },
+                    { ms: 3600000, label: qsTr("1h") }
+                ]
+
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    toggle: true
+                    checked: Wallpapers.slideshowIntervalMs === modelData.ms
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Slideshow interval: %1").arg(modelData.label)
+                    onClicked: Wallpapers.setSlideshowInterval(modelData.ms)
+                }
+            }
+        }
+
+        StyledText {
+            visible: Wallpapers.slideshowEnabled
+            text: qsTr("Order")
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.small
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            visible: Wallpapers.slideshowEnabled
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: [
+                    { id: "sequential", label: qsTr("Sequential") },
+                    { id: "random", label: qsTr("Random") }
+                ]
+
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    toggle: true
+                    checked: Wallpapers.slideshowOrder === modelData.id
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Slideshow order: %1").arg(modelData.label)
+                    onClicked: Wallpapers.setSlideshowOrder(modelData.id)
+                }
+            }
+        }
+
+        StyledText {
+            visible: Wallpapers.slideshowEnabled
+            text: qsTr("Scope")
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.small
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            visible: Wallpapers.slideshowEnabled
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: [
+                    { id: "all", label: qsTr("All wallpapers") },
+                    { id: "favorites", label: qsTr("Favorites only") }
+                ]
+
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    toggle: true
+                    checked: Wallpapers.slideshowScope === modelData.id
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Slideshow scope: %1").arg(modelData.label)
+                    onClicked: Wallpapers.setSlideshowScope(modelData.id)
+                }
+            }
+        }
+
+        SwitchRow {
+            label: qsTr("Pause slideshow on battery")
+            checked: Wallpapers.slideshowPauseOnBattery
+            onToggled: checked => Wallpapers.setSlideshowPausePolicy("battery", checked)
+        }
+
+        SwitchRow {
+            label: qsTr("Pause slideshow on fullscreen")
+            checked: Wallpapers.slideshowPauseOnFullscreen
+            onToggled: checked => Wallpapers.setSlideshowPausePolicy("fullscreen", checked)
+        }
+
+        SwitchRow {
+            label: qsTr("Pause slideshow when desktop covered")
+            checked: Wallpapers.slideshowPauseOnOccluded
+            onToggled: checked => Wallpapers.setSlideshowPausePolicy("occluded", checked)
+        }
+    }
+
+    SectionContainer {
+        visible: Quickshell.screens.length > 1 || Object.keys(Wallpapers.screenWallpapers || {}).length > 0
+        contentSpacing: Appearance.spacing.small
+
+        StyledText {
+            text: qsTr("Per-monitor wallpapers")
+            font.pointSize: Appearance.font.size.larger
+            font.weight: Appearance.font.weight.medium
+        }
+
+        Repeater {
+            model: Quickshell.screens
+
+            RowLayout {
+                required property var modelData
+
+                readonly property string screenName: modelData?.name ?? ""
+                readonly property bool hasOverride: Boolean(screenName && Wallpapers.screenWallpapers && Wallpapers.screenWallpapers[screenName])
+
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: `${screenName}: ${Strings.wallpaperDisplayName(Wallpapers.wallpaperFor(screenName)) || qsTr("Default")}`
+                    color: Signal.palette.ink
+                    font.pointSize: Appearance.font.size.small
+                    elide: Text.ElideRight
+                }
+
+                TextButton {
+                    visible: hasOverride
+                    text: qsTr("Reset")
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Reset wallpaper override for %1").arg(screenName)
+                    onClicked: Wallpapers.clearScreenWallpaper(screenName)
+                }
+            }
+        }
+    }
+
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
+
+        StyledText {
+            text: qsTr("Video wallpapers")
+            font.pointSize: Appearance.font.size.larger
+            font.weight: Appearance.font.weight.medium
+        }
+
+        SwitchRow {
+            label: qsTr("Video wallpapers enabled")
+            checked: Config.background.video.enabled
+            onToggled: checked => {
+                Config.background.video.enabled = checked;
+                Config.save();
+            }
+        }
+
+        SwitchRow {
+            label: qsTr("Pause video on fullscreen")
+            checked: Config.background.video.pauseOnFullscreen
+            onToggled: checked => {
+                Config.background.video.pauseOnFullscreen = checked;
+                Config.save();
+            }
+        }
+
+        SwitchRow {
+            label: qsTr("Pause video in Gaming mode")
+            checked: Config.background.video.pauseOnGameMode
+            onToggled: checked => {
+                Config.background.video.pauseOnGameMode = checked;
+                Config.save();
+            }
+        }
+
+        SwitchRow {
+            label: qsTr("Pause video when desktop covered")
+            checked: Wallpapers.videoPauseOnOccluded
+            onToggled: checked => Wallpapers.setSlideshowPausePolicy("videoOccluded", checked)
+        }
+
+        SwitchRow {
+            label: qsTr("Pause video on low battery")
+            checked: Config.background.video.batteryLimitEnabled
+            onToggled: checked => {
+                Config.background.video.batteryLimitEnabled = checked;
+                Config.save();
+            }
+        }
+
+        SectionContainer {
+            visible: Config.background.video.batteryLimitEnabled
+            contentSpacing: Appearance.spacing.normal
+
+            SliderInput {
+                Layout.fillWidth: true
+
+                label: qsTr("Battery pause threshold")
+                value: Config.background.video.batteryLimit
+                from: 0
+                to: 100
+                suffix: "%"
+                validator: IntValidator {
+                    bottom: 0
+                    top: 100
+                }
+                formatValueFunction: val => Math.round(val).toString()
+                parseValueFunction: text => parseInt(text)
+
+                onValueModified: newValue => {
+                    Config.background.video.batteryLimit = Math.round(newValue);
                     Config.save();
                 }
             }

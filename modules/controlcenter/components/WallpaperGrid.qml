@@ -125,13 +125,27 @@ Item {
             }
 
             delegate: Item {
+                id: gridDelegate
+
                 required property var modelData
                 required property int index
 
                 width: grid.cellWidth
                 height: grid.cellHeight
 
+                readonly property string entryPath: modelData?.path ?? ""
+                readonly property bool isVideoEntry: entryPath !== "" && Images.isVideo(entryPath.toLowerCase())
+                readonly property string videoPosterPath: isVideoEntry ? (Wallpapers.videoPosterMap[entryPath] ?? "") : ""
+                readonly property string previewImagePath: isVideoEntry ? videoPosterPath : entryPath
                 readonly property bool isCurrent: modelData && modelData.path === root.previewController.pendingWallpaperPath
+
+                function _ensurePoster(): void {
+                    if (isVideoEntry && entryPath)
+                        Wallpapers.ensureVideoPoster(entryPath);
+                }
+
+                Component.onCompleted: _ensurePoster()
+                onEntryPathChanged: _ensurePoster()
 
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData ? (isCurrent ? qsTr("%1, current").arg(Strings.wallpaperDisplayName(modelData.name)) : Strings.wallpaperDisplayName(modelData.name)) : ""
@@ -189,7 +203,7 @@ Item {
             CachingImage {
                 id: cachingImage
 
-                path: modelData.path
+                path: gridDelegate.previewImagePath
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectCrop
                 cache: true
@@ -210,7 +224,7 @@ Item {
                 id: fallbackImage
 
                 anchors.fill: parent
-                source: fallbackTimer.triggered && cachingImage.status !== Image.Ready ? modelData.path : ""
+                source: fallbackTimer.triggered && cachingImage.status !== Image.Ready ? gridDelegate.previewImagePath : ""
                 asynchronous: true
                 fillMode: Image.PreserveAspectCrop
                 cache: true
@@ -231,8 +245,50 @@ Item {
 
                 property bool triggered: false
                 interval: 800
-                running: cachingImage.status === Image.Loading || cachingImage.status === Image.Null
+                running: gridDelegate.previewImagePath !== "" && (cachingImage.status === Image.Loading || cachingImage.status === Image.Null)
                 onTriggered: triggered = true
+            }
+
+            Column {
+                anchors.centerIn: parent
+                visible: gridDelegate.isVideoEntry && cachingImage.status !== Image.Ready && fallbackImage.status !== Image.Ready
+                spacing: Appearance.spacing.smaller
+
+                Glyph {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: "movie"
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.extraLarge
+                }
+
+                StyledText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: qsTr("Video")
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.small
+                }
+            }
+
+            StyledRect {
+                visible: gridDelegate.isVideoEntry
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: Appearance.padding.small
+                width: videoGridGlyph.implicitWidth + Appearance.padding.small * 2
+                height: videoGridGlyph.implicitHeight + Appearance.padding.smaller * 2
+                radius: Appearance.rounding.small
+                color: Qt.alpha(Signal.palette.panel, 0.90)
+                border.width: 1
+                border.color: Signal.palette.rule
+
+                Glyph {
+                    id: videoGridGlyph
+
+                    anchors.centerIn: parent
+                    name: "movie"
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.small
+                }
             }
 
             // Gradient overlay for filename

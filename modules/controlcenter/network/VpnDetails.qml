@@ -6,6 +6,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.components.containers
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.utils
@@ -210,39 +211,34 @@ DeviceDetails {
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
         opacity: 0
-        scale: 0.7
+        scale: Choreography.spatial ? 0.7 : 1
 
         enter: Transition {
-            Anim {
-                property: "opacity"
+            FadeAnim {
                 from: 0
                 to: 1
-                duration: Appearance.anim.durations.settleFast
-                easing.bezierCurve: Appearance.anim.curves.settleFast
             }
             Anim {
                 property: "scale"
-                from: 0.7
+                from: Choreography.spatial ? 0.7 : 1
                 to: 1
-                duration: Appearance.anim.durations.settleFast
-                easing.bezierCurve: Appearance.anim.curves.settleFast
+                duration: Choreography.spatial ? Choreography.settleFast : Choreography.fade
+                easing.bezierCurve: Choreography.spatial ? Choreography.curves.settleFast : Choreography.curves.standard
             }
         }
 
         exit: Transition {
-            Anim {
-                property: "opacity"
+            FadeAnim {
+                leaving: true
                 from: 1
                 to: 0
-                duration: Appearance.anim.durations.settleFast
-                easing.bezierCurve: Appearance.anim.curves.settleFast
             }
             Anim {
                 property: "scale"
                 from: 1
-                to: 0.7
-                duration: Appearance.anim.durations.settleFast
-                easing.bezierCurve: Appearance.anim.curves.settleFast
+                to: Choreography.spatial ? 0.7 : 1
+                duration: Choreography.spatial ? Choreography.settleFast : Choreography.fade
+                easing.bezierCurve: Choreography.spatial ? Choreography.curves.settleFast : Choreography.curves.standard
             }
         }
 
@@ -292,9 +288,6 @@ DeviceDetails {
                     border.width: 1
                     border.color: displayNameField.activeFocus ? Signal.palette.signal : Signal.palette.rule
 
-                    Behavior on color {
-                        CAnim {}
-                    }
                     Behavior on border.color {
                         CAnim {}
                     }
@@ -328,9 +321,6 @@ DeviceDetails {
                     border.width: 1
                     border.color: interfaceNameField.activeFocus ? Signal.palette.signal : Signal.palette.rule
 
-                    Behavior on color {
-                        CAnim {}
-                    }
                     Behavior on border.color {
                         CAnim {}
                     }

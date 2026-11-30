@@ -28,8 +28,10 @@ DeviceDetails {
 
     onNetworkChanged: {
         connectionUpdateTimer.stop();
-        if (network && network.ssid) {
-            connectionUpdateTimer.start();
+        if (root.visible && network && network.ssid) {
+            const isActive = network.active || (Nmcli.active && Nmcli.active.ssid === network.ssid);
+            if (isActive && !Nmcli.wirelessDeviceDetails)
+                connectionUpdateTimer.start();
         }
         updateDeviceDetails();
         checkSavedProfile();
@@ -60,7 +62,7 @@ DeviceDetails {
         id: connectionUpdateTimer
         interval: 500
         repeat: true
-        running: network && network.ssid
+        running: root.visible && !!(network && network.ssid && (network.active || (Nmcli.active && Nmcli.active.ssid === network.ssid)) && !Nmcli.wirelessDeviceDetails)
         onTriggered: {
             if (network) {
                 const isActive = network.active || (Nmcli.active && Nmcli.active.ssid === network.ssid);
@@ -74,7 +76,10 @@ DeviceDetails {
                     if (Nmcli.wirelessDeviceDetails !== null) {
                         Nmcli.wirelessDeviceDetails = null;
                     }
+                    connectionUpdateTimer.stop();
                 }
+            } else {
+                connectionUpdateTimer.stop();
             }
         }
     }

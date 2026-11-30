@@ -23,7 +23,7 @@ Item {
     property real _restAngle: 0
     property bool _wasSpinning: false
 
-    readonly property bool shouldSpin: root.visible && root.playing && root.spinEnabled && !Choreography.reducedMotion
+    readonly property bool shouldSpin: root.visible && root.playing && root.spinEnabled && !Choreography.reducedMotion && Choreography.ambientIntensity > 0
 
     implicitWidth: 120
     implicitHeight: 120
@@ -35,7 +35,7 @@ Item {
         if (shouldSpin) {
             settleAnim.stop();
             root._wasSpinning = true;
-        } else if (root._wasSpinning && root.visible && root.spinEnabled && !Choreography.reducedMotion) {
+        } else if (root._wasSpinning && root.visible && root.spinEnabled && !Choreography.reducedMotion && Choreography.ambientIntensity > 0) {
             root._wasSpinning = false;
             settleAnim.from = settleRotor.rotation;
             settleAnim.to = settleRotor.rotation + 14;
@@ -76,7 +76,7 @@ Item {
                 to: root._restAngle + 360
                 duration: Math.round(60000 / Math.max(1, root.rpm))
                 loops: Animation.Infinite
-                running: root.visible && root.playing && root.spinEnabled && !Choreography.reducedMotion
+                running: root.visible && root.playing && root.spinEnabled && !Choreography.reducedMotion && Choreography.ambientIntensity > 0
                 onStopped: root._restAngle = rotor.rotation % 360
             }
 

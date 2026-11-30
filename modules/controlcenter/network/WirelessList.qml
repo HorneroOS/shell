@@ -60,6 +60,7 @@ DeviceList {
                 iconSize: Appearance.font.size.normal
                 horizontalPadding: Appearance.padding.normal
                 verticalPadding: Appearance.padding.smaller
+                tooltip: qsTr("Toggle Wi-Fi")
 
                 onClicked: {
                     Nmcli.toggleWifi(null);
@@ -73,6 +74,7 @@ DeviceList {
                 iconSize: Appearance.font.size.normal
                 horizontalPadding: Appearance.padding.normal
                 verticalPadding: Appearance.padding.smaller
+                tooltip: qsTr("Scan for networks")
 
                 onClicked: {
                     Nmcli.rescanWifi();
@@ -86,6 +88,7 @@ DeviceList {
                 iconSize: Appearance.font.size.normal
                 horizontalPadding: Appearance.padding.normal
                 verticalPadding: Appearance.padding.smaller
+                tooltip: qsTr("Wireless settings")
 
                 onClicked: {
                     if (root.session.network.active)
@@ -213,7 +216,7 @@ DeviceList {
 
                 StyledRect {
                     implicitWidth: implicitHeight
-                    implicitHeight: connectIcon.implicitHeight + Appearance.padding.smaller * 2
+                    implicitHeight: Math.max(24, connectIcon.implicitHeight + Appearance.padding.smaller * 2)
 
                     radius: Appearance.rounding.small
                     color: Qt.alpha(Signal.palette.signalWell, modelData.active ? 1 : 0)

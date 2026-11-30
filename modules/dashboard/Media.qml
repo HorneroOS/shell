@@ -25,6 +25,8 @@ Item {
     required property PersistentProperties visibilities
 
     property string spectrumMode: "bars" // "bars" | "radial"
+    property bool showLyrics: true
+    property bool _lyricsLeaseHeld: false
 
     readonly property var player: Players.active
     readonly property bool hasPlayer: !!player
@@ -32,6 +34,27 @@ Item {
     readonly property bool timed: hasPlayer && (player.length ?? -1) > 0
     readonly property real progress: timed ? Math.max(0, Math.min(1, player.position / player.length)) : 0
     readonly property bool spectrumActive: root.visible && root.playing && root.visibilities.dashboard && !Appearance.anim.reduced
+    readonly property bool _lyricsNeeded: root.visible && root.visibilities.dashboard && root.showLyrics && root.hasPlayer
+
+    function _syncLyricsLease(): void {
+        if (root._lyricsNeeded && !root._lyricsLeaseHeld) {
+            root._lyricsLeaseHeld = true;
+            Lyrics.acquire();
+        } else if (!root._lyricsNeeded && root._lyricsLeaseHeld) {
+            root._lyricsLeaseHeld = false;
+            Lyrics.release();
+        }
+    }
+
+    function lyricsSourceLabel(src: string): string {
+        if (src === "local")
+            return qsTr("Local");
+        if (src === "cache")
+            return qsTr("Cache");
+        if (src === "lrclib")
+            return qsTr("LRCLIB");
+        return "";
+    }
 
     function timecode(seconds: real): string {
         if (!(seconds >= 0))
@@ -45,12 +68,25 @@ Item {
     implicitWidth: 968
     implicitHeight: frame.implicitHeight
 
+    on_LyricsNeededChanged: root._syncLyricsLease()
+    Component.onCompleted: root._syncLyricsLease()
+    Component.onDestruction: {
+        if (root._lyricsLeaseHeld) {
+            root._lyricsLeaseHeld = false;
+            Lyrics.release();
+        }
+    }
+
     Timer {
         running: root.hasPlayer && (root.player.isPlaying ?? false) && root.visibilities.dashboard
         interval: Config.dashboard.mediaUpdateInterval
         triggeredOnStart: true
         repeat: true
-        onTriggered: root.player?.positionChanged()
+        onTriggered: {
+            root.player?.positionChanged();
+            if (root._lyricsLeaseHeld)
+                Lyrics.refreshPosition();
+        }
     }
 
     // Sample audio only while visible, playing, dashboard is open, and motion is not reduced.
@@ -146,7 +182,7 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     anchors.margins: Appearance.padding.small
-                    implicitWidth: vinylGlyph.implicitHeight + Appearance.padding.small * 2
+                    implicitWidth: Math.max(24, vinylGlyph.implicitHeight + Appearance.padding.small * 2)
                     implicitHeight: implicitWidth
                     pressed: vinylStateLayer.pressed
                     hovered: vinylStateLayer.containsMouse
@@ -278,6 +314,16 @@ Item {
 
                     IconButton {
                         type: IconButton.Text
+                        icon: "file-text"
+                        implicitWidth: Math.max(28, label.implicitHeight + padding * 2)
+                        implicitHeight: implicitWidth
+                        accessibleName: root.showLyrics ? qsTr("Hide lyrics") : qsTr("Show lyrics")
+                        inactiveOnColour: root.showLyrics ? Signal.palette.signal : Signal.palette.inkMuted
+                        onClicked: root.showLyrics = !root.showLyrics
+                    }
+
+                    IconButton {
+                        type: IconButton.Text
                         icon: root.spectrumMode === "bars" ? "radar" : "chart-bar"
                         accessibleName: root.spectrumMode === "bars" ? qsTr("Switch to radial spectrum") : qsTr("Switch to bar spectrum")
                         inactiveOnColour: Signal.palette.inkMuted
@@ -354,8 +400,11 @@ Item {
                         value: root.progress
                         onMoved: v => {
                             const active = Players.active;
-                            if (active?.canSeek && active?.positionSupported && active.length > 0)
-                                active.position = Math.max(0, Math.min(1, v)) * active.length;
+                            if (active?.canSeek && active?.positionSupported && active.length > 0) {
+                                const target = Math.max(0, Math.min(1, v)) * active.length;
+                                active.position = target;
+                                Lyrics.previewPosition(target);
+                            }
                         }
                     }
 
@@ -372,7 +421,9 @@ Item {
                             seek.nudge();
                             const delta = event.angleDelta.y > 0 ? 10 : -10;
                             Qt.callLater(() => {
-                                active.position = Math.max(0, Math.min(active.length, active.position + delta));
+                                const target = Math.max(0, Math.min(active.length, active.position + delta));
+                                active.position = target;
+                                Lyrics.previewPosition(target);
                             });
                         }
                     }
@@ -487,6 +538,173 @@ Item {
                     }
                 }
             }
+
+            Instruments.Well {
+                id: lyricsWell
+
+                visible: root.showLyrics && root.hasPlayer
+                Layout.preferredWidth: 280
+                Layout.fillHeight: true
+                Layout.minimumHeight: 176
+                clip: true
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: Appearance.padding.normal
+                    spacing: Appearance.spacing.small
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.smaller
+
+                        Instruments.Eyebrow {
+                            label: qsTr("Lyrics")
+                            color: Signal.palette.ink
+                        }
+
+                        StyledText {
+                            visible: Lyrics.source !== "none"
+                            mono: true
+                            text: root.lyricsSourceLabel(Lyrics.source)
+                            color: Lyrics.synced ? Signal.palette.signal : Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        IconButton {
+                            type: IconButton.Text
+                            icon: "refresh"
+                            implicitWidth: Math.max(24, label.implicitHeight + padding * 2)
+                            implicitHeight: implicitWidth
+                            accessibleName: qsTr("Refresh lyrics")
+                            inactiveOnColour: Signal.palette.inkMuted
+                            onClicked: Lyrics.refresh()
+                        }
+
+                        IconButton {
+                            type: IconButton.Text
+                            icon: Lyrics.onlineFallbackEnabled ? "world" : "cloud-off"
+                            implicitWidth: Math.max(24, label.implicitHeight + padding * 2)
+                            implicitHeight: implicitWidth
+                            accessibleName: Lyrics.onlineFallbackEnabled ? qsTr("Disable online lyrics lookup") : qsTr("Enable online lyrics lookup")
+                            inactiveOnColour: Lyrics.onlineFallbackEnabled ? Signal.palette.signal : Signal.palette.inkMuted
+                            Accessible.checkable: true
+                            Accessible.checked: Lyrics.onlineFallbackEnabled
+                            onClicked: Lyrics.setOnlineFallbackEnabled(!Lyrics.onlineFallbackEnabled)
+                        }
+                    }
+
+                    Hairline {
+                        Layout.fillWidth: true
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+
+                        StyledText {
+                            anchors.centerIn: parent
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
+                            visible: Lyrics.status === "loading"
+                            text: qsTr("Loading lyrics…")
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+
+                        ListView {
+                            id: lyricsList
+
+                            anchors.fill: parent
+                            visible: Lyrics.status === "synced"
+                            clip: true
+                            spacing: Appearance.spacing.smaller
+                            boundsBehavior: Flickable.StopAtBounds
+                            model: Lyrics.lines
+
+                            Connections {
+                                target: Lyrics
+
+                                function onCurrentLineIndexChanged(): void {
+                                    const idx = Lyrics.currentLineIndex;
+                                    if (idx >= 0 && !lyricsList.dragging && !lyricsList.moving)
+                                        lyricsList.positionViewAtIndex(idx, ListView.Center);
+                                }
+                            }
+
+                            delegate: StyledText {
+                                required property int index
+                                required property var modelData
+
+                                readonly property bool isActive: index === Lyrics.currentLineIndex
+                                readonly property bool isPast: Lyrics.currentLineIndex >= 0 && index < Lyrics.currentLineIndex
+
+                                width: lyricsList.width
+                                text: (modelData?.text ?? "") || "·"
+                                wrapMode: Text.WordWrap
+                                font.pointSize: Appearance.font.size.small
+                                font.weight: isActive ? Font.DemiBold : Font.Normal
+                                color: isActive ? Signal.palette.signal : (isPast ? Signal.palette.inkMuted : Signal.palette.ink)
+                            }
+                        }
+
+                        Flickable {
+                            id: plainLyricsView
+
+                            anchors.fill: parent
+                            visible: Lyrics.status === "plain"
+                            clip: true
+                            contentWidth: width
+                            contentHeight: plainLyricsText.implicitHeight
+                            boundsBehavior: Flickable.StopAtBounds
+
+                            StyledText {
+                                id: plainLyricsText
+
+                                width: plainLyricsView.width
+                                text: Lyrics.plainText
+                                wrapMode: Text.WordWrap
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.ink
+                            }
+                        }
+
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            width: parent.width
+                            visible: Lyrics.status === "unavailable" || Lyrics.status === "idle"
+                            spacing: Appearance.spacing.small
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                text: Lyrics.lastError || (Lyrics.onlineFallbackEnabled ? qsTr("No lyrics found for this track.") : qsTr("No local lyrics found. Online lookup is off."))
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
+
+                            TextButton {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: Lyrics.onlineFallbackEnabled ? qsTr("Retry") : qsTr("Enable online lookup")
+                                Accessible.name: Lyrics.onlineFallbackEnabled ? qsTr("Retry lyrics lookup") : qsTr("Enable online lyrics lookup")
+                                type: TextButton.Tonal
+                                onClicked: {
+                                    if (Lyrics.onlineFallbackEnabled)
+                                        Lyrics.refresh();
+                                    else
+                                        Lyrics.setOnlineFallbackEnabled(true);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -515,6 +733,25 @@ Item {
         pressed: btnState.pressed
         hovered: btnState.containsMouse
         accessibleName: btn.name
+        activeFocusOnTab: btn.usable
+        onActiveFocusChanged: {
+            if (activeFocus)
+                FocusMode.reportFocus(btnState.pressed);
+        }
+        Keys.onTabPressed: event => FocusMode.handleTab(btn, event, false)
+        Keys.onBacktabPressed: event => FocusMode.handleTab(btn, event, true)
+        Keys.onReturnPressed: event => {
+            if (btn.usable) {
+                btn.onClicked();
+                event.accepted = true;
+            }
+        }
+        Keys.onSpacePressed: event => {
+            if (btn.usable) {
+                btn.onClicked();
+                event.accepted = true;
+            }
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -543,6 +780,10 @@ Item {
                 color: btn.lit ? Signal.palette.onSignalWell : btn.usable ? Signal.palette.ink : Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.large
             }
+        }
+
+        FocusRing {
+            radius: Appearance.rounding.small
         }
     }
 }

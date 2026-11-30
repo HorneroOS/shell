@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.controls
 import qs.components.motion
 import qs.components.widgets
 import qs.services
@@ -33,6 +34,8 @@ Item {
 
     required property PersistentProperties visibilities
     property string layout: "strip"
+    property bool lyricsOpen: false
+    property bool _lyricsLeaseHeld: false
 
     readonly property bool tower: layout === "tower"
     readonly property var player: Players.active
@@ -45,6 +48,17 @@ Item {
     readonly property bool spectrumOn: media.spectrum && Choreography.animated
     readonly property int bands: Math.max(8, Math.min(24, media.bands))
     readonly property bool dozing: !hasPlayer && media.javi && Atmosphere.mascot
+    readonly property bool _lyricsNeeded: root.visible && root.visibilities.dashboard && root.tower && root.lyricsOpen && root.hasPlayer
+
+    function _syncLyricsLease(): void {
+        if (root._lyricsNeeded && !root._lyricsLeaseHeld) {
+            root._lyricsLeaseHeld = true;
+            Lyrics.acquire();
+        } else if (!root._lyricsNeeded && root._lyricsLeaseHeld) {
+            root._lyricsLeaseHeld = false;
+            Lyrics.release();
+        }
+    }
 
     function timecode(seconds: real): string {
         if (!(seconds >= 0))
@@ -58,12 +72,25 @@ Item {
     implicitWidth: tower ? 300 : 640
     implicitHeight: tower ? towerLayout.implicitHeight : 60
 
+    on_LyricsNeededChanged: root._syncLyricsLease()
+    Component.onCompleted: root._syncLyricsLease()
+    Component.onDestruction: {
+        if (root._lyricsLeaseHeld) {
+            root._lyricsLeaseHeld = false;
+            Lyrics.release();
+        }
+    }
+
     Timer {
         running: root.playing && root.visibilities.dashboard
         interval: Config.dashboard.mediaUpdateInterval
         triggeredOnStart: true
         repeat: true
-        onTriggered: root.player?.positionChanged()
+        onTriggered: {
+            root.player?.positionChanged();
+            if (root._lyricsLeaseHeld)
+                Lyrics.refreshPosition();
+        }
     }
 
     // Sample stereo audio only while visible, playing, spectrum is enabled, and motion is not reduced.
@@ -133,6 +160,149 @@ Item {
 
         TransportRow {
             Layout.alignment: Qt.AlignHCenter
+        }
+
+        Instruments.Well {
+            id: towerLyricsWell
+
+            visible: root.tower && root.lyricsOpen && root.hasPlayer
+            Layout.fillWidth: true
+            Layout.preferredHeight: 112
+            clip: true
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: Appearance.padding.small
+                spacing: Appearance.spacing.smaller
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Appearance.spacing.smaller
+
+                    Instruments.Eyebrow {
+                        label: qsTr("Lyrics")
+                        color: Signal.palette.ink
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    IconButton {
+                        type: IconButton.Text
+                        icon: Lyrics.onlineFallbackEnabled ? "world" : "cloud-off"
+                        implicitWidth: Math.max(24, label.implicitHeight + padding * 2)
+                        implicitHeight: implicitWidth
+                        accessibleName: Lyrics.onlineFallbackEnabled ? qsTr("Disable online lyrics lookup") : qsTr("Enable online lyrics lookup")
+                        inactiveOnColour: Lyrics.onlineFallbackEnabled ? Signal.palette.signal : Signal.palette.inkMuted
+                        Accessible.checkable: true
+                        Accessible.checked: Lyrics.onlineFallbackEnabled
+                        onClicked: Lyrics.setOnlineFallbackEnabled(!Lyrics.onlineFallbackEnabled)
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+
+                    StyledText {
+                        anchors.centerIn: parent
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        visible: Lyrics.status === "loading"
+                        text: qsTr("Loading lyrics…")
+                        color: Signal.palette.inkMuted
+                        font.pointSize: Appearance.font.size.small
+                    }
+
+                    ListView {
+                        id: towerLyricsList
+
+                        anchors.fill: parent
+                        visible: Lyrics.status === "synced"
+                        clip: true
+                        spacing: 2
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: Lyrics.lines
+
+                        Connections {
+                            target: Lyrics
+
+                            function onCurrentLineIndexChanged(): void {
+                                const idx = Lyrics.currentLineIndex;
+                                if (idx >= 0 && !towerLyricsList.dragging && !towerLyricsList.moving)
+                                    towerLyricsList.positionViewAtIndex(idx, ListView.Center);
+                            }
+                        }
+
+                        delegate: StyledText {
+                            required property int index
+                            required property var modelData
+
+                            readonly property bool isActive: index === Lyrics.currentLineIndex
+                            readonly property bool isPast: Lyrics.currentLineIndex >= 0 && index < Lyrics.currentLineIndex
+
+                            width: towerLyricsList.width
+                            text: (modelData?.text ?? "") || "·"
+                            wrapMode: Text.WordWrap
+                            font.pointSize: Appearance.font.size.small
+                            font.weight: isActive ? Font.DemiBold : Font.Normal
+                            color: isActive ? Signal.palette.signal : (isPast ? Signal.palette.inkMuted : Signal.palette.ink)
+                        }
+                    }
+
+                    Flickable {
+                        id: towerPlainLyrics
+
+                        anchors.fill: parent
+                        visible: Lyrics.status === "plain"
+                        clip: true
+                        contentWidth: width
+                        contentHeight: towerPlainText.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        StyledText {
+                            id: towerPlainText
+
+                            width: towerPlainLyrics.width
+                            text: Lyrics.plainText
+                            wrapMode: Text.WordWrap
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.ink
+                        }
+                    }
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        width: parent.width
+                        visible: Lyrics.status === "unavailable" || Lyrics.status === "idle"
+                        spacing: Appearance.spacing.smaller
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
+                            text: Lyrics.lastError || (Lyrics.onlineFallbackEnabled ? qsTr("No lyrics found") : qsTr("No local lyrics found"))
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+
+                        TextButton {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: Lyrics.onlineFallbackEnabled ? qsTr("Retry") : qsTr("Enable online lookup")
+                            Accessible.name: Lyrics.onlineFallbackEnabled ? qsTr("Retry lyrics lookup") : qsTr("Enable online lyrics lookup")
+                            type: TextButton.Tonal
+                            onClicked: {
+                                if (Lyrics.onlineFallbackEnabled)
+                                    Lyrics.refresh();
+                                else
+                                    Lyrics.setOnlineFallbackEnabled(true);
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -345,6 +515,33 @@ Item {
                 Config.save();
             }
         }
+
+        Transport {
+            visible: root.hasPlayer && Players.list.length > 1
+            glyph: "arrows-exchange"
+            name: qsTr("Switch media player")
+            usable: Players.list.length > 1
+
+            function onClicked(): void {
+                const list = Players.list;
+                if (list.length < 2)
+                    return;
+                const idx = list.indexOf(Players.active);
+                Players.manualActive = list[(idx + 1 + list.length) % list.length];
+            }
+        }
+
+        Transport {
+            visible: root.tower && root.hasPlayer
+            glyph: "file-text"
+            name: root.lyricsOpen ? qsTr("Hide lyrics") : qsTr("Show lyrics")
+            usable: true
+            lit: root.lyricsOpen
+
+            function onClicked(): void {
+                root.lyricsOpen = !root.lyricsOpen;
+            }
+        }
     }
 
     // Tape counter over the segmented seek meter.
@@ -443,6 +640,25 @@ Item {
         pressed: btnState.pressed
         hovered: btnState.containsMouse
         accessibleName: btn.name
+        activeFocusOnTab: btn.usable
+        onActiveFocusChanged: {
+            if (activeFocus)
+                FocusMode.reportFocus(btnState.pressed);
+        }
+        Keys.onTabPressed: event => FocusMode.handleTab(btn, event, false)
+        Keys.onBacktabPressed: event => FocusMode.handleTab(btn, event, true)
+        Keys.onReturnPressed: event => {
+            if (btn.usable) {
+                btn.onClicked();
+                event.accepted = true;
+            }
+        }
+        Keys.onSpacePressed: event => {
+            if (btn.usable) {
+                btn.onClicked();
+                event.accepted = true;
+            }
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -471,6 +687,10 @@ Item {
                 color: btn.lit ? Signal.palette.onSignalWell : btn.usable ? Signal.palette.ink : Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.large
             }
+        }
+
+        FocusRing {
+            radius: Appearance.rounding.small
         }
     }
 }

@@ -130,128 +130,159 @@ DeviceList {
     }
 
     delegate: Component {
-        StyledRect {
-            id: device
+        Column {
+            id: delegateRoot
 
+            required property int index
             required property BluetoothDevice modelData
-            readonly property bool loading: modelData && (modelData.state === BluetoothDeviceState.Connecting || modelData.state === BluetoothDeviceState.Disconnecting)
-            readonly property bool connected: modelData && modelData.state === BluetoothDeviceState.Connected
+
+            readonly property bool isPairedGroup: !!(modelData && (modelData.connected || modelData.bonded))
+            readonly property bool showSectionHeader: {
+                if (index === 0)
+                    return true;
+                const prev = deviceModel.values[index - 1];
+                const prevPaired = !!(prev && (prev.connected || prev.bonded));
+                return prevPaired !== isPairedGroup;
+            }
 
             width: ListView.view ? ListView.view.width : undefined
-            implicitHeight: deviceInner.implicitHeight + Appearance.padding.normal * 2
+            spacing: Appearance.spacing.smaller
 
-            color: root.activeItem === modelData ? Signal.palette.signalWell : "transparent"
-            radius: 0
-
-            OnAirBar {
-                edge: "left"
-                active: root.activeItem === modelData
+            Eyebrow {
+                visible: delegateRoot.showSectionHeader
+                topPadding: delegateRoot.index > 0 ? Appearance.padding.small : 0
+                label: delegateRoot.isPairedGroup ? qsTr("Paired") : qsTr("Available")
+                color: Signal.palette.inkMuted
             }
 
-            Accessible.role: Accessible.Button
-            Accessible.name: (modelData ? modelData.name : qsTr("Unknown")) + (device.connected ? qsTr(", connected") : "")
+            StyledRect {
+                id: device
 
-            Interactive {
-                id: stateLayer
+                readonly property BluetoothDevice modelData: delegateRoot.modelData
+                readonly property bool loading: modelData && (modelData.state === BluetoothDeviceState.Connecting || modelData.state === BluetoothDeviceState.Disconnecting)
+                readonly property bool connected: modelData && modelData.state === BluetoothDeviceState.Connected
 
-                function onClicked(): void {
-                    if (device.modelData)
-                        root.session.bt.active = device.modelData;
+                width: parent.width
+                implicitHeight: deviceInner.implicitHeight + Appearance.padding.normal * 2
+
+                color: root.activeItem === modelData ? Signal.palette.signalWell : "transparent"
+                radius: 0
+
+                OnAirBar {
+                    edge: "left"
+                    active: root.activeItem === modelData
                 }
-            }
 
-            RowLayout {
-                id: deviceInner
+                Accessible.role: Accessible.Button
+                Accessible.name: (modelData ? modelData.name : qsTr("Unknown")) + (device.connected ? qsTr(", connected") : "")
 
-                anchors.fill: parent
-                anchors.margins: Appearance.padding.normal
+                Interactive {
+                    id: stateLayer
 
-                spacing: Appearance.spacing.normal
+                    function onClicked(): void {
+                        if (device.modelData)
+                            root.session.bt.active = device.modelData;
+                    }
+                }
 
-                StyledRect {
-                    implicitWidth: implicitHeight
-                    implicitHeight: icon.implicitHeight + Appearance.padding.normal * 2
+                RowLayout {
+                    id: deviceInner
 
-                    radius: Appearance.rounding.small
-                    color: device.connected ? Signal.palette.signalWell : (device.modelData && device.modelData.bonded) ? Signal.palette.signalWell : "transparent"
+                    anchors.fill: parent
+                    anchors.margins: Appearance.padding.normal
+
+                    spacing: Appearance.spacing.normal
 
                     StyledRect {
-                        anchors.fill: parent
-                        radius: parent.radius
-                        color: Qt.alpha(device.connected ? Signal.palette.onSignalWell : (device.modelData && device.modelData.bonded) ? Signal.palette.onSignalWell : Signal.palette.ink, stateLayer.pressed ? 0.1 : stateLayer.containsMouse ? 0.08 : 0)
-                    }
+                        implicitWidth: implicitHeight
+                        implicitHeight: icon.implicitHeight + Appearance.padding.normal * 2
 
-                    Glyph {
-                        id: icon
+                        radius: Appearance.rounding.small
+                        color: device.connected ? Signal.palette.signalWell : (device.modelData && device.modelData.bonded) ? Signal.palette.signalWell : "transparent"
 
-                        anchors.centerIn: parent
-                        name: Icons.getBluetoothIcon(device.modelData ? device.modelData.icon : "")
-                        color: device.connected ? Signal.palette.onSignalWell : (device.modelData && device.modelData.bonded) ? Signal.palette.onSignalWell : Signal.palette.ink
-                        font.pointSize: Appearance.font.size.large
-                    }
-                }
+                        StyledRect {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: Qt.alpha(device.connected ? Signal.palette.onSignalWell : (device.modelData && device.modelData.bonded) ? Signal.palette.onSignalWell : Signal.palette.ink, stateLayer.pressed ? 0.1 : stateLayer.containsMouse ? 0.08 : 0)
+                        }
 
-                ColumnLayout {
-                    Layout.fillWidth: true
+                        Glyph {
+                            id: icon
 
-                    spacing: 0
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: device.modelData ? (device.modelData.name || device.modelData.address || qsTr("Unknown")) : qsTr("Unknown")
-                        elide: Text.ElideRight
-                    }
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: (device.modelData ? device.modelData.address : "") + (device.connected ? qsTr(" (Connected)") : (device.modelData && device.modelData.bonded) ? qsTr(" (Paired)") : "")
-                        color: Signal.palette.inkMuted
-                        font.pointSize: Appearance.font.size.small
-                        elide: Text.ElideRight
-                    }
-                }
-
-                StyledRect {
-                    id: connectBtn
-
-                    implicitWidth: implicitHeight
-                    implicitHeight: connectIcon.implicitHeight + Appearance.padding.smaller * 2
-
-                    radius: Appearance.rounding.small
-                    color: Qt.alpha(Signal.palette.signalWell, device.connected ? 1 : 0)
-
-                    CircularIndicator {
-                        anchors.fill: parent
-                        running: device.loading
-                    }
-
-                    Interactive {
-                        color: device.connected ? Signal.palette.onSignalWell : Signal.palette.ink
-                        disabled: device.loading
-
-                        function onClicked(): void {
-                            if (device.loading)
-                                return;
-
-                            if (device.connected)
-                                root.session.bt.disconnectDevice(device.modelData);
-                            else
-                                root.session.bt.connectDevice(device.modelData);
+                            anchors.centerIn: parent
+                            name: Icons.getBluetoothIcon(device.modelData ? device.modelData.icon : "")
+                            color: device.connected ? Signal.palette.onSignalWell : (device.modelData && device.modelData.bonded) ? Signal.palette.onSignalWell : Signal.palette.ink
+                            font.pointSize: Appearance.font.size.large
                         }
                     }
 
-                    Glyph {
-                        id: connectIcon
+                    ColumnLayout {
+                        Layout.fillWidth: true
 
-                        anchors.centerIn: parent
-                        animate: true
-                        name: device.connected ? "link-off" : "link"
-                        color: device.connected ? Signal.palette.onSignalWell : Signal.palette.ink
+                        spacing: 0
 
-                        opacity: device.loading ? 0 : 1
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: device.modelData ? (device.modelData.name || device.modelData.address || qsTr("Unknown")) : qsTr("Unknown")
+                            elide: Text.ElideRight
+                        }
 
-                        Behavior on opacity {
-                            Anim {}
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: (device.modelData ? device.modelData.address : "") + (device.connected ? qsTr(" (Connected)") : (device.modelData && device.modelData.bonded) ? qsTr(" (Paired)") : "")
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    StyledRect {
+                        id: connectBtn
+
+                        implicitWidth: implicitHeight
+                        implicitHeight: Math.max(24, connectIcon.implicitHeight + Appearance.padding.smaller * 2)
+
+                        radius: Appearance.rounding.small
+                        color: Qt.alpha(Signal.palette.signalWell, device.connected ? 1 : 0)
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: device.connected
+                            ? qsTr("Disconnect %1").arg(device.modelData ? (device.modelData.name || device.modelData.address || qsTr("device")) : qsTr("device"))
+                            : qsTr("Connect %1").arg(device.modelData ? (device.modelData.name || device.modelData.address || qsTr("device")) : qsTr("device"))
+
+                        CircularIndicator {
+                            anchors.fill: parent
+                            running: device.loading
+                        }
+
+                        Interactive {
+                            color: device.connected ? Signal.palette.onSignalWell : Signal.palette.ink
+                            disabled: device.loading
+
+                            function onClicked(): void {
+                                if (device.loading)
+                                    return;
+
+                                if (device.connected)
+                                    root.session.bt.disconnectDevice(device.modelData);
+                                else
+                                    root.session.bt.connectDevice(device.modelData);
+                            }
+                        }
+
+                        Glyph {
+                            id: connectIcon
+
+                            anchors.centerIn: parent
+                            animate: true
+                            name: device.connected ? "link-off" : "link"
+                            color: device.connected ? Signal.palette.onSignalWell : Signal.palette.ink
+
+                            opacity: device.loading ? 0 : 1
+
+                            Behavior on opacity {
+                                Anim {}
+                            }
                         }
                     }
                 }

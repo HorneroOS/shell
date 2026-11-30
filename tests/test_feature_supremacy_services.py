@@ -384,6 +384,8 @@ def test_lyrics_qml_opt_in_and_zero_timer_when_hidden_or_paused():
     assert "pragma Singleton" in src
     assert "property bool onlineFallbackEnabled: false" in src
     assert "running: root.visible && root.isPlaying && root.synced" in src
+    assert "interval: 400" in src
+    assert "function previewPosition(" in src
     assert "/lyrics" in src
     assert '"unavailable"' in src
 
@@ -506,16 +508,26 @@ def test_capture_pane_has_ocr_and_tessdata_section():
 
 def test_audio_pane_equalizer_presets_safety_studio_guard_and_spectrum_separation():
     pane = (ROOT / "modules" / "controlcenter" / "audio" / "AudioPane.qml").read_text(encoding="utf-8")
+    profiles_js = (SERVICES / "profiles.js").read_text(encoding="utf-8")
     assert 'title: qsTr("Audio Equalizer (PipeWire DSP)")' in pane
     for freq in ("32Hz", "64Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "16kHz"):
         assert f'"{freq}"' in pane, freq
-    for preset in ("Flat", "Warm", "Vocal", "Bass Boost", "Studio Monitor", "Late Night"):
-        assert f'"{preset}"' in pane, preset
+    for preset_id in ("flat", "warm", "vocal", "bass-boost", "studio-monitor", "late-night"):
+        assert f'id: "{preset_id}"' in profiles_js, preset_id
+    for preset_label in ("Flat", "Warm", "Vocal", "Bass Boost", "Studio Monitor", "Late Night"):
+        assert f'label: "{preset_label}"' in profiles_js, preset_label
+    assert "Profiles.AUDIO_EQ_PRESETS" in pane
+    assert "Profiles.parseAudioEqStatus(" in pane
     assert "Studio Pro-Audio Bypass Guard" in pane
     assert "Experience.studio" in pane
-    assert "eqSafetyCap" in pane
+    assert "Automatic preamp headroom" in pane
+    assert "eqAutoPreampDb" in pane
     assert "eqBalance" in pane and "eqMono" in pane
     assert "Spectrum Visualizer" in pane
     assert '"audio", "eq"' in pane
-    assert "easyeffects" in pane and "filter-chain" in pane
+    assert '"audio", "eq", "status"' in pane
+    assert '"sh", "-c"' not in pane
+    assert '"apply"' not in pane
+    assert "pipewire-filter-chain" in pane
     assert "DSP backend unavailable" in pane
+    assert "Restart PipeWire" in pane

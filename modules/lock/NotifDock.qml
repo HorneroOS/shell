@@ -76,21 +76,27 @@ ColumnLayout {
             }
         }
 
-        StyledListView {
+        Loader {
             anchors.fill: parent
+            active: !root.contentHidden
 
-            visible: !root.contentHidden
-            spacing: Appearance.spacing.small
-            clip: true
+            sourceComponent: StyledListView {
+                anchors.fill: parent
 
-            model: ScriptModel {
-                values: {
-                    const list = Notifs.notClosed.map(n => [n.appName, null]);
-                    return [...new Map(list).keys()];
+                spacing: Appearance.spacing.small
+                clip: true
+
+                model: ScriptModel {
+                    values: {
+                        if (root.contentHidden)
+                            return [];
+                        const list = Notifs.notClosed.map(n => [n.appName, null]);
+                        return [...new Map(list).keys()];
+                    }
                 }
-            }
 
-            delegate: NotifGroup {}
+                delegate: NotifGroup {}
+            }
         }
     }
 }

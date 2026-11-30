@@ -4,6 +4,7 @@ import qs.components
 import qs.components.controls
 import qs.components.containers
 import qs.components.misc
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell
@@ -25,7 +26,13 @@ Scope {
     id: root
 
     property bool open: false
+    property bool _retained: false
     property string initialQuery: ""
+
+    onOpenChanged: {
+        if (root.open)
+            root._retained = true;
+    }
 
     function show(query: string): void {
         if (Compositor.hasFullscreenOnFocusedOutput())
@@ -91,7 +98,7 @@ Scope {
     }
 
     LazyLoader {
-        active: root.open
+        active: root.open || root._retained
 
         StyledWindow {
             id: win
@@ -102,7 +109,7 @@ Scope {
             // (tests/test_gaming_focus_contract.py); show() refuses under one.
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             anchors.top: true
             anchors.bottom: true
@@ -110,11 +117,24 @@ Scope {
             anchors.right: true
 
             Rectangle {
+                property bool _ready: false
+
                 anchors.fill: parent
                 color: Qt.alpha(Signal.palette.scrim, 0.55)
+                opacity: _ready && root.open ? 1 : 0
+                Component.onCompleted: _ready = true
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: root.open ? Choreography.fadeIn : Choreography.fade
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: root.open ? Choreography.curves.enter : Choreography.curves.exit
+                    }
+                }
 
                 MouseArea {
                     anchors.fill: parent
+                    enabled: root.open
                     onClicked: root.hide()
                 }
             }
@@ -123,8 +143,13 @@ Scope {
                 anchors.centerIn: parent
                 width: Math.min(980, win.width - 48)
                 height: Math.min(760, win.height - 64)
+                closing: !root.open
                 initialQuery: root.initialQuery
                 onCloseRequested: root.hide()
+                onExited: {
+                    if (!root.open)
+                        root._retained = false;
+                }
                 onRunRequested: entry => {
                     runLater.entry = entry;
                     root.hide();

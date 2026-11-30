@@ -38,3 +38,48 @@ def test_lock_card_is_large_calm_and_never_crossed_by_the_hairline():
     assert "Accessible.role: Accessible.AlertMessage" in center and '"alert-triangle"' in center
     assert "Num lock is ON" not in center and "Num lock and" not in center
     assert "(root.width - center.implicitWidth) / 2" in content, "hairline clipped beside the centre column"
+
+
+def test_lock_pam_clears_buffer_and_stops_retry_on_unlock():
+    pam = (ROOT / "modules" / "lock" / "Pam.qml").read_text()
+    unlock_block = pam.split("function onUnlock(): void {", 1)[1].split("}", 1)[0]
+    for needle in (
+        'root.buffer = ""',
+        'root.state = ""',
+        'root.fprintState = ""',
+        'root.lockMessage = ""',
+        "errorRetry.stop()",
+        "stateReset.stop()",
+        "fprintStateReset.stop()",
+        "fprint.abort()",
+    ):
+        assert needle in unlock_block, needle
+    retry_block = pam.split("id: errorRetry", 1)[1].split("Timer {", 1)[0]
+    assert "if (root.lock.secure)" in retry_block
+
+
+def test_lock_unlock_and_media_controls_use_interactive_without_focus_hijack():
+    center = CENTER.read_text()
+    media = (ROOT / "modules" / "lock" / "Media.qml").read_text()
+    assert "if (!activeFocus)\n                            forceActiveFocus();" not in center
+    assert "if (!activeFocus)\n                        forceActiveFocus();" not in center
+    assert "Interactive {" in center
+    assert "activeFocusOnTab: true" in center
+    assert "Interactive {" in media
+    assert "StateLayer {" not in media
+
+
+def test_lock_notif_dock_unloads_when_hidden():
+    dock = (ROOT / "modules" / "lock" / "NotifDock.qml").read_text()
+    assert "active: !root.contentHidden" in dock
+    assert "if (root.contentHidden)\n                            return [];" in dock
+
+
+def test_lock_surface_stops_entrance_anims_and_skips_blur_in_high_contrast():
+    surface = (ROOT / "modules" / "lock" / "LockSurface.qml").read_text()
+    assert "initAnim.stop();" in surface
+    assert "contentInitAnim.stop();" in surface
+    assert "unlockAnim.restart();" in surface
+    assert "FadeAnim {" in surface
+    assert "active: !Config.appearance.highContrast" in surface
+    assert "Loader {" in surface

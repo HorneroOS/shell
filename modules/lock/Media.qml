@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.config
 import QtQuick
@@ -117,9 +118,15 @@ RowLayout {
         Accessible.role: Accessible.Button
         Accessible.name: ctl.name
 
-        StateLayer {
+        Interactive {
             disabled: !ctl.usable
             radius: parent.radius
+
+            Keys.onEscapePressed: event => {
+                if (root.lock && typeof root.lock.focusEntryRequested === "function")
+                    root.lock.focusEntryRequested();
+                event.accepted = true;
+            }
 
             function onClicked(): void {
                 ctl.onClicked();

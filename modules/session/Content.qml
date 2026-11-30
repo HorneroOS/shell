@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.atmosphere
+import qs.components.controls
 import qs.services
 import qs.config
 import qs.utils
@@ -69,6 +70,8 @@ Column {
         function onSessionChanged(): void {
             if (root.visibilities.session)
                 SysInfo.refreshUptime();
+            else
+                root.armedAction = "";
         }
     }
 
@@ -89,6 +92,7 @@ Column {
         icon: Config.session.icons.logout
         command: Config.session.commands.logout
 
+        KeyNavigation.up: reboot
         KeyNavigation.down: shutdown
 
         Component.onCompleted: forceActiveFocus()
@@ -96,8 +100,8 @@ Column {
         Connections {
             target: root.visibilities
 
-            function onLauncherChanged(): void {
-                if (!root.visibilities.launcher)
+            function onSessionChanged(): void {
+                if (root.visibilities.session)
                     logout.forceActiveFocus();
             }
         }
@@ -136,6 +140,7 @@ Column {
         command: Config.session.commands.reboot
 
         KeyNavigation.up: hibernate
+        KeyNavigation.down: logout
     }
 
     // Footer: the hornero dozing beside a quiet hint, in the active voice.
@@ -170,9 +175,11 @@ Column {
 
         spacing: 0
         focus: true
+        activeFocusOnTab: true
 
         Keys.onEnterPressed: root.runOrArm(entry.action, entry.command)
         Keys.onReturnPressed: root.runOrArm(entry.action, entry.command)
+        Keys.onSpacePressed: root.runOrArm(entry.action, entry.command)
         Keys.onEscapePressed: event => {
             if (root.armedAction.length > 0) {
                 root.armedAction = ""; // first Escape disarms
@@ -182,30 +189,42 @@ Column {
             }
         }
         Keys.onPressed: event => {
+            if (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier))) {
+                if (KeyNavigation.up) {
+                    KeyNavigation.up.forceActiveFocus(Qt.BacktabFocusReason);
+                    FocusMode.keyboard = true;
+                    event.accepted = true;
+                }
+                return;
+            }
+            if (event.key === Qt.Key_Tab) {
+                if (KeyNavigation.down) {
+                    KeyNavigation.down.forceActiveFocus(Qt.TabFocusReason);
+                    FocusMode.keyboard = true;
+                    event.accepted = true;
+                }
+                return;
+            }
             if (!Config.session.vimKeybinds)
                 return;
 
             if (event.modifiers & Qt.ControlModifier) {
                 if (event.key === Qt.Key_J && KeyNavigation.down) {
-                    KeyNavigation.down.focus = true;
+                    KeyNavigation.down.forceActiveFocus(Qt.TabFocusReason);
+                    FocusMode.keyboard = true;
                     event.accepted = true;
                 } else if (event.key === Qt.Key_K && KeyNavigation.up) {
-                    KeyNavigation.up.focus = true;
-                    event.accepted = true;
-                }
-            } else if (event.key === Qt.Key_Tab && KeyNavigation.down) {
-                KeyNavigation.down.focus = true;
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier))) {
-                if (KeyNavigation.up) {
-                    KeyNavigation.up.focus = true;
+                    KeyNavigation.up.forceActiveFocus(Qt.BacktabFocusReason);
+                    FocusMode.keyboard = true;
                     event.accepted = true;
                 }
             }
         }
 
         onActiveFocusChanged: {
-            if (!activeFocus && root.armedAction === entry.action)
+            if (activeFocus)
+                FocusMode.reportFocus(rowStateLayer.pressed);
+            else if (root.armedAction === entry.action)
                 root.armedAction = "";
         }
 
@@ -226,13 +245,26 @@ Column {
             Accessible.onPressAction: root.runOrArm(entry.action, entry.command)
 
             StateLayer {
+                id: rowStateLayer
+
                 radius: parent.radius
                 color: entry.armed ? Signal.palette.onAlertWell : Signal.palette.ink
 
+                onPressedChanged: {
+                    if (pressed)
+                        FocusMode.reportPointer();
+                }
+
                 function onClicked(): void {
+                    FocusMode.reportPointer();
                     entry.forceActiveFocus();
                     root.runOrArm(entry.action, entry.command);
                 }
+            }
+
+            FocusRing {
+                radius: button.radius + 2
+                visible: entry.visible && entry.activeFocus && FocusMode.keyboard && entry.enabled
             }
 
             Rectangle {

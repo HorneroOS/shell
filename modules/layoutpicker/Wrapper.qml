@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.motion
 import qs.config
 import Quickshell
 import QtQuick
@@ -13,16 +14,31 @@ Item {
     required property PersistentProperties visibilities
     required property var panels
 
+    readonly property bool shouldBeActive: root.visibilities.layoutPicker
     readonly property real nonAnimWidth: content.item?.implicitWidth ?? 0
     readonly property real nonAnimHeight: content.item?.implicitHeight ?? 0
 
-    visible: width > 0 && height > 0
+    function _syncRetained(): void {
+        if (!shouldBeActive && width <= 0 && height <= 0 && content.opacity <= 0)
+            content.retained = false;
+    }
+
+    visible: (width > 0 && height > 0) || content.opacity > 0
     implicitWidth: 0
     implicitHeight: 0
 
+    onShouldBeActiveChanged: {
+        if (shouldBeActive)
+            content.retained = true;
+        else
+            _syncRetained();
+    }
+    onWidthChanged: _syncRetained()
+    onHeightChanged: _syncRetained()
+
     states: State {
         name: "visible"
-        when: root.visibilities.layoutPicker
+        when: root.shouldBeActive
 
         PropertyChanges {
             root.implicitWidth: root.nonAnimWidth
@@ -35,22 +51,21 @@ Item {
             from: ""
             to: "visible"
 
-            Anim {
+            MotionAnim {
                 target: root
                 properties: "implicitWidth,implicitHeight"
-                duration: Appearance.anim.durations.settle
-                easing.bezierCurve: Appearance.anim.curves.settle
+                kind: "settle"
             }
         },
         Transition {
             from: "visible"
             to: ""
 
-            Anim {
+            MotionAnim {
                 target: root
                 properties: "implicitWidth,implicitHeight"
-                duration: Appearance.anim.durations.medium
-                easing.bezierCurve: Appearance.anim.curves.standard
+                kind: "exit"
+                speed: "brief"
             }
         }
     ]
@@ -60,7 +75,19 @@ Item {
 
         anchors.centerIn: parent
 
-        Component.onCompleted: active = Qt.binding(() => root.visibilities.layoutPicker || root.visible)
+        opacity: root.shouldBeActive ? 1 : 0
+        onOpacityChanged: root._syncRetained()
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.shouldBeActive ? Choreography.fadeIn : Choreography.fade
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.shouldBeActive ? Choreography.curves.enter : Choreography.curves.exit
+            }
+        }
+
+        property bool retained: false
+        active: root.shouldBeActive || retained
 
         sourceComponent: Content {
             visibilities: root.visibilities

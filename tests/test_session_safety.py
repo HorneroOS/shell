@@ -32,3 +32,33 @@ def test_session_actions_require_arm():
     for pat in ["onEnterPressed: Quickshell", "onReturnPressed: Quickshell",
                 "onClicked(): void {\n                Quickshell"]:
         assert pat not in text, f"unconfirmed execution path: {pat!r}"
+
+
+def test_session_tab_navigation_and_focus_contract():
+    text = _text()
+    assert "activeFocusOnTab: true" in text
+    assert "Keys.onSpacePressed: root.runOrArm(entry.action, entry.command)" in text
+    assert "FocusRing {" in text
+    assert "FocusMode.reportFocus" in text
+    assert "FocusMode.reportPointer" in text
+    # Tab/Backtab must be handled before the vimKeybinds guard.
+    assert text.index("Qt.Key_Tab") < text.index("if (!Config.session.vimKeybinds)")
+    assert "KeyNavigation.up: reboot" in text
+    assert "KeyNavigation.down: logout" in text
+
+
+def test_session_disarms_on_close_and_never_hooks_launcher():
+    text = _text()
+    assert "onLauncherChanged" not in text
+    assert 'root.armedAction = ""' in text
+    session_handler = text.split("function onSessionChanged(): void {", 1)[1].split("function runOrArm", 1)[0]
+    assert 'root.armedAction = ""' in session_handler
+
+
+def test_session_wrapper_uses_motion_anim_and_retained_fade():
+    wrapper = (ROOT / "modules" / "session" / "Wrapper.qml").read_text()
+    assert 'kind: "settle"' in wrapper
+    assert 'kind: "exit"' in wrapper
+    assert "Choreography.fadeIn" in wrapper
+    assert "Choreography.fade" in wrapper
+    assert "curves.settle" not in wrapper

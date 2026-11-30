@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -14,8 +15,12 @@ StyledRect {
     id: sheet
 
     property string initialQuery: ""
+    property bool closing: false
+    property bool _shown: false
+    readonly property bool _visibleState: sheet._shown && !sheet.closing
 
     signal closeRequested
+    signal exited
     signal runRequested(var entry)
 
     property string query: sheet.initialQuery
@@ -47,28 +52,42 @@ StyledRect {
     border.width: 1
     border.color: Signal.palette.ruleStrong
 
-    opacity: 0
-    scale: Appearance.anim.spatial ? 0.97 : 1
+    opacity: sheet._visibleState ? 1 : 0
+    scale: Choreography.morph ? (sheet._visibleState ? 1 : 0.97) : 1
+    onOpacityChanged: {
+        if (sheet.closing && opacity <= 0)
+            sheet.exited();
+    }
+    onClosingChanged: {
+        if (!closing)
+            search.forceActiveFocus();
+    }
+
+    Accessible.role: Accessible.Dialog
+    Accessible.name: qsTr("Keybindings")
+
     Component.onCompleted: {
-        opacity = 1;
-        scale = 1;
+        sheet._shown = true;
         search.forceActiveFocus();
     }
     Behavior on opacity {
-        Anim {
-            duration: Appearance.anim.durations.short
+        NumberAnimation {
+            duration: sheet._visibleState ? Choreography.fadeIn : Choreography.fade
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: sheet._visibleState ? Choreography.curves.enter : Choreography.curves.exit
         }
     }
     Behavior on scale {
-        Anim {
-            duration: Appearance.anim.durations.short
-            easing.bezierCurve: Appearance.anim.curves.settleFast
+        enabled: Choreography.morph
+        MotionAnim {
+            kind: "settleFast"
         }
     }
 
     // Swallow clicks so the scrim behind does not close the sheet.
     MouseArea {
         anchors.fill: parent
+        Accessible.ignored: true
     }
 
     onQueryChanged: sheet.selected = 0
@@ -106,7 +125,7 @@ StyledRect {
 
     function startCapture(): void {
         const e = sheet.current;
-        if (!e || e.submap !== "" || e.source === "live" || !Keybinds.managed)
+        if (!e || e.submap !== "" || e.source === "live" || !Keybinds.managed || !Compositor.isHyprland)
             return;
         sheet.target = e;
         sheet.captured = "";
@@ -181,7 +200,19 @@ StyledRect {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: Keybinds.loading && !Keybinds.loaded ? qsTr("Reading the compositor…") : Keybinds.error !== "" ? Keybinds.error : qsTr("%1 binds · %2").arg(sheet.rows.length).arg(Keybinds.live ? qsTr("live from Hyprland") : qsTr("from config files"))
+                    text: {
+                        if (Keybinds.loading && !Keybinds.loaded)
+                            return qsTr("Reading the compositor…");
+                        if (!Compositor.isHyprland) {
+                            const host = Compositor.isNiri ? "Niri" : "Wayland";
+                            if (sheet.rows.length > 0)
+                                return qsTr("%1 binds · read-only on %2").arg(sheet.rows.length).arg(host);
+                            return qsTr("Live keybinding inspection requires Hyprland (running on %1)").arg(host);
+                        }
+                        if (Keybinds.error !== "")
+                            return Keybinds.error;
+                        return qsTr("%1 binds · %2").arg(sheet.rows.length).arg(Keybinds.live ? qsTr("live from Hyprland") : qsTr("from config files"));
+                    }
                     color: Signal.palette.inkMuted
                     font.pointSize: Appearance.font.size.small
                     elide: Text.ElideRight
@@ -218,7 +249,12 @@ StyledRect {
             radius: Appearance.rounding.normal
             color: Signal.palette.sunken
             border.width: 1
-            border.color: search.activeFocus ? Signal.palette.focus : Signal.palette.rule
+            border.color: Signal.palette.rule
+
+            FocusRing {
+                radius: parent.radius + 2
+                visible: parent.visible && search.activeFocus && search.enabled
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -249,9 +285,9 @@ StyledRect {
                                 search.text = "";
                             else
                                 sheet.closeRequested();
-                        } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N) || event.key === Qt.Key_Tab) {
+                        } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N)) {
                             sheet.move(1);
-                        } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P) || event.key === Qt.Key_Backtab) {
+                        } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P)) {
                             sheet.move(-1);
                         } else if (event.key === Qt.Key_PageDown) {
                             sheet.move(8);
@@ -262,7 +298,7 @@ StyledRect {
                         } else if (ctrl && event.key === Qt.Key_E) {
                             sheet.startCapture();
                         } else if (ctrl && event.key === Qt.Key_D) {
-                            if (sheet.current && sheet.current.submap === "" && sheet.current.source !== "live" && Keybinds.isLua)
+                            if (Compositor.isHyprland && sheet.current && sheet.current.submap === "" && sheet.current.source !== "live" && Keybinds.isLua)
                                 Keybinds.disable(sheet.current.combo);
                         } else if (ctrl && event.key === Qt.Key_Z) {
                             if (Keybinds.undoDepth > 0)
@@ -474,6 +510,11 @@ StyledRect {
 
                 focus: sheet.mode !== "idle"
                 Keys.onPressed: event => {
+                    if (sheet.mode === "confirm" && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                        FocusMode.keyboard = true;
+                        event.accepted = false;
+                        return;
+                    }
                     event.accepted = true;
                     if (event.key === Qt.Key_Escape) {
                         sheet.cancelCapture();
@@ -521,6 +562,11 @@ StyledRect {
                 RowLayout {
                     visible: sheet.mode === "confirm"
                     spacing: Appearance.spacing.small
+
+                    Keys.onEscapePressed: event => {
+                        sheet.cancelCapture();
+                        event.accepted = true;
+                    }
 
                     Repeater {
                         model: sheet.captured.split("+").map(p => p.trim()).filter(p => p !== "")
@@ -578,21 +624,21 @@ StyledRect {
 
             StyledText {
                 Layout.fillWidth: true
-                text: Keybinds.lastMessage !== "" ? Keybinds.lastMessage : Keybinds.managed ? qsTr("↑↓ select · Enter run · Ctrl+E rebind · Ctrl+D disable · Ctrl+Z undo · Esc close") : qsTr("↑↓ select · Enter run · Esc close · rebinding needs the Hornero config")
+                text: Keybinds.lastMessage !== "" ? Keybinds.lastMessage : (Compositor.isHyprland && Keybinds.managed) ? qsTr("↑↓ select · Enter run · Ctrl+E rebind · Ctrl+D disable · Ctrl+Z undo · Esc close") : qsTr("↑↓ select · Enter run · Esc close · rebinding needs the Hornero config")
                 color: Keybinds.lastOk ? Signal.palette.inkMuted : Signal.palette.alert
                 font.pointSize: Appearance.font.size.smaller
                 elide: Text.ElideRight
             }
 
             TextButton {
-                visible: sheet.current && sheet.current.submap === "" && sheet.current.source !== "live" && Keybinds.managed && sheet.mode === "idle"
+                visible: Compositor.isHyprland && sheet.current && sheet.current.submap === "" && sheet.current.source !== "live" && Keybinds.managed && sheet.mode === "idle"
                 text: qsTr("Rebind")
                 type: TextButton.Tonal
                 onClicked: sheet.startCapture()
             }
 
             TextButton {
-                visible: Keybinds.isLua && Keybinds.undoDepth > 0
+                visible: Compositor.isHyprland && Keybinds.isLua && Keybinds.undoDepth > 0
                 enabled: !Keybinds.busy
                 text: qsTr("Undo")
                 type: TextButton.Tonal

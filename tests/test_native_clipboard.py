@@ -350,3 +350,24 @@ def test_clipboard_qml_enforces_images_dir_containment():
     assert "Model.normalizeImageEntry(imagePath, mime, Date.now(), root.nextId, byteSize, root.imagesDirPath)" in svc
     assert win.count("Clipboard.isSafeImagePath(") >= 4
     assert "Clipboard.isSafeImagePath(" in item
+
+
+def test_clipboard_retained_exit_contrast_and_targets():
+    host = (ROOT / "modules" / "clipboard" / "ClipboardHost.qml").read_text(encoding="utf-8")
+    win = (ROOT / "modules" / "clipboard" / "ClipboardWindow.qml").read_text(encoding="utf-8")
+
+    # Retained exit choreography & profile parity
+    assert "active: root.open || root._retained" in host
+    assert "onExited:" in host
+    assert "Choreography.morph" in win
+    assert "Choreography.fadeIn" in win
+    assert "Choreography.fade" in win
+    assert 'kind: "settleFast"' in win
+
+    # Contrast AA: no inkFaint text on sunken/panel in ClipboardWindow
+    assert "inkFaint" not in win
+
+    # Minimum 24x24 targets on IconButton instances, FocusRing on search, live nowMs dependency
+    assert win.count("Math.max(24,") >= 4
+    assert "FocusRing {" in win
+    assert "sheet.nowMs" in win.split("formatRelativeTime", 1)[0].rsplit("text:", 1)[-1]

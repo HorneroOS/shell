@@ -179,3 +179,31 @@ def test_pane_exposes_every_overlay_setting():
 def test_keys_command_opens_the_overlay_over_ipc():
     ipc = (ROOT / "docs" / "IPC.md").read_text()
     assert "keybinds" in ipc
+
+
+def test_keybinds_compositor_parity_and_retained_motion():
+    svc = (ROOT / "services" / "Keybinds.qml").read_text()
+    overlay = OVERLAY.read_text()
+    sheet = SHEET.read_text()
+
+    # Compositor.isHyprland guards every hyprctl eval call
+    assert svc.count("hyprctl") == svc.count("Compositor.isHyprland")
+    assert "Compositor.isHyprland" in sheet
+
+    # Retained exit fade + Choreography.morph gating
+    assert "active: root.open || root._retained" in overlay
+    assert "onExited:" in overlay
+    assert "Choreography.morph" in sheet
+    assert "Choreography.fadeIn" in sheet
+    assert "Choreography.fade" in sheet
+    assert 'kind: "settleFast"' in sheet
+
+
+def test_keybinds_sheet_tab_unblocked_and_dialog_accessible():
+    sheet = SHEET.read_text()
+    assert "Accessible.role: Accessible.Dialog" in sheet
+    assert "Accessible.ignored: true" in sheet
+    search_block = sheet.split("id: search", 1)[1].split("id: list", 1)[0]
+    assert "Qt.Key_Tab" not in search_block
+    assert "Qt.Key_Backtab" not in search_block
+    assert 'sheet.mode === "confirm" && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)' in sheet

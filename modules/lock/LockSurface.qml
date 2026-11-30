@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.images
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell.Wayland
@@ -21,13 +22,17 @@ WlSessionLockSurface {
 
     readonly property alias unlocking: unlockAnim.running
 
+    signal focusEntryRequested
+
     color: Signal.palette.ground
 
     Connections {
         target: root.lock
 
         function onUnlock(): void {
-            unlockAnim.start();
+            initAnim.stop();
+            contentInitAnim.stop();
+            unlockAnim.restart();
         }
     }
 
@@ -35,19 +40,16 @@ WlSessionLockSurface {
         id: unlockAnim
 
         ParallelAnimation {
-            Anim {
+            FadeAnim {
                 target: content
-                property: "opacity"
+                leaving: true
                 to: 0
-                duration: Appearance.anim.durations.short
-                easing.bezierCurve: Appearance.anim.curves.exit
             }
-            Anim {
+            FadeAnim {
                 target: background
-                property: "opacity"
+                leaving: true
                 to: 0
-                duration: Appearance.anim.durations.long
-                easing.bezierCurve: Appearance.anim.curves.exit
+                duration: Choreography.animated ? Choreography.extended : Choreography.fade
             }
         }
         PropertyAction {
@@ -57,23 +59,22 @@ WlSessionLockSurface {
         }
     }
 
-    Anim {
+    FadeAnim {
         id: initAnim
 
         running: true
         target: background
-        property: "opacity"
         to: 1
-        duration: Appearance.anim.durations.long
+        duration: Choreography.animated ? Choreography.extended : Choreography.fadeIn
     }
 
-    Anim {
+    FadeAnim {
+        id: contentInitAnim
+
         running: true
         target: content
-        property: "opacity"
         to: 1
-        duration: Appearance.anim.durations.medium
-        easing.bezierCurve: Appearance.anim.curves.enter
+        duration: Choreography.animated ? Choreography.medium : Choreography.fadeIn
     }
 
     Item {
@@ -82,18 +83,21 @@ WlSessionLockSurface {
         anchors.fill: parent
         opacity: 0
 
-        CachingImage {
+        Loader {
             anchors.fill: parent
-            visible: !Config.appearance.highContrast
-            path: Wallpapers.current
+            active: !Config.appearance.highContrast
 
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                autoPaddingEnabled: false
-                blurEnabled: true
-                blur: 1
-                blurMax: 64
-                blurMultiplier: 1
+            sourceComponent: CachingImage {
+                path: Wallpapers.current
+
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    autoPaddingEnabled: false
+                    blurEnabled: true
+                    blur: 1
+                    blurMax: 64
+                    blurMultiplier: 1
+                }
             }
         }
 

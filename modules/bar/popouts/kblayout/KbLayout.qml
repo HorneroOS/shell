@@ -95,8 +95,8 @@ ColumnLayout {
             Interactive {
                 id: layer
                 anchors.fill: parent
-                anchors.topMargin: 2
-                anchors.bottomMargin: 2
+                anchors.topMargin: Appearance.spacing.small / 2
+                anchors.bottomMargin: Appearance.spacing.small / 2
 
                 radius: Appearance.rounding.small
                 disabled: rowItem.isDisabled

@@ -1,3 +1,4 @@
+import qs.services
 import Quickshell.Widgets
 import QtQuick
 
@@ -7,6 +8,8 @@ ClippingRectangle {
     color: "transparent"
 
     Behavior on color {
+        enabled: !Signal.transitionActive
+
         CAnim {}
     }
 }

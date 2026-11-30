@@ -34,6 +34,8 @@ Text {
     font.weight: Appearance.font.weight.regular
 
     Behavior on color {
+        enabled: !Signal.transitionActive
+
         CAnim {}
     }
 

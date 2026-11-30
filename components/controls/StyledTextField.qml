@@ -87,10 +87,14 @@ TextField {
     }
 
     Behavior on color {
+        enabled: !Signal.transitionActive
+
         CAnim {}
     }
 
     Behavior on placeholderTextColor {
+        enabled: !Signal.transitionActive
+
         CAnim {}
     }
 }

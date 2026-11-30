@@ -81,26 +81,29 @@ Item {
     // ---- Outputs ----
 
     readonly property rect anchorRect: anchorTracker.rect
-    readonly property var placement: Placement.solve({
-        trigger: root.centred ? null : root._trigger,
-        bar: root._owner,
-        preferredSide: root.preferredSide,
-        previousSide: root._lastSide,
-        screen: {
-            x: root.bounds.x,
-            y: root.bounds.y,
-            width: root.bounds.width,
-            height: root.bounds.height,
-            scale: root.devicePixelRatio,
-            reserved: root.reserved
-        },
-        size: {
-            width: root.preferredWidth,
-            height: root.preferredHeight
-        },
-        gutter: root.gutter,
-        gap: root.gap
-    })
+    readonly property var placement: {
+        void root._placementEpoch;
+        return Placement.solve({
+            trigger: root.centred ? null : root._trigger,
+            bar: root._owner,
+            preferredSide: root.preferredSide,
+            previousSide: root._sideMemo.side,
+            screen: {
+                x: root.bounds.x,
+                y: root.bounds.y,
+                width: root.bounds.width,
+                height: root.bounds.height,
+                scale: root.devicePixelRatio,
+                reserved: root.reserved
+            },
+            size: {
+                width: root.preferredWidth,
+                height: root.preferredHeight
+            },
+            gutter: root.gutter,
+            gap: root.gap
+        });
+    }
     readonly property rect target: Qt.rect(placement.x, placement.y, placement.width, placement.height)
     readonly property string edge: placement.edge
     // closed | opening | open | closing
@@ -129,10 +132,14 @@ Item {
     // ---- Internals ----
 
     property rect _lastTrigger: Qt.rect(0, 0, 0, 0)
-    property string _lastSide: ""
+    // Non-notifying hysteresis memory: mutating `.side` records the previous
+    // solved side without notifying QML's binding graph on `placement`.
+    readonly property var _sideMemo: ({ side: "" })
+    property int _placementEpoch: 0
     property string _revealedKey: ""
     property rect _applied: Qt.rect(0, 0, 0, 0)
     property bool _morphing: false
+    property bool _ready: false
 
     readonly property rect _trigger: anchorTracker.valid ? anchorTracker.rect : _lastTrigger
     readonly property var _owner: {
@@ -160,14 +167,15 @@ Item {
         return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5;
     }
 
-    // Past ~8 px of overshoot use `enter` instead (visual language §11).
-    // The overshoot fraction follows the curve style (smooth: settle
-    // 1.9 %, settleFast 3 %; lively: 5.3 % / 5.8 %; snappy: none).
+    // Past 200 px of travel or ~8 px of overshoot use `enter` instead
+    // (ADR §3, visual language §11). The overshoot fraction follows the curve
+    // style (smooth: settle 1.9 %, settleFast 3 %; lively: 5.3 % / 5.8 %;
+    // snappy: none).
     function _curveFor(fast: bool, travel: real): var {
         const c = Choreography.curves;
         if (fast)
-            return travel * c.settleFastOvershoot > 8 ? c.enter : c.settleFast;
-        return travel * c.settleOvershoot > 8 ? c.enter : c.settle;
+            return (travel > 200 || travel * c.settleFastOvershoot > 8) ? c.enter : c.settleFast;
+        return (travel > 200 || travel * c.settleOvershoot > 8) ? c.enter : c.settle;
     }
 
     function _setGeometry(r: rect): void {
@@ -217,9 +225,11 @@ Item {
         if (root.phase === "closing") {
             // Reopened while fading out: carry on from where the frame is.
             root.phase = "open";
-            root._morphing = true;
+            root._morphing = Choreography.morph;
             root._applied = root.target;
             _animateTo(root.target, false);
+            if (!frameAnim.running)
+                root._morphing = false;
             fadeAnim.from = root.opacity;
             fadeAnim.to = 1;
             fadeAnim.restart();
@@ -229,9 +239,14 @@ Item {
         }
         if (root.phase !== "closed")
             return;
+        if (root._sideMemo.side !== "") {
+            root._sideMemo.side = "";
+            root._placementEpoch++;
+        }
         root.phase = "opening";
-        root._lastSide = "";
         const p = root.placement;
+        if (p.side !== "center")
+            root._sideMemo.side = p.side;
         const t = root.target;
         root._applied = t;
         const hover = root.intent === "hover";
@@ -242,6 +257,8 @@ Item {
             _setGeometry(Qt.rect(s.x, s.y, s.width, s.height));
             root._morphing = !hover;
             _animateTo(t, hover);
+            if (!frameAnim.running)
+                root._morphing = false;
         } else {
             _setGeometry(t);
             if (Choreography.travel && p.side !== "center") {
@@ -264,6 +281,7 @@ Item {
         if (root.phase === "closed" || root.phase === "closing")
             return;
         root.phase = "closing";
+        frameAnim.stop();
         fadeAnim.stop();
         travelAnim.stop();
         // Travel back toward the anchor: against the placement's travel.
@@ -282,7 +300,10 @@ Item {
         root.phase = "closed";
         root._revealedKey = "";
         root._morphing = false;
-        root._lastSide = "";
+        if (root._sideMemo.side !== "") {
+            root._sideMemo.side = "";
+            root._placementEpoch++;
+        }
         travel.x = 0;
         travel.y = 0;
         root.closed();
@@ -291,18 +312,30 @@ Item {
     visible: shown && width > 0 && height > 0
     opacity: 0
 
-    onOpenChanged: open ? _begin() : _end()
-    onTargetChanged: _onTarget()
+    onOpenChanged: {
+        if (root._ready) {
+            if (root.open)
+                _begin();
+            else
+                _end();
+        }
+    }
+    onTargetChanged: {
+        if (root._ready)
+            _onTarget();
+    }
     onKeyChanged: {
-        if (root.phase === "opening" || root.phase === "open") {
+        if (root._ready && (root.phase === "opening" || root.phase === "open")) {
             root._morphing = true;
             root._applied = Qt.rect(-1, -1, -1, -1);
             _onTarget();
+            if (!frameAnim.running)
+                root._morphing = false;
         }
     }
     onPlacementChanged: {
-        if (root.shown && placement.side !== "center")
-            root._lastSide = placement.side;
+        if (root._ready && root.shown && placement.side !== "center")
+            root._sideMemo.side = placement.side;
     }
     on_TriggerChanged: {
         // Remember the last live rect: a trigger destroyed mid-close (bar
@@ -311,6 +344,7 @@ Item {
             root._lastTrigger = anchorTracker.rect;
     }
     Component.onCompleted: {
+        root._ready = true;
         if (root.open)
             _begin();
     }

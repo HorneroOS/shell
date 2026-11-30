@@ -40,9 +40,6 @@ ALLOWLIST = {
     "modules/utilities/RecordingDeleteModal.qml":
         "backdrop click dismisses plus a click shield; the dialog "
         "actions are named TextButtons",
-    "components/StateLayer.qml":
-        "ripple/hover layer embedded in parent controls that carry "
-        "the Accessible name (ButtonBase and friends)",
     "components/controls/CustomMouseArea.qml":
         "wheel-threshold infrastructure base class with no click "
         "semantics of its own",

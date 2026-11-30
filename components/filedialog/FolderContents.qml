@@ -6,6 +6,7 @@ import "../images"
 import qs.services
 import qs.config
 import qs.utils
+import qs.components.motion
 import Hornero.Models
 import Quickshell
 import QtQuick
@@ -184,8 +185,12 @@ Item {
         }
 
         add: Transition {
+            FadeAnim {
+                from: 0
+                to: 1
+            }
             Anim {
-                properties: "opacity,scale"
+                property: "scale"
                 from: 0
                 to: 1
                 duration: Appearance.anim.durations.settle

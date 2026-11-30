@@ -104,8 +104,11 @@ Singleton {
         if (event.WorkspacesChanged?.workspaces instanceof Array)
             workspaces = event.WorkspacesChanged.workspaces;
 
-        if (event.WindowsChanged?.windows instanceof Array)
+        if (event.WindowsChanged?.windows instanceof Array) {
             windows = event.WindowsChanged.windows;
+            const focused = windows.find(window => window.is_focused);
+            focusedWindowId = focused ? focused.id : null;
+        }
 
         if (event.WindowOpenedOrChanged?.window) {
             const updated = event.WindowOpenedOrChanged.window;
@@ -119,6 +122,10 @@ Singleton {
                 next[index] = updated;
             }
             windows = next;
+            if (updated.is_focused)
+                focusedWindowId = updated.id;
+            else if (updated.id === focusedWindowId)
+                focusedWindowId = null;
         }
 
         if (event.WindowClosed && "id" in event.WindowClosed) {
@@ -261,6 +268,34 @@ Singleton {
 
     function windowsForWorkspace(workspaceId: var): var {
         return windows.filter(window => window.workspace_id === workspaceId);
+    }
+
+    function isWindowFullscreen(window: var): bool {
+        return !!window && typeof window === "object" && window.is_fullscreen === true;
+    }
+
+    function hasFullscreenOnWorkspace(workspaceId: var): bool {
+        if (workspaceId === null || workspaceId === undefined)
+            return false;
+        return windowsForWorkspace(workspaceId).some(window => isWindowFullscreen(window));
+    }
+
+    function hasFullscreenOnOutput(outputName: string): bool {
+        if (!outputName)
+            return false;
+        const activeWs = activeWorkspaceForOutput(outputName);
+        if (activeWs)
+            return hasFullscreenOnWorkspace(activeWs.id);
+        return false;
+    }
+
+    function hasFullscreenOnFocusedOutput(): bool {
+        const ws = focusedWorkspace;
+        if (ws)
+            return hasFullscreenOnWorkspace(ws.id);
+        if (focusedOutputName)
+            return hasFullscreenOnOutput(focusedOutputName);
+        return windows.some(window => isWindowFullscreen(window) && (window.is_focused === true || window.id === focusedWindowId));
     }
 
     function outputMetadata(name: string): var {

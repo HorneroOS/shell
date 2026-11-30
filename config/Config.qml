@@ -440,8 +440,17 @@ Singleton {
                 enabled: background.video.enabled,
                 pauseOnFullscreen: background.video.pauseOnFullscreen,
                 pauseOnGameMode: background.video.pauseOnGameMode,
+                pauseOnOccluded: background.video.pauseOnOccluded,
                 batteryLimitEnabled: background.video.batteryLimitEnabled,
                 batteryLimit: background.video.batteryLimit
+            },
+            slideshow: {
+                enabled: background.slideshow.enabled,
+                intervalMs: background.slideshow.intervalMs,
+                order: background.slideshow.order,
+                scope: background.slideshow.scope,
+                pauseOnBattery: background.slideshow.pauseOnBattery,
+                pauseOnFullscreen: background.slideshow.pauseOnFullscreen
             }
         };
     }

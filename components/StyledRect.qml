@@ -1,3 +1,4 @@
+import qs.services
 import QtQuick
 
 Rectangle {
@@ -6,6 +7,8 @@ Rectangle {
     color: "transparent"
 
     Behavior on color {
+        enabled: !Signal.transitionActive
+
         CAnim {}
     }
 }

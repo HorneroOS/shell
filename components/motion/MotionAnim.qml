@@ -24,7 +24,11 @@ NumberAnimation {
             "settleFast": "settleFast"
         })
 
-    duration: Choreography[speed !== "" ? speed : (_defaults[kind] ?? "medium")] ?? Choreography.medium
+    readonly property string _requestedToken: speed !== "" ? speed : (_defaults[kind] ?? "medium")
+    readonly property bool _fallbackSettle: (_requestedToken === "settle" || _requestedToken === "settleFast") && !Choreography.morph && Choreography.animated
+    readonly property string _durationToken: _fallbackSettle ? (_requestedToken === "settle" ? "medium" : "brief") : _requestedToken
+
+    duration: Choreography[_durationToken] ?? Choreography.medium
     easing.type: Easing.BezierSpline
-    easing.bezierCurve: Choreography.curves[kind] ?? Choreography.curves.standard
+    easing.bezierCurve: (!Choreography.spatial && (kind === "settle" || kind === "settleFast")) ? Choreography.curves.standard : (Choreography.curves[kind] ?? Choreography.curves.standard)
 }

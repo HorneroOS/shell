@@ -220,12 +220,16 @@ Singleton {
     }
 
     function hasFullscreenOnScreen(screen: var): bool {
+        if (isNiri)
+            return !!screen && Niri.hasFullscreenOnOutput(screen.name);
         if (!isHyprland)
             return false;
         return Hypr.monitorFor(screen)?.activeWorkspace?.toplevels.values.some(window => ExperienceModel.isFullscreenState(window.lastIpcObject.fullscreen)) ?? false;
     }
 
     function hasFullscreenOnFocusedOutput(): bool {
+        if (isNiri)
+            return Niri.hasFullscreenOnFocusedOutput();
         if (!isHyprland)
             return false;
         return Hypr.focusedWorkspace?.toplevels.values.some(window => ExperienceModel.isFullscreenState(window.lastIpcObject.fullscreen)) ?? false;
@@ -372,6 +376,13 @@ Singleton {
     function switchKeyboardLayout(index: int): bool {
         if (isNiri)
             return Niri.switchKeyboardLayout(index);
+        if (isHyprland && index >= 0) {
+            if (hyprKbLayoutProcess.running)
+                return false;
+            hyprKbLayoutProcess.command = ["hyprctl", "switchxkblayout", "all", String(index)];
+            hyprKbLayoutProcess.running = true;
+            return true;
+        }
         return false;
     }
 
@@ -594,6 +605,15 @@ Singleton {
             "fullscreen": ipc.fullscreen ?? -1,
             "wayland": window.wayland ?? null
         };
+    }
+
+    Process {
+        id: hyprKbLayoutProcess
+        running: false
+        onExited: (exitCode, _exitStatus) => {
+            if (exitCode !== 0)
+                console.warn("Compositor: hyprctl switchxkblayout exited", exitCode);
+        }
     }
 
     Process {

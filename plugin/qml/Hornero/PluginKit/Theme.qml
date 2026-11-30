@@ -75,11 +75,12 @@ QtObject {
     // reduced | off. Reduced motion (host setting or system preference)
     // always forces "off".
     readonly property string motionLevel: Appearance.anim.effectiveLevel
-    readonly property bool reducedMotion: root.motionLevel === "off" || root.motionLevel === "reduced"
-    readonly property string motionProfile: Appearance.anim.motionProfile ?? (root.reducedMotion ? "reduced" : "balanced")
+    readonly property bool reducedMotion: root.motionLevel === "off" || Appearance.anim.reduced
+    readonly property string motionProfile: root.reducedMotion ? "reduced" : (Appearance.anim.motionProfile ?? "balanced")
     readonly property bool spatial: Appearance.anim.spatial !== undefined ? Appearance.anim.spatial : (root.motionLevel === "full" || root.motionLevel === "standard")
     readonly property bool animated: root.motionLevel !== "off"
     readonly property real ambientIntensity: Appearance.anim.ambientIntensity !== undefined ? Appearance.anim.ambientIntensity : (root.motionProfile === "expressive" ? 1.0 : root.motionProfile === "balanced" ? 0.6 : 0.0)
+    readonly property bool ambientActive: root.animated && root.ambientIntensity > 0
 
     // Luminous accent (RFC amendment 2, visual language §9). Only live
     // telemetry traces may glow, only in the `signal` experience, never
@@ -117,7 +118,7 @@ QtObject {
         if (root.motionLevel === "off" || Appearance.anim.reduced)
             return 0;
         const scale = Appearance.anim.durations?.scale ?? 1;
-        const factor = root.motionLevel === "reduced" ? scale * 0.5 : scale;
+        const factor = (root.motionProfile === "performance" && Appearance.anim.level !== "reduced") ? scale : (root.motionLevel === "reduced" ? scale * 0.5 : scale);
         return Math.max(0, Math.round(ms * factor));
     }
 
@@ -125,6 +126,6 @@ QtObject {
     function effectiveTravel(px: real): real {
         if (root.motionLevel === "off" || Appearance.anim.reduced)
             return 0;
-        return root.spatial ? px : Math.min(px, 4);
+        return root.spatial ? px : (px < 0 ? Math.max(px, -4) : Math.min(px, 4));
     }
 }

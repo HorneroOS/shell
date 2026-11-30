@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import ".."
 import "../effects"
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -166,15 +167,12 @@ Elevation {
     }
 
     Behavior on opacity {
-        Anim {
-            duration: Appearance.anim.durations.settle
-        }
+        FadeAnim {}
     }
 
     Behavior on implicitHeight {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: "settle"
         }
     }
 

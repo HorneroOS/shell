@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.motion
+import qs.components.widgets
 import qs.services
 import qs.config
 import qs.modules.companion
@@ -13,12 +14,13 @@ import QtQuick
 import QtQuick.Layouts
 
 // Media deck (Signal Bezel; Caelestia-recovery item 5, re-implemented as a
-// cassette deck / mixer channel, not cover art). A sunken square cover well
-// flanked by the stereo spectrum: the left channel grows out to the left,
-// the right channel to the right, lowest band at the bottom, 3 px `phosphor`
-// segments, the hot zone in `signal` amber and an amber peak-hold tick per
-// band. Below: identity, transport, and a tape-counter timecode over the
-// segmented seek meter. Reads the active MPRIS player only.
+// cassette deck / mixer channel). A sunken square cover well (supporting
+// optional rotating VinylDisc or CrossfadeImage cover art) flanked by the
+// stereo spectrum: the left channel grows out to the left, the right channel
+// to the right, lowest band at the bottom, 3 px `phosphor` segments, the hot
+// zone in `signal` amber and an amber peak-hold tick per band. Below:
+// identity, transport, and a tape-counter timecode over the segmented seek
+// meter. Reads the active MPRIS player only.
 //
 // With no player the deck says NO SIGNAL, the columns stay dark and Javi
 // dozes in the well (needs the mascot; dashboard.media.javi). Nothing
@@ -64,9 +66,12 @@ Item {
         onTriggered: root.player?.positionChanged()
     }
 
-    // Sample stereo audio only while something plays and the deck is shown.
-    ServiceRef {
-        service: root.playing && root.spectrumOn && root.visibilities.dashboard ? Audio.cavaStereo : null
+    // Sample stereo audio only while visible, playing, spectrum is enabled, and motion is not reduced.
+    Instantiator {
+        active: root.visible && root.playing && root.spectrumOn && root.visibilities.dashboard && !Appearance.anim.reduced
+        delegate: ServiceRef {
+            service: root.playing && root.spectrumOn && root.visibilities.dashboard ? Audio.cavaStereo : null
+        }
     }
 
     // --- strip: one row ------------------------------------------------------
@@ -171,25 +176,32 @@ Item {
             height: well.cover
             clip: true
 
-            Image {
+            CrossfadeImage {
                 id: art
 
                 anchors.fill: parent
                 anchors.margins: 1
 
-                visible: root.hasPlayer && status === Image.Ready
+                visible: root.hasPlayer && !Config.dashboard.vinylMode && status === Image.Ready
                 source: root.player?.trackArtUrl ?? "" // qmllint disable incompatible-type
-                asynchronous: true
-                fillMode: Image.PreserveAspectCrop
-                sourceSize.width: width
-                sourceSize.height: height
+                sourceSize: Qt.size(Math.max(64, width * 2), Math.max(64, height * 2))
                 Accessible.ignored: true
+            }
+
+            VinylDisc {
+                anchors.fill: parent
+                anchors.margins: Appearance.padding.small / 2
+                visible: root.hasPlayer && Config.dashboard.vinylMode
+                source: root.player?.trackArtUrl ?? "" // qmllint disable incompatible-type
+                playing: root.playing && root.visibilities.dashboard
+                spinEnabled: Config.dashboard.vinylMode
+                accessibleName: qsTr("Album disc")
             }
 
             Glyph {
                 anchors.centerIn: parent
 
-                visible: root.hasPlayer && !art.visible
+                visible: root.hasPlayer && !Config.dashboard.vinylMode && !art.visible
                 name: "playlist"
                 color: Signal.palette.inkMuted
                 font.pointSize: root.tower ? Appearance.font.size.extraLarge : Appearance.font.size.large
@@ -320,6 +332,19 @@ Item {
                 root.player?.next();
             }
         }
+
+        Transport {
+            visible: root.hasPlayer
+            glyph: Config.dashboard.vinylMode ? "photo" : "circle-dot"
+            name: Config.dashboard.vinylMode ? qsTr("Switch to square album art") : qsTr("Switch to vinyl disc mode")
+            usable: true
+            lit: Config.dashboard.vinylMode
+
+            function onClicked(): void {
+                Config.dashboard.vinylMode = !Config.dashboard.vinylMode;
+                Config.save();
+            }
+        }
     }
 
     // Tape counter over the segmented seek meter.
@@ -401,7 +426,7 @@ Item {
         }
     }
 
-    component Transport: Rectangle {
+    component Transport: TactileLayer {
         id: btn
 
         required property string glyph
@@ -414,31 +439,38 @@ Item {
 
         implicitWidth: 36
         implicitHeight: 36
-        radius: Appearance.rounding.small
-        color: btn.lit ? Signal.palette.signalWell : Signal.palette.lifted
-        border.width: 1
-        border.color: btn.lit ? Signal.palette.signal : Signal.palette.rule
-        opacity: btn.usable ? 1 : 0.5
+        enabled: btn.usable
+        pressed: btnState.pressed
+        hovered: btnState.containsMouse
+        accessibleName: btn.name
 
-        Accessible.role: Accessible.Button
-        Accessible.name: btn.name
+        Rectangle {
+            anchors.fill: parent
+            radius: Appearance.rounding.small
+            color: btn.lit ? Signal.palette.signalWell : Signal.palette.lifted
+            border.width: 1
+            border.color: btn.lit ? Signal.palette.signal : Signal.palette.rule
+            opacity: btn.usable ? 1 : 0.5
 
-        StateLayer {
-            disabled: !btn.usable
-            radius: parent.radius
-            color: btn.lit ? Signal.palette.onSignalWell : Signal.palette.ink
+            StateLayer {
+                id: btnState
 
-            function onClicked(): void {
-                btn.onClicked();
+                disabled: !btn.usable
+                radius: parent.radius
+                color: btn.lit ? Signal.palette.onSignalWell : Signal.palette.ink
+
+                function onClicked(): void {
+                    btn.onClicked();
+                }
             }
-        }
 
-        Glyph {
-            anchors.centerIn: parent
+            Glyph {
+                anchors.centerIn: parent
 
-            name: btn.glyph
-            color: btn.lit ? Signal.palette.onSignalWell : btn.usable ? Signal.palette.ink : Signal.palette.inkMuted
-            font.pointSize: Appearance.font.size.large
+                name: btn.glyph
+                color: btn.lit ? Signal.palette.onSignalWell : btn.usable ? Signal.palette.ink : Signal.palette.inkMuted
+                font.pointSize: Appearance.font.size.large
+            }
         }
     }
 }

@@ -2,12 +2,15 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
+import qs.components.widgets
 import qs.services
 import qs.config
 import qs.utils
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 
 ColumnLayout {
     id: root
@@ -18,6 +21,69 @@ ColumnLayout {
     property string view: "wireless" // "wireless" or "ethernet"
     property var passwordNetwork: null
     property bool showPasswordDialog: false
+
+    readonly property var sortedNetworks: [...Nmcli.networks].sort((a, b) => {
+        if (a.active !== b.active)
+            return b.active - a.active;
+        return b.strength - a.strength;
+    })
+    readonly property int activeSignal: (Nmcli.wifiEnabled && Nmcli.active) ? Math.max(0, Math.min(100, Nmcli.active.strength)) : 0
+    property real shownSignal: activeSignal
+    readonly property var radarNodes: {
+        if (root.view !== "wireless" || !Nmcli.wifiEnabled)
+            return [];
+        const list = root.sortedNetworks.slice(0, 6);
+        const out = [];
+        for (let i = 0; i < list.length; i++) {
+            const ap = list[i];
+            const angle = (i * 60 + 18) % 360;
+            const norm = Math.max(0, Math.min(1, ap.strength / 100));
+            const distance = ap.active ? 0.30 : Math.max(0.28, Math.min(0.92, 0.94 - norm * 0.60));
+            out.push({
+                angle: angle,
+                distance: distance,
+                active: ap.active,
+                color: ap.active ? Signal.palette.signal : (ap.strength >= 60 ? Signal.palette.phosphor : Signal.palette.cue),
+                label: ap.ssid,
+                ap: ap
+            });
+        }
+        return out;
+    }
+
+    function bandLabel(freqMhz: int): string {
+        if (freqMhz >= 5900)
+            return "6 GHz";
+        if (freqMhz >= 4900)
+            return "5 GHz";
+        if (freqMhz > 0)
+            return "2.4 GHz";
+        return "";
+    }
+
+    function activateNetwork(ap: var): void {
+        if (!ap || !Nmcli.wifiEnabled)
+            return;
+        if (ap.active) {
+            Nmcli.disconnectFromNetwork();
+            return;
+        }
+        root.connectingToSsid = ap.ssid;
+        NetworkConnection.handleConnect(ap, null, network => {
+            // Password is required - show password dialog
+            root.passwordNetwork = network;
+            root.showPasswordDialog = true;
+            root.wrapper.currentName = "wirelesspassword";
+        });
+    }
+
+    Behavior on shownSignal {
+        enabled: Choreography.animated
+        MotionAnim {
+            kind: "standard"
+            speed: "medium"
+        }
+    }
 
     // Rack rhythm: rows inside one popout module sit 8 apart.
     spacing: Appearance.spacing.smaller
@@ -31,6 +97,198 @@ ColumnLayout {
         Layout.rightMargin: Appearance.padding.small
         text: qsTr("Wireless")
         font.weight: Appearance.font.weight.medium
+    }
+
+    // Signal radial connection header (wireless).
+    StyledRect {
+        visible: root.view === "wireless"
+        Layout.preferredHeight: visible ? wirelessHeaderRow.implicitHeight + Appearance.padding.normal * 2 : 0
+        Layout.fillWidth: true
+        Layout.rightMargin: Appearance.padding.small
+        radius: Appearance.rounding.normal
+        color: Signal.palette.sunken
+        border.width: 1
+        border.color: (Nmcli.wifiEnabled && Nmcli.active) ? Qt.alpha(Signal.palette.signal, 0.45) : Signal.palette.rule
+
+        RowLayout {
+            id: wirelessHeaderRow
+
+            anchors.fill: parent
+            anchors.margins: Appearance.padding.normal
+            spacing: Appearance.spacing.normal
+
+            Item {
+                Layout.preferredWidth: 88
+                Layout.preferredHeight: 88
+
+                RadarOrbit {
+                    anchors.fill: parent
+                    scanning: root.visible && root.view === "wireless" && Nmcli.wifiEnabled && Nmcli.scanning && !Appearance.anim.reduced
+                    nodes: root.radarNodes
+                    ringCount: 3
+                    accessibleName: qsTr("Wi-Fi signal radar")
+                    onNodeClicked: (_index, node) => {
+                        if (node?.ap)
+                            root.activateNetwork(node.ap);
+                    }
+                }
+
+                // Real signal strength radial arc around the center badge.
+                Shape {
+                    anchors.fill: parent
+                    visible: Nmcli.wifiEnabled && Nmcli.active !== null
+                    preferredRendererType: Shape.CurveRenderer
+                    asynchronous: true
+
+                    ShapePath {
+                        fillColor: "transparent"
+                        strokeColor: Signal.palette.signal
+                        strokeWidth: 2.5
+                        capStyle: ShapePath.RoundCap
+
+                        PathAngleArc {
+                            centerX: width / 2
+                            centerY: height / 2
+                            radiusX: 22
+                            radiusY: 22
+                            startAngle: -90
+                            sweepAngle: 360 * (root.shownSignal / 100)
+                        }
+                    }
+                }
+
+                StyledRect {
+                    anchors.centerIn: parent
+                    width: 34
+                    height: 34
+                    radius: width / 2
+                    color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.signalWell : Signal.palette.panel
+                    border.width: 1
+                    border.color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.signal : Signal.palette.ruleStrong
+
+                    Glyph {
+                        anchors.centerIn: parent
+                        name: !Nmcli.wifiEnabled ? "wifi-off" : Nmcli.active ? Icons.getNetworkIcon(Nmcli.active.strength) : (Nmcli.scanning ? "radar" : "wifi")
+                        color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                        size: Appearance.font.size.normal
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small / 2
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: !Nmcli.wifiEnabled ? qsTr("Wi-Fi is off") : (Nmcli.active ? Nmcli.active.ssid : (Nmcli.scanning ? qsTr("Scanning networks…") : qsTr("Not connected")))
+                    font.weight: Appearance.font.weight.medium
+                    color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.ink : Signal.palette.inkMuted
+                    wrapMode: Text.Wrap
+                }
+
+                RowLayout {
+                    visible: Nmcli.wifiEnabled && Nmcli.active !== null
+                    Layout.fillWidth: true
+                    spacing: Appearance.spacing.small
+
+                    AnimatedNumber {
+                        value: root.activeSignal
+                        suffix: "%"
+                        mono: true
+                        tabular: true
+                        pointSize: Appearance.font.size.small
+                        fontWeight: Appearance.font.weight.strong
+                        color: root.activeSignal >= 60 ? Signal.palette.phosphor : root.activeSignal >= 30 ? Signal.palette.signal : Signal.palette.alert
+                    }
+
+                    StyledText {
+                        visible: root.bandLabel(Nmcli.active?.frequency ?? 0).length > 0
+                        mono: true
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.inkMuted
+                        text: root.bandLabel(Nmcli.active?.frequency ?? 0)
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        mono: true
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.inkFaint
+                        text: Nmcli.active?.isSecure ? (Nmcli.active.security || qsTr("Secured")) : qsTr("Open")
+                        wrapMode: Text.Wrap
+                    }
+                }
+
+                StyledText {
+                    visible: !Nmcli.wifiEnabled || Nmcli.active === null
+                    Layout.fillWidth: true
+                    font.pointSize: Appearance.font.size.small
+                    color: Signal.palette.inkFaint
+                    text: !Nmcli.wifiEnabled ? qsTr("Enable Wi-Fi to scan") : (Nmcli.scanning ? qsTr("Listening for access points") : qsTr("Select a network below"))
+                    wrapMode: Text.Wrap
+                }
+
+                TactileLayer {
+                    id: wifiQuickDiscBtn
+
+                    Layout.topMargin: Appearance.spacing.small / 2
+                    visible: Nmcli.wifiEnabled && Nmcli.active !== null
+                    interactive: true
+                    enabled: visible
+                    activeFocusOnTab: visible && enabled
+                    accessibleName: Nmcli.active ? qsTr("Disconnect from %1").arg(Nmcli.active.ssid) : ""
+                    implicitWidth: wifiDiscRow.implicitWidth + Appearance.padding.normal * 2
+                    implicitHeight: wifiDiscRow.implicitHeight + Appearance.padding.small * 2
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            FocusMode.reportFocus(false);
+                    }
+                    Keys.onTabPressed: event => FocusMode.handleTab(wifiQuickDiscBtn, event, false)
+                    Keys.onBacktabPressed: event => FocusMode.handleTab(wifiQuickDiscBtn, event, true)
+                    Keys.onReturnPressed: event => {
+                        wifiQuickDiscBtn.clicked();
+                        event.accepted = true;
+                    }
+                    Keys.onSpacePressed: event => {
+                        wifiQuickDiscBtn.clicked();
+                        event.accepted = true;
+                    }
+                    onClicked: Nmcli.disconnectFromNetwork()
+
+                    StyledRect {
+                        anchors.fill: parent
+                        radius: Appearance.rounding.small
+                        color: Signal.palette.raised
+                        border.width: 1
+                        border.color: Signal.palette.rule
+
+                        RowLayout {
+                            id: wifiDiscRow
+
+                            anchors.centerIn: parent
+                            spacing: Appearance.spacing.small
+
+                            Glyph {
+                                name: "link-off"
+                                size: Appearance.font.size.small
+                                color: Signal.palette.ink
+                            }
+
+                            StyledText {
+                                text: qsTr("Disconnect")
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.ink
+                            }
+                        }
+                    }
+
+                    FocusRing {
+                        radius: Appearance.rounding.small
+                    }
+                }
+            }
+        }
     }
 
     Toggle {
@@ -54,11 +312,7 @@ ColumnLayout {
     Repeater {
         visible: root.view === "wireless"
         model: ScriptModel {
-            values: [...Nmcli.networks].sort((a, b) => {
-                if (a.active !== b.active)
-                    return b.active - a.active;
-                return b.strength - a.strength;
-            }).slice(0, 8)
+            values: root.sortedNetworks.slice(0, 8)
         }
 
         RowLayout {
@@ -73,22 +327,6 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.rightMargin: Appearance.padding.small
             spacing: Appearance.spacing.small
-
-            opacity: 0
-            scale: 0.7
-
-            Component.onCompleted: {
-                opacity = 1;
-                scale = 1;
-            }
-
-            Behavior on opacity {
-                Anim {}
-            }
-
-            Behavior on scale {
-                Anim {}
-            }
 
             Glyph {
                 name: Icons.getNetworkIcon(networkItem.modelData.strength)
@@ -106,115 +344,185 @@ ColumnLayout {
                 Layout.rightMargin: Appearance.spacing.small / 2
                 Layout.fillWidth: true
                 text: networkItem.modelData.ssid
-                elide: Text.ElideRight
-                font.weight: networkItem.modelData.active ? 500 : 400
+                wrapMode: Text.Wrap
+                font.weight: networkItem.modelData.active ? Appearance.font.weight.medium : Appearance.font.weight.regular
                 color: networkItem.modelData.active ? Signal.palette.signal : Signal.palette.ink
             }
 
-            StyledRect {
-                implicitWidth: implicitHeight
-                implicitHeight: wirelessConnectIcon.implicitHeight + Appearance.padding.small
+            StyledText {
+                mono: true
+                tabular: true
+                font.pointSize: Appearance.font.size.small
+                color: networkItem.modelData.active ? Signal.palette.signal : Signal.palette.inkFaint
+                text: `${networkItem.modelData.strength}%`
+            }
 
-                radius: Appearance.rounding.small
-                color: Qt.alpha(Signal.palette.signal, networkItem.modelData.active ? 1 : 0)
+            TactileLayer {
+                id: netActionTactile
 
-                CircularIndicator {
-                    anchors.fill: parent
-                    running: networkItem.loading
+                implicitWidth: netConnectRect.implicitWidth
+                implicitHeight: netConnectRect.implicitHeight
+                pressed: netStateLayer.pressed
+                hovered: netStateLayer.containsMouse
+                enabled: !networkItem.loading && Nmcli.wifiEnabled
+                activeFocusOnTab: root.view === "wireless" && enabled
+                accessibleName: networkItem.modelData.active ? qsTr("Disconnect from %1").arg(networkItem.modelData.ssid) : qsTr("Connect to %1").arg(networkItem.modelData.ssid)
+                onActiveFocusChanged: {
+                    if (activeFocus)
+                        FocusMode.reportFocus(false);
+                }
+                Keys.onTabPressed: event => FocusMode.handleTab(netActionTactile, event, false)
+                Keys.onBacktabPressed: event => FocusMode.handleTab(netActionTactile, event, true)
+                Keys.onReturnPressed: event => {
+                    root.activateNetwork(networkItem.modelData);
+                    event.accepted = true;
+                }
+                Keys.onSpacePressed: event => {
+                    root.activateNetwork(networkItem.modelData);
+                    event.accepted = true;
                 }
 
-                StateLayer {
-                    color: networkItem.modelData.active ? Signal.palette.onSignal : Signal.palette.ink
-                    disabled: networkItem.loading || !Nmcli.wifiEnabled
+                StyledRect {
+                    id: netConnectRect
 
-                    function onClicked(): void {
-                        if (networkItem.modelData.active) {
-                            Nmcli.disconnectFromNetwork();
-                        } else {
-                            root.connectingToSsid = networkItem.modelData.ssid;
-                            NetworkConnection.handleConnect(networkItem.modelData, null, network => {
-                                // Password is required - show password dialog
-                                root.passwordNetwork = network;
-                                root.showPasswordDialog = true;
-                                root.wrapper.currentName = "wirelesspassword";
-                            });
+                    implicitWidth: implicitHeight
+                    implicitHeight: wirelessConnectIcon.implicitHeight + Appearance.padding.small
 
-                            // Clear connecting state if connection succeeds immediately (saved profile)
-                            // This is handled by the onActiveChanged connection below
+                    radius: Appearance.rounding.small
+                    color: Qt.alpha(Signal.palette.signal, networkItem.modelData.active ? 1 : 0)
+
+                    CircularIndicator {
+                        anchors.fill: parent
+                        running: networkItem.loading
+                    }
+
+                    StateLayer {
+                        id: netStateLayer
+
+                        color: networkItem.modelData.active ? Signal.palette.onSignal : Signal.palette.ink
+                        disabled: networkItem.loading || !Nmcli.wifiEnabled
+
+                        function onClicked(): void {
+                            root.activateNetwork(networkItem.modelData);
+                        }
+                    }
+
+                    Glyph {
+                        id: wirelessConnectIcon
+
+                        anchors.centerIn: parent
+                        animate: true
+                        name: networkItem.modelData.active ? "link-off" : "link"
+                        color: networkItem.modelData.active ? Signal.palette.onSignal : Signal.palette.ink
+
+                        opacity: networkItem.loading ? 0 : 1
+
+                        Behavior on opacity {
+                            MotionAnim {
+                                kind: "enter"
+                                speed: "quick"
+                            }
                         }
                     }
                 }
 
-                Glyph {
-                    id: wirelessConnectIcon
-
-                    anchors.centerIn: parent
-                    animate: true
-                    name: networkItem.modelData.active ? "link-off" : "link"
-                    color: networkItem.modelData.active ? Signal.palette.onSignal : Signal.palette.ink
-
-                    opacity: networkItem.loading ? 0 : 1
-
-                    Behavior on opacity {
-                        Anim {}
-                    }
+                FocusRing {
+                    radius: Appearance.rounding.small
                 }
             }
         }
     }
 
-    StyledRect {
+    TactileLayer {
+        id: rescanTactile
+
         visible: root.view === "wireless"
-        Layout.preferredHeight: visible ? implicitHeight : 0
+        Layout.preferredHeight: visible ? rescanSurface.implicitHeight : 0
         Layout.topMargin: visible ? Appearance.spacing.small : 0
         Layout.fillWidth: true
-        implicitHeight: rescanBtn.implicitHeight + Appearance.padding.small * 2
-
-        radius: Appearance.rounding.small
-        color: Signal.palette.signalWell
-
-        StateLayer {
-            color: Signal.palette.onSignalWell
-            disabled: Nmcli.scanning || !Nmcli.wifiEnabled
-
-            function onClicked(): void {
+        pressed: rescanStateLayer.pressed
+        hovered: rescanStateLayer.containsMouse
+        enabled: !Nmcli.scanning && Nmcli.wifiEnabled
+        activeFocusOnTab: visible && enabled
+        accessibleName: qsTr("Rescan networks")
+        onActiveFocusChanged: {
+            if (activeFocus)
+                FocusMode.reportFocus(false);
+        }
+        Keys.onTabPressed: event => FocusMode.handleTab(rescanTactile, event, false)
+        Keys.onBacktabPressed: event => FocusMode.handleTab(rescanTactile, event, true)
+        Keys.onReturnPressed: event => {
+            if (enabled)
                 Nmcli.rescanWifi();
+            event.accepted = true;
+        }
+        Keys.onSpacePressed: event => {
+            if (enabled)
+                Nmcli.rescanWifi();
+            event.accepted = true;
+        }
+
+        StyledRect {
+            id: rescanSurface
+
+            anchors.fill: parent
+            implicitHeight: rescanBtn.implicitHeight + Appearance.padding.small * 2
+
+            radius: Appearance.rounding.small
+            color: Signal.palette.signalWell
+
+            StateLayer {
+                id: rescanStateLayer
+
+                color: Signal.palette.onSignalWell
+                disabled: Nmcli.scanning || !Nmcli.wifiEnabled
+
+                function onClicked(): void {
+                    Nmcli.rescanWifi();
+                }
+            }
+
+            RowLayout {
+                id: rescanBtn
+
+                anchors.centerIn: parent
+                spacing: Appearance.spacing.small
+                opacity: Nmcli.scanning ? 0 : 1
+
+                Glyph {
+                    id: scanIcon
+
+                    Layout.topMargin: Math.round(fontInfo.pointSize * 0.0575)
+                    animate: true
+                    name: "wifi"
+                    color: Signal.palette.onSignalWell
+                }
+
+                StyledText {
+                    Layout.topMargin: -Math.round(scanIcon.fontInfo.pointSize * 0.0575)
+                    text: qsTr("Rescan networks")
+                    color: Signal.palette.onSignalWell
+                }
+
+                Behavior on opacity {
+                    MotionAnim {
+                        kind: "enter"
+                        speed: "quick"
+                    }
+                }
+            }
+
+            CircularIndicator {
+                anchors.centerIn: parent
+                strokeWidth: Appearance.padding.small / 2
+                bgColour: "transparent"
+                implicitSize: parent.implicitHeight - Appearance.padding.smaller * 2
+                running: Nmcli.scanning
             }
         }
 
-        RowLayout {
-            id: rescanBtn
-
-            anchors.centerIn: parent
-            spacing: Appearance.spacing.small
-            opacity: Nmcli.scanning ? 0 : 1
-
-            Glyph {
-                id: scanIcon
-
-                Layout.topMargin: Math.round(fontInfo.pointSize * 0.0575)
-                animate: true
-                name: "wifi"
-                color: Signal.palette.onSignalWell
-            }
-
-            StyledText {
-                Layout.topMargin: -Math.round(scanIcon.fontInfo.pointSize * 0.0575)
-                text: qsTr("Rescan networks")
-                color: Signal.palette.onSignalWell
-            }
-
-            Behavior on opacity {
-                Anim {}
-            }
-        }
-
-        CircularIndicator {
-            anchors.centerIn: parent
-            strokeWidth: Appearance.padding.small / 2
-            bgColour: "transparent"
-            implicitSize: parent.implicitHeight - Appearance.padding.smaller * 2
-            running: Nmcli.scanning
+        FocusRing {
+            radius: Appearance.rounding.small
         }
     }
 
@@ -226,6 +534,66 @@ ColumnLayout {
         Layout.rightMargin: Appearance.padding.small
         text: qsTr("Ethernet")
         font.weight: Appearance.font.weight.medium
+    }
+
+    StyledRect {
+        visible: root.view === "ethernet"
+        Layout.preferredHeight: visible ? ethHeaderRow.implicitHeight + Appearance.padding.normal * 2 : 0
+        Layout.fillWidth: true
+        Layout.rightMargin: Appearance.padding.small
+        radius: Appearance.rounding.normal
+        color: Signal.palette.sunken
+        border.width: 1
+        border.color: Nmcli.activeEthernet ? Qt.alpha(Signal.palette.phosphor, 0.45) : Signal.palette.rule
+
+        RowLayout {
+            id: ethHeaderRow
+
+            anchors.fill: parent
+            anchors.margins: Appearance.padding.normal
+            spacing: Appearance.spacing.normal
+
+            StyledRect {
+                width: 44
+                height: 44
+                radius: width / 2
+                color: Nmcli.activeEthernet ? Signal.palette.phosphorWell : Signal.palette.panel
+                border.width: 1
+                border.color: Nmcli.activeEthernet ? Signal.palette.phosphor : Signal.palette.ruleStrong
+
+                Glyph {
+                    anchors.centerIn: parent
+                    name: Nmcli.activeEthernet ? "plug-connected" : "plug-off"
+                    color: Nmcli.activeEthernet ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small / 2
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: Nmcli.activeEthernet ? (Nmcli.activeEthernet.interface || qsTr("Ethernet")) : qsTr("Ethernet disconnected")
+                    font.weight: Appearance.font.weight.medium
+                    color: Nmcli.activeEthernet ? Signal.palette.ink : Signal.palette.inkMuted
+                    wrapMode: Text.Wrap
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    font.pointSize: Appearance.font.size.small
+                    color: Nmcli.activeEthernet ? Signal.palette.phosphor : Signal.palette.inkFaint
+                    text: {
+                        if (!Nmcli.activeEthernet)
+                            return qsTr("No active wired link");
+                        const speed = Nmcli.ethernetDeviceDetails?.speed ?? "";
+                        return speed ? qsTr("Connected · %1").arg(speed) : qsTr("Connected");
+                    }
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
     }
 
     StyledText {
@@ -260,22 +628,6 @@ ColumnLayout {
             Layout.rightMargin: Appearance.padding.small
             spacing: Appearance.spacing.small
 
-            opacity: 0
-            scale: 0.7
-
-            Component.onCompleted: {
-                opacity = 1;
-                scale = 1;
-            }
-
-            Behavior on opacity {
-                Anim {}
-            }
-
-            Behavior on scale {
-                Anim {}
-            }
-
             Glyph {
                 name: "plug-connected"
                 color: ethernetItem.modelData.connected ? Signal.palette.signal : Signal.palette.inkMuted
@@ -286,48 +638,62 @@ ColumnLayout {
                 Layout.rightMargin: Appearance.spacing.small / 2
                 Layout.fillWidth: true
                 text: ethernetItem.modelData.interface || qsTr("Unknown")
-                elide: Text.ElideRight
-                font.weight: ethernetItem.modelData.connected ? 500 : 400
+                wrapMode: Text.Wrap
+                font.weight: ethernetItem.modelData.connected ? Appearance.font.weight.medium : Appearance.font.weight.regular
                 color: ethernetItem.modelData.connected ? Signal.palette.signal : Signal.palette.ink
             }
 
-            StyledRect {
-                implicitWidth: implicitHeight
-                implicitHeight: connectIcon.implicitHeight + Appearance.padding.small
+            TactileLayer {
+                implicitWidth: ethConnectRect.implicitWidth
+                implicitHeight: ethConnectRect.implicitHeight
+                pressed: ethStateLayer.pressed
+                hovered: ethStateLayer.containsMouse
 
-                radius: Appearance.rounding.small
-                color: Qt.alpha(Signal.palette.signal, ethernetItem.modelData.connected ? 1 : 0)
+                StyledRect {
+                    id: ethConnectRect
 
-                CircularIndicator {
-                    anchors.fill: parent
-                    running: ethernetItem.loading
-                }
+                    implicitWidth: implicitHeight
+                    implicitHeight: connectIcon.implicitHeight + Appearance.padding.small
 
-                StateLayer {
-                    color: ethernetItem.modelData.connected ? Signal.palette.onSignal : Signal.palette.ink
-                    disabled: ethernetItem.loading
+                    radius: Appearance.rounding.small
+                    color: Qt.alpha(Signal.palette.signal, ethernetItem.modelData.connected ? 1 : 0)
 
-                    function onClicked(): void {
-                        if (ethernetItem.modelData.connected && ethernetItem.modelData.connection) {
-                            Nmcli.disconnectEthernet(ethernetItem.modelData.connection, () => {});
-                        } else {
-                            Nmcli.connectEthernet(ethernetItem.modelData.connection || "", ethernetItem.modelData.interface || "", () => {});
+                    CircularIndicator {
+                        anchors.fill: parent
+                        running: ethernetItem.loading
+                    }
+
+                    StateLayer {
+                        id: ethStateLayer
+
+                        color: ethernetItem.modelData.connected ? Signal.palette.onSignal : Signal.palette.ink
+                        disabled: ethernetItem.loading
+
+                        function onClicked(): void {
+                            if (ethernetItem.modelData.connected && ethernetItem.modelData.connection) {
+                                Nmcli.disconnectEthernet(ethernetItem.modelData.connection, () => {});
+                            } else {
+                                Nmcli.connectEthernet(ethernetItem.modelData.connection || "", ethernetItem.modelData.interface || "", () => {});
+                            }
                         }
                     }
-                }
 
-                Glyph {
-                    id: connectIcon
+                    Glyph {
+                        id: connectIcon
 
-                    anchors.centerIn: parent
-                    animate: true
-                    name: ethernetItem.modelData.connected ? "link-off" : "link"
-                    color: ethernetItem.modelData.connected ? Signal.palette.onSignal : Signal.palette.ink
+                        anchors.centerIn: parent
+                        animate: true
+                        name: ethernetItem.modelData.connected ? "link-off" : "link"
+                        color: ethernetItem.modelData.connected ? Signal.palette.onSignal : Signal.palette.ink
 
-                    opacity: ethernetItem.loading ? 0 : 1
+                        opacity: ethernetItem.loading ? 0 : 1
 
-                    Behavior on opacity {
-                        Anim {}
+                        Behavior on opacity {
+                            MotionAnim {
+                                kind: "enter"
+                                speed: "quick"
+                            }
+                        }
                     }
                 }
             }

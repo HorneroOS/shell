@@ -411,7 +411,7 @@ CustomMouseArea {
 
                                 width: 4
                                 height: 4
-                                radius: 1
+                                radius: width / 2
                                 color: day.model.today ? Signal.palette.onSignal : (modelData.calendarColor || Signal.palette.signal)
                             }
                         }
@@ -722,7 +722,7 @@ CustomMouseArea {
                                     width: 3
                                     Layout.fillHeight: true
                                     Layout.minimumHeight: 20
-                                    radius: 1
+                                    radius: width / 2
                                     color: evCard.modelData.calendarColor || Signal.palette.signal
                                 }
 

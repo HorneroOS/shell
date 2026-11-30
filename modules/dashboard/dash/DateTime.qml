@@ -207,7 +207,7 @@ Item {
                 Rectangle {
                     width: 3
                     height: 14
-                    radius: 1
+                    radius: width / 2
                     color: nextUpChip.ev?.calendarColor || Signal.palette.signal
                 }
 

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.utils
 import qs.config
@@ -38,24 +39,38 @@ Item {
     }
     property Title current: text1
 
-    clip: true
-    // A rail has little room for a rotated window title. Its icon identifies
-    // the app; hover opens the adjacent window-info card with the full title
-    // and live preview. Keep titles inline on horizontal bars.
-    implicitWidth: {
+    readonly property real targetImplicitWidth: {
         if (root.compactRail)
             return Density.inner;
         if (root.vertical)
             return Math.max(icon.implicitWidth, current.implicitHeight);
         return icon.implicitWidth + current.implicitWidth + current.anchors.leftMargin;
     }
-    implicitHeight: {
+    readonly property real targetImplicitHeight: {
         if (root.compactRail)
             return Density.inner;
         if (root.vertical)
             return icon.implicitHeight + current.implicitWidth + current.anchors.topMargin;
         return Math.max(icon.implicitHeight, current.implicitHeight);
     }
+
+    property string _widthKind: "settle"
+    property string _heightKind: "settle"
+    onTargetImplicitWidthChanged: {
+        const delta = Math.abs(targetImplicitWidth - width);
+        _widthKind = (delta > 200 || delta * Choreography.curves.settleOvershoot > 8) ? "enter" : "settle";
+    }
+    onTargetImplicitHeightChanged: {
+        const delta = Math.abs(targetImplicitHeight - height);
+        _heightKind = (delta > 200 || delta * Choreography.curves.settleOvershoot > 8) ? "enter" : "settle";
+    }
+
+    clip: true
+    // A rail has little room for a rotated window title. Its icon identifies
+    // the app; hover opens the adjacent window-info card with the full title
+    // and live preview. Keep titles inline on horizontal bars.
+    implicitWidth: targetImplicitWidth
+    implicitHeight: targetImplicitHeight
 
     Item {
         id: icon
@@ -110,16 +125,16 @@ Item {
     }
 
     Behavior on implicitHeight {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: root._heightKind
+            speed: "settle"
         }
     }
 
     Behavior on implicitWidth {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: root._widthKind
+            speed: "settle"
         }
     }
 
@@ -160,7 +175,9 @@ Item {
         }
 
         Behavior on opacity {
-            Anim {}
+            FadeAnim {
+                leaving: root.current !== text
+            }
         }
     }
 }

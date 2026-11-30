@@ -2,7 +2,9 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.containers
+import qs.components.controls
 import qs.components.effects
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell
@@ -65,7 +67,9 @@ Item {
             opacity: flickable.contentX > 0 ? 0 : 1
 
             Behavior on opacity {
-                Anim {}
+                FadeAnim {
+                    leaving: flickable.contentX > 0
+                }
             }
         }
 
@@ -78,7 +82,9 @@ Item {
             opacity: flickable.contentX < flickable.contentWidth - parent.width ? 0 : 1
 
             Behavior on opacity {
-                Anim {}
+                FadeAnim {
+                    leaving: flickable.contentX < flickable.contentWidth - parent.width
+                }
             }
         }
     }
@@ -111,11 +117,18 @@ Item {
                     id: action
 
                     required property var modelData
+                    readonly property string actionLabel: {
+                        if (action.modelData.isClose)
+                            return qsTr("Close notification");
+                        if (action.modelData.isCopy)
+                            return qsTr("Copy notification body");
+                        return action.modelData.text || action.modelData.identifier || qsTr("Action");
+                    }
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    implicitWidth: actionInner.implicitWidth + Appearance.padding.normal * 2
-                    implicitHeight: actionInner.implicitHeight + Appearance.padding.small * 2
+                    implicitWidth: Math.max(24, actionInner.implicitWidth + Appearance.padding.normal * 2)
+                    implicitHeight: Math.max(24, actionInner.implicitHeight + Appearance.padding.small * 2)
 
                     // Fixed square cell in every state: no width or radius
                     // morph on press.
@@ -128,18 +141,26 @@ Item {
                         id: copyTimer
 
                         interval: 3000
-                        onTriggered: actionInner.item.text = "copy"
+                        onTriggered: {
+                            if (actionInner.item)
+                                actionInner.item.name = "copy";
+                        }
                     }
 
-                    StateLayer {
+                    Interactive {
                         id: actionStateLayer
 
-                        function onClicked(): void {
+                        radius: Appearance.rounding.small
+                        Accessible.role: Accessible.Button
+                        Accessible.name: action.actionLabel
+
+                        onClicked: {
                             if (action.modelData.isClose) {
                                 root.notif.close();
                             } else if (action.modelData.isCopy) {
                                 Quickshell.clipboardText = root.notif.body;
-                                actionInner.item.text = "check";
+                                if (actionInner.item)
+                                    actionInner.item.name = "check";
                                 copyTimer.start();
                             } else if (action.modelData.invoke) {
                                 action.modelData.invoke();

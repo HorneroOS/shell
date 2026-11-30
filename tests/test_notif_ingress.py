@@ -83,3 +83,15 @@ def test_vpn_drop_promotes_but_user_disconnect_does_not():
 def test_promotion_documented():
     doc = (ROOT / "docs" / "NOTIFICATIONS.md").read_text()
     assert "promoteCritical" in doc
+
+
+def test_replaces_id_updates_reset_timeout():
+    src = NOTIFS.read_text()
+    assert "signal timeoutReset()" in src
+    assert "function resetTimeout(): void" in src
+    conn = src.split("readonly property Connections conn: Connections {", 1)[1].split("function lock(item: Item)", 1)[0]
+    for handler in ("onSummaryChanged", "onBodyChanged", "onImageChanged", "onExpireTimeoutChanged", "onUrgencyChanged", "onActionsChanged"):
+        tail = conn.split(f"function {handler}()", 1)[1]
+        next_fn = tail.find("\n            function ")
+        block = tail[:next_fn] if next_fn >= 0 else tail
+        assert "notif.resetTimeout();" in block, handler

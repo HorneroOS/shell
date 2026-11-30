@@ -128,10 +128,8 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                     role: "eyebrow"
                     text: metric.modelData.label
-                    // Dim by weight of ink, not by a second grey: a muted
-                    // grey disappears on a busy wallpaper.
-                    color: root.tone.ink
-                    opacity: 0.78
+                    color: root.tone.inkMuted
+                    font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
                 }
 
                 Instruments.SegmentMeter {
@@ -158,6 +156,7 @@ Item {
                     horizontalAlignment: Text.AlignLeft
                     text: metric.modelData.text
                     color: metric.critical ? root.tone.alert : root.tone.ink
+                    font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
 
                     // Fixed width ("100%") so the strip does not jitter.
                     TextMetrics {

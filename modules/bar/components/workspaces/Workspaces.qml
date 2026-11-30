@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.services
 import qs.config
 import qs.components
+import qs.components.motion
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
@@ -276,7 +277,9 @@ StyledClippingRect {
         }
 
         Behavior on opacity {
-            Anim {}
+            FadeAnim {
+                leaving: root.receded
+            }
         }
     }
 
@@ -298,7 +301,9 @@ StyledClippingRect {
         }
 
         Behavior on opacity {
-            Anim {}
+            FadeAnim {
+                leaving: !root.onSpecial
+            }
         }
     }
 }

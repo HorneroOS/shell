@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.atmosphere
+import qs.components.controls
 import qs.components.motion
 import qs.components.effects
 import qs.services
@@ -81,6 +82,10 @@ StyledRect {
         }
 
         function onTimeoutMsChanged(): void {
+            root.syncDrain();
+        }
+
+        function onTimeoutReset(): void {
             root.syncDrain();
         }
     }
@@ -270,19 +275,16 @@ StyledRect {
             Item {
                 id: expandBtn
 
-                Accessible.role: Accessible.Button
-                Accessible.name: root.expanded ? qsTr("Collapse notification") : qsTr("Expand notification")
-
                 implicitWidth: 24
-                implicitHeight: 20
+                implicitHeight: 24
 
-                StateLayer {
+                Interactive {
                     radius: Appearance.rounding.small
                     color: Signal.palette.ink
+                    Accessible.role: Accessible.Button
+                    Accessible.name: root.expanded ? qsTr("Collapse notification") : qsTr("Expand notification")
 
-                    function onClicked() {
-                        root.expanded = !root.expanded;
-                    }
+                    onClicked: root.expanded = !root.expanded
                 }
 
                 Glyph {
@@ -393,24 +395,21 @@ StyledRect {
 
         required property var modelData
 
-        Accessible.role: Accessible.Button
-        Accessible.name: action.modelData.text
-
         radius: Appearance.rounding.small
         color: "transparent"
         border.width: 1
         border.color: Signal.palette.ruleStrong
 
-        implicitWidth: Math.min(actionText.implicitWidth + 16, (column.width - 24) / Math.max(1, root.modelData.actions.length + 1))
+        implicitWidth: Math.max(24, Math.min(actionText.implicitWidth + 16, (column.width - 24) / Math.max(1, root.modelData.actions.length + 1)))
         implicitHeight: 24
 
-        StateLayer {
+        Interactive {
             radius: Appearance.rounding.small
             color: Signal.palette.ink
+            Accessible.role: Accessible.Button
+            Accessible.name: action.modelData.text
 
-            function onClicked(): void {
-                action.modelData.invoke();
-            }
+            onClicked: action.modelData.invoke()
         }
 
         StyledText {

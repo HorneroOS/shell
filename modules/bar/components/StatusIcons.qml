@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.motion
 import qs.services
 import qs.utils
 import qs.components.controls
@@ -40,7 +41,6 @@ StyledRect {
     // island keeps its inset from the bar edge. Set by Bar.qml.
     property int cross: Density.inner
 
-    clip: true
     implicitWidth: vertical ? cross : iconGrid.implicitWidth + Appearance.padding.smaller * 2
     implicitHeight: vertical ? iconGrid.implicitHeight + Appearance.padding.smaller * 2 - (Config.bar.status.showLockStatus && Compositor.supports("lockStatus") && !Compositor.capsLock && !Compositor.numLock ? iconGrid.rowSpacing : 0) : cross
 
@@ -86,23 +86,30 @@ StyledRect {
 
                         anchors.centerIn: parent
 
-                        scale: Compositor.capsLock ? 1 : 0.5
+                        scale: Choreography.spatial ? (Compositor.capsLock ? 1 : 0.5) : 1
                         opacity: Compositor.capsLock ? 1 : 0
 
                         name: "letter-case-upper"
                         color: root.colour
 
                         Behavior on opacity {
-                            Anim {}
+                            FadeAnim {
+                                leaving: !Compositor.capsLock
+                            }
                         }
 
                         Behavior on scale {
-                            Anim {}
+                            enabled: Choreography.spatial
+                            MotionAnim {}
                         }
                     }
 
+                    Behavior on implicitWidth {
+                        MotionAnim {}
+                    }
+
                     Behavior on implicitHeight {
-                        Anim {}
+                        MotionAnim {}
                     }
                 }
 
@@ -119,23 +126,30 @@ StyledRect {
 
                         anchors.centerIn: parent
 
-                        scale: Compositor.numLock ? 1 : 0.5
+                        scale: Choreography.spatial ? (Compositor.numLock ? 1 : 0.5) : 1
                         opacity: Compositor.numLock ? 1 : 0
 
                         name: "square-number-1"
                         color: root.colour
 
                         Behavior on opacity {
-                            Anim {}
+                            FadeAnim {
+                                leaving: !Compositor.numLock
+                            }
                         }
 
                         Behavior on scale {
-                            Anim {}
+                            enabled: Choreography.spatial
+                            MotionAnim {}
                         }
                     }
 
+                    Behavior on implicitWidth {
+                        MotionAnim {}
+                    }
+
                     Behavior on implicitHeight {
-                        Anim {}
+                        MotionAnim {}
                     }
                 }
             }
@@ -187,6 +201,8 @@ StyledRect {
             sourceComponent: Glyph {
                 size: Density.iconPt
                 animate: true
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 name: Icons.getVolumeIcon(Audio.volume, Audio.muted)
                 color: root.colour
             }
@@ -202,6 +218,8 @@ StyledRect {
             sourceComponent: Glyph {
                 size: Density.iconPt
                 animate: true
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 name: Icons.getMicVolumeIcon(Audio.sourceVolume, Audio.sourceMuted)
                 color: root.colour
             }
@@ -241,6 +259,8 @@ StyledRect {
             sourceComponent: Glyph {
                 size: Density.iconPt
                 animate: true
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 name: Network.active ? Icons.getNetworkIcon(Network.active.strength ?? 0) : "wifi-off"
                 color: root.colour
             }
@@ -256,6 +276,8 @@ StyledRect {
             sourceComponent: Glyph {
                 size: Density.iconPt
                 animate: true
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 name: "plug-connected"
                 color: root.colour
             }
@@ -276,59 +298,69 @@ StyledRect {
             }
             active: Config.bar.status.showBluetooth
 
-            sourceComponent: GridLayout {
-                flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
-                rows: root.vertical ? -1 : 1
-                columns: root.vertical ? 1 : -1
-                rowSpacing: Appearance.spacing.smaller / 2
-                columnSpacing: Appearance.spacing.smaller / 2
+            sourceComponent: Item {
+                implicitWidth: btGrid.implicitWidth
+                implicitHeight: btGrid.implicitHeight
 
-                // Bluetooth icon
-                Glyph {
-                    size: Density.iconPt
-                    animate: true
-                    name: {
-                        if (!Bluetooth.defaultAdapter?.enabled)
-                            return "bluetooth-off";
-                        if (Bluetooth.devices.values.some(d => d.connected))
-                            return "bluetooth-connected";
-                        return "bluetooth";
-                    }
-                    color: root.colour
-                }
+                GridLayout {
+                    id: btGrid
 
-                // Connected bluetooth devices
-                Repeater {
-                    model: ScriptModel {
-                        values: Bluetooth.devices.values.filter(d => d.state !== BluetoothDeviceState.Disconnected)
-                    }
+                    anchors.centerIn: parent
+                    flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+                    rows: root.vertical ? -1 : 1
+                    columns: root.vertical ? 1 : -1
+                    rowSpacing: Appearance.spacing.smaller / 2
+                    columnSpacing: Appearance.spacing.smaller / 2
 
+                    // Bluetooth icon
                     Glyph {
                         size: Density.iconPt
-                        id: device
-
-                        required property BluetoothDevice modelData
-
                         animate: true
-                        name: Icons.getBluetoothIcon(modelData?.icon)
+                        name: {
+                            if (!Bluetooth.defaultAdapter?.enabled)
+                                return "bluetooth-off";
+                            if (Bluetooth.devices.values.some(d => d.connected))
+                                return "bluetooth-connected";
+                            return "bluetooth";
+                        }
                         color: root.colour
+                    }
 
-                        SequentialAnimation on opacity {
-                            running: device.modelData?.state !== BluetoothDeviceState.Connected
-                            alwaysRunToEnd: true
-                            loops: Animation.Infinite
+                    // Connected bluetooth devices
+                    Repeater {
+                        model: ScriptModel {
+                            values: Bluetooth.devices.values.filter(d => d.state !== BluetoothDeviceState.Disconnected)
+                        }
 
-                            Anim {
-                                from: 1
-                                to: 0
-                                duration: Appearance.anim.durations.long
-                                easing.bezierCurve: Appearance.anim.curves.exit
-                            }
-                            Anim {
-                                from: 0
-                                to: 1
-                                duration: Appearance.anim.durations.long
-                                easing.bezierCurve: Appearance.anim.curves.enter
+                        Glyph {
+                            size: Density.iconPt
+                            id: device
+
+                            required property BluetoothDevice modelData
+
+                            animate: true
+                            name: Icons.getBluetoothIcon(modelData?.icon)
+                            color: root.colour
+
+                            SequentialAnimation on opacity {
+                                running: root.visible && visible && Choreography.animated && !Choreography.reducedMotion && device.modelData?.state !== BluetoothDeviceState.Connected
+                                alwaysRunToEnd: true
+                                loops: Animation.Infinite
+
+                                NumberAnimation {
+                                    from: 1
+                                    to: 0
+                                    duration: Choreography.fade
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Choreography.curves.exit
+                                }
+                                NumberAnimation {
+                                    from: 0
+                                    to: 1
+                                    duration: Choreography.fadeIn
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Choreography.curves.enter
+                                }
                             }
                         }
                     }
@@ -336,7 +368,7 @@ StyledRect {
             }
 
             Behavior on Layout.preferredHeight {
-                Anim {}
+                MotionAnim {}
             }
         }
 
@@ -352,6 +384,8 @@ StyledRect {
             sourceComponent: Glyph {
                 size: Density.iconPt
                 animate: true
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 name: {
                     if (!UPower.displayDevice.isLaptopBattery) {
                         if (PowerProfiles.profile === PowerProfile.PowerSaver)
@@ -400,16 +434,32 @@ StyledRect {
 
     // Keep the bar's pointer-driven hit test as the single hover owner while
     // exposing these same popouts to keyboard and assistive technology.
-    component PopoutTrigger: WrappedLoader {
+    component PopoutTrigger: Item {
         id: trigger
 
+        required property string name
         required property string accessibleLabel
+        property bool active: true
+        property Component sourceComponent: null
         property string tooltipText: ""
+        readonly property alias item: loader.item
 
+        Layout.alignment: root.vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+        visible: active
+        implicitWidth: Math.max(24, loader.implicitWidth)
+        implicitHeight: Math.max(24, loader.implicitHeight)
         focus: active
         activeFocusOnTab: active
         Accessible.role: Accessible.Button
         Accessible.name: accessibleLabel
+
+        Loader {
+            id: loader
+
+            anchors.centerIn: parent
+            active: trigger.active
+            sourceComponent: trigger.sourceComponent
+        }
 
         Tooltip {
             target: trigger

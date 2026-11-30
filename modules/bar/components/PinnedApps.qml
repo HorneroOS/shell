@@ -86,7 +86,7 @@ Item {
                         : modelData.name
 
                 implicitWidth: implicitHeight
-                implicitHeight: root.pinPx + 8
+                implicitHeight: Math.max(24, root.pinPx + 8)
 
                 Interactive {
                     id: interaction

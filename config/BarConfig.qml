@@ -69,7 +69,7 @@ JsonObject {
             style: style,
             reserve: typeof b.reserve === "boolean" ? b.reserve : styleReserves(style),
             margin: typeof b.margin === "number" ? Math.max(0, Math.min(b.margin, 256)) : 6,
-            thickness: typeof b.thickness === "number" ? Math.max(20, Math.min(b.thickness, 256)) : sizes.innerWidth,
+            thickness: typeof b.thickness === "number" ? Math.max(24, Math.min(b.thickness, 256)) : sizes.innerWidth,
             // Slab corner radius in px; -1 keeps the style's own radius.
             radius: typeof b.radius === "number" ? Math.max(0, Math.min(b.radius, 24)) : -1,
             density: b.density === "glyphs" ? "glyphs" : "values",

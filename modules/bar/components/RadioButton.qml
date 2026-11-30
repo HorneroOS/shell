@@ -20,17 +20,14 @@ Item {
     readonly property bool shown: JaviRadio.enabled && CompanionStore.radioSettings.showInBar && CompanionStore.radioSettings.entryPoints.bar
 
     visible: root.shown
-    implicitWidth: root.shown ? glyph.implicitWidth + Appearance.padding.small * 2 : 0
-    implicitHeight: root.shown ? Math.max(glyph.implicitHeight, Density.inner - Appearance.padding.small * 2) : 0
-
-    Accessible.role: Accessible.Button
-    Accessible.name: JaviVoice.line("radio.title")
-    Accessible.description: JaviVoice.line("radio.hint")
+    implicitWidth: root.shown ? Math.max(24, glyph.implicitWidth + Appearance.padding.small * 2) : 0
+    implicitHeight: root.shown ? Math.max(24, glyph.implicitHeight, Density.inner - Appearance.padding.small * 2) : 0
 
     Interactive {
         radius: Appearance.rounding.small
         Accessible.role: Accessible.Button
-        Accessible.name: root.Accessible.name
+        Accessible.name: JaviVoice.line("radio.title")
+        Accessible.description: JaviVoice.line("radio.hint")
         onClicked: JaviRadio.toggleFrom("bar")
     }
 

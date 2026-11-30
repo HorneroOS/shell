@@ -63,7 +63,7 @@ def test_plates_share_one_shape_and_use_signal_tokens():
     assert "Appearance.rounding.small" in PLATES
     assert "border.width: urgent ? 1 : 0" in PLATES  # empty: no plate, no outline
     assert "root.tone.alert" in PLATES
-    assert "Appearance.anim.reduced" in PLATES and "loops" not in PLATES  # one pulse only
+    assert "Choreography.animated" in PLATES and "loops" not in PLATES  # one pulse only
     for src in (CELL, ACTIVE, PLATES, STRIP):
         assert '"#' not in src and "Material" not in src
 

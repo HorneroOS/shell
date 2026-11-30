@@ -90,7 +90,7 @@ def test_slider_rule_track_is_a_thin_line_with_a_tick():
 
 def test_tray_icons_match_bar_icon_size_by_default():
     tray_item = (BAR / "TrayItem.qml").read_text()
-    assert "implicitWidth: Density.iconPx\n" in tray_item
-    assert "implicitHeight: Density.iconPx\n" in tray_item
+    assert "implicitWidth: Math.max(24, Density.iconPx)\n" in tray_item
+    assert "implicitHeight: Math.max(24, Density.iconPx)\n" in tray_item
     assert "implicitSize: Density.iconPx\n" in tray_item
     assert "Density.iconPx + 4" not in tray_item

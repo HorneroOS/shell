@@ -56,6 +56,7 @@ Item {
             visible: root.density === "values" && !root.vertical
             text: `${Math.round(root.percent)}%`
             color: root.low ? root.tone.alert : root.tone.ink
+            font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
         }
     }
 }

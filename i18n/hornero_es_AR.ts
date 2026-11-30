@@ -11421,6 +11421,21 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>NotifActionList</name>
+    <message>
+        <source>Close notification</source>
+        <translation>Cerrar notificación</translation>
+    </message>
+    <message>
+        <source>Copy notification body</source>
+        <translation>Copiar cuerpo de la notificación</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Acción</translation>
+    </message>
+</context>
+<context>
     <name>NotifDock</name>
     <message>
         <source>Unlock to read notifications</source>

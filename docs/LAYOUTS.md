@@ -32,7 +32,7 @@ bar is ignored. Per-screen bar sets override the global set when present.
 | --- | --- | --- |
 | `style` | `attached`, `inset`, `floating`, `islands`, `dock` | `attached` |
 | `margin` | 0–256 px | 6 |
-| `thickness` | 20–256 px (the whole bar body; density-scaled) | `bar.sizes.innerWidth` |
+| `thickness` | 24–256 px (the whole bar body; density-scaled) | `bar.sizes.innerWidth` |
 | `reserve` | boolean | true for strips and docks, false for floating styles |
 | `density` | `values`, `glyphs` | `values` |
 | `backdrop` | `solid`, `clear` | `solid` |
@@ -83,10 +83,10 @@ The installed catalogue contains 16 presets. It includes Hornero Left/Right
 (inspired by Caelestia's layout, preserved with attribution), Cockpit (an inset
 top rail to act and an inset bottom strip to know) and Cockpit Clear (same
 anatomy, no bar backdrop at all — adaptive per-region ink only), Horizon,
-Islands, Floating Island, Minimal Float (formerly Cozy Minimal), Dock Bottom,
+Islands, Floating Island, Minimal Float (`cozy-minimal.json`), Dock Bottom,
 Classic Top/Bottom, Minimal Top/Left, Productivity, Studio, and Gaming.
-**Cockpit is the factory default** (`config/shell.default.json`, Experience
-profiles, `horneroctl` reset); Hornero Left/Right stay supported presets.
+**Hornero Left (`presets/hornero-left.json`) is the factory default** (`config/shell.default.json`,
+`config/BarConfig.qml`); Cockpit and the other presets stay selectable in Layout Picker and `horneroctl`.
 
 Floating Island and Productivity were removed in the first Signal audit
 (shell#484) and are restored here, redesigned in Signal Bezel: hairline
@@ -106,12 +106,12 @@ nothing is translucent glass.
 
 | Preset | Edge: style, thickness, margin | Personality |
 | --- | --- | --- |
-| Cockpit | top: inset 42, 18, radius 11 / bottom: attached 28, flush | Flagship: a rounded floating pill to act on, a flush square strip to know below |
+| Cockpit | top: inset 42, 18, radius 11 / bottom: attached 34, flush | Flagship: a rounded floating pill to act on, a flush square strip to know below |
 | Cockpit Clear | top: attached 46 / bottom: attached 30, both flush, no slab | Same content, no background: only adaptive ink, workspace labels with an underline |
 | Horizon | top: inset 34, 6 / bottom (clear): inset 26, 6 | One instrument line plus a clear workspace line |
 | Classic Top / Bottom | attached 36 (cell 28, content 110 %) | Conventional single bar |
 | Minimal Top | top: attached 34 (cell 26) | Quiet: workspaces, clock, power |
-| Minimal Float | top: floating 34, 8 (cell 26) | One quiet floating strip |
+| Minimal Float (`cozy-minimal.json`) | top: floating 34, 8 (cell 26) | One quiet floating strip |
 | Floating Island | top: floating 34, 10 | One compact centred module: workspaces, clock, status |
 | Islands | top: islands 36, 8 (cell 28) | Three separate rack modules |
 | Productivity | top: inset 36, 6 (cell 28) | Calm focused work: workspaces, active window, clock, essential tray |
@@ -220,7 +220,7 @@ in `modules/controlcenter/taskbar/barorder.js`.
 ## Bar size, density and the controls
 
 Bars are refined, never fat, but also never cramped. Shipped thickness is
-42 px (Cockpit top pill) and 46 px (Cockpit Clear top), 28 and 30 px (their flush bottom strips), 26 px (Horizon's bottom line), 34 to 36 px for the
+42 px (Cockpit top pill) and 46 px (Cockpit Clear top), 34 and 30 px (their flush bottom strips), 26 px (Horizon's bottom line), 34 to 36 px for the
 horizontal layouts, 32 px for the Gaming overlay and 50 px for the dock.
 The Hornero Left/Right rails are chunky on purpose: 60 px with 44 px cells,
 which is the 56 to 64 px rail of the original Caelestia sidebar, with

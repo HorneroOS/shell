@@ -20,8 +20,8 @@ Item {
     signal popoutRequested(string how)
 
     visible: Weather.ready
-    implicitWidth: visible ? layout.implicitWidth : 0
-    implicitHeight: visible ? layout.implicitHeight : 0
+    implicitWidth: visible ? Math.max(24, layout.implicitWidth) : 0
+    implicitHeight: visible ? Math.max(24, layout.implicitHeight) : 0
 
     activeFocusOnTab: visible
     Accessible.role: Accessible.Button
@@ -44,9 +44,8 @@ Item {
     }
 
     Behavior on opacity {
-        MotionAnim {
-            kind: "enter"
-            speed: "quick"
+        FadeAnim {
+            leaving: !Weather.ready
         }
     }
 
@@ -61,8 +60,8 @@ Item {
 
     TactileLayer {
         anchors.fill: parent
-        implicitWidth: layout.implicitWidth
-        implicitHeight: layout.implicitHeight
+        implicitWidth: Math.max(24, layout.implicitWidth)
+        implicitHeight: Math.max(24, layout.implicitHeight)
         interactive: root.visible
         pressScale: 0.96
         accessibleRole: Accessible.Button
@@ -90,6 +89,7 @@ Item {
                 visible: root.density === "values" || root.vertical
                 text: Weather.temp
                 color: root.tone.ink
+                font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
             }
         }
     }

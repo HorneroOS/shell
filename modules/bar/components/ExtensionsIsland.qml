@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import qs.components
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.modules.plugins
@@ -76,10 +77,22 @@ StyledRect {
     // island keeps its inset from the bar edge. Set by Bar.qml.
     property int cross: Density.inner
 
-    clip: true
+    readonly property real targetImplicitWidth: root.vertical ? root.cross : root.nonAnimWidth
+    readonly property real targetImplicitHeight: root.vertical ? root.nonAnimHeight : root.cross
+    property string _widthKind: "settle"
+    property string _heightKind: "settle"
+    onTargetImplicitWidthChanged: {
+        const delta = Math.abs(targetImplicitWidth - width);
+        _widthKind = (delta > 200 || delta * Choreography.curves.settleOvershoot > 8) ? "enter" : "settle";
+    }
+    onTargetImplicitHeightChanged: {
+        const delta = Math.abs(targetImplicitHeight - height);
+        _heightKind = (delta > 200 || delta * Choreography.curves.settleOvershoot > 8) ? "enter" : "settle";
+    }
+
     visible: root.surfaceActive && root.count > 0 && (root.vertical ? height > 0 : width > 0)
-    implicitWidth: root.vertical ? root.cross : root.nonAnimWidth
-    implicitHeight: root.vertical ? root.nonAnimHeight : root.cross
+    implicitWidth: root.targetImplicitWidth
+    implicitHeight: root.targetImplicitHeight
     color: Qt.alpha(Signal.tPalette.panel, (root.chip && root.count > 0) ? Signal.tPalette.panel.a : 0)
     radius: Appearance.rounding.small
 
@@ -111,21 +124,33 @@ StyledRect {
             Plugins.setOverflowSink(root.registeredSink, false);
     }
 
-    Loader {
-        id: layout
+    Item {
+        id: layoutClip
 
-        anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-        anchors.top: root.vertical ? parent.top : undefined
-        anchors.topMargin: root.padding
-        anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
-        anchors.left: root.vertical ? undefined : parent.left
-        anchors.leftMargin: root.padding
+        anchors.centerIn: parent
+        width: root.vertical ? Math.max(root.cross, 28) : root.width
+        height: root.vertical ? root.height : Math.max(root.cross, 28)
+        clip: root.compact || root.maxMain >= 0
 
-        opacity: root.expanded || !root.compact ? 1 : 0
-        sourceComponent: root.vertical ? columnComp : rowComp
+        Loader {
+            id: layout
 
-        Behavior on opacity {
-            Anim {}
+            anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
+            anchors.top: root.vertical ? parent.top : undefined
+            anchors.topMargin: root.padding
+            anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
+            anchors.left: root.vertical ? undefined : parent.left
+            anchors.leftMargin: root.padding
+
+            opacity: root.expanded || !root.compact ? 1 : 0
+            enabled: opacity > 0
+            sourceComponent: root.vertical ? columnComp : rowComp
+
+            Behavior on opacity {
+                FadeAnim {
+                    leaving: !(root.expanded || !root.compact)
+                }
+            }
         }
     }
 
@@ -274,16 +299,16 @@ StyledRect {
     }
 
     Behavior on implicitHeight {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: root._heightKind
+            speed: "settle"
         }
     }
 
     Behavior on implicitWidth {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: root._widthKind
+            speed: "settle"
         }
     }
 }

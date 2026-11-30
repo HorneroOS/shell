@@ -20,7 +20,7 @@ Item {
     signal activated
 
     implicitWidth: implicitHeight
-    implicitHeight: Math.max(glyph.implicitHeight, iconSize) + Appearance.padding.small * 2
+    implicitHeight: Math.max(24, Math.max(glyph.implicitHeight, iconSize) + Appearance.padding.small * 2)
 
     Interactive {
         id: interaction

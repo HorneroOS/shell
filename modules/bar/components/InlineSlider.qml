@@ -47,10 +47,6 @@ RowLayout {
             return "volume";
         }
         color: root.tone.ink
-
-        Behavior on text {
-            Anim {}
-        }
     }
 
     StyledSlider {

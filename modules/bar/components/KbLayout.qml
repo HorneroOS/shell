@@ -47,6 +47,7 @@ Item {
             text: Density.clean ? Compositor.keyboardLayoutShort.toLowerCase() : Compositor.keyboardLayoutShort
             color: root.tone.ink
             font.capitalization: Density.clean ? Font.MixedCase : Font.AllUppercase
+            font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
         }
     }
 }

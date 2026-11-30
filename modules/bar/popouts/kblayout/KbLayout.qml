@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.utils
@@ -50,62 +50,63 @@ ColumnLayout {
         spacing: Appearance.spacing.small
 
         add: Transition {
-            NumberAnimation {
-                properties: "opacity"
+            FadeAnim {
                 from: 0
                 to: 1
-                duration: 140
             }
-            NumberAnimation {
-                properties: "y"
-                duration: 180
-                easing.type: Easing.OutCubic
+            MotionAnim {
+                property: "y"
+                kind: "enter"
+                speed: "brief"
             }
         }
         remove: Transition {
-            NumberAnimation {
-                properties: "opacity"
+            FadeAnim {
+                leaving: true
                 to: 0
-                duration: 100
             }
         }
         move: Transition {
-            NumberAnimation {
-                properties: "y"
-                duration: 180
-                easing.type: Easing.OutCubic
+            MotionAnim {
+                property: "y"
+                kind: "enter"
+                speed: "brief"
             }
         }
         displaced: Transition {
-            NumberAnimation {
-                properties: "y"
-                duration: 180
-                easing.type: Easing.OutCubic
+            MotionAnim {
+                property: "y"
+                kind: "enter"
+                speed: "brief"
             }
         }
 
         delegate: Item {
+            id: rowItem
+
             required property int layoutIndex
             required property string label
 
             width: list.width
-            height: Math.max(36, rowText.implicitHeight + Appearance.padding.small * 2)
+            height: Math.max(24, Math.max(36, rowText.implicitHeight + Appearance.padding.small * 2))
 
             readonly property bool isDisabled: !Compositor.isNiri && layoutIndex > 3
 
-            StateLayer {
+            Interactive {
                 id: layer
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                implicitHeight: parent.height - 4
+                implicitHeight: Math.max(24, parent.height - 4)
 
                 radius: Appearance.rounding.small
-                enabled: !isDisabled
+                disabled: rowItem.isDisabled
+                Accessible.role: Accessible.Button
+                Accessible.name: rowItem.isDisabled ? qsTr("%1 (unavailable)").arg(rowItem.label) : rowItem.label
 
                 function onClicked(): void {
-                    if (!isDisabled)
-                        kb.switchTo(layoutIndex);
+                    if (!rowItem.isDisabled)
+                        kb.switchTo(rowItem.layoutIndex);
                 }
             }
 
@@ -116,13 +117,16 @@ ColumnLayout {
                 anchors.right: layer.right
                 anchors.leftMargin: Appearance.padding.small
                 anchors.rightMargin: Appearance.padding.small
-                text: label
+                text: rowItem.label
+                color: rowItem.isDisabled ? Signal.palette.inkMuted : Signal.palette.ink
                 elide: Text.ElideRight
                 opacity: 1.0
             }
 
-            ToolTip.visible: isDisabled && layer.containsMouse
-            ToolTip.text: qsTr("This layout is beyond the four-layout limit of this compositor")
+            Tooltip {
+                target: rowItem
+                text: rowItem.isDisabled ? qsTr("This layout is beyond the four-layout limit of this compositor") : ""
+            }
         }
     }
 
@@ -146,7 +150,6 @@ ColumnLayout {
         spacing: Appearance.spacing.small
 
         opacity: 1
-        scale: 1
 
         Glyph {
             name: "keyboard"
@@ -174,36 +177,15 @@ ColumnLayout {
             id: popIn
             running: false
 
-            ParallelAnimation {
-                NumberAnimation {
-                    target: activeRow
-                    property: "opacity"
-                    to: 0.0
-                    duration: 70
-                }
-                NumberAnimation {
-                    target: activeRow
-                    property: "scale"
-                    to: 0.92
-                    duration: 70
-                }
+            FadeAnim {
+                target: activeRow
+                leaving: true
+                to: 0.0
             }
 
-            ParallelAnimation {
-                NumberAnimation {
-                    target: activeRow
-                    property: "opacity"
-                    to: 1.0
-                    duration: 160
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: activeRow
-                    property: "scale"
-                    to: 1.0
-                    duration: 220
-                    easing.type: Easing.OutBack
-                }
+            FadeAnim {
+                target: activeRow
+                to: 1.0
             }
         }
     }

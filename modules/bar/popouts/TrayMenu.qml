@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.controls
 import qs.components.motion
 import qs.services
 import qs.config
@@ -91,15 +92,17 @@ StackView {
                     active: item.hasEntry && !item.isSeparator
 
                     sourceComponent: Item {
-                        implicitHeight: label.implicitHeight
+                        implicitHeight: Math.max(24, label.implicitHeight + Appearance.padding.small)
 
-                        StateLayer {
+                        Interactive {
                             anchors.margins: -Appearance.padding.small / 2
                             anchors.leftMargin: -Appearance.padding.smaller
                             anchors.rightMargin: -Appearance.padding.smaller
 
                             radius: item.radius
                             disabled: !item.isEnabled
+                            Accessible.role: Accessible.MenuItem
+                            Accessible.name: item.modelData?.text ?? ""
 
                             function onClicked(): void {
                                 if (!item.hasEntry || !item.isEnabled)
@@ -120,6 +123,7 @@ StackView {
                         Loader {
                             id: icon
 
+                            anchors.verticalCenter: parent.verticalCenter
                             anchors.left: parent.left
 
                             active: item.iconName !== ""
@@ -137,11 +141,12 @@ StackView {
                         StyledText {
                             id: label
 
+                            anchors.verticalCenter: parent.verticalCenter
                             anchors.left: icon.right
                             anchors.leftMargin: icon.active ? Appearance.spacing.smaller : 0
 
                             text: labelMetrics.elidedText
-                            color: item.isEnabled ? Signal.palette.ink : Signal.palette.ruleStrong
+                            color: item.isEnabled ? Signal.palette.ink : Signal.palette.inkMuted
                         }
 
                         TextMetrics {
@@ -165,7 +170,7 @@ StackView {
 
                             sourceComponent: Glyph {
                                 name: "chevron-right"
-                                color: item.isEnabled ? Signal.palette.ink : Signal.palette.ruleStrong
+                                color: item.isEnabled ? Signal.palette.ink : Signal.palette.inkMuted
                             }
                         }
                     }
@@ -177,13 +182,13 @@ StackView {
             active: menu.isSubMenu
 
             sourceComponent: Item {
-                implicitWidth: back.implicitWidth
-                implicitHeight: back.implicitHeight + Appearance.spacing.small / 2
+                implicitWidth: Math.max(24, back.implicitWidth)
+                implicitHeight: Math.max(24, back.implicitHeight + Appearance.padding.small) + Appearance.spacing.small / 2
 
                 Item {
                     anchors.bottom: parent.bottom
-                    implicitWidth: back.implicitWidth
-                    implicitHeight: back.implicitHeight
+                    implicitWidth: Math.max(24, back.implicitWidth)
+                    implicitHeight: Math.max(24, back.implicitHeight + Appearance.padding.small)
 
                     StyledRect {
                         anchors.fill: parent
@@ -194,9 +199,11 @@ StackView {
                         radius: Appearance.rounding.small
                         color: Signal.palette.cueWell
 
-                        StateLayer {
+                        Interactive {
                             radius: parent.radius
                             color: Signal.palette.onCueWell
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Back")
 
                             function onClicked(): void {
                                 root.pop();

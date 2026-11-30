@@ -1,4 +1,5 @@
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.utils
 import qs.config
@@ -12,7 +13,7 @@ Item {
 
     required property Item wrapper
 
-    implicitWidth: Compositor.activeWindow ? child.implicitWidth : -Appearance.padding.large * 2
+    implicitWidth: Compositor.activeWindow ? child.implicitWidth : 0
     implicitHeight: child.implicitHeight
 
     Column {
@@ -58,13 +59,16 @@ Item {
             }
 
             Item {
-                implicitWidth: expandIcon.implicitHeight + Appearance.padding.small * 2
-                implicitHeight: expandIcon.implicitHeight + Appearance.padding.small * 2
+                visible: Compositor.supports("nativeWindowThumbnails")
+                implicitWidth: Math.max(24, expandIcon.implicitHeight + Appearance.padding.small * 2)
+                implicitHeight: Math.max(24, expandIcon.implicitHeight + Appearance.padding.small * 2)
 
                 Layout.alignment: Qt.AlignVCenter
 
-                StateLayer {
+                Interactive {
                     radius: Appearance.rounding.normal
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Window details")
 
                     function onClicked(): void {
                         root.wrapper.detach("winfo");

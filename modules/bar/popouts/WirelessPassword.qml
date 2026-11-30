@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.utils
@@ -75,6 +76,8 @@ ColumnLayout {
     Keys.onEscapePressed: closeDialog()
 
     StyledRect {
+        id: dialogCard
+
         Layout.fillWidth: true
         Layout.preferredWidth: 400
         implicitHeight: content.implicitHeight + Appearance.padding.large * 2
@@ -83,14 +86,19 @@ ColumnLayout {
         color: Signal.tPalette.panel
         visible: root.shouldBeVisible || root.isClosing
         opacity: root.shouldBeVisible && !root.isClosing ? 1 : 0
-        scale: root.shouldBeVisible && !root.isClosing ? 1 : 0.7
+        scale: Choreography.morph ? (root.shouldBeVisible && !root.isClosing ? 1 : 0.7) : 1
 
         Behavior on opacity {
-            Anim {}
+            FadeAnim {
+                leaving: !root.shouldBeVisible || root.isClosing
+            }
         }
 
         Behavior on scale {
-            Anim {}
+            enabled: Choreography.morph
+            MotionAnim {
+                kind: "settleFast"
+            }
         }
 
         ParallelAnimation {
@@ -101,15 +109,17 @@ ColumnLayout {
                 }
             }
 
-            Anim {
-                target: parent
-                property: "opacity"
+            FadeAnim {
+                target: dialogCard
+                leaving: true
                 to: 0
             }
-            Anim {
-                target: parent
+            MotionAnim {
+                target: dialogCard
                 property: "scale"
-                to: 0.7
+                kind: "exit"
+                speed: "quick"
+                to: Choreography.morph ? 0.7 : 1
             }
         }
 
@@ -150,7 +160,7 @@ ColumnLayout {
                     }
                     return qsTr("Network: Unknown");
                 }
-                color: Signal.palette.ruleStrong
+                color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
             }
 
@@ -213,6 +223,12 @@ ColumnLayout {
 
                 focus: true
                 activeFocusOnTab: true
+                onActiveFocusChanged: {
+                    if (activeFocus)
+                        FocusMode.reportFocus(false);
+                }
+                Keys.onTabPressed: event => FocusMode.handleTab(passwordContainer, event, false)
+                Keys.onBacktabPressed: event => FocusMode.handleTab(passwordContainer, event, true)
 
                 property string passwordBuffer: ""
 
@@ -275,7 +291,7 @@ ColumnLayout {
                 StyledRect {
                     anchors.fill: parent
                     radius: Appearance.rounding.normal
-                    color: passwordContainer.activeFocus ? Qt.lighter(Signal.tPalette.panel, 1.05) : Signal.tPalette.panel
+                    color: passwordContainer.activeFocus ? Signal.palette.raised : Signal.tPalette.panel
                     border.width: passwordContainer.activeFocus || connectButton.hasError ? 4 : (root.shouldBeVisible ? 1 : 0)
                     border.color: {
                         if (connectButton.hasError) {
@@ -315,13 +331,13 @@ ColumnLayout {
 
                     anchors.centerIn: parent
                     text: qsTr("Password")
-                    color: Signal.palette.ruleStrong
+                    color: Signal.palette.inkMuted
                     font.pointSize: Appearance.font.size.normal
                     font.family: Appearance.font.family.mono
                     opacity: passwordContainer.passwordBuffer ? 0 : 1
 
                     Behavior on opacity {
-                        Anim {}
+                        FadeAnim {}
                     }
                 }
 
@@ -352,7 +368,7 @@ ColumnLayout {
                         radius: Appearance.rounding.small / 2
 
                         opacity: 0
-                        scale: 0
+                        scale: Choreography.morph ? 0 : 1
                         Component.onCompleted: {
                             opacity = 1;
                             scale = 1;
@@ -368,15 +384,17 @@ ColumnLayout {
                                 value: true
                             }
                             ParallelAnimation {
-                                Anim {
+                                FadeAnim {
                                     target: ch
-                                    property: "opacity"
+                                    leaving: true
                                     to: 0
                                 }
-                                Anim {
+                                MotionAnim {
                                     target: ch
                                     property: "scale"
-                                    to: 0.5
+                                    kind: "exit"
+                                    speed: "quick"
+                                    to: Choreography.morph ? 0.5 : 1
                                 }
                             }
                             PropertyAction {
@@ -387,19 +405,23 @@ ColumnLayout {
                         }
 
                         Behavior on opacity {
-                            Anim {}
+                            FadeAnim {}
                         }
 
                         Behavior on scale {
-                            Anim {
-                                duration: Appearance.anim.durations.settleFast
-                                easing.bezierCurve: Appearance.anim.curves.settleFast
+                            enabled: Choreography.morph
+                            MotionAnim {
+                                kind: "settleFast"
                             }
                         }
                     }
 
                     Behavior on implicitWidth {
-                        Anim {}
+                        enabled: Choreography.animated
+                        MotionAnim {
+                            kind: "standard"
+                            speed: "quick"
+                        }
                     }
                 }
             }

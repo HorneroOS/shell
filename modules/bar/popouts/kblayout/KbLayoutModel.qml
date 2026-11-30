@@ -27,6 +27,8 @@ Item {
             _xkbXmlBase.running = true;
             return;
         }
+        if (!Compositor.isHyprland)
+            return;
         _xkbXmlBase.running = true;
         _getKbLayoutOpt.running = true;
     }
@@ -36,6 +38,8 @@ Item {
             _syncNiriLayouts();
             return;
         }
+        if (!Compositor.isHyprland)
+            return;
         _notifiedLimit = false;
         _getKbLayoutOpt.running = true;
     }
@@ -45,6 +49,8 @@ Item {
             Compositor.switchKeyboardLayout(idx);
             return;
         }
+        if (!Compositor.isHyprland)
+            return;
         _switchProc.command = ["hyprctl", "switchxkblayout", "all", String(idx)];
         _switchProc.running = true;
     }
@@ -133,7 +139,7 @@ Item {
             tmp.forEach(t => _layoutsModel.append(t));
             if (Compositor.isNiri)
                 _syncNiriLayouts();
-            else
+            else if (Compositor.isHyprland)
                 _fetchActiveLayouts.running = true;
         }
     }

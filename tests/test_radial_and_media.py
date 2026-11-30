@@ -21,14 +21,20 @@ def test_bluetooth_concentric_radar_and_no_scale_fight():
     assert "scale: 0.7" not in bt
     assert "Component.onCompleted" not in bt
 
-    # RadarOrbit header with strict visibility + discovering + reduced-motion gate.
+    # RadarOrbit header with strict visibility + discovering + reduced-motion + ambient gate.
     assert "RadarOrbit {" in bt
-    assert "scanning: root.visible && root.discovering && !Appearance.anim.reduced" in bt
+    assert "scanning: root.visible && root.discovering && !Appearance.anim.reduced && Choreography.ambientIntensity > 0" in bt
+    assert 'qsTr("Scanning…")' in bt
     assert "primaryDevice" in bt
     assert "AnimatedNumber {" in bt
     assert "batteryAvailable" in bt
     assert "TactileLayer {" in bt
     assert "FocusRing {" in bt
+    # Paired vs Available grouping without hard 5-item cap + PipeWire profile switcher + >=24px target.
+    assert "sortedDevices.slice(0, 5)" not in bt
+    assert "pairedDevices" in bt and "availableDevices" in bt
+    assert "pactl" in bt and "set-card-profile" in bt
+    assert "Math.max(24, connectIcon.implicitHeight" in bt
 
 
 def test_network_radial_signal_panel_honest_states():
@@ -39,12 +45,18 @@ def test_network_radial_signal_panel_honest_states():
 
     # Radial signal header using RadarOrbit + real signal strength arc + AnimatedNumber.
     assert "RadarOrbit {" in net
-    assert "scanning: root.visible && root.view === \"wireless\" && Nmcli.wifiEnabled && Nmcli.scanning && !Appearance.anim.reduced" in net
+    assert "scanning: root.visible && root.view === \"wireless\" && Nmcli.wifiEnabled && Nmcli.scanning && !Appearance.anim.reduced && Choreography.ambientIntensity > 0" in net
     assert "PathAngleArc {" in net
     assert "AnimatedNumber {" in net
     assert "Nmcli.active.strength" in net
     assert "bandLabel(" in net
     assert "TactileLayer {" in net
+    # Ethernet delegate focus/keyboard parity and >=24px connect targets.
+    assert "id: ethActionTactile" in net
+    assert 'activeFocusOnTab: root.view === "ethernet" && enabled' in net
+    assert "FocusMode.handleTab(ethActionTactile" in net
+    assert "Math.max(24, wirelessConnectIcon.implicitHeight" in net
+    assert "Math.max(24, connectIcon.implicitHeight" in net
     # Honest offline and Ethernet states.
     assert 'qsTr("Wi-Fi is off")' in net
     assert 'qsTr("Not connected")' in net
@@ -68,6 +80,11 @@ def test_battery_circular_ring_and_no_false_low_flash():
     # Low threshold must depend on authoritative ready + level, never interpolated values.
     assert "readonly property bool low: root.ready && !root.charging && root.level <= 0.2" in gauge
     assert "shownLevel" in gauge
+    # Charging sheen gated by visibility, reducedMotion, and ambientIntensity using Choreography curve.
+    assert "visible: root.visible && root.charging && !root.reducedMotion && Choreography.ambientIntensity > 0" in gauge
+    assert "running: root.visible && root.charging && !root.reducedMotion && Choreography.ambientIntensity > 0" in gauge
+    assert "Choreography.curves.standard" in gauge
+    assert "Easing.InOutQuad" not in gauge
 
     # Power profile switching preserved with TactileLayer + keyboard radio a11y.
     assert "PowerProfile.PowerSaver" in pop
@@ -89,8 +106,12 @@ def test_audio_liquid_gauge_slider_fallback_and_coherent_tabs():
     assert "StyledSlider {" in audio
     assert 'qsTr("Volume")' in audio
 
-    # Coherent 3-tab switcher in the same surface (no blank Loader frames).
+    # Coherent 3-tab switcher with crossfade in the same surface (no blank Loader frames).
     assert "SegmentedControl {" in audio
+    assert "FadeAnim {" in audio
+    assert "showReadout: !root.amplified || Audio.muted" in audio
+    assert 'qsTr("Studio · EQ bypassed")' in audio
+    assert "horneroctl" in audio and "audio" in audio and "eq" in audio
     for tab_label in ('qsTr("Outputs")', 'qsTr("Inputs")', 'qsTr("Apps")'):
         assert tab_label in audio
     assert "Audio.sinks" in audio

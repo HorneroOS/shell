@@ -123,7 +123,7 @@ ColumnLayout {
 
                 RadarOrbit {
                     anchors.fill: parent
-                    scanning: root.visible && root.view === "wireless" && Nmcli.wifiEnabled && Nmcli.scanning && !Appearance.anim.reduced
+                    scanning: root.visible && root.view === "wireless" && Nmcli.wifiEnabled && Nmcli.scanning && !Appearance.anim.reduced && Choreography.ambientIntensity > 0
                     nodes: root.radarNodes
                     ringCount: 3
                     accessibleName: qsTr("Wi-Fi signal radar")
@@ -239,7 +239,7 @@ ColumnLayout {
                     activeFocusOnTab: visible && enabled
                     accessibleName: Nmcli.active ? qsTr("Disconnect from %1").arg(Nmcli.active.ssid) : ""
                     implicitWidth: wifiDiscRow.implicitWidth + Appearance.padding.normal * 2
-                    implicitHeight: wifiDiscRow.implicitHeight + Appearance.padding.small * 2
+                    implicitHeight: Math.max(24, wifiDiscRow.implicitHeight + Appearance.padding.small * 2)
                     onActiveFocusChanged: {
                         if (activeFocus)
                             FocusMode.reportFocus(false);
@@ -386,7 +386,7 @@ ColumnLayout {
                     id: netConnectRect
 
                     implicitWidth: implicitHeight
-                    implicitHeight: wirelessConnectIcon.implicitHeight + Appearance.padding.small
+                    implicitHeight: Math.max(24, wirelessConnectIcon.implicitHeight + Appearance.padding.small)
 
                     radius: Appearance.rounding.small
                     color: Qt.alpha(Signal.palette.signal, networkItem.modelData.active ? 1 : 0)
@@ -622,6 +622,16 @@ ColumnLayout {
             required property var modelData
             readonly property bool loading: false
 
+            function toggleConnection(): void {
+                if (ethernetItem.loading)
+                    return;
+                if (ethernetItem.modelData.connected && ethernetItem.modelData.connection) {
+                    Nmcli.disconnectEthernet(ethernetItem.modelData.connection, () => {});
+                } else {
+                    Nmcli.connectEthernet(ethernetItem.modelData.connection || "", ethernetItem.modelData.interface || "", () => {});
+                }
+            }
+
             visible: root.view === "ethernet"
             Layout.preferredHeight: visible ? implicitHeight : 0
             Layout.fillWidth: true
@@ -644,16 +654,35 @@ ColumnLayout {
             }
 
             TactileLayer {
+                id: ethActionTactile
+
                 implicitWidth: ethConnectRect.implicitWidth
                 implicitHeight: ethConnectRect.implicitHeight
                 pressed: ethStateLayer.pressed
                 hovered: ethStateLayer.containsMouse
+                enabled: !ethernetItem.loading
+                activeFocusOnTab: root.view === "ethernet" && enabled
+                accessibleName: ethernetItem.modelData.connected ? qsTr("Disconnect %1").arg(ethernetItem.modelData.interface || qsTr("Ethernet")) : qsTr("Connect %1").arg(ethernetItem.modelData.interface || qsTr("Ethernet"))
+                onActiveFocusChanged: {
+                    if (activeFocus)
+                        FocusMode.reportFocus(false);
+                }
+                Keys.onTabPressed: event => FocusMode.handleTab(ethActionTactile, event, false)
+                Keys.onBacktabPressed: event => FocusMode.handleTab(ethActionTactile, event, true)
+                Keys.onReturnPressed: event => {
+                    ethernetItem.toggleConnection();
+                    event.accepted = true;
+                }
+                Keys.onSpacePressed: event => {
+                    ethernetItem.toggleConnection();
+                    event.accepted = true;
+                }
 
                 StyledRect {
                     id: ethConnectRect
 
                     implicitWidth: implicitHeight
-                    implicitHeight: connectIcon.implicitHeight + Appearance.padding.small
+                    implicitHeight: Math.max(24, connectIcon.implicitHeight + Appearance.padding.small)
 
                     radius: Appearance.rounding.small
                     color: Qt.alpha(Signal.palette.signal, ethernetItem.modelData.connected ? 1 : 0)
@@ -670,11 +699,7 @@ ColumnLayout {
                         disabled: ethernetItem.loading
 
                         function onClicked(): void {
-                            if (ethernetItem.modelData.connected && ethernetItem.modelData.connection) {
-                                Nmcli.disconnectEthernet(ethernetItem.modelData.connection, () => {});
-                            } else {
-                                Nmcli.connectEthernet(ethernetItem.modelData.connection || "", ethernetItem.modelData.interface || "", () => {});
-                            }
+                            ethernetItem.toggleConnection();
                         }
                     }
 
@@ -695,6 +720,10 @@ ColumnLayout {
                             }
                         }
                     }
+                }
+
+                FocusRing {
+                    radius: Appearance.rounding.small
                 }
             }
         }

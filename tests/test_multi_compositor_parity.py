@@ -79,3 +79,25 @@ def test_displays_pane_guards_hyprland_probes_off_hyprland():
     pane = (ROOT / "modules/controlcenter/displays/DisplaysPane.qml").read_text(encoding="utf-8")
     assert "Compositor.outputMetadataFor(s)" in pane
     assert pane.count("Compositor.isHyprland") >= 3
+
+
+def test_detached_popouts_and_wireless_password_use_exclusive_focus_on_niri_and_single_grab_on_hyprland():
+    drawers = (ROOT / "modules/drawers/Drawers.qml").read_text(encoding="utf-8")
+    wrapper = (ROOT / "modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
+
+    kb_intent = next(l for l in drawers.splitlines() if "property bool keyboardIntent:" in l)
+    kb_root = next(l for l in drawers.splitlines() if "readonly property Item keyboardRoot:" in l)
+    assert "panels.popouts.isDetached" in kb_intent
+    assert "panels.popouts.isDetached" in kb_root
+    assert 'panels.popouts.detachedMode = ""' in drawers
+
+    assert wrapper.count("Compositor.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand") >= 2
+    assert "value: WlrKeyboardFocus.OnDemand" not in wrapper
+    assert "!root._drawersManaged" in wrapper
+    assert "_ensureFocus" in wrapper
+
+
+def test_kblayout_model_guards_hyprctl_on_plain_wayland():
+    kb_model = (ROOT / "modules/bar/popouts/kblayout/KbLayoutModel.qml").read_text(encoding="utf-8")
+    assert kb_model.count("if (!Compositor.isHyprland)") >= 3
+    assert "else if (Compositor.isHyprland)" in kb_model

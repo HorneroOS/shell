@@ -49,6 +49,7 @@ AnchoredSurface {
     property string detachedMode
     property string queuedMode
     readonly property bool isDetached: detachedMode.length > 0
+    readonly property bool _drawersManaged: (QsWindow.window !== null && "name" in QsWindow.window) ? QsWindow.window.name === "drawers" : false
 
     // ---- Requests ----
 
@@ -137,11 +138,29 @@ AnchoredSurface {
     radius: isDetached ? Appearance.rounding.large : Appearance.rounding.small
     notch: !isDetached
 
+    function _ensureFocus(): void {
+        if (!root.keyboardFocused)
+            return;
+        const active = root.Window.activeFocusItem;
+        if (!active || !FocusMode.contains(root, active))
+            root.forceActiveFocus();
+    }
+
     onHasCurrentChanged: {
         if (!hasCurrent) {
             keyboardIntent = false;
             closeGrace.stop();
         }
+    }
+    onKeyboardFocusedChanged: {
+        if (keyboardFocused)
+            Qt.callLater(root._ensureFocus);
+    }
+    onCurrentNameChanged: {
+        if (hasCurrent && currentName === "wirelesspassword")
+            keyboardIntent = true;
+        if (keyboardFocused)
+            Qt.callLater(root._ensureFocus);
     }
     onClosed: {
         if (!hasCurrent && !isDetached) {
@@ -159,11 +178,13 @@ AnchoredSurface {
             const page = popoutContent.pageFor("wirelesspassword");
             if (page?.item) {
                 page.item.closeDialog();
+                event.accepted = true;
                 return;
             }
         }
         const trigger = currentAnchor;
         close();
+        event.accepted = true;
         // Keyboard-opened surfaces return focus to their trigger.
         if (trigger && trigger.activeFocusOnTab)
             trigger.forceActiveFocus();
@@ -213,7 +234,7 @@ AnchoredSurface {
     }
 
     HyprlandFocusGrab {
-        active: Compositor.isHyprland && root.isDetached
+        active: Compositor.isHyprland && root.isDetached && !root._drawersManaged
         windows: [QsWindow.window]
         onCleared: root.close()
     }
@@ -223,7 +244,7 @@ AnchoredSurface {
 
         target: QsWindow.window
         property: "WlrLayershell.keyboardFocus"
-        value: WlrKeyboardFocus.OnDemand
+        value: Compositor.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     }
 
     Binding {
@@ -231,7 +252,7 @@ AnchoredSurface {
 
         target: QsWindow.window
         property: "WlrLayershell.keyboardFocus"
-        value: WlrKeyboardFocus.OnDemand
+        value: Compositor.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     }
 
     Content {

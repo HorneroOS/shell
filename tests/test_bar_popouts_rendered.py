@@ -158,3 +158,44 @@ def test_power_and_audio_popouts_wrap_and_have_empty_states():
     audio = (ROOT / "modules/bar/popouts/Audio.qml").read_text()
     assert 'qsTr("No output device")' in audio and 'qsTr("No input device")' in audio
     assert "node.description || node.nickname || node.name" in audio
+
+
+def test_kblayout_popout_uses_motion_tokens_interactive_and_tooltip():
+    kb = (ROOT / "modules/bar/popouts/kblayout/KbLayout.qml").read_text()
+    assert "import QtQuick.Controls" not in kb
+    assert "ToolTip." not in kb
+    assert "Tooltip {" in kb
+    assert "Interactive {" in kb
+    assert "Accessible.role: Accessible.Button" in kb
+    assert "Math.max(24," in kb
+    assert "FadeAnim {" in kb
+    assert "MotionAnim {" in kb
+    assert "Easing.OutBack" not in kb
+    assert "Easing.OutCubic" not in kb
+    assert "scale: 0.92" not in kb
+
+
+def test_wireless_password_popout_contrast_and_motion_gating():
+    wp = (ROOT / "modules/bar/popouts/WirelessPassword.qml").read_text()
+    assert "color: Signal.palette.ruleStrong" not in wp
+    assert "Qt.lighter(" not in wp
+    assert "Signal.palette.inkMuted" in wp
+    assert "Signal.palette.raised" in wp
+    assert "Choreography.morph" in wp
+    assert "FadeAnim {" in wp
+    assert "FocusMode.handleTab(passwordContainer" in wp
+
+
+def test_active_window_and_tray_menu_popouts_a11y_and_target_floors():
+    aw = (ROOT / "modules/bar/popouts/ActiveWindow.qml").read_text()
+    assert "implicitWidth: Compositor.activeWindow ? child.implicitWidth : 0" in aw
+    assert "Interactive {" in aw
+    assert 'Accessible.name: qsTr("Window details")' in aw
+    assert "Math.max(24," in aw
+
+    tm = (ROOT / "modules/bar/popouts/TrayMenu.qml").read_text()
+    assert tm.count("Interactive {") >= 2
+    assert "Accessible.role: Accessible.MenuItem" in tm
+    assert 'Accessible.name: qsTr("Back")' in tm
+    assert "Math.max(24," in tm
+    assert "Signal.palette.ruleStrong" not in tm

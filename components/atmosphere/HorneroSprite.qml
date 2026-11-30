@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -58,9 +59,9 @@ Item {
     Accessible.ignored: true
 
     Timer {
-        // A slow blink every ~7 s; never when motion is off.
+        // A slow blink every ~7 s; never when motion is off or ambient effects are suspended.
         interval: 7000
-        running: root.shown && root.visible && !Appearance.anim.reduced && root.pose === "perch"
+        running: root.shown && root.visible && !Appearance.anim.reduced && Choreography.ambientActive && root.pose === "perch"
         repeat: true
         onTriggered: {
             root.blinkNow = true;

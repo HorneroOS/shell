@@ -44,6 +44,16 @@ def test_smooth_stays_within_four_percent_and_lively_within_six():
     assert 0.04 < overshoot(curve("settleFastLively")) <= 0.06
 
 
+def _brace_blocks(src: str, header_pat: str):
+    """Yield (match, body) for every balanced-brace block matching header_pat."""
+    for m in re.finditer(header_pat, src):
+        depth, i = 1, m.end()
+        while depth and i < len(src):
+            depth += (src[i] == "{") - (src[i] == "}")
+            i += 1
+        yield m, src[m.end():i - 1]
+
+
 def test_declared_overshoot_matches_the_curves():
     for token, (smooth, lively) in {"settleOvershoot": ("settleSmooth", "settleLively"),
                                     "settleFastOvershoot": ("settleFastSmooth", "settleFastLively")}.items():
@@ -51,7 +61,10 @@ def test_declared_overshoot_matches_the_curves():
         assert d["smooth"] == pytest.approx(overshoot(curve(smooth)), abs=0.002)
         assert d["lively"] == pytest.approx(overshoot(curve(lively)), abs=0.002)
     surf = (ROOT / "components" / "placement" / "AnchoredSurface.qml").read_text()
-    assert "c.settleOvershoot > 8" in surf and "c.settleFastOvershoot > 8" in surf
+    assert "travel > 200 || travel * c.settleOvershoot > 8" in surf
+    assert "travel > 200 || travel * c.settleFastOvershoot > 8" in surf
+    end_fn = surf.split("function _end(): void {", 1)[1].split("\n    }", 1)[0]
+    assert "frameAnim.stop();" in end_fn
 
 
 def test_smooth_is_the_default_and_bouncy_reads_as_lively():
@@ -64,12 +77,46 @@ def test_smooth_is_the_default_and_bouncy_reads_as_lively():
 
 
 def test_settle_never_on_opacity_or_colour():
+    # Temporary unowned exclusions outside M1.3 write scope (reported to orchestrator):
+    unowned_exclusions = {
+        "components/widgets/ExtraIndicator.qml",       # M2-owned: Behavior on opacity uses durations.settleFast
+        "modules/controlcenter/network/VpnDetails.qml",  # unowned: enter/exit Anim on "opacity" uses durations/curves.settleFast
+        "modules/utilities/toasts/Toasts.qml",         # unowned: Anim on "opacity" uses durations.settle
+    }
+    qml_files = [ROOT / "shell.qml", ROOT / "lock.qml"]
+    for top in ("modules", "components", "plugin/qml"):
+        qml_files.extend(sorted((ROOT / top).rglob("*.qml")))
+
+    settle_pat = re.compile(r'(kind:\s*"settle(?:Fast)?["\']|curves\.settle(?:Fast)?|durations\.settle(?:Fast)?)')
     bad = []
-    pat = re.compile(r"Behavior on (opacity|color|[a-z.]*[cC]olor)\s*\{[^{}]*\{[^{}]*(kind: \"settle|curves\.settle)", re.S)
-    for p in [*(ROOT / "modules").rglob("*.qml"), *(ROOT / "components").rglob("*.qml")]:
-        for m in pat.finditer(p.read_text()):
-            bad.append(f"{p.relative_to(ROOT)}: {m.group(1)}")
+    for p in qml_files:
+        if not p.is_file():
+            continue
+        rel = str(p.relative_to(ROOT))
+        if rel in unowned_exclusions:
+            continue
+        src = p.read_text(encoding="utf-8", errors="ignore")
+        for m, body in _brace_blocks(src, r"\bBehavior on (opacity|color|[A-Za-z0-9_.]*[Cc]olo[u]?r)\s*\{"):
+            if settle_pat.search(body):
+                bad.append(f"{rel}: Behavior on {m.group(1)}")
+        for kind in ("Anim", "MotionAnim", "NumberAnimation", "ColorAnimation", "PropertyAnimation"):
+            for _, body in _brace_blocks(src, rf"\b{kind}\s*\{{"):
+                if re.search(r'\bpropert(?:y|ies):\s*"[^"]*\b(opacity|[A-Za-z0-9_.]*[Cc]olo[u]?r)\b[^"]*"', body):
+                    if settle_pat.search(body):
+                        bad.append(f"{rel}: {kind} on opacity/color")
     assert not bad, bad
+
+
+def test_shared_menu_and_mode_chrome_use_signal_fades():
+    menu = (ROOT / "components" / "controls" / "Menu.qml").read_text(encoding="utf-8")
+    assert "durations.settle" not in menu.split("Behavior on opacity", 1)[1].split("Behavior on implicitHeight", 1)[0]
+    assert "FadeAnim {" in menu
+    height_behavior = menu.split("Behavior on implicitHeight", 1)[1]
+    assert "MotionAnim {" in height_behavior and 'kind: "settle"' in height_behavior
+    assert "durations.settle" not in menu
+    chrome = (ROOT / "components" / "ModeChrome.qml").read_text(encoding="utf-8")
+    assert "Easing.OutCubic" not in chrome
+    assert chrome.count("FadeAnim {") >= 2
 
 
 def test_trail_token_is_morph_only_and_clamped():

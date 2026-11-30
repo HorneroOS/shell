@@ -15,12 +15,20 @@ Singleton {
     readonly property AppearanceConfig.Transparency transparency: Config.appearance.transparency
 
     component Curves: QtObject {
+        property bool spatial: true
+        property string motionProfile: "balanced"
         // Unknown values fall back to the factory "smooth" style; the old
         // "bouncy" (8-11 % overshoot, above every ceiling) now reads as
-        // "lively", capped at 6 %.
+        // "lively", capped at 6 %. Non-spatial profiles (Performance, Focus,
+        // Reduced Motion) fall back to "snappy" (0 % overshoot).
         readonly property string style: {
+            if (!spatial)
+                return "snappy";
             const s = Config.appearance.anim.curveStyle;
-            return s === "bouncy" ? "lively" : (["smooth", "snappy", "lively"].includes(s) ? s : "smooth");
+            const normalized = s === "bouncy" ? "lively" : (["smooth", "snappy", "lively"].includes(s) ? s : "smooth");
+            if (motionProfile === "expressive" && normalized === "smooth")
+                return "lively";
+            return normalized;
         }
         readonly property list<real> standard: [0.2, 0, 0, 1, 1, 1]
         readonly property list<real> enter: [0.05, 0.7, 0.1, 1, 1, 1]
@@ -50,12 +58,12 @@ Singleton {
         // preference force `off` regardless of the mode.
         property string level: "standard"
         readonly property string motionProfile: {
-            if (Config.appearance.reducedMotion || SystemMotion.reduced)
+            if (Config.appearance.reducedMotion || SystemMotion.reduced || level === "off")
                 return "reduced";
             const p = Config.appearance.motionProfile;
             return ["expressive", "balanced", "performance", "reduced"].includes(p) ? p : "balanced";
         }
-        readonly property string effectiveLevel: (Config.appearance.reducedMotion || SystemMotion.reduced) ? "off" : motionProfile === "reduced" ? "off" : (["full", "standard", "reduced", "off"].includes(level) ? level : "standard")
+        readonly property string effectiveLevel: (Config.appearance.reducedMotion || SystemMotion.reduced) ? "off" : motionProfile === "reduced" ? "off" : level === "off" ? "off" : level === "reduced" ? "reduced" : motionProfile === "performance" ? "reduced" : motionProfile === "expressive" ? "full" : (["full", "standard", "reduced", "off"].includes(level) ? level : "standard")
         // True when every duration is zero (only capped fades remain).
         readonly property bool reduced: effectiveLevel === "off"
         // Spatial motion (morph, stagger, settle overshoot) only at the
@@ -63,17 +71,21 @@ Singleton {
         // 4 px move + fade and pick `standard` over the settle curves.
         readonly property bool spatial: effectiveLevel === "full" || effectiveLevel === "standard"
         readonly property real profileScale: motionProfile === "expressive" ? 1.15 : motionProfile === "performance" ? 0.6 : motionProfile === "reduced" ? 0 : 1.0
-        readonly property real ambientIntensity: reduced ? 0.0 : motionProfile === "expressive" ? 1.0 : motionProfile === "balanced" ? 0.6 : 0.0
-        readonly property int themeTransitionMs: reduced ? 0 : Math.round((motionProfile === "expressive" ? 420 : motionProfile === "balanced" ? 320 : 160) * Config.appearance.anim.durations.scale)
-        readonly property int wallpaperRevealMs: reduced ? 0 : Math.round((motionProfile === "expressive" ? 700 : motionProfile === "balanced" ? 600 : 280) * Config.appearance.anim.durations.scale)
+        readonly property real ambientIntensity: (reduced || effectiveLevel === "reduced") ? 0.0 : motionProfile === "expressive" ? 1.0 : motionProfile === "balanced" ? 0.6 : 0.0
+        readonly property int themeTransitionMs: reduced ? 0 : Math.round((motionProfile === "expressive" ? 420 : motionProfile === "balanced" ? 320 : 160) * Math.max(0, Config.appearance.anim.durations.scale))
+        readonly property int wallpaperRevealMs: reduced ? 0 : Math.round((motionProfile === "expressive" ? 700 : motionProfile === "balanced" ? 600 : 280) * Math.max(0, Config.appearance.anim.durations.scale))
         readonly property real mediaGifSpeedAdjustment: Config.appearance.anim.mediaGifSpeedAdjustment
         readonly property real sessionGifSpeed: Config.appearance.anim.sessionGifSpeed
-        readonly property Curves curves: Curves {}
-        readonly property real trailRatio: Config.appearance.anim.trailRatio
-        readonly property real _scale: Config.appearance.anim.durations.scale * profileScale
-        // `full` and `standard` share timings (§11.3); `reduced` halves
-        // them; `off` zeroes them.
-        readonly property real _k: reduced ? 0 : effectiveLevel === "reduced" ? _scale * 0.5 : _scale
+        readonly property Curves curves: Curves {
+            spatial: motion.spatial
+            motionProfile: motion.motionProfile
+        }
+        readonly property real trailRatio: Math.max(1.0, Math.min(2.5, Config.appearance.anim.trailRatio))
+        readonly property real _scale: Math.max(0, Config.appearance.anim.durations.scale) * profileScale
+        // `full` and `standard` share timings (§11.3); `performance` already
+        // applies `profileScale: 0.6` (avoid double-scaling unless Focus also
+        // requests `level === "reduced"`); `reduced` halves them; `off` zeroes them.
+        readonly property real _k: reduced ? 0 : (motionProfile === "performance" && level !== "reduced") ? _scale : effectiveLevel === "reduced" ? _scale * 0.5 : _scale
         // Durations in ms. Reduced motion zeroes every duration; opacity
         // cross-fades use `fade`, which stays at most 90 ms. A plain map
         // because `short` is not a legal property name on every Qt parser.
@@ -86,7 +98,7 @@ Singleton {
                 "scan": Math.round(480 * motion._k),
                 "settleFast": Math.round(220 * motion._k),
                 "settle": Math.round(320 * motion._k),
-                "fade": motion.reduced ? 90 : Math.round(90 * motion._scale)
+                "fade": motion.reduced ? 90 : Math.round(90 * motion._k)
             })
     }
 }

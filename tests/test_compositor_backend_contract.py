@@ -239,3 +239,49 @@ def test_theme_application_only_reloads_hyprland_owned_files_in_hyprland():
     pipeline = (ROOT / "services/ThemePipeline.qml").read_text(encoding="utf-8")
     assert pipeline.count("if (Compositor.isHyprland)") >= 2
     assert 'command: ["hyprctl", "reload"]' in pipeline
+
+
+def test_niri_fullscreen_detection_and_hyprland_kblayout_switch_contract():
+    assert "function isWindowFullscreen(window: var): bool" in NIRI
+    assert "function hasFullscreenOnWorkspace(workspaceId: var): bool" in NIRI
+    assert "function hasFullscreenOnOutput(outputName: string): bool" in NIRI
+    assert "function hasFullscreenOnFocusedOutput(): bool" in NIRI
+    assert "window.is_fullscreen === true" in NIRI
+
+    assert "if (isNiri)\n            return !!screen && Niri.hasFullscreenOnOutput(screen.name);" in COMPOSITOR_FACADE
+    assert "if (isNiri)\n            return Niri.hasFullscreenOnFocusedOutput();" in COMPOSITOR_FACADE
+    assert 'hyprKbLayoutProcess.command = ["hyprctl", "switchxkblayout", "all", String(index)];' in COMPOSITOR_FACADE
+    assert 'console.warn("Compositor: hyprctl switchxkblayout exited", exitCode)' in COMPOSITOR_FACADE
+
+    win_changed = NIRI.split("if (event.WindowOpenedOrChanged?.window)", 1)[1].split("if (event.WindowClosed", 1)[0]
+    assert "if (updated.is_focused)" in win_changed and "focusedWindowId = updated.id;" in win_changed
+    assert "else if (updated.id === focusedWindowId)" in win_changed and "focusedWindowId = null;" in win_changed
+
+    node = shutil.which("node")
+    assert node
+    fn_is_fs = _qml_function(NIRI, "isWindowFullscreen")
+    fn_ws = _qml_function(NIRI, "windowsForWorkspace")
+    fn_has_ws = _qml_function(NIRI, "hasFullscreenOnWorkspace")
+    fn_active_ws = _qml_function(NIRI, "activeWorkspaceForOutput")
+    fn_has_out = _qml_function(NIRI, "hasFullscreenOnOutput")
+    script = r"""
+const assert = require('node:assert/strict');
+let workspaces = [
+    {id: 10, output: 'DP-1', idx: 1, is_active: true, is_focused: true},
+    {id: 20, output: 'HDMI-A-1', idx: 1, is_active: true, is_focused: false},
+    {id: 21, output: 'HDMI-A-1', idx: 2, is_active: false, is_focused: false}
+];
+let windows = [
+    {id: 1, workspace_id: 10, is_focused: true, is_fullscreen: false},
+    {id: 2, workspace_id: 21, is_focused: false, is_fullscreen: true}
+];
+""" + fn_is_fs + "\n" + fn_ws + "\n" + fn_has_ws + "\n" + fn_active_ws + "\n" + fn_has_out + r"""
+assert.equal(hasFullscreenOnOutput('DP-1'), false);
+assert.equal(hasFullscreenOnOutput('HDMI-A-1'), false, 'inactive workspace fullscreen does not cover output');
+windows.push({id: 3, workspace_id: 20, is_focused: false, is_fullscreen: true});
+assert.equal(hasFullscreenOnOutput('HDMI-A-1'), true);
+windows[0].is_fullscreen = true;
+assert.equal(hasFullscreenOnOutput('DP-1'), true);
+"""
+    proc = subprocess.run([node, "-e", script], capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr

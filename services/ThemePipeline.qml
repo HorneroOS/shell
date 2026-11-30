@@ -52,7 +52,7 @@ Singleton {
 
     function resolveGtkPreferDark(cfg: var, darkMode: bool): string {
         const scheme = root.resolveGtkColorScheme(cfg, darkMode);
-        return scheme === "prefer-light" || scheme === "default" ? "false" : "true";
+        return scheme === "prefer-light" || scheme === "default" || (scheme === "follow" && !darkMode) ? "false" : "true";
     }
 
     function resolveGtkPreferFromName(gtkTheme: string, darkMode: bool): string {
@@ -112,19 +112,20 @@ Singleton {
     // directly. Catalogue themes go through horneroctl, which owns
     // verification and persisted appearance state and writes the live
     // scheme (or routes back through the IPC enqueue path below).
-    function applyTheme(id: string, wallpaperPath: string): void {
+    function applyTheme(id: string, wallpaperPath: var): void {
         if (!id)
             return;
+        const explicitWallpaper = wallpaperPath === undefined ? null : wallpaperPath;
         if (Signal.isBuiltInTheme(id)) {
-            applyThemeFromIpc(id, wallpaperPath);
+            applyThemeFromIpc(id, explicitWallpaper);
             return;
         }
         if (_cliApplying) {
-            _cliNextRequest = { id, wallpaperPath: wallpaperPath || "" };
+            _cliNextRequest = { id, wallpaperPath: explicitWallpaper };
             return;
         }
         _cliThemeId = id;
-        _cliWallpaper = wallpaperPath || "";
+        _cliWallpaper = explicitWallpaper || "";
         _lastError = "";
         _cliApplying = true;
         applyThemeCliProc.running = true;
@@ -160,13 +161,13 @@ Singleton {
         return true;
     }
 
-    function applyThemeFromIpc(id: string, wallpaperPath: string): void {
+    function applyThemeFromIpc(id: string, wallpaperPath: var): void {
         if (!id)
             return;
         _enqueue({
             kind: "theme",
             themeId: id,
-            wallpaper: wallpaperPath || ""
+            wallpaper: (wallpaperPath === undefined || wallpaperPath === null) ? null : String(wallpaperPath)
         });
     }
 
@@ -259,7 +260,7 @@ Singleton {
         _pendingGtkColorScheme = "";
 
         if (job.kind === "theme") {
-            root._applyTheme(job.themeId || "", job.wallpaper || "");
+            root._applyTheme(job.themeId || "", job.wallpaper === undefined ? null : job.wallpaper);
         } else if (job.kind === "wallpaper") {
             _pendingWallpaper = job.wallpaper;
             writeWallpaperPointer.running = true;
@@ -280,7 +281,7 @@ Singleton {
         }
     }
 
-    function _applyTheme(id: string, wallpaper: string): void {
+    function _applyTheme(id: string, wallpaper: var): void {
         const cfg = ThemeCatalogue.themeById(id);
         const scheme = root.schemeFor(id);
         // A registry theme listed without its full palette (only the
@@ -299,8 +300,9 @@ Singleton {
         _pendingGtkTheme = cfg && cfg.gtkTheme ? cfg.gtkTheme : "";
         _pendingIconTheme = cfg && cfg.iconTheme ? cfg.iconTheme : "";
         _pendingGtkColorScheme = cfg ? root.resolveGtkColorScheme(cfg, darkMode) : (darkMode ? "prefer-dark" : "prefer-light");
-        _pendingGtkPreferDark = _pendingGtkColorScheme === "prefer-light" || _pendingGtkColorScheme === "default" ? "false" : "true";
-        _pendingWallpaper = wallpaper || (cfg ? (cfg.wallpaperPath || cfg.wallpaperPaths?.[cfg.defaultWallpaper] || "") : "");
+        _pendingGtkPreferDark = _pendingGtkColorScheme === "prefer-light" || _pendingGtkColorScheme === "default" || (_pendingGtkColorScheme === "follow" && !darkMode) ? "false" : "true";
+        const defaultWallpaper = (cfg && !cfg.colorOnly) ? (cfg.wallpaperPath || cfg.wallpaperPaths?.[cfg.defaultWallpaper] || "") : "";
+        _pendingWallpaper = wallpaper === "" ? "" : (wallpaper || defaultWallpaper);
         if (Config.appearance.theme !== id) {
             Config.appearance.theme = id;
             Config.save();

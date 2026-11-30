@@ -1,3 +1,4 @@
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell
@@ -58,10 +59,7 @@ Item {
         visible: opacity > 0
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.anim.durations.fade
-                easing.type: Easing.OutCubic
-            }
+            FadeAnim {}
         }
     }
 
@@ -113,10 +111,7 @@ Item {
         }
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.anim.durations.fade
-                easing.type: Easing.OutCubic
-            }
+            FadeAnim {}
         }
     }
 }

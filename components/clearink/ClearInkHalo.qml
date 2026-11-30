@@ -45,7 +45,7 @@ ShaderEffect {
         sourceItem: root.sourceItem
         sourceRect: Qt.rect(-root.pad, -root.pad, root.width, root.height)
         hideSource: false
-        live: true
+        live: root.visible && (root.sourceItem?.visible ?? false)
         visible: false
     }
 }

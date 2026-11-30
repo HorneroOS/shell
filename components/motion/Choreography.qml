@@ -32,14 +32,16 @@ Singleton {
     readonly property bool animated: level !== "off"
     readonly property bool reducedMotion: Appearance.anim.reduced
     readonly property real ambientIntensity: Appearance.anim.ambientIntensity
+    readonly property bool ambientActive: animated && ambientIntensity > 0
     readonly property int themeTransitionMs: Appearance.anim.themeTransitionMs
     readonly property int wallpaperRevealMs: Appearance.anim.wallpaperRevealMs
 
-    // User duration scale (appearance.anim.durations.scale).
+    // User duration scale * profileScale (derived in Appearance.anim.durations.scale).
     readonly property real _scale: Math.max(0, Appearance.anim.durations.scale)
+    readonly property real _factor: (motionProfile === "performance" && Appearance.anim.level !== "reduced") ? _scale : (level === "reduced" ? _scale * 0.5 : _scale)
 
     function _ms(base: real): int {
-        return animated ? Math.round(base * _scale) : 0;
+        return animated ? Math.round(base * _factor) : 0;
     }
 
     // Shared Signal motion tokens (editorial & welcome choreography).
@@ -56,15 +58,14 @@ Singleton {
         const isReduced = (reduced === true) || Appearance.anim.reduced || !animated;
         if (isReduced)
             return 0;
-        const factor = level === "reduced" ? _scale * 0.5 : _scale;
-        return Math.max(0, Math.round(ms * factor));
+        return Math.max(0, Math.round(ms * _factor));
     }
 
     function effectiveTravel(px: real, reduced: var): real {
         const isReduced = (reduced === true) || Appearance.anim.reduced || !travel;
         if (isReduced)
             return 0;
-        return morph ? px : Math.min(px, scanTravel);
+        return morph ? px : (px < 0 ? Math.max(px, -scanTravel) : Math.min(px, scanTravel));
     }
 
     // Spatial durations (0 when off).
@@ -77,7 +78,7 @@ Singleton {
     readonly property int settle: morph ? _ms(320) : 0
     readonly property int settleFast: morph ? _ms(220) : 0
     // Opacity cross-fades survive every level, capped at 90 ms when off.
-    readonly property int fade: animated ? Math.round(90 * _scale) : 90
+    readonly property int fade: animated ? Math.round(90 * _factor) : 90
     readonly property int fadeIn: animated ? _ms(160) : 90
 
     // Scan-in (RFC §3.6): clip from the anchor edge plus travel and fade.

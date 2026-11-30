@@ -7,12 +7,17 @@ JsonObject {
     // "crop" (fill, factory), "fit" (whole image, bars of colour), "stretch" or "center".
     property string wallpaperFit: "crop"
     // Living Desktop wallpaper transition shader & reveal origin.
+    // Note: `wallpaperTransitionMs` is the persisted config fallback knob;
+    // live shader transitions in `modules/background/Wallpaper.qml` read
+    // `Appearance.anim.wallpaperRevealMs` so motion profiles and duration
+    // scaling stay unified.
     property string wallpaperTransition: "circular"
     property string wallpaperTransitionOrigin: "cursor"
     property int wallpaperTransitionMs: 650
     property DesktopClock desktopClock: DesktopClock {}
     property Visualiser visualiser: Visualiser {}
     property Video video: Video {}
+    property Slideshow slideshow: Slideshow {}
 
     component DesktopClock: JsonObject {
         property bool enabled: true
@@ -39,8 +44,18 @@ JsonObject {
         property bool enabled: true
         property bool pauseOnFullscreen: true
         property bool pauseOnGameMode: true
+        property bool pauseOnOccluded: true
         property bool batteryLimitEnabled: false
         property int batteryLimit: 20
+    }
+
+    component Slideshow: JsonObject {
+        property bool enabled: false
+        property int intervalMs: 300000
+        property string order: "sequential"
+        property string scope: "focused"
+        property bool pauseOnBattery: true
+        property bool pauseOnFullscreen: true
     }
 
     component Visualiser: JsonObject {

@@ -186,23 +186,23 @@ Singleton {
                     "onSignalWell": "#FFE3A6",
                     "cue": "#8FD3FF",
                     "onCue": "#000000",
-                    "cueWell": "#0E3346",
+                    "cueWell": "#0B2B3D",
                     "onCueWell": "#DDF2FF",
                     "phosphor": "#9BF0AE",
                     "onPhosphor": "#000000",
-                    "phosphorWell": "#0E3A1C",
-                    "onPhosphorWell": "#DBFBE2",
+                    "phosphorWell": "#0E3319",
+                    "onPhosphorWell": "#D4FADE",
                     "alert": "#FF8A73",
                     "onAlert": "#000000",
-                    "alertWell": "#4A140B",
-                    "onAlertWell": "#FFE0D9",
+                    "alertWell": "#45120A",
+                    "onAlertWell": "#FFDCD4",
                     "inverse": "#FFFFFF",
                     "onInverse": "#000000",
-                    "inverseSignal": "#8A5200",
+                    "inverseSignal": "#7A4A00",
                     "scrim": "#000000",
                     "shadow": "#000000"
                 },
-                "terminal": ["#000000", "#FF8A73", "#9BF0AE", "#FFC247", "#8FD3FF", "#E0B8FF", "#8FF0E4", "#FFFFFF", "#A9AEB4", "#FFA898", "#C2F7CE", "#FFD685", "#BDE6FF", "#EED6FF", "#BDF7F0", "#FFFFFF"]
+                "terminal": ["#22272E", "#FF8A73", "#8CF0A4", "#FFC247", "#8FD3FF", "#F0A8F4", "#7FE8DC", "#D9DCDF", "#9DA3A9", "#FFB8A8", "#C2FFD0", "#FFDD8F", "#C4E9FF", "#F9D2FB", "#B8F6EE", "#FFFFFF"]
             }
         })
 
@@ -261,6 +261,18 @@ Singleton {
     // Transitions never run for reduced motion, gaming mode, high contrast
     // or `transition: "instant"`.
     readonly property bool transitionAllowed: transitionMode !== "instant" && !Appearance.anim.reduced && !GameMode.enabled && !Config.appearance.highContrast
+    property bool _tweenSettledOnHighContrast: false
+
+    onTransitionAllowedChanged: {
+        if (!transitionAllowed && _tween.active) {
+            _tween.stop();
+            if (tweenState.to)
+                _assign(tweenState.to);
+            if (Config.appearance.highContrast)
+                _tweenSettledOnHighContrast = true;
+            paletteRevision++;
+        }
+    }
 
     function _currentFlat(): var {
         const flat = {};
@@ -559,6 +571,18 @@ Singleton {
         target: Config.appearance
 
         function onHighContrastChanged(): void {
+            if (root._tween.active) {
+                root._tween.stop();
+                if (tweenState.to)
+                    root._assign(tweenState.to);
+                root._tweenSettledOnHighContrast = false;
+                root.paletteRevision++;
+                return;
+            }
+            if (root._tweenSettledOnHighContrast) {
+                root._tweenSettledOnHighContrast = false;
+                return;
+            }
             root.paletteRevision++;
         }
     }
@@ -596,6 +620,7 @@ Singleton {
         readonly property bool active: tweenTimer.running
 
         function start(from: var, to: var, steps: int): void {
+            root._tweenSettledOnHighContrast = false;
             tweenState.from = from;
             tweenState.to = to;
             tweenState.step = 0;

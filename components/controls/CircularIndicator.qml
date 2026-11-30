@@ -1,4 +1,5 @@
 import ".."
+import qs.components.motion
 import qs.services
 import qs.config
 import Hornero.Internal
@@ -64,7 +65,7 @@ BusyIndicator {
     transitions: Transition {
         Anim {
             properties: "opacity,internalStrokeWidth"
-            duration: manager.completeEndDuration * Appearance.anim.durations.scale
+            duration: Choreography.effectiveDuration(manager.completeEndDuration)
         }
     }
 
@@ -84,13 +85,13 @@ BusyIndicator {
     }
 
     NumberAnimation {
-        running: root.animState !== CircularIndicator.Stopped
+        running: root.visible && root.animState !== CircularIndicator.Stopped && !Choreography.reducedMotion
         loops: Animation.Infinite
         target: manager
         property: "progress"
         from: 0
         to: 1
-        duration: manager.duration * Appearance.anim.durations.scale
+        duration: Choreography.effectiveDuration(manager.duration)
     }
 
     NumberAnimation {
@@ -99,7 +100,7 @@ BusyIndicator {
         property: "completeEndProgress"
         from: 0
         to: 1
-        duration: manager.completeEndDuration * Appearance.anim.durations.scale
+        duration: Choreography.effectiveDuration(manager.completeEndDuration)
         onFinished: {
             if (root.animState === CircularIndicator.Completing)
                 root.animState = CircularIndicator.Stopped;

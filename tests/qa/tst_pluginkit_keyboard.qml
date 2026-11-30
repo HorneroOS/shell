@@ -166,14 +166,86 @@ Item {
         function test_reduced_motion_inheritance() {
             Appearance.stubReduced = false
             Appearance.stubScale = 1
+            Appearance.stubProfile = "balanced"
+            Appearance.anim.level = "standard"
             compare(Theme.duration("short"), 160)
             compare(Theme.reducedMotion, false)
+            compare(Theme.spatial, true)
+            compare(Theme.motionProfile, "balanced")
+            compare(Theme.ambientIntensity, 0.6)
+            compare(Theme.ambientActive, true)
+            compare(Theme.effectiveDuration(100), 100)
+            compare(Theme.effectiveTravel(16), 16)
+
             Appearance.stubScale = 0.5
             compare(Theme.duration("short"), 80, "host animation scale applies")
+            compare(Theme.effectiveDuration(100), 50)
+
+            // Focus mode (reduced level): non-zero scaled motion, spatial disabled, reducedMotion stays false.
+            Appearance.stubScale = 1
+            Appearance.anim.level = "reduced"
+            compare(Theme.motionLevel, "reduced")
+            compare(Theme.reducedMotion, false)
+            compare(Theme.animated, true)
+            compare(Theme.spatial, false)
+            compare(Theme.ambientIntensity, 0.0)
+            compare(Theme.ambientActive, false)
+            compare(Theme.duration("settle"), 160)
+            compare(Theme.duration("settleFast"), 110)
+            compare(Theme.effectiveDuration(100), 50)
+            compare(Theme.effectiveTravel(16), 4)
+            compare(Theme.effectiveTravel(-16), -4)
+
+            // Focus + Expressive keeps ambient disabled and travel clamped.
+            Appearance.stubProfile = "expressive"
+            compare(Theme.motionLevel, "reduced")
+            compare(Theme.ambientIntensity, 0.0)
+            compare(Theme.ambientActive, false)
+            compare(Theme.duration("fade"), 52)
+            compare(Theme.duration("short"), 92)
+            compare(Theme.effectiveTravel(-16), -4)
+
+            // Performance profile: reduced level, 0.6x scale (no double-halving), ambient off.
+            Appearance.anim.level = "standard"
+            Appearance.stubProfile = "performance"
+            compare(Theme.motionLevel, "reduced")
+            compare(Theme.reducedMotion, false)
+            compare(Theme.spatial, false)
+            compare(Theme.ambientIntensity, 0.0)
+            compare(Theme.ambientActive, false)
+            compare(Theme.duration("settle"), 192)
+            compare(Theme.duration("settleFast"), 132)
+            compare(Theme.effectiveDuration(100), 60)
+            compare(Theme.effectiveTravel(16), 4)
+            compare(Theme.effectiveTravel(-16), -4)
+
+            // Expressive profile: full level, 1.15x scale, full ambient.
+            Appearance.stubProfile = "expressive"
+            compare(Theme.motionLevel, "full")
+            compare(Theme.spatial, true)
+            compare(Theme.ambientIntensity, 1.0)
+            compare(Theme.ambientActive, true)
+            compare(Theme.effectiveDuration(100), 115)
+            compare(Theme.effectiveTravel(16), 16)
+
+            // Gaming lock (level = "off"): reports reducedMotion=true, motionProfile="reduced".
+            Appearance.anim.level = "off"
+            compare(Theme.motionLevel, "off")
+            compare(Theme.motionProfile, "reduced")
+            compare(Theme.reducedMotion, true)
+            compare(Theme.animated, false)
+            compare(Theme.ambientActive, false)
+            compare(Theme.effectiveDuration(100), 0)
+            compare(Theme.effectiveTravel(16), 0)
+
+            Appearance.anim.level = "standard"
+            Appearance.stubProfile = "balanced"
             Appearance.stubReduced = true
             compare(Theme.duration("short"), 0, "reduced motion zeroes durations")
             compare(Theme.duration("fade"), 90, "opacity fades stay at most 90 ms")
             compare(Theme.motionLevel, "off")
+            compare(Theme.reducedMotion, true)
+            compare(Theme.effectiveTravel(16), 0)
             verify(!Theme.glowEnabled, "no glow with reduced motion")
             Appearance.stubReduced = false
             Appearance.stubScale = 1

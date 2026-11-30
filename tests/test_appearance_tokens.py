@@ -167,9 +167,10 @@ def test_motion_tokens():
                      ("scan", 480), ("settleFast", 220), ("settle", 320)):
         assert f'"{name}": Math.round({ms} * motion._k)' in text, name
     # Experience motion level (§11.3): full/standard share timings,
-    # reduced halves them, off (or reduced motion) zeroes them.
-    assert 'readonly property real _k: reduced ? 0 : effectiveLevel === "reduced" ? _scale * 0.5 : _scale' in text
-    assert '"fade": motion.reduced ? 90 : Math.round(90 * motion._scale)' in text
+    # performance scales via profileScale (0.6) without double-halving,
+    # reduced (Focus) halves them, off (or reduced motion) zeroes them.
+    assert 'readonly property real _k: reduced ? 0 : (motionProfile === "performance" && level !== "reduced") ? _scale : effectiveLevel === "reduced" ? _scale * 0.5 : _scale' in text
+    assert '"fade": motion.reduced ? 90 : Math.round(90 * motion._k)' in text
     assert '(Config.appearance.reducedMotion || SystemMotion.reduced) ? "off"' in text
     assert 'readonly property bool reduced: effectiveLevel === "off"' in text
     # Curves/durations are tokens, never persisted knobs.

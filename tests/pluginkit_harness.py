@@ -90,6 +90,8 @@ QtObject {
     id: app
     property bool stubReduced: false
     property real stubScale: 1
+    property string stubProfile: "balanced"
+    property string stubCurveStyle: "smooth"
     readonly property QtObject font: QtObject {
         readonly property QtObject family: QtObject {
             readonly property string sans: "IBM Plex Sans"
@@ -128,23 +130,45 @@ QtObject {
     }
     readonly property QtObject anim: QtObject {
         property string level: "standard"
-        readonly property string effectiveLevel: app.stubReduced ? "off" : level
-        readonly property bool reduced: app.stubReduced
-        readonly property real _k: reduced ? 0 : app.stubScale
+        readonly property string motionProfile: {
+            if (app.stubReduced || level === "off")
+                return "reduced";
+            return ["expressive", "balanced", "performance", "reduced"].includes(app.stubProfile) ? app.stubProfile : "balanced";
+        }
+        readonly property string effectiveLevel: app.stubReduced ? "off" : motionProfile === "reduced" ? "off" : level === "off" ? "off" : level === "reduced" ? "reduced" : motionProfile === "performance" ? "reduced" : motionProfile === "expressive" ? "full" : level
+        readonly property bool reduced: effectiveLevel === "off"
+        readonly property bool spatial: effectiveLevel === "full" || effectiveLevel === "standard"
+        readonly property real profileScale: motionProfile === "expressive" ? 1.15 : motionProfile === "performance" ? 0.6 : motionProfile === "reduced" ? 0 : 1.0
+        readonly property real ambientIntensity: (reduced || effectiveLevel === "reduced") ? 0.0 : motionProfile === "expressive" ? 1.0 : motionProfile === "balanced" ? 0.6 : 0.0
+        readonly property int themeTransitionMs: reduced ? 0 : Math.round((motionProfile === "expressive" ? 420 : motionProfile === "balanced" ? 320 : 160) * app.stubScale)
+        readonly property int wallpaperRevealMs: reduced ? 0 : Math.round((motionProfile === "expressive" ? 700 : motionProfile === "balanced" ? 600 : 280) * app.stubScale)
+        readonly property real _scale: Math.max(0, app.stubScale) * profileScale
+        readonly property real _k: reduced ? 0 : (motionProfile === "performance" && level !== "reduced") ? _scale : effectiveLevel === "reduced" ? _scale * 0.5 : _scale
         readonly property QtObject curves: QtObject {
+            readonly property string style: {
+                if (!anim.spatial)
+                    return "snappy";
+                if (anim.motionProfile === "expressive" && app.stubCurveStyle === "smooth")
+                    return "lively";
+                return app.stubCurveStyle;
+            }
             readonly property list<real> standard: [0.2, 0, 0, 1, 1, 1]
             readonly property list<real> enter: [0.05, 0.7, 0.1, 1, 1, 1]
             readonly property list<real> exit: [0.3, 0, 1, 1, 1, 1]
             readonly property list<real> sweep: [0.65, 0, 0.35, 1, 1, 1]
-            readonly property list<real> settle: [0.32, 1.24, 0.42, 1, 1, 1]
-            readonly property list<real> settleFast: [0.34, 1.3, 0.5, 1, 1, 1]
+            readonly property list<real> settleSmooth: [0.32, 1.24, 0.42, 1, 1, 1]
+            readonly property list<real> settleFastSmooth: [0.34, 1.3, 0.5, 1, 1, 1]
+            readonly property list<real> settleLively: [0.3, 1.4, 0.4, 1, 1, 1]
+            readonly property list<real> settleFastLively: [0.34, 1.42, 0.5, 1, 1, 1]
+            readonly property list<real> settle: style === "snappy" ? standard : style === "lively" ? settleLively : settleSmooth
+            readonly property list<real> settleFast: style === "snappy" ? standard : style === "lively" ? settleFastLively : settleFastSmooth
         }
         readonly property var durations: ({
-            "scale": app.stubScale,
+            "scale": _scale,
             "quick": Math.round(90 * _k), "short": Math.round(160 * _k),
             "medium": Math.round(240 * _k), "long": Math.round(360 * _k),
             "scan": Math.round(480 * _k), "settleFast": Math.round(220 * _k),
-            "settle": Math.round(320 * _k), "fade": reduced ? 90 : Math.round(90 * app.stubScale)
+            "settle": Math.round(320 * _k), "fade": reduced ? 90 : Math.round(90 * _k)
         })
     }
 }

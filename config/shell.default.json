@@ -194,8 +194,17 @@
       "enabled": true,
       "pauseOnFullscreen": true,
       "pauseOnGameMode": true,
+      "pauseOnOccluded": true,
       "batteryLimitEnabled": false,
       "batteryLimit": 20
+    },
+    "slideshow": {
+      "enabled": false,
+      "intervalMs": 300000,
+      "order": "sequential",
+      "scope": "focused",
+      "pauseOnBattery": true,
+      "pauseOnFullscreen": true
     }
   },
   "bar": {

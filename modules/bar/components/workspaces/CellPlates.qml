@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -51,7 +52,7 @@ Item {
             border.color: urgent ? root.tone.alert : "transparent"
 
             onUrgentChanged: {
-                if (urgent && !Appearance.anim.reduced)
+                if (urgent && Choreography.animated)
                     pulse.restart();
             }
 
@@ -68,17 +69,19 @@ Item {
                 SequentialAnimation {
                     id: pulse
 
-                    NumberAnimation {
+                    MotionAnim {
                         target: flash
                         property: "opacity"
                         to: 0.35
-                        duration: Appearance.anim.durations.medium
+                        kind: "enter"
+                        speed: "medium"
                     }
-                    NumberAnimation {
+                    MotionAnim {
                         target: flash
                         property: "opacity"
                         to: 0
-                        duration: Appearance.anim.durations.long
+                        kind: "exit"
+                        speed: "extended"
                     }
                 }
             }
@@ -92,11 +95,11 @@ Item {
             }
 
             Behavior on x {
-                Anim {}
+                MotionAnim {}
             }
 
             Behavior on width {
-                Anim {}
+                MotionAnim {}
             }
         }
     }

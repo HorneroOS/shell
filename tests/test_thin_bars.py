@@ -60,6 +60,19 @@ def test_every_preset_matches_its_calibration(path):
     appearance = data.get("appearance", {})
     assert "transparency" not in appearance, path.stem
     assert appearance.get("rounding", {}).get("scale", 1.0) <= 1.2
+    pad_scale = appearance.get("padding", {}).get("scale", 1.0)
+    assert 0.75 <= pad_scale <= 1.5, (path.stem, pad_scale)
+
+
+def test_bar_config_and_icon_button_enforce_24px_floor():
+    bar_cfg = (ROOT / "config/BarConfig.qml").read_text(encoding="utf-8")
+    assert "Math.max(24, Math.min(b.thickness, 256))" in bar_cfg
+    assert "Math.max(20," not in bar_cfg
+
+    icon_btn = (ROOT / "components/controls/IconButton.qml").read_text(encoding="utf-8")
+    assert "Appearance.padding.small / 2" not in icon_btn
+    assert "Math.max(24, implicitHeight)" in icon_btn
+    assert "Math.max(24, label.implicitHeight + padding * 2)" in icon_btn
 
 
 def test_hornero_rails_are_generous_but_other_bars_stay_slim():

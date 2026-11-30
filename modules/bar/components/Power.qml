@@ -13,26 +13,20 @@ Item {
 
     required property PersistentProperties visibilities
 
-    implicitWidth: icon.implicitHeight + Appearance.padding.small * 2
-    implicitHeight: icon.implicitHeight
+    implicitWidth: implicitHeight
+    implicitHeight: Math.max(24, icon.implicitHeight + Appearance.padding.small * 2)
 
     Tooltip {
         target: root
         text: qsTr("Session menu")
     }
 
-    StateLayer {
-        // Cursed workaround to make the height larger than the parent
-        anchors.fill: undefined
-        anchors.centerIn: parent
-        implicitWidth: implicitHeight
-        implicitHeight: icon.implicitHeight + Appearance.padding.small * 2
-
+    Interactive {
         radius: Appearance.rounding.small
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Session menu")
 
-        function onClicked(): void {
-            root.visibilities.session = !root.visibilities.session;
-        }
+        onClicked: root.visibilities.session = !root.visibilities.session
     }
 
     Glyph {

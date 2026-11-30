@@ -19,7 +19,7 @@ Item {
     anchors.right: parent.right
 
     implicitWidth: Config.notifs.sizes.width + padding * 2
-    implicitHeight: {
+    readonly property real targetImplicitHeight: {
         const count = list.count;
         if (count === 0)
             return 0;
@@ -45,6 +45,14 @@ Item {
         const availableHeight = root.panels ? root.panels.height : (QsWindow.window?.screen?.height ?? 0);
         return Math.min(availableHeight, height + padding * 2);
     }
+
+    property bool _overshootEnter: false
+    onTargetImplicitHeightChanged: {
+        const delta = Math.abs(targetImplicitHeight - height);
+        _overshootEnter = delta * Choreography.curves.settleOvershoot > 8 || delta > 200;
+    }
+
+    implicitHeight: targetImplicitHeight
 
     ClippingWrapperRectangle {
         anchors.fill: parent
@@ -222,7 +230,10 @@ Item {
     }
 
     Behavior on implicitHeight {
-        Anim {}
+        MotionAnim {
+            kind: root._overshootEnter ? "enter" : "settle"
+            speed: "settle"
+        }
     }
 
     // Reflow: `settle`, instant under reduced motion and off.

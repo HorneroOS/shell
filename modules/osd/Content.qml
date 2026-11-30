@@ -142,10 +142,8 @@ Item {
         }
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: channel.shown ? Choreography.fadeIn : Choreography.fade
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: channel.shown ? Choreography.curves.enter : Choreography.curves.exit
+            FadeAnim {
+                leaving: !channel.shown
             }
         }
 

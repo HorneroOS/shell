@@ -17,7 +17,7 @@ COMP = ROOT / "modules/bar/components"
 ENTRY_FILES = {
     "logo": ["OsIcon.qml"], "quickActions": ["QuickActions.qml", "BarButton.qml"],
     "audioSlider": ["InlineSlider.qml"], "brightnessSlider": ["InlineSlider.qml"],
-    "clock": ["Clock.qml"], "weather": ["WeatherChip.qml"], "modeIndicator": ["ModeIndicator.qml"],
+    "clock": ["Clock.qml"], "weather": ["WeatherChip.qml"], "modeIndicator": ["ModeIndicator.qml"], "javiRadio": ["RadioButton.qml"],
     "statusIcons": ["StatusIcons.qml"], "tray": ["Tray.qml", "TrayItem.qml"],
     "extensions": ["ExtensionsIsland.qml"], "power": ["Power.qml"], "battery": ["Battery.qml"],
     "resources": ["Resources.qml"], "kbLayout": ["KbLayout.qml"], "media": ["Media.qml"],

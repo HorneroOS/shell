@@ -1,5 +1,6 @@
 import Quickshell
 import qs.components
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -56,10 +57,10 @@ StyledRect {
         return i % Config.bar.workspaces.shown;
     }
 
-    // Needle travel only where spatial motion is allowed (§11.3).
-    readonly property bool needle: Config.bar.workspaces.activeTrail && Appearance.anim.spatial
+    // Needle travel only where morphing motion is allowed (§11.3).
+    readonly property bool needle: Config.bar.workspaces.activeTrail && Choreography.morph
     readonly property real trailRatio: Math.max(1, Math.min(2.5, Config.bar.workspaces.trailRatio))
-    readonly property int leadDuration: needle ? Appearance.anim.durations.settleFast : Appearance.anim.durations.medium
+    readonly property int leadDuration: needle ? Choreography.settleFast : Choreography.medium
     readonly property int trailDuration: needle ? Math.round(leadDuration * trailRatio) : leadDuration
 
     readonly property Item target: currentWsIdx >= 0 && workspaces.count > 0 ? workspaces.itemAt(currentWsIdx) : null
@@ -115,10 +116,10 @@ StyledRect {
         // Lead on settleFast; the trail holds back on `sweep` (in-out), so
         // the plate stays stretched across the passed cells and then snaps
         // to one cell. Without the needle both edges share `standard`.
-        const lead = Appearance.anim.curves.settleFast;
-        const trail = Appearance.anim.curves.sweep;
-        startAnim.easing.bezierCurve = !root.needle ? Appearance.anim.curves.standard : forward ? trail : lead;
-        endAnim.easing.bezierCurve = !root.needle ? Appearance.anim.curves.standard : forward ? lead : trail;
+        const lead = Choreography.curves.settleFast;
+        const trail = Choreography.curves.sweep;
+        startAnim.easing.bezierCurve = !root.needle ? Choreography.curves.standard : forward ? trail : lead;
+        endAnim.easing.bezierCurve = !root.needle ? Choreography.curves.standard : forward ? lead : trail;
         travel.start();
     }
 

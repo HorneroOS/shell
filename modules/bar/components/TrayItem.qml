@@ -8,36 +8,39 @@ import qs.utils
 import Quickshell.Services.SystemTray
 import QtQuick
 
-MouseArea {
+Item {
     id: root
 
     required property SystemTrayItem modelData
     // Region tone (Tray.qml): tray icons take the ink of their region.
     property var tone: ClearInk.neutral
 
-    Accessible.role: Accessible.Button
-    Accessible.name: root.modelData.title || root.modelData.id
+    implicitWidth: Math.max(24, Density.iconPx)
+    implicitHeight: Math.max(24, Density.iconPx)
 
     Tooltip {
         target: root
         text: root.modelData.tooltipTitle || root.modelData.title || root.modelData.id
     }
 
-    acceptedButtons: Qt.LeftButton | Qt.RightButton
-    implicitWidth: Density.iconPx
-    implicitHeight: Density.iconPx
+    Interactive {
+        radius: Appearance.rounding.small
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        Accessible.role: Accessible.Button
+        Accessible.name: root.modelData.title || root.modelData.id
 
-    onClicked: event => {
-        if (event.button === Qt.LeftButton)
-            modelData.activate();
-        else
-            modelData.secondaryActivate();
+        onClicked: event => {
+            if (event && event.button === Qt.RightButton)
+                root.modelData.secondaryActivate();
+            else
+                root.modelData.activate();
+        }
     }
 
     ColouredIcon {
         id: icon
 
-        anchors.fill: parent
+        anchors.centerIn: parent
         implicitSize: Density.iconPx
         source: Icons.getTrayIcon(root.modelData.id, root.modelData.icon)
         colour: root.tone.ink

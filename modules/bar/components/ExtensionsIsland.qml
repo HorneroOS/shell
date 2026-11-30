@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import qs.components
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.modules.plugins
@@ -125,7 +126,9 @@ StyledRect {
         sourceComponent: root.vertical ? columnComp : rowComp
 
         Behavior on opacity {
-            Anim {}
+            FadeAnim {
+                leaving: !(root.expanded || !root.compact)
+            }
         }
     }
 
@@ -274,16 +277,14 @@ StyledRect {
     }
 
     Behavior on implicitHeight {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: "settle"
         }
     }
 
     Behavior on implicitWidth {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: "settle"
         }
     }
 }

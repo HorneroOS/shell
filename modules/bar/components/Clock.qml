@@ -31,7 +31,10 @@ Item {
     // Clean typography (Sans): the time is the same face as every other
     // value, one step larger; the Signal face is Plex Sans Condensed Medium.
     readonly property string timeFamily: Density.clean ? Appearance.font.family.sans : Appearance.font.family.display
-    readonly property int timeWeight: Density.clean ? Density.textWeight : Font.Medium
+    readonly property int timeWeight: {
+        const base = Density.clean ? Density.textWeight : Font.Medium;
+        return root.tone.weight > Font.Normal ? Math.max(base, root.tone.weight) : base;
+    }
 
     signal popoutRequested(string how)
 
@@ -187,6 +190,7 @@ Item {
                 role: "label"
                 text: Density.clean ? Time.amPmStr.toLowerCase() : Time.amPmStr
                 color: root.tone.inkMuted
+                font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
             }
 
             // Date: `inkMuted` after the time, on the time's baseline. Mono
@@ -199,6 +203,7 @@ Item {
                 role: "label"
                 text: Density.clean ? Time.format("ddd d MMM") : Time.format("ddd d MMM").toUpperCase()
                 color: root.tone.inkMuted
+                font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
             }
         }
 

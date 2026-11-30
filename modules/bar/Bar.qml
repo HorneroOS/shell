@@ -670,7 +670,9 @@ Item {
             let totalRoom = 0;
             if (island.fill) {
                 const startOcc = group.name === "end" && startGroup.visible ? (root.vertical ? startGroup.implicitHeight : startGroup.implicitWidth) + root.groupSpacing : 0;
-                totalRoom = root.mainLength(island) - root.edgePadding * 2 - startOcc;
+                const centerHas = group.name === "end" && centerGroup.active && centerGroup.entries.some(e => e.enabled);
+                const centerOcc = centerHas ? (root.vertical ? centerGroup.implicitHeight : centerGroup.implicitWidth) + root.groupSpacing : 0;
+                totalRoom = root.mainLength(island) - root.edgePadding * 2 - startOcc - centerOcc;
             } else {
                 const s = island.neighbour("start");
                 const minStart = s ? s.mainPos + s.mainLen + root.groupSpacing : root.spec.margin;
@@ -1098,7 +1100,7 @@ Item {
                 sourceItem: wrapped.item
                 sourceRect: Qt.rect(-halo.pad, -halo.pad, halo.width, halo.height)
                 hideSource: false
-                live: true
+                live: halo.visible
                 visible: false
             }
         }

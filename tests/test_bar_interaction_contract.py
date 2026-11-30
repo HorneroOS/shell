@@ -123,3 +123,34 @@ def test_motion_and_bar_affordances_are_documented():
     assert "Grows from the trigger notch" in src
     assert "120 ms" in src and "240 ms" in src
     assert "hover tooltip and an accessible label" in src
+
+
+def test_bar_interactive_controls_meet_24px_floor_and_keyboard_contract():
+    for rel in ("OsIcon.qml", "Power.qml", "TrayItem.qml", "PinnedApps.qml", "BarButton.qml", "ModeIndicator.qml"):
+        src = (ROOT / "modules/bar/components" / rel).read_text(encoding="utf-8")
+        assert "Interactive {" in src, f"{rel} must use Interactive"
+        assert "Accessible.role: Accessible.Button" in src, f"{rel} missing Accessible.role"
+        assert "Accessible.name:" in src, f"{rel} missing Accessible.name"
+        assert "24" in src, f"{rel} missing >=24 target floor"
+    status = (ROOT / "modules/bar/components/StatusIcons.qml").read_text(encoding="utf-8")
+    assert "Math.max(24, loader.implicitWidth)" in status
+    assert "Math.max(24, loader.implicitHeight)" in status
+    chip = (ROOT / "modules/bar/components/WeatherChip.qml").read_text(encoding="utf-8")
+    assert "Math.max(24, layout.implicitWidth)" in chip
+    assert "Math.max(24, layout.implicitHeight)" in chip
+
+
+def test_clearink_hygiene_and_idle_render_gates_in_bar():
+    bar = (ROOT / "modules/bar/Bar.qml").read_text(encoding="utf-8")
+    assert "live: halo.visible" in bar
+    assert "centerGroup.active && centerGroup.entries.some(e => e.enabled)" in bar
+    os_icon = (ROOT / "modules/bar/components/OsIcon.qml").read_text(encoding="utf-8")
+    assert 'Config.bar.mark === "distro" ? root.tone.ink : root.tone.signal' in os_icon
+    resources = (ROOT / "modules/bar/components/Resources.qml").read_text(encoding="utf-8")
+    assert "color: root.tone.inkMuted" in resources
+    assert "opacity: 0.78" not in resources
+    status = (ROOT / "modules/bar/components/StatusIcons.qml").read_text(encoding="utf-8")
+    assert "root.visible && visible && Choreography.animated && !Choreography.reducedMotion" in status
+    assert "Behavior on implicitWidth" in status
+    slider = (ROOT / "modules/bar/components/InlineSlider.qml").read_text(encoding="utf-8")
+    assert "Behavior on text" not in slider

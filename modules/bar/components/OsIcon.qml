@@ -17,10 +17,8 @@ Item {
         text: qsTr("Open launcher")
     }
 
-    MouseArea {
-        anchors.fill: parent
-        cursorShape: Qt.PointingHandCursor
-
+    Interactive {
+        radius: Appearance.rounding.small
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Open launcher")
 
@@ -36,9 +34,9 @@ Item {
         // host; `bar.mark: "distro"` opts into the base distro logo, in ink.
         source: Config.bar.mark === "distro" ? SysInfo.osLogo : Qt.resolvedUrl(`${Quickshell.shellDir}/assets/mark.svg`)
         implicitSize: Density.iconPx + 2
-        colour: Config.bar.mark === "distro" ? root.tone.ink : Signal.palette.signal
+        colour: Config.bar.mark === "distro" ? root.tone.ink : root.tone.signal
     }
 
-    implicitWidth: Density.iconPx + 2
-    implicitHeight: Density.iconPx + 2
+    implicitWidth: Math.max(24, Density.iconPx + 2)
+    implicitHeight: Math.max(24, Density.iconPx + 2)
 }

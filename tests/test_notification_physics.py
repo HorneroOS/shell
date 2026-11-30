@@ -190,3 +190,167 @@ def test_reduced_and_off_motion(probes):
 def test_line_can_be_turned_off(probes):
     c = _cards(probes, "noTick")
     assert c["notick"]["tick"] is False
+
+
+def test_notification_a11y_and_choreography_contracts():
+    wrapper = _read("modules/notifications/Wrapper.qml")
+    assert 'kind: "settle"' in wrapper
+    content = _read("modules/notifications/Content.qml")
+    assert "settleOvershoot > 8" in content
+    card = _read("modules/notifications/Notification.qml")
+    assert "implicitHeight: 24" in card
+    assert "Interactive {" in card
+    assert "onTimeoutReset" in card
+    action_list = _read("modules/sidebar/NotifActionList.qml")
+    assert "Interactive {" in action_list
+    assert 'qsTr("Close notification")' in action_list
+    assert 'qsTr("Copy notification body")' in action_list
+    assert "Math.max(24," in action_list
+
+
+@requires_qs
+def test_in_place_update_resets_timeout_and_drain(tmp_path):
+    if shutil.which("dbus-run-session") is None:
+        pytest.skip("NOT RUN: dbus-run-session is not installed")
+    root = tmp_path / "root"
+
+    def ignore(_dir, names):
+        return [n for n in names if n in {".git", "tests", "docs", "build", "__pycache__", "assets"}]
+
+    shutil.copytree(ROOT, root, ignore=ignore, symlinks=True, ignore_dangling_symlinks=True)
+    os.symlink(ROOT / "assets", root / "assets")
+    _strip_panel_windows(root)
+    svc = root / "services" / "Notifs.qml"
+    text = svc.read_text()
+    anchor = "    Component {\n        id: notifComp\n"
+    text = text.replace("property Notification notification", "property var notification", 1)
+    svc.write_text(text.replace(anchor, "    readonly property Component harnessNotifComp: notifComp\n\n" + anchor, 1))
+    (root / "shell.qml").write_text(
+        """import QtQuick
+import QtQuick.Window
+import Quickshell
+import Quickshell.Services.Notifications
+import qs.services
+import "modules/notifications" as N
+
+ShellRoot {
+    id: shell
+
+    QtObject {
+        id: mockRaw
+        property string id: "42"
+        property string summary: "Initial"
+        property string body: "First body"
+        property string appIcon: ""
+        property string appName: "MockApp"
+        property string image: ""
+        property real expireTimeout: 1000
+        property int urgency: NotificationUrgency.Normal
+        property bool resident: false
+        property bool hasActionIcons: false
+        property list<var> actions: []
+        signal closed()
+    }
+
+    property var notifObj: null
+    property var cardObj: null
+    property real drainBefore: -1
+    property real leftBefore: -1
+
+    Window {
+        id: win
+        width: 640
+        height: 480
+        visible: true
+
+        Loader {
+            id: cardLoader
+            x: 80
+            y: 80
+            active: shell.notifObj !== null
+            sourceComponent: N.Notification {
+                modelData: shell.notifObj
+            }
+            onLoaded: {
+                shell.cardObj = item;
+                probeTimer.start();
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        shell.notifObj = Notifs.harnessNotifComp.createObject(shell, {
+            popup: true,
+            notification: mockRaw
+        });
+    }
+
+    property int step: 0
+    Timer {
+        id: probeTimer
+        interval: 600
+        running: false
+        onTriggered: {
+            if (shell.step === 0) {
+                shell.drainBefore = shell.cardObj.drain;
+                shell.leftBefore = shell.notifObj.remainingMs();
+                mockRaw.summary = "Updated via replaces_id";
+                shell.step = 1;
+                probeTimer.interval = 50;
+                probeTimer.restart();
+            } else {
+                const res = {
+                    drainBefore: shell.drainBefore,
+                    leftBefore: shell.leftBefore,
+                    drainAfter: shell.cardObj.drain,
+                    leftAfter: shell.notifObj.remainingMs(),
+                    summary: shell.notifObj.summary,
+                    popup: shell.notifObj.popup
+                };
+                console.log("REPLACES_PROBE " + JSON.stringify(res));
+                Qt.quit();
+            }
+        }
+    }
+}
+""",
+        encoding="utf-8",
+    )
+    xdg = tmp_path / "xdg"
+    for sub in ("config/hornero", "state/hornero", "data/hornero", "cache", "home", "rt"):
+        (xdg / sub).mkdir(parents=True)
+    (xdg / "rt").chmod(0o700)
+    (xdg / "config/hornero/shell.json").write_text(_read("config/shell.default.json"))
+    env = {
+        "PATH": os.environ["PATH"],
+        "XDG_CONFIG_HOME": str(xdg / "config"),
+        "XDG_STATE_HOME": str(xdg / "state"),
+        "XDG_DATA_HOME": str(xdg / "data"),
+        "XDG_CACHE_HOME": str(xdg / "cache"),
+        "XDG_RUNTIME_DIR": str(xdg / "rt"),
+        "HOME": str(xdg / "home"),
+        "QML2_IMPORT_PATH": os.pathsep.join(
+            filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])
+        ),
+        "QT_QPA_PLATFORM": "offscreen",
+        "LIBGL_ALWAYS_SOFTWARE": "1",
+        "GIO_USE_VFS": "local",
+        "GVFS_DISABLE_FUSE": "1",
+    }
+    proc = subprocess.run(
+        ["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+        cwd=tmp_path,
+    )
+    log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    lines = [ln for ln in log.splitlines() if "REPLACES_PROBE " in ln]
+    assert lines, f"replaces_id harness did not report:\n{log[-2500:]}"
+    res = json.loads(lines[-1].split("REPLACES_PROBE ", 1)[1])
+    assert res["summary"] == "Updated via replaces_id"
+    assert res["popup"] is True
+    assert res["leftBefore"] < 550
+    assert res["leftAfter"] > 800
+    assert res["drainAfter"] > res["drainBefore"] + 0.3

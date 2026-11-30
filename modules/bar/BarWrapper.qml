@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.motion
 import qs.config
 import qs.services
 import "popouts" as BarPopouts
@@ -114,21 +115,20 @@ Item {
             from: ""
             to: "visibleV,visibleH"
 
-            Anim {
+            MotionAnim {
                 target: root
                 properties: "implicitWidth,implicitHeight"
-                duration: Appearance.anim.durations.settle
-                easing.bezierCurve: Appearance.anim.curves.settle
+                kind: "settle"
             }
         },
         Transition {
             from: "visibleV,visibleH"
             to: ""
 
-            Anim {
+            MotionAnim {
                 target: root
                 properties: "implicitWidth,implicitHeight"
-                easing.bezierCurve: Appearance.anim.curves.standard
+                kind: "standard"
             }
         }
     ]

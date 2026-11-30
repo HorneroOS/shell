@@ -22,7 +22,7 @@ StyledRect {
     Accessible.name: root.accessibleName
     property bool checked
     property bool toggle
-    property real padding: type === IconButton.Text ? Appearance.padding.small / 2 : Appearance.padding.smaller
+    property real padding: type === IconButton.Text ? Appearance.padding.small : Appearance.padding.smaller
     property alias font: label.font
     property int type: IconButton.Filled
     property bool disabled
@@ -56,8 +56,8 @@ StyledRect {
     radius: Appearance.rounding.small
     color: type === IconButton.Text ? "transparent" : disabled ? disabledColour : internalChecked ? activeColour : inactiveColour
 
-    implicitWidth: implicitHeight
-    implicitHeight: label.implicitHeight + padding * 2
+    implicitWidth: Math.max(24, implicitHeight)
+    implicitHeight: Math.max(24, label.implicitHeight + padding * 2)
 
     Interactive {
         id: stateLayer

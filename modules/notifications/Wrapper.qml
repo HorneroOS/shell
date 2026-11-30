@@ -1,4 +1,5 @@
 import qs.components
+import qs.components.motion
 import qs.config
 import QtQuick
 
@@ -24,11 +25,10 @@ Item {
     }
 
     transitions: Transition {
-        Anim {
+        MotionAnim {
             target: root
             property: "implicitHeight"
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+            kind: "settle"
         }
     }
 

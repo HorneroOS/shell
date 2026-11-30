@@ -281,6 +281,16 @@ Singleton {
         property real resumedAt: Date.now()
         property var holds: new Set()
 
+        signal timeoutReset()
+
+        function resetTimeout(): void {
+            leftMs = timeoutMs;
+            resumedAt = Date.now();
+            if (!held)
+                timer.restart();
+            timeoutReset();
+        }
+
         function remainingMs(): real {
             return held ? leftMs : Math.max(0, leftMs - (Date.now() - resumedAt));
         }
@@ -371,10 +381,12 @@ Singleton {
 
             function onSummaryChanged(): void {
                 notif.summary = notif.notification.summary;
+                notif.resetTimeout();
             }
 
             function onBodyChanged(): void {
                 notif.body = notif.notification.body;
+                notif.resetTimeout();
             }
 
             function onAppIconChanged(): void {
@@ -389,14 +401,17 @@ Singleton {
                 notif.image = notif.notification.image;
                 if (notif.notification?.image)
                     notif.dummyImageLoader.active = true;
+                notif.resetTimeout();
             }
 
             function onExpireTimeoutChanged(): void {
                 notif.expireTimeout = notif.notification.expireTimeout;
+                notif.resetTimeout();
             }
 
             function onUrgencyChanged(): void {
                 notif.urgency = notif.notification.urgency;
+                notif.resetTimeout();
             }
 
             function onResidentChanged(): void {
@@ -413,6 +428,7 @@ Singleton {
                             text: a.text,
                             invoke: () => a.invoke()
                         }));
+                notif.resetTimeout();
             }
         }
 
@@ -456,6 +472,10 @@ Singleton {
                         text: a.text,
                         invoke: () => a.invoke()
                     }));
+            leftMs = timeoutMs;
+            resumedAt = Date.now();
+            if (!held)
+                timer.restart();
         }
     }
 

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import qs.components
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell.Services.SystemTray
@@ -72,7 +73,9 @@ StyledRect {
         sourceComponent: root.vertical ? columnComp : rowComp
 
         Behavior on opacity {
-            Anim {}
+            FadeAnim {
+                leaving: !(root.expanded || !Config.bar.tray.compact)
+            }
         }
     }
 
@@ -189,16 +192,14 @@ StyledRect {
     }
 
     Behavior on implicitHeight {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: "settle"
         }
     }
 
     Behavior on implicitWidth {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: "settle"
         }
     }
 }

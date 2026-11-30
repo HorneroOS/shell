@@ -52,9 +52,9 @@ def test_needle_defaults_and_config_keys():
 
 
 def test_needle_is_direction_aware_and_motion_gated():
-    assert "Appearance.anim.spatial" in ACTIVE  # off at motion level reduced/off
-    assert "Appearance.anim.durations.settleFast" in ACTIVE
-    assert "Appearance.anim.curves.settleFast" in ACTIVE
+    assert "Choreography.morph" in ACTIVE  # off in performance, reduced, and off
+    assert "Choreography.settleFast" in ACTIVE
+    assert "Choreography.curves.settleFast" in ACTIVE
     assert "leadDuration * trailRatio" in ACTIVE
     assert "Math.max(1, Math.min(2.5, Config.bar.workspaces.trailRatio))" in ACTIVE
     # The leading edge is the one facing the target, in either direction.

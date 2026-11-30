@@ -128,7 +128,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     width: 34
                     height: 34
-                    radius: Appearance.rounding.full
+                    radius: width / 2
                     color: root.primaryDevice ? Signal.palette.signalWell : Signal.palette.panel
                     border.width: 1
                     border.color: root.primaryDevice ? Signal.palette.signal : Signal.palette.ruleStrong

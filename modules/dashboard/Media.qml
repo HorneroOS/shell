@@ -475,7 +475,7 @@ Item {
                                 Rectangle {
                                     width: 3
                                     height: radialTick.len
-                                    radius: 1
+                                    radius: Math.min(1, Appearance.rounding.small)
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.bottom: parent.top
                                     transformOrigin: Item.Bottom

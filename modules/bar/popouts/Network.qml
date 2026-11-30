@@ -161,7 +161,7 @@ ColumnLayout {
                     anchors.centerIn: parent
                     width: 34
                     height: 34
-                    radius: Appearance.rounding.full
+                    radius: width / 2
                     color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.signalWell : Signal.palette.panel
                     border.width: 1
                     border.color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.signal : Signal.palette.ruleStrong
@@ -556,7 +556,7 @@ ColumnLayout {
             StyledRect {
                 width: 44
                 height: 44
-                radius: Appearance.rounding.full
+                radius: width / 2
                 color: Nmcli.activeEthernet ? Signal.palette.phosphorWell : Signal.palette.panel
                 border.width: 1
                 border.color: Nmcli.activeEthernet ? Signal.palette.phosphor : Signal.palette.ruleStrong

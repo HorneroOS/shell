@@ -9,7 +9,7 @@ other HorneroOS components script against; renames must update
 
 | Target | Defined in | Functions |
 |---|---|---|
-| `wallpaper` | `services/Wallpapers.qml` | `get()`, `set(path)`, `list()` |
+| `wallpaper` | `modules/wallpaper/WallpaperGalleryHost.qml` | `get()`, `set(path)`, `list()`, `toggle()`, `open()`, `close()`, `next()`, `prev()`, `random()`, `status()` — Cinematic Wallpaper Gallery (`hornero:wallpaperGallery` shortcut) |
 | `appearance` | `services/ThemePipeline.qml` | `applyTheme(id, wallpaper)`, `reload()`, `setWallpaper(path)` |
 | `mpris` | `services/Players.qml` | `getActive(prop)`, `list()`, `play()` (+ pause/next/previous per file) |
 | `notifs` | `services/Notifs.qml` | `clear()`, `isDndEnabled()`, `toggleDnd()` (+ per-file extras) |

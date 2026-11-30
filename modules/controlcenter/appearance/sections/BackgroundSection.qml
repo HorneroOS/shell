@@ -36,6 +36,15 @@ CollapsibleSection {
         }
     }
 
+    IconTextButton {
+        Layout.topMargin: Appearance.spacing.small
+        icon: "wallpaper"
+        text: qsTr("Open Cinematic Gallery")
+        type: IconTextButton.Tonal
+        Accessible.name: qsTr("Open Cinematic Wallpaper Gallery")
+        onClicked: Wallpapers.openGallery()
+    }
+
     StyledText {
         Layout.topMargin: Appearance.spacing.normal
         text: qsTr("Wallpaper fit")

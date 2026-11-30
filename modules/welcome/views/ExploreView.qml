@@ -557,7 +557,7 @@ Item {
                                                 readonly property real ang: (previewCanvas.stepIdx * Math.PI / 2) - Math.PI / 2
                                                 width: 8
                                                 height: 8
-                                                radius: 4
+                                                radius: width / 2
                                                 color: Signal.palette.signal
                                                 x: 14 + Math.round(14 * Math.cos(ang))
                                                 y: 14 + Math.round(14 * Math.sin(ang))
@@ -620,7 +620,7 @@ Item {
                                                     anchors.bottom: parent.bottom
                                                     width: 12
                                                     height: Math.max(6, Math.round(32 * hRatio))
-                                                    radius: 2
+                                                    radius: 2 // fixed: miniature preview bar end rounding, scaled with the fixed-size preview art, not a theme corner
                                                     color: index === (previewCanvas.stepIdx * 2 + 1) % 10 ? Signal.palette.signal : (index % 2 === 0 ? Signal.palette.cue : Signal.palette.ruleStrong)
 
                                                     Behavior on height {
@@ -751,7 +751,7 @@ Item {
                                                     anchors.bottom: parent.bottom
                                                     width: 16
                                                     height: Math.max(8, Math.round(32 * val))
-                                                    radius: 2
+                                                    radius: 2 // fixed: miniature preview bar end rounding, scaled with the fixed-size preview art, not a theme corner
                                                     color: index % 3 === 0 ? Signal.palette.signal : (index % 3 === 1 ? Signal.palette.phosphor : Signal.palette.cue)
 
                                                     Behavior on height {

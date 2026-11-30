@@ -390,6 +390,15 @@ ShellRoot {
         property int fpRaceFin: 0
         property int pRaceFin: 0
         property int pPlayLaterFin: 0
+        property var normal3Frames: []
+        property var normal3Fin: []
+        property int normal3StartIdx: -1
+        property string normal3StartLayer: ""
+        property int toggleInitIdx: -1
+        property string toggleInitLayer: ""
+        property int toggleIdxSync: -1
+        property int toggleIdxAfterCallLater: -1
+        property string toggleLayerAfterCallLater: ""
 
         readonly property var bitinDef: ({
             id: "bitin",
@@ -403,6 +412,36 @@ ShellRoot {
                         "sleep": { loop: true, frames: [{ file: "sleep.png", ms: 600 }] },
                         "greet": { loop: false, next: "idle", frames: [{ file: "greet.png", ms: 200 }, { file: "greet2.png", ms: 200 }] },
                         "hop": { loop: false, next: "idle", frames: [{ file: "hop.png", ms: 200 }] }
+                    }
+                }
+            }
+        })
+
+        readonly property var threeFrameDef: ({
+            id: "bitin3",
+            defaultSkin: "default",
+            canvas: { width: 64, height: 64, pixelArt: true, anchors: { ground: [32, 63], center: [32, 32] } },
+            skins: {
+                "default": {
+                    accessories: [],
+                    animations: {
+                        "idle": { loop: true, frames: [{ file: "idle.png", layers: ["idle.png"], ms: 400 }] },
+                        "greet": { loop: false, next: "idle", reducedMotionFrame: 2, frames: [{ file: "g0.png", layers: ["g0.png"], ms: 40 }, { file: "g1.png", layers: ["g1.png"], ms: 40 }, { file: "g2.png", layers: ["g2.png"], ms: 40 }] }
+                    }
+                }
+            }
+        })
+
+        readonly property var threeFrameSlowDef: ({
+            id: "bitin3slow",
+            defaultSkin: "default",
+            canvas: { width: 64, height: 64, pixelArt: true, anchors: { ground: [32, 63], center: [32, 32] } },
+            skins: {
+                "default": {
+                    accessories: [],
+                    animations: {
+                        "idle": { loop: true, frames: [{ file: "idle.png", layers: ["idle.png"], ms: 400 }] },
+                        "greet": { loop: false, next: "idle", reducedMotionFrame: 2, frames: [{ file: "g0.png", layers: ["g0.png"], ms: 400 }, { file: "g1.png", layers: ["g1.png"], ms: 400 }, { file: "g2.png", layers: ["g2.png"], ms: 400 }] }
                     }
                 }
             }
@@ -517,6 +556,36 @@ ShellRoot {
             }
         }
 
+        // 8. 3-frame loop: false reel (reducedMotionFrame: 2) under reducedMotion: false must traverse 0 -> 1 -> 2
+        Comp.CompanionFramePlayer {
+            id: fpNormal3
+            width: 64
+            height: 64
+            basePath: "/tmp"
+            definition: win.threeFrameDef
+            action: "idle"
+            reducedMotion: false
+            onFrameChanged: {
+                if (action === "greet" && frame && frame.layers.length)
+                    win.normal3Frames.push(frameIndex + ":" + frame.layers[0]);
+            }
+            onFinished: act => {
+                if (act === "greet")
+                    win.normal3Fin.push(act);
+            }
+        }
+
+        // 9. Toggling reducedMotion: true -> false must settle at frameIndex === 0 after Qt.callLater drains
+        Comp.CompanionFramePlayer {
+            id: fpToggleReduced
+            width: 64
+            height: 64
+            basePath: "/tmp"
+            definition: win.threeFrameSlowDef
+            action: "greet"
+            reducedMotion: true
+        }
+
         WelcomeComp.FlightRail {
             id: rail
             currentScene: sceneIndex === 4 ? "practice" : "arrival"
@@ -535,6 +604,9 @@ ShellRoot {
             pRace.setReel(["a.png"], 100, false, []);
             pRace.setReel(["idle0.png", "idle1.png"], 100, true, []);
             pPlayLater.setReel(["a.png"], 100, false, []);
+            fpNormal3.action = "greet";
+            win.normal3StartIdx = fpNormal3.frameIndex;
+            win.normal3StartLayer = fpNormal3.frame ? fpNormal3.frame.layers[0] : "";
         }
     }
 
@@ -560,13 +632,22 @@ ShellRoot {
             fpQueuedReduced.playing = true;
             fpQueuedSingle.playing = true;
             pPlayLater.playing = true;
+            // Toggle reducedMotion: true -> false on 3-frame reel with reducedMotionFrame: 2
+            win.toggleInitIdx = fpToggleReduced.frameIndex;
+            win.toggleInitLayer = fpToggleReduced.frame ? fpToggleReduced.frame.layers[0] : "";
+            fpToggleReduced.reducedMotion = false;
+            win.toggleIdxSync = fpToggleReduced.frameIndex;
+            Qt.callLater(function() {
+                win.toggleIdxAfterCallLater = fpToggleReduced.frameIndex;
+                win.toggleLayerAfterCallLater = fpToggleReduced.frame ? fpToggleReduced.frame.layers[0] : "";
+            });
             step2Timer.start();
         }
     }
 
     Timer {
         id: step2Timer
-        interval: 100
+        interval: 220
         running: false
         onTriggered: {
             // 1. Check horizontal-only mirror (x flipped, y upright)
@@ -597,6 +678,17 @@ ShellRoot {
             const inRange = rail.showDeepDives;
             rail.sceneIndex = 1;
             const afterLeave = rail.showDeepDives;
+            // 9. 3-frame reducedMotion: false reel traverses 0 -> 1 -> 2 (never skipping to reducedMotionFrame: 2)
+            const normal3Ok = win.normal3StartIdx === 0
+                && win.normal3StartLayer === "g0.png"
+                && JSON.stringify(win.normal3Frames) === '["0:g0.png","1:g1.png","2:g2.png"]'
+                && JSON.stringify(win.normal3Fin) === '["greet"]';
+            // 10. Toggling reducedMotion: true -> false starts at 2:g2.png and settles at 0:g0.png after Qt.callLater
+            const toggleReducedOk = win.toggleInitIdx === 2
+                && win.toggleInitLayer === "g2.png"
+                && win.toggleIdxSync === 0
+                && win.toggleIdxAfterCallLater === 0
+                && win.toggleLayerAfterCallLater === "g0.png";
             console.log(
                 "M15_RUNTIME_OK",
                 shellRoot.phase1Ok,
@@ -614,7 +706,9 @@ ShellRoot {
                 compScene !== null,
                 extScene !== null,
                 scList !== null,
-                explore !== null
+                explore !== null,
+                normal3Ok,
+                toggleReducedOk
             );
             Qt.quit();
         }
@@ -651,5 +745,5 @@ ShellRoot {
         cwd=tmp_path,
     )
     log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
-    assert "M15_RUNTIME_OK true true true true true sleep true true false true true false true true true true" in log, log[-2500:]
+    assert "M15_RUNTIME_OK true true true true true sleep true true false true true false true true true true true true" in log, log[-2500:]
     assert "Binding loop detected" not in log, log[-2500:]

@@ -93,7 +93,7 @@ Item {
     function restart(): void {
         root._reelSeq += 1;
         root._reelCompleted = false;
-        root.frameIndex = root._reducedFrameIndex();
+        root.frameIndex = root.reducedMotion ? root._reducedFrameIndex() : 0;
         if (frameTimer.running)
             frameTimer.restart();
         // The timer only runs for multi-frame reels with motion on, so

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.config
 import QtQuick
@@ -114,12 +115,32 @@ RowLayout {
         border.color: Signal.palette.rule
         opacity: ctl.usable ? 1 : 0.5
 
-        Accessible.role: Accessible.Button
-        Accessible.name: ctl.name
-
-        StateLayer {
+        Interactive {
             disabled: !ctl.usable
+            focus: false
             radius: parent.radius
+
+            onDisabledChanged: {
+                if (disabled && activeFocus) {
+                    focus = false;
+                    if (root.lock && typeof root.lock.focusEntryRequested === "function")
+                        root.lock.focusEntryRequested();
+                }
+            }
+
+            onPressedChanged: {
+                if (pressed && !disabled && !activeFocus)
+                    forceActiveFocus(Qt.MouseFocusReason);
+            }
+
+            Accessible.role: Accessible.Button
+            Accessible.name: ctl.name
+
+            Keys.onEscapePressed: event => {
+                if (root.lock && typeof root.lock.focusEntryRequested === "function")
+                    root.lock.focusEntryRequested();
+                event.accepted = true;
+            }
 
             function onClicked(): void {
                 ctl.onClicked();

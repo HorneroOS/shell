@@ -7,12 +7,15 @@
   modules/launcher/items/ClipboardItem.qml, Providers.qml, and shell.qml.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from chromatic_ui_harness import QS, _strip_panel_windows
 
 ROOT = Path(__file__).resolve().parent.parent
 NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
@@ -350,3 +353,120 @@ def test_clipboard_qml_enforces_images_dir_containment():
     assert "Model.normalizeImageEntry(imagePath, mime, Date.now(), root.nextId, byteSize, root.imagesDirPath)" in svc
     assert win.count("Clipboard.isSafeImagePath(") >= 4
     assert "Clipboard.isSafeImagePath(" in item
+
+
+def test_clipboard_retained_exit_contrast_and_targets():
+    host = (ROOT / "modules" / "clipboard" / "ClipboardHost.qml").read_text(encoding="utf-8")
+    win = (ROOT / "modules" / "clipboard" / "ClipboardWindow.qml").read_text(encoding="utf-8")
+
+    # Retained exit choreography & profile parity
+    assert "active: root.open || root._retained" in host
+    assert "onExited:" in host
+    assert "Choreography.morph" in win
+    assert "Choreography.fadeIn" in win
+    assert "Choreography.fade" in win
+    assert 'kind: "settleFast"' in win
+
+    # Contrast AA: no inkFaint text on sunken/panel in ClipboardWindow
+    assert "inkFaint" not in win
+
+    # Minimum 24x24 targets on IconButton instances, FocusRing on search, live nowMs dependency
+    assert win.count("Math.max(24,") >= 4
+    assert "FocusRing {" in win
+    assert "sheet.nowMs" in win.split("formatRelativeTime", 1)[0].rsplit("text:", 1)[-1]
+    # searchField uses StyledTextField's FocusMode.handleTab instead of trapping Tab back to sheet
+    search_block = win.split("id: searchField", 1)[1].split("IconButton {", 1)[0]
+    assert "trapTab: false" not in search_block
+    assert "Qt.Key_Tab" not in search_block
+    assert "Qt.Key_Backtab" not in search_block
+
+
+@pytest.mark.skipif(not QS, reason="NOT RUN: quickshell (qs) is not installed")
+def test_clipboard_host_retained_lifecycle_offscreen(tmp_path):
+    """Both same-turn show(); hide(); and mid-fade reopen-close must release _retained."""
+    root = tmp_path / "root"
+
+    def ignore(_dir, names):
+        return [n for n in names if n in {".git", "tests", "docs", "build", "__pycache__", "assets"}]
+
+    shutil.copytree(ROOT, root, ignore=ignore, symlinks=True, ignore_dangling_symlinks=True)
+    os.symlink(ROOT / "assets", root / "assets")
+    _strip_panel_windows(root)
+    (root / "components" / "containers" / "StyledWindow.qml").write_text(
+        "import QtQuick\nWindow {\n    required property string name\n    width: 1280\n    height: 800\n    visible: true\n    color: \"transparent\"\n}\n"
+    )
+    host_p = root / "modules" / "clipboard" / "ClipboardHost.qml"
+    ht = host_p.read_text(encoding="utf-8")
+    ht = re.sub(r"^\s*WlrLayershell\..*$", "", ht, flags=re.M)
+    ht = re.sub(r"^\s*anchors\.(top|bottom|left|right): true$", "", ht, flags=re.M)
+    ht = re.sub(r"^\s*screen: .*$", "", ht, flags=re.M)
+    host_p.write_text(ht, encoding="utf-8")
+
+    (root / "shell.qml").write_text("""import qs.modules.clipboard
+import Quickshell
+import QtQuick
+
+ShellRoot {
+    ClipboardHost { id: clipHost }
+    property var res: ({})
+
+    function step1() {
+        clipHost.show();
+        clipHost.hide();
+        t1.start();
+    }
+    Timer { id: t1; interval: 350; onTriggered: {
+        res.instant = { open: clipHost.open, retained: clipHost._retained };
+        clipHost.show();
+        t2.start();
+    }}
+    Timer { id: t2; interval: 80; onTriggered: {
+        clipHost.hide();
+        t3.start();
+    }}
+    Timer { id: t3; interval: 50; onTriggered: {
+        clipHost.show();
+        t4.start();
+    }}
+    Timer { id: t4; interval: 200; onTriggered: {
+        res.reopen = { open: clipHost.open, retained: clipHost._retained };
+        clipHost.hide();
+        t5.start();
+    }}
+    Timer { id: t5; interval: 350; onTriggered: {
+        res.final = { open: clipHost.open, retained: clipHost._retained };
+        console.log("CLIP_LIFECYCLE " + JSON.stringify(res));
+        Qt.quit();
+    }}
+    Component.onCompleted: Qt.callLater(step1)
+}
+""")
+    xdg = tmp_path / "xdg"
+    for sub in ("config/hornero", "state/hornero", "data/hornero", "cache", "home", "rt"):
+        (xdg / sub).mkdir(parents=True)
+    (xdg / "rt").chmod(0o700)
+    (xdg / "config" / "hornero" / "shell.json").write_text((ROOT / "config" / "shell.default.json").read_text())
+    env = {
+        "PATH": os.environ["PATH"],
+        "XDG_CONFIG_HOME": str(xdg / "config"),
+        "XDG_STATE_HOME": str(xdg / "state"),
+        "XDG_DATA_HOME": str(xdg / "data"),
+        "XDG_CACHE_HOME": str(xdg / "cache"),
+        "XDG_RUNTIME_DIR": str(xdg / "rt"),
+        "HOME": str(xdg / "home"),
+        "QML2_IMPORT_PATH": os.pathsep.join(filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])),
+        "QT_QPA_PLATFORM": "offscreen",
+        "LIBGL_ALWAYS_SOFTWARE": "1",
+    }
+    try:
+        proc = subprocess.run(["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
+                              capture_output=True, text=True, timeout=60, env=env, cwd=tmp_path)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    lines = [ln for ln in log.splitlines() if "CLIP_LIFECYCLE " in ln]
+    assert lines, f"clipboard lifecycle harness failed:\n{log[-2500:]}"
+    res = json.loads(lines[-1].split("CLIP_LIFECYCLE ", 1)[1])
+    assert res["instant"] == {"open": False, "retained": False}
+    assert res["reopen"] == {"open": True, "retained": True}
+    assert res["final"] == {"open": False, "retained": False}

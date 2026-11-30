@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -16,7 +17,11 @@ FocusScope {
     id: sheet
 
     signal closeRequested
+    signal exited
 
+    property bool closing: false
+    property bool _shown: false
+    readonly property bool _visibleState: sheet._shown && !sheet.closing
     property string query: ""
     property string activeFilter: "all"
     property int selectedIndex: 0
@@ -145,15 +150,29 @@ FocusScope {
     Timer {
         interval: 30000
         repeat: true
-        running: true
+        running: !sheet.closing && sheet.visible
         onTriggered: sheet.nowMs = Date.now()
     }
 
+    function _checkExited(): void {
+        if (sheet.closing && panel.opacity <= 0)
+            sheet.exited();
+    }
+
     Component.onCompleted: {
-        panel.opacity = 1;
-        panel.scale = 1;
+        sheet._shown = true;
         sheet.nowMs = Date.now();
         sheet.forceActiveFocus();
+        if (sheet.closing && panel.opacity <= 0)
+            Qt.callLater(sheet._checkExited);
+    }
+    onClosingChanged: {
+        if (!closing) {
+            sheet.nowMs = Date.now();
+            sheet.forceActiveFocus();
+        } else if (panel.opacity <= 0) {
+            Qt.callLater(sheet._checkExited);
+        }
     }
 
     Keys.onPressed: event => {
@@ -200,21 +219,27 @@ FocusScope {
         border.width: 1
         border.color: Signal.palette.ruleStrong
 
-        opacity: 0
-        scale: Appearance.anim.spatial ? 0.97 : 1
+        opacity: sheet._visibleState ? 1 : 0
+        scale: Choreography.morph ? (sheet._visibleState ? 1 : 0.97) : 1
+        onOpacityChanged: {
+            if (sheet.closing && opacity <= 0)
+                sheet.exited();
+        }
 
         Accessible.role: Accessible.Dialog
         Accessible.name: qsTr("Hornero Clipboard")
 
         Behavior on opacity {
-            Anim {
-                duration: Appearance.anim.durations.short
+            NumberAnimation {
+                duration: sheet._visibleState ? Choreography.fadeIn : Choreography.fade
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: sheet._visibleState ? Choreography.curves.enter : Choreography.curves.exit
             }
         }
         Behavior on scale {
-            Anim {
-                duration: Appearance.anim.durations.short
-                easing.bezierCurve: Appearance.anim.curves.settleFast
+            enabled: Choreography.morph
+            MotionAnim {
+                kind: "settleFast"
             }
         }
 
@@ -279,7 +304,12 @@ FocusScope {
                     radius: Appearance.rounding.small
                     color: Signal.palette.sunken
                     border.width: 1
-                    border.color: searchField.activeFocus ? Signal.palette.signal : Signal.palette.rule
+                    border.color: Signal.palette.rule
+
+                    FocusRing {
+                        radius: parent.radius + 2
+                        visible: parent.visible && searchField.activeFocus && searchField.enabled
+                    }
 
                     RowLayout {
                         anchors.fill: parent
@@ -299,7 +329,6 @@ FocusScope {
                             Layout.fillWidth: true
                             placeholderText: qsTr("Search history… (/ or Ctrl+F)")
                             font.pointSize: Appearance.font.size.normal
-                            trapTab: false
                             Accessible.name: qsTr("Search clipboard history")
                             onTextChanged: sheet.query = text
 
@@ -328,8 +357,6 @@ FocusScope {
                                     sheet.deleteSelected();
                                 } else if ((ctrl || alt) && event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
                                     sheet.selectFilterByNumber(event.key - Qt.Key_0);
-                                } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                                    sheet.forceActiveFocus();
                                 } else {
                                     return;
                                 }
@@ -339,6 +366,8 @@ FocusScope {
 
                         IconButton {
                             visible: searchField.text.length > 0
+                            implicitWidth: Math.max(24, label.implicitWidth + padding * 2)
+                            implicitHeight: Math.max(24, label.implicitHeight + padding * 2)
                             icon: "x"
                             type: IconButton.Text
                             accessibleName: qsTr("Clear search")
@@ -379,6 +408,8 @@ FocusScope {
                 IconButton {
                     id: clearBtn
 
+                    implicitWidth: Math.max(24, label.implicitWidth + padding * 2)
+                    implicitHeight: Math.max(24, label.implicitHeight + padding * 2)
                     icon: "trash-x"
                     type: IconButton.Tonal
                     disabled: sheet.unpinnedCount === 0
@@ -395,6 +426,8 @@ FocusScope {
                 IconButton {
                     id: closeBtn
 
+                    implicitWidth: Math.max(24, label.implicitWidth + padding * 2)
+                    implicitHeight: Math.max(24, label.implicitHeight + padding * 2)
                     icon: "x"
                     type: IconButton.Text
                     accessibleName: qsTr("Close clipboard")
@@ -475,7 +508,7 @@ FocusScope {
                                         text: tabCell.modelData.key
                                         mono: true
                                         tabular: true
-                                        color: tabCell.selected ? Signal.palette.signal : Signal.palette.inkFaint
+                                        color: tabCell.selected ? Signal.palette.signal : Signal.palette.inkMuted
                                         font.pointSize: Appearance.font.size.smaller
                                     }
 
@@ -688,6 +721,8 @@ FocusScope {
                                             mono: true
                                             tabular: true
                                             text: {
+                                                if (sheet.nowMs < 0)
+                                                    return "";
                                                 const rel = Clipboard.formatRelativeTime(row.modelData?.timestamp ?? 0);
                                                 const meta = Clipboard.formatMeta(row.modelData);
                                                 return rel !== "" ? `${rel} · ${meta}` : meta;
@@ -728,7 +763,7 @@ FocusScope {
                             Layout.alignment: Qt.AlignHCenter
                             name: Clipboard.paused ? "player-pause" : "clipboard"
                             size: Appearance.font.size.extraLarge
-                            color: Clipboard.paused ? Signal.palette.signal : Signal.palette.inkFaint
+                            color: Clipboard.paused ? Signal.palette.signal : Signal.palette.inkMuted
                         }
 
                         StyledText {
@@ -781,7 +816,7 @@ FocusScope {
                             StyledText {
                                 anchors.centerIn: parent
                                 text: qsTr("Select an entry to preview")
-                                color: Signal.palette.inkFaint
+                                color: Signal.palette.inkMuted
                                 font.pointSize: Appearance.font.size.normal
                             }
                         }
@@ -999,6 +1034,8 @@ FocusScope {
                             IconButton {
                                 id: deleteBtn
 
+                                implicitWidth: Math.max(24, label.implicitWidth + padding * 2)
+                                implicitHeight: Math.max(24, label.implicitHeight + padding * 2)
                                 icon: "trash"
                                 type: IconButton.Text
                                 accessibleName: qsTr("Delete selected entry")
@@ -1023,7 +1060,7 @@ FocusScope {
                     Layout.fillWidth: true
                     mono: true
                     text: qsTr("↑↓ navigate · Enter copy · P pin · O open · Del remove · Shift+Del clear · / search · Esc close")
-                    color: Signal.palette.inkFaint
+                    color: Signal.palette.inkMuted
                     font.pointSize: Appearance.font.size.smaller
                     elide: Text.ElideRight
                 }

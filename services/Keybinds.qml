@@ -134,7 +134,7 @@ Singleton {
     function run(entry: var): bool {
         if (!entry || entry.submap !== "")
             return false;
-        if (root.managed && root.isLua) {
+        if (Compositor.isHyprland && root.managed && root.isLua) {
             Quickshell.execDetached(["hyprctl", "eval", Model.runExpression(entry)]);
             return true;
         }
@@ -149,12 +149,12 @@ Singleton {
     // `hornero_capture` submap so already-bound combos reach the overlay
     // instead of firing. Escape there resets the submap (non-consuming).
     function beginCapture(): void {
-        if (root.isLua)
+        if (Compositor.isHyprland && root.isLua)
             Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.submap(\"hornero_capture\"))"]);
     }
 
     function endCapture(): void {
-        if (root.isLua)
+        if (Compositor.isHyprland && root.isLua)
             Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.submap(\"reset\"))"]);
     }
 

@@ -203,7 +203,7 @@ ColumnLayout {
                     }
                 }
 
-                // Entry well. Focus stays here: key presses go to PAM.
+                // Entry well. Receives initial focus on open; Tab moves cleanly to Unlock / Media.
                 Instruments.Well {
                     id: entry
 
@@ -211,9 +211,20 @@ ColumnLayout {
                     implicitHeight: 52
 
                     focus: true
+                    activeFocusOnTab: true
+                    Component.onCompleted: entry.forceActiveFocus()
                     onActiveFocusChanged: {
-                        if (!activeFocus)
-                            forceActiveFocus();
+                        if (activeFocus)
+                            FocusMode.reportFocus(entryState.pressed);
+                    }
+
+                    Connections {
+                        target: root.lock
+                        ignoreUnknownSignals: true
+
+                        function onFocusEntryRequested(): void {
+                            entry.forceActiveFocus();
+                        }
                     }
 
                     border.color: activeFocus ? Signal.palette.focus : Signal.palette.rule
@@ -222,15 +233,34 @@ ColumnLayout {
                     Keys.onPressed: event => {
                         if (root.lock.unlocking)
                             return;
+                        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                            FocusMode.keyboard = true;
+                            return;
+                        }
+                        if (event.key === Qt.Key_Escape) {
+                            root.lock.pam.buffer = "";
+                            event.accepted = true;
+                            return;
+                        }
+                        if (!entry.activeFocus)
+                            entry.forceActiveFocus();
 
                         root.lock.pam.handleKey(event);
                     }
 
                     StateLayer {
+                        id: entryState
+
                         hoverEnabled: false
                         cursorShape: Qt.IBeamCursor
 
+                        onPressedChanged: {
+                            if (pressed)
+                                FocusMode.reportPointer();
+                        }
+
                         function onClicked(): void {
+                            FocusMode.reportPointer();
                             entry.forceActiveFocus();
                         }
                     }
@@ -273,11 +303,17 @@ ColumnLayout {
                             border.width: 1
                             border.color: root.lock.pam.buffer ? Signal.palette.signal : Signal.palette.rule
 
-                            StateLayer {
+                            Interactive {
                                 color: root.lock.pam.buffer ? Signal.palette.onSignal : Signal.palette.ink
+                                radius: parent.radius
 
                                 Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Unlock")
+
+                                Keys.onEscapePressed: event => {
+                                    entry.forceActiveFocus();
+                                    event.accepted = true;
+                                }
 
                                 function onClicked(): void {
                                     root.lock.pam.passwd.start();

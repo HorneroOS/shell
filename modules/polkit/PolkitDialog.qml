@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell
@@ -30,7 +31,7 @@ FloatingWindow {
     property string _requesterAgentName: ""
 
     title: qsTr("Authentication required")
-    color: Signal.tPalette.base
+    color: Signal.palette.base
 
     implicitWidth: 480
     implicitHeight: 360
@@ -138,9 +139,16 @@ FloatingWindow {
     }
 
     ColumnLayout {
+        id: dialogRoot
+
         anchors.fill: parent
         anchors.margins: Appearance.padding.large
         spacing: Appearance.spacing.normal
+        opacity: win.visible ? 1 : 0
+
+        Behavior on opacity {
+            FadeAnim {}
+        }
 
         RowLayout {
             Layout.fillWidth: true
@@ -247,7 +255,12 @@ FloatingWindow {
         Well {
             Layout.fillWidth: true
             implicitHeight: secretField.implicitHeight + Appearance.padding.small * 2
-            outline: secretField.activeFocus ? Signal.palette.focus : Signal.palette.rule
+            outline: Signal.palette.inkMuted
+
+            FocusRing {
+                radius: parent.radius + 2
+                visible: parent.visible && secretField.activeFocus && secretField.enabled
+            }
 
         StyledTextField {
             id: secretField

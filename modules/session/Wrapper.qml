@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.atmosphere
+import qs.components.motion
 import qs.config
 import Quickshell
 import QtQuick
@@ -11,15 +12,29 @@ Item {
 
     required property PersistentProperties visibilities
     required property var panels
+    readonly property bool shouldBeActive: root.visibilities.session && Config.session.enabled
     readonly property real nonAnimWidth: content.implicitWidth
 
-    visible: width > 0
+    function _syncRetained(): void {
+        if (!shouldBeActive && width <= 0 && content.opacity <= 0)
+            content.retained = false;
+    }
+
+    visible: width > 0 || content.opacity > 0
     implicitWidth: 0
     implicitHeight: content.implicitHeight
 
+    onShouldBeActiveChanged: {
+        if (shouldBeActive)
+            content.retained = true;
+        else
+            _syncRetained();
+    }
+    onWidthChanged: _syncRetained()
+
     states: State {
         name: "visible"
-        when: root.visibilities.session && Config.session.enabled
+        when: root.shouldBeActive
 
         PropertyChanges {
             root.implicitWidth: root.nonAnimWidth
@@ -31,20 +46,21 @@ Item {
             from: ""
             to: "visible"
 
-            Anim {
+            MotionAnim {
                 target: root
                 property: "implicitWidth"
-                easing.bezierCurve: Appearance.anim.curves.settle
+                kind: "settle"
             }
         },
         Transition {
             from: "visible"
             to: ""
 
-            Anim {
+            MotionAnim {
                 target: root
                 property: "implicitWidth"
-                easing.bezierCurve: root.panels.osd.width > 0 ? Appearance.anim.curves.settle : Appearance.anim.curves.standard
+                kind: "exit"
+                speed: "brief"
             }
         }
     ]
@@ -57,7 +73,19 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
 
-        Component.onCompleted: active = Qt.binding(() => (root.visibilities.session && Config.session.enabled) || root.visible)
+        opacity: root.shouldBeActive ? 1 : 0
+        onOpacityChanged: root._syncRetained()
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.shouldBeActive ? Choreography.fadeIn : Choreography.fade
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.shouldBeActive ? Choreography.curves.enter : Choreography.curves.exit
+            }
+        }
+
+        property bool retained: false
+        active: root.shouldBeActive || retained
 
         sourceComponent: Content {
             visibilities: root.visibilities

@@ -171,3 +171,10 @@ def test_additive_slice_does_not_remove_external_agent():
     """PR-1 is additive: no reference to removing polkit-gnome anywhere."""
     combined = _host() + _dialog() + SHELL_QML.read_text()
     assert "polkit-gnome" not in combined
+
+
+def test_polkit_password_well_outline_meets_day_contrast():
+    src = _dialog()
+    secret_well = src.split("id: secretField", 1)[0].rsplit("Well {", 1)[-1]
+    assert "outline: Signal.palette.inkMuted" in secret_well
+    assert "ruleStrong" not in secret_well

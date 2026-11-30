@@ -24,6 +24,7 @@ for d in assets components config services utils; do
     ln -sfn "$repo/$d" "$scratch/$d"
 done
 mkdir -p "$scratch/modules"
+ln -sfn "$repo/modules/instruments" "$scratch/modules/instruments"
 cp -r "$repo/modules/lock" "$scratch/modules/lock"
 cp "$repo/tests/atspi/lockstub/Pam.qml" "$scratch/modules/lock/Pam.qml"
 cp "$repo/tests/atspi/lock-harness.qml" "$scratch/shell.qml"

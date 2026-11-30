@@ -24,6 +24,7 @@ Item {
     // Keyboard navigation (arrow keys + Enter). Enable only when the host
     // gives this grid exclusive key focus (e.g. the modal picker).
     property bool keyboardNav: false
+    property bool hostFocused: false
     // Offer "Applied · Undo" (services/Undo.qml) after a preset applies. The
     // Control Center turns this on; the modal picker has no strip to show it.
     property bool offerUndo: false
@@ -206,12 +207,34 @@ Item {
 
     focus: root.keyboardNav
 
-    Keys.onLeftPressed: root.focusIndex = (root.focusIndex - 1 + root.count) % root.count
-    Keys.onRightPressed: root.focusIndex = (root.focusIndex + 1) % root.count
-    Keys.onUpPressed: root.focusIndex = (root.focusIndex - root.columns + root.count) % root.count
-    Keys.onDownPressed: root.focusIndex = (root.focusIndex + root.columns) % root.count
-    Keys.onTabPressed: root.focusIndex = (root.focusIndex + 1) % root.count
-    Keys.onBacktabPressed: root.focusIndex = (root.focusIndex - 1 + root.count) % root.count
+    Keys.onLeftPressed: {
+        if (root.count > 0)
+            root.focusIndex = (root.focusIndex - 1 + root.count) % root.count;
+    }
+    Keys.onRightPressed: {
+        if (root.count > 0)
+            root.focusIndex = (root.focusIndex + 1) % root.count;
+    }
+    Keys.onUpPressed: {
+        if (root.count > 0)
+            root.focusIndex = (root.focusIndex - root.columns + root.count) % root.count;
+    }
+    Keys.onDownPressed: {
+        if (root.count > 0)
+            root.focusIndex = (root.focusIndex + root.columns) % root.count;
+    }
+    Keys.onTabPressed: event => {
+        if (root.activeFocus)
+            FocusMode.handleTab(root, event, false);
+        else
+            event.accepted = false;
+    }
+    Keys.onBacktabPressed: event => {
+        if (root.activeFocus)
+            FocusMode.handleTab(root, event, true);
+        else
+            event.accepted = false;
+    }
     Keys.onReturnPressed: root.applyFocused()
     Keys.onEnterPressed: root.applyFocused()
 
@@ -233,7 +256,7 @@ Item {
                 required property int index
 
                 readonly property bool isActive: modelData.name === root.currentName
-                readonly property bool isFocused: root.keyboardNav && index === root.focusIndex
+                readonly property bool isFocused: root.keyboardNav && (root.activeFocus || root.hostFocused) && index === root.focusIndex
 
                 implicitWidth: root.cardWidth
                 implicitHeight: 226
@@ -246,6 +269,8 @@ Item {
                     id: specFile
 
                     readonly property var spec: {
+                        if (path === "")
+                            return [];
                         try {
                             return JSON.parse(text()).bar.bars;
                         } catch (e) {
@@ -253,7 +278,7 @@ Item {
                         }
                     }
 
-                    path: Qt.resolvedUrl(`${Quickshell.shellDir}/presets/${card.modelData.name}.json`)
+                    path: root.presetGlyphs[card.modelData.name] ? Qt.resolvedUrl(`${Quickshell.shellDir}/presets/${card.modelData.name}.json`) : ""
                 }
 
                 Behavior on color {
@@ -317,7 +342,7 @@ Item {
                                 text: card.modelData.display
                                 font.pointSize: Appearance.font.size.normal
                                 font.weight: card.isActive ? Font.Medium : Font.Normal
-                                color: Signal.palette.ink
+                                color: card.isActive ? Signal.palette.onSignalWell : Signal.palette.ink
                                 elide: Text.ElideRight
                             }
 

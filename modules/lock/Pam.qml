@@ -141,7 +141,10 @@ Scope {
         id: errorRetry
 
         interval: 800
-        onTriggered: fprint.start()
+        onTriggered: {
+            if (root.lock.secure)
+                fprint.start();
+        }
     }
 
     Timer {
@@ -178,6 +181,13 @@ Scope {
         }
 
         function onUnlock(): void {
+            root.buffer = "";
+            root.state = "";
+            root.fprintState = "";
+            root.lockMessage = "";
+            errorRetry.stop();
+            stateReset.stop();
+            fprintStateReset.stop();
             fprint.abort();
         }
     }

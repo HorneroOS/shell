@@ -24,6 +24,8 @@ Item {
     // (Drawers.dismissTopmost).
     activeFocusOnTab: true
     Keys.forwardTo: [grid]
+    Keys.onTabPressed: event => FocusMode.handleTab(root, event, false)
+    Keys.onBacktabPressed: event => FocusMode.handleTab(root, event, true)
 
     // The picker only opens explicitly (shortcut, IPC, action), and while
     // the wrapper animates from 0x0 FocusMode.enter() finds nothing shown
@@ -96,6 +98,7 @@ Item {
 
                 Layout.alignment: Qt.AlignHCenter
                 keyboardNav: true
+                hostFocused: root.activeFocus
             }
 
             ClearStyleRow {
@@ -107,7 +110,7 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 text: qsTr("Arrow keys move, Enter applies, Esc closes")
                 font.pointSize: Appearance.font.size.smaller
-                color: Signal.layer(Signal.palette.inkMuted, 2)
+                color: Signal.palette.inkMuted
             }
         }
     }

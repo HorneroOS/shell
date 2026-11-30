@@ -10243,6 +10243,14 @@ Snapshot del plugin: %3</translation>
         <translation>Leyendo el compositor…</translation>
     </message>
     <message>
+        <source>%1 binds · read-only on %2</source>
+        <translation>%1 atajos · solo lectura en %2</translation>
+    </message>
+    <message>
+        <source>Live keybinding inspection requires Hyprland (running on %1)</source>
+        <translation>La inspección de atajos en vivo requiere Hyprland (corriendo en %1)</translation>
+    </message>
+    <message>
         <source>%1 binds · %2</source>
         <translation>%1 atajos · %2</translation>
     </message>

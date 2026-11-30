@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components.containers
 import qs.components.misc
+import qs.components.motion
 import qs.services
 import Quickshell
 import Quickshell.Io
@@ -17,6 +18,14 @@ Scope {
     id: root
 
     property bool open: false
+    property bool _retained: false
+
+    onOpenChanged: {
+        if (root.open)
+            root._retained = true;
+        else if (!loader.item)
+            root._retained = false;
+    }
 
     function show(): void {
         if (Compositor.hasFullscreenOnFocusedOutput())
@@ -77,7 +86,9 @@ Scope {
     }
 
     LazyLoader {
-        active: root.open
+        id: loader
+
+        active: root.open || root._retained
 
         StyledWindow {
             id: win
@@ -88,7 +99,7 @@ Scope {
             // show() also refuses while a fullscreen window is active.
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             anchors.top: true
             anchors.bottom: true
@@ -96,11 +107,24 @@ Scope {
             anchors.right: true
 
             Rectangle {
+                property bool _ready: false
+
                 anchors.fill: parent
                 color: Qt.alpha(Signal.palette.scrim, 0.55)
+                opacity: _ready && root.open ? 1 : 0
+                Component.onCompleted: _ready = true
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: root.open ? Choreography.fadeIn : Choreography.fade
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: root.open ? Choreography.curves.enter : Choreography.curves.exit
+                    }
+                }
 
                 MouseArea {
                     anchors.fill: parent
+                    enabled: root.open
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Close clipboard")
                     onClicked: root.hide()
@@ -111,7 +135,12 @@ Scope {
                 anchors.centerIn: parent
                 width: Math.min(980, Math.max(520, win.width - 48))
                 height: Math.min(680, Math.max(420, win.height - 64))
+                closing: !root.open
                 onCloseRequested: root.hide()
+                onExited: {
+                    if (!root.open)
+                        root._retained = false;
+                }
             }
         }
     }

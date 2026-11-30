@@ -662,10 +662,12 @@ def _validate_companion_definition(
     preview_rel, _, _ = _companion_image(root, safe_files, definition["preview"], f"{where}.definition.preview", budget, preview=True)
     if "preview" in contribution and contribution["preview"] != preview_rel:
         raise ValidationError(f"{where}.preview must match the character definition preview")
-    canvas = _closed_object(definition["canvas"], f"{where}.definition.canvas", {"width", "height", "anchors"}, {"width", "height", "anchors"})
+    canvas = _closed_object(definition["canvas"], f"{where}.definition.canvas", {"width", "height", "anchors", "pixelArt"}, {"width", "height", "anchors"})
     for axis in ("width", "height"):
         if type(canvas[axis]) is not int or not 32 <= canvas[axis] <= 2048:
             raise ValidationError(f"{where}.definition.canvas.{axis} must be from 32 to 2048")
+    if "pixelArt" in canvas and type(canvas["pixelArt"]) is not bool:
+        raise ValidationError(f"{where}.definition.canvas.pixelArt must be a boolean")
     if canvas["width"] * canvas["height"] > COMPANION_MAX_IMAGE_PIXELS:
         raise ValidationError(f"{where}.definition.canvas exceeds the image pixel budget")
     anchors = _object(canvas["anchors"], f"{where}.definition.canvas.anchors")

@@ -252,12 +252,12 @@ QtObject {
         QtObject {
             readonly property string id: "companion"
             readonly property string label: "companion"
-            readonly property string title: qsTr("Javi")
+            readonly property string title: qsTr("Companions")
             readonly property string icon: "feather"
             readonly property string component: "companion/CompanionPane.qml"
             readonly property string category: "apps"
-            readonly property string description: qsTr("Configure the Hornero desktop companion")
-            readonly property list<string> keywords: ["mascot", "pet", "character"]
+            readonly property string description: qsTr("Configure Javi and desktop companions")
+            readonly property list<string> keywords: ["javi", "mascot", "pet", "character", "companions"]
         },
         QtObject {
             readonly property string id: "agents"

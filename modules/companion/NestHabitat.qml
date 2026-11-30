@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import "habitat.js" as Habitat
 import "reactions.js" as Reactions
+import qs.components.motion
+import qs.config
 import qs.modules.companion
 import qs.services
 import Quickshell
@@ -71,6 +73,7 @@ Scope {
         "ok": root.bridge.assistantEnabled,
         "message": root.bridge.statusMessage
     })
+    readonly property bool reducedMotion: Appearance.anim.reduced || CompanionStore.reducedMotion
     readonly property bool ledsShown: root.wanted && Habitat.ledsShown(root.settings, root.level, CompanionStore.nestStage)
     readonly property var lights: Habitat.lights({
         "settings": root.settings,
@@ -81,7 +84,7 @@ Scope {
         "awaitingApproval": root.awaiting,
         "failed": root.link === "failed",
         "radioBusy": root.radioBusy,
-        "reducedMotion": CompanionStore.reducedMotion,
+        "reducedMotion": root.reducedMotion,
         "sleeping": root.presentation === "sleeping"
     })
     readonly property bool anyBlink: Habitat.LIGHT_IDS.some(id => root.lights[id].blink)
@@ -108,7 +111,7 @@ Scope {
     // only while one is pending, motion is allowed and the LEDs are drawn.
     Timer {
         interval: 700
-        running: root.ledsShown && root.anyBlink
+        running: root.ledsShown && root.anyBlink && !root.reducedMotion && Choreography.spatial
         repeat: true
         onTriggered: root.blinkOn = !root.blinkOn
         onRunningChanged: {
@@ -174,6 +177,10 @@ Scope {
                 // Sleeping dims the whole nest a little; the lights are
                 // dimmed separately by habitat.js.
                 opacity: root.presentation === "sleeping" ? 0.8 : 1.0
+
+                Behavior on opacity {
+                    FadeAnim {}
+                }
 
                 Accessible.role: win.clickable ? Accessible.Button : Accessible.Graphic
                 Accessible.name: JaviVoice.line("nest.accessible", [JaviVoice.line("nest." + root.presentation)])

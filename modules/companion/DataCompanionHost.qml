@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import qs.components.motion
 import qs.config
 import qs.services
 import Quickshell
@@ -18,6 +19,7 @@ Scope {
     // generic instances share a screen and sit near each other, they
     // greet once in a while. Deterministic local scheduling only —
     // no model calls, no chatter between companions.
+    readonly property bool reducedMotion: Appearance.anim.reduced || CompanionStore.reducedMotion
     property var _lastGreet: ({})
 
     Timer {
@@ -27,7 +29,7 @@ Scope {
         // enabled flag, not by Javi's master switch: turning Javi off
         // must not hide Capi/Bitín (the Control Center switch sits in
         // the Javi pane and reads as Javi-only).
-        running: CompanionInstances.enabledGenericIds.length > 1 && CompanionStore.idleAnimEnabled && !CompanionStore.suppressed
+        running: CompanionInstances.enabledGenericIds.length > 1 && CompanionStore.idleAnimEnabled && !CompanionStore.suppressed && !root.reducedMotion && Choreography.spatial
         onTriggered: {
             const actives = CompanionInstances.genericInstances.filter(i => i.enabled);
             for (let a = 0; a < actives.length; a++) {
@@ -181,7 +183,7 @@ Scope {
 
                     interval: 18000
                     repeat: true
-                    running: win.visible && !win.sleeping && !CompanionStore.reducedMotion && CompanionStore.idleAnimEnabled
+                    running: win.visible && !win.sleeping && !root.reducedMotion && Choreography.spatial && CompanionStore.idleAnimEnabled
                     onTriggered: {
                         interval = 14000 + Math.floor(Math.random() * 18000);
                         if (win.action !== "idle")
@@ -212,7 +214,7 @@ Scope {
                         skinId: slot.instance ? slot.instance.skin : "default"
                         action: win.sleeping ? "sleep" : win.action
                         playing: win.visible
-                        reducedMotion: Appearance.anim.reduced || CompanionStore.reducedMotion
+                        reducedMotion: root.reducedMotion
                         accessoryIds: slot.instance ? slot.instance.accessories : []
                         scale: (win.px + win.contentW / 2) > (slot.targetScreen ? slot.targetScreen.width / 2 : 0) ? -1 : 1
                         Accessible.role: Accessible.Graphic
@@ -226,7 +228,7 @@ Scope {
                     Bubble {
                         id: bubble
 
-                        visible: win.bubbleText !== ""
+                        shown: win.bubbleText !== ""
                         anchors.bottom: sprite.top
                         anchors.bottomMargin: 8
                         anchors.horizontalCenter: sprite.horizontalCenter
@@ -318,7 +320,7 @@ Scope {
                     asynchronous: true
                     cache: true
                     fillMode: Image.PreserveAspectFit
-                    smooth: true
+                    smooth: !(slot.definition?.canvas?.pixelArt === true)
                     source: slot.habitat ? "file://" + slot.character.basePath + "/" + slot.habitat.image : ""
                     Accessible.ignored: true
 

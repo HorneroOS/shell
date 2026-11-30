@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import "habitat.js" as Habitat
 import "suppression.js" as Suppression
+import qs.components.motion
+import qs.config
 import qs.modules.companion
 import qs.modules.controlcenter
 import qs.modules.welcome
@@ -225,6 +227,7 @@ Scope {
             readonly property bool peekMode: CompanionStore.state === "peeking"
             readonly property bool menuOpen: menu.visible
             readonly property bool flipped: (win.px + win.sizePx / 2) > win.screenW / 2
+            readonly property bool reducedMotion: Appearance.anim.reduced || CompanionStore.reducedMotion
             readonly property string resolvedTheme: CompanionStore.bubbleTheme === "auto" ? (Signal.light ? "light" : "dark") : CompanionStore.bubbleTheme
 
             // Spoken state for assistive tech (literal qsTr per state).
@@ -322,7 +325,7 @@ Scope {
             // with a bounce. Reduced motion skips straight to the perch.
             function startFlyIn(): void {
                 flyAnim.stop();
-                if (CompanionStore.reducedMotion) {
+                if (win.reducedMotion || !Choreography.spatial) {
                     win.syncFromStore();
                     CompanionStore.requestState("idle");
                     return;
@@ -336,7 +339,7 @@ Scope {
 
             function startFlyOut(): void {
                 flyOutAnim.stop();
-                if (CompanionStore.reducedMotion) {
+                if (win.reducedMotion || !Choreography.spatial) {
                     CompanionStore.requestState("hidden");
                     return;
                 }
@@ -372,6 +375,15 @@ Scope {
                     win.commitToStore();
                     if (CompanionStore.state === "flying")
                         CompanionStore.requestState("landing");
+                    if (win.reducedMotion || !Choreography.spatial) {
+                        if (CompanionStore.state === "entering" || CompanionStore.state === "landing" || CompanionStore.state === "flying")
+                            CompanionStore.requestState("idle");
+                        if (win.pendingSleep) {
+                            CompanionStore.requestState("sleeping");
+                            win.pendingSleep = false;
+                        }
+                        return;
+                    }
                     landAnim.start();
                 }
             }
@@ -439,7 +451,7 @@ Scope {
 
                 interval: 450
                 repeat: true
-                running: !CompanionStore.reducedMotion && (CompanionStore.state === "idle" || CompanionStore.state === "hovering") && !win.dragging
+                running: !win.reducedMotion && Choreography.spatial && (CompanionStore.state === "idle" || CompanionStore.state === "hovering") && !win.dragging
                 onTriggered: {
                     bobTimer.step = (bobTimer.step + 1) % 4;
                     win.bobY = [0, -3, 0, 3][bobTimer.step];
@@ -541,10 +553,14 @@ Scope {
             // Relocation flight (wander): fly to fraction targets on
             // this screen, then land into idle at the new perch.
             function flyTo(fx: real, fy: real): void {
-                if (CompanionStore.reducedMotion) {
+                if (win.reducedMotion || !Choreography.spatial) {
                     CompanionStore.posX = fx;
                     CompanionStore.posY = fy;
                     win.syncFromStore();
+                    if (win.pendingSleep) {
+                        CompanionStore.requestState("sleeping");
+                        win.pendingSleep = false;
+                    }
                     return;
                 }
                 flyTargetX = Math.round(fx * win.screenW - win.sizePx / 2);
@@ -622,47 +638,30 @@ Scope {
                 }
             }
 
-            // The layer surface only takes its size at map time on
-            // the supported Quickshell: toggling chatOpen remaps the
-            // window (surfaceOn pulse) so the surface is created at
-            // the new content size instead of clipping the card.
-            property bool surfaceOn: true
-
-            Timer {
-                id: remapTimer
-
-                interval: 40
-                onTriggered: win.surfaceOn = true
-            }
-
+            // The layer surface tracks stack.implicitWidth/implicitHeight
+            // directly, so toggling chatOpen or workbenchOpen never unmaps
+            // the window (eliminates the 40 ms map/unmap flicker).
             Connections {
                 target: assistantBridge
                 function onChatOpenChanged(): void {
-                    win.surfaceOn = false;
-                    remapTimer.restart();
                     if (assistantBridge.chatOpen)
                         focusTimer.restart();
                 }
 
-                // Level C expands the same panel: the layer surface
-                // takes its size at map time, so remap on change.
                 function onWorkbenchOpenChanged(): void {
-                    if (!assistantBridge.chatOpen)
-                        return;
-                    win.surfaceOn = false;
-                    remapTimer.restart();
-                    focusTimer.restart();
+                    if (assistantBridge.chatOpen)
+                        focusTimer.restart();
                 }
             }
 
             Timer {
                 id: focusTimer
 
-                interval: 90
+                interval: 60
                 onTriggered: chatPanel.focusInput()
             }
 
-            visible: win.surfaceOn && win.isMine && CompanionStore.visible
+            visible: win.isMine && CompanionStore.visible
 
             Component.onCompleted: {
                 win.syncFromStore();
@@ -684,7 +683,7 @@ Scope {
                 Bubble {
                     id: bubble
 
-                    visible: CompanionStore.bubbleOpen
+                    shown: CompanionStore.bubbleOpen
                     // Content-sized (natural width up to maxWidth, at
                     // least the sprite width): binding to stack.width
                     // starves the box because the window in turn sizes
@@ -735,7 +734,7 @@ Scope {
 
                         anchors.fill: parent
                         fallbackFrame: Companion.frameSource("default", "idle")
-                        holdStill: CompanionStore.reducedMotion
+                        holdStill: win.reducedMotion
                         paused: CompanionStore.suppressed
                         onFinished: {
                             if (win.lastIdleAnim === "work")
@@ -766,7 +765,7 @@ Scope {
                     }
 
                     IdleScheduler {
-                        active: CompanionStore.idleAnimEnabled && CompanionStore.state === "idle" && CompanionStore.visible && !CompanionStore.suppressed && !CompanionStore.reducedMotion
+                        active: CompanionStore.idleAnimEnabled && CompanionStore.state === "idle" && CompanionStore.visible && !CompanionStore.suppressed && !win.reducedMotion && Choreography.spatial
                         activityLevel: CompanionStore.activityLevel
                         skin: CompanionStore.effectiveSkin
                         wanderEnabled: CompanionStore.wanderEnabled
@@ -821,6 +820,7 @@ Scope {
                         sourceSize: Qt.size(Math.min(512, win.sizePx * 2), Math.min(512, win.sizePx * 2))
                         source: player.currentFrame
                         fillMode: Image.PreserveAspectFit
+                        smooth: false
                         cache: true
                         asynchronous: true
                         // Sleeping has a real reel now; no dimming hack.

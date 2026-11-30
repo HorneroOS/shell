@@ -51,6 +51,7 @@ Switch {
     }
 
     spacing: Theme.spacing.smaller
+    implicitHeight: Math.max(24, track.implicitHeight, labelItem.implicitHeight)
 
     indicator: Rectangle {
         id: track
@@ -99,6 +100,8 @@ Switch {
     }
 
     contentItem: Text {
+        id: labelItem
+
         text: root.text
         color: root.enabled ? Theme.palette.ink : Theme.palette.inkFaint
         font.family: Theme.font.family.sans

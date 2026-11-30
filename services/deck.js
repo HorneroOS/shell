@@ -37,8 +37,7 @@ var CATALOGUE = [
     { id: "hornero-network-scope", glyph: "wifi", label: "Network Scope", side: "left", edge: "top", width: 440, height: 340, minWidth: 320, minHeight: 240 },
     { id: "hornero-audio-deck", glyph: "volume", label: "Audio Deck", side: "left", edge: "bottom", width: 420, height: 300, minWidth: 320, minHeight: 220 },
     { id: "hornero-calendar", glyph: "calendar", label: "Calendar", side: "right", edge: "top", width: 320, height: 420, minWidth: 260, minHeight: 340 },
-    { id: "hornero-agenda", glyph: "list", label: "Agenda", side: "right", edge: "bottom", width: 320, height: 340, minWidth: 260, minHeight: 280 },
-    { id: "hornero-moon-phase", glyph: "moon", label: "Moon Phase", side: "left", edge: "bottom", width: 320, height: 300, minWidth: 260, minHeight: 240 }
+    { id: "hornero-agenda", glyph: "list", label: "Agenda", side: "right", edge: "bottom", width: 320, height: 340, minWidth: 260, minHeight: 280 }
 ];
 
 function ids() {
@@ -709,10 +708,10 @@ function isCustomised(deck, mode) {
 
 var BUILTIN_PRESETS = [
     { id: "all", label: "Everything", show: null },
-    { id: "cozy", label: "Cozy corner", show: ["hornero-calendar", "hornero-agenda", "hornero-moon-phase"], style: { opacity: 0.82, size: "large", accent: "cue", density: "roomy" } },
+    { id: "cozy", label: "Cozy corner", show: ["hornero-calendar", "hornero-agenda"], style: { opacity: 0.82, size: "large", accent: "cue", density: "roomy" } },
     { id: "kawaii-night", label: "Kawaii night", show: null, style: { opacity: 0.7, accent: "signal", density: "roomy" } },
     { id: "monitor", label: "System monitor", show: ["hornero-system-insight", "hornero-network-scope", "hornero-audio-deck"] },
-    { id: "time", label: "Time and sky", show: ["hornero-calendar", "hornero-agenda", "hornero-moon-phase"] },
+    { id: "time", label: "Time and sky", show: ["hornero-calendar", "hornero-agenda"] },
     { id: "minimal", label: "System Insight only", show: ["hornero-system-insight"] }
 ];
 
@@ -782,8 +781,8 @@ function deletePreset(deck, mode, name) {
 }
 
 // Honest per-widget status for the Experience pane and the deck host.
-// `installed` is {id: "ready" | "not-installed" | "untrusted" | "failed"}.
-// state: shown | hidden | no-room | not-installed | untrusted | failed
+// `installed` is {id: "ready" | "not-installed" | "untrusted" | "reauth-required" | "disabled" | "failed"}.
+// state: shown | hidden | no-room | not-installed | untrusted | reauth-required | disabled | failed
 function status(composition, installed, hidden) {
     var out = [];
     var shown = {};

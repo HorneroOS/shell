@@ -126,6 +126,89 @@ Singleton {
     }
 
     readonly property string pluginsDir: `${Paths.data}/plugins`
+    readonly property string systemPluginsDir: "/usr/share/hornero/plugins"
+
+    function _validPluginId(id: var): bool {
+        return typeof id === "string" && id.length > 0 && id !== "." && id !== ".."
+            && !id.includes("/") && !id.includes("\\") && !id.includes("..")
+            && !/[%#?\s\u0000-\u001f\u007f]/.test(id);
+    }
+
+    function _isCanonicalAbsPath(path: var): bool {
+        if (typeof path !== "string" || path.length <= 1 || !path.startsWith("/") || path.endsWith("/"))
+            return false;
+        if (path.includes("\\") || path.includes("//") || /[%#?\s\u0000-\u001f\u007f]/.test(path))
+            return false;
+        const segments = path.split("/");
+        for (let i = 1; i < segments.length; i++) {
+            if (segments[i] === "." || segments[i] === "..")
+                return false;
+        }
+        return true;
+    }
+
+    function _isSafeRelPath(path: var): bool {
+        if (typeof path !== "string" || path === "" || path.length > 240)
+            return false;
+        if (path.startsWith("/") || path.endsWith("/"))
+            return false;
+        if (!/^[A-Za-z0-9._\/-]+$/.test(path) || path.includes("//"))
+            return false;
+        const segments = path.split("/");
+        for (let i = 0; i < segments.length; i++) {
+            if (segments[i] === "" || segments[i] === "." || segments[i] === "..")
+                return false;
+        }
+        return true;
+    }
+
+    function _allowedSystemPluginRoots(): var {
+        const roots = [];
+        const addRoot = candidate => {
+            if (typeof candidate !== "string" || candidate === "")
+                return;
+            const trimmed = candidate.length > 1 ? candidate.replace(/\/+$/, "") : candidate;
+            if (root._isCanonicalAbsPath(trimmed) && !roots.includes(trimmed))
+                roots.push(trimmed);
+        };
+        const overrideDir = Quickshell.env("HORNERO_SYSTEM_PLUGINS_DIR") ?? "";
+        addRoot(overrideDir);
+        addRoot(root.systemPluginsDir);
+        addRoot("/usr/local/share/hornero/plugins");
+        const xdgDirs = Quickshell.env("XDG_DATA_DIRS") ?? "";
+        if (xdgDirs !== "") {
+            for (const dir of xdgDirs.split(":")) {
+                const clean = dir.length > 1 ? dir.replace(/\/+$/, "") : dir;
+                if (root._isCanonicalAbsPath(clean))
+                    addRoot(`${clean}/hornero/plugins`);
+            }
+        }
+        return roots;
+    }
+
+    // Multi-root payload directory resolution (M1.2): prefers the
+    // verified `entry.path` emitted by horneroctl (e.g.
+    // /usr/share/hornero/plugins/store/<id> or user pluginsDir/<id>)
+    // only after strict path confinement, falling back safely to
+    // `${root.pluginsDir}/${id}`. Invalid ids return "".
+    function payloadDir(id: string): string {
+        if (!root._validPluginId(id))
+            return "";
+        const fallback = `${root.pluginsDir}/${id}`;
+        if (!root._isCanonicalAbsPath(fallback))
+            return "";
+        const entry = root.entryFor(id);
+        const candidate = entry && typeof entry.path === "string" ? entry.path : "";
+        if (!root._isCanonicalAbsPath(candidate) || !candidate.endsWith(`/${id}`))
+            return fallback;
+        if (candidate === fallback)
+            return candidate;
+        for (const sysRoot of root._allowedSystemPluginRoots()) {
+            if (candidate === `${sysRoot}/store/${id}`)
+                return candidate;
+        }
+        return fallback;
+    }
 
     // PluginKit version gate. PluginHost reports the apiLevel of the
     // Hornero.PluginKit module the shell actually resolved (0 when it
@@ -521,9 +604,12 @@ Singleton {
     // part of the StableList structure) and the new file is compiled. Only
     // the entrypoint is keyed; a same-version edit needs a restart.
     function entrypointUrl(id: string, entrypoint: string): string {
-        const entry = root.entries.find(e => e.id === id);
+        const dir = root.payloadDir(id);
+        if (dir === "" || !root._isSafeRelPath(entrypoint))
+            return "";
+        const entry = root.entryFor(id);
         const version = entry && typeof entry.version === "string" ? entry.version : "";
-        return `file://${root.pluginsDir}/${id}/${entrypoint}` + (version !== "" ? `?v=${encodeURIComponent(version)}` : "");
+        return `file://${dir}/${entrypoint}` + (version !== "" ? `?v=${encodeURIComponent(version)}` : "");
     }
 
     // Live entry for one id (state, detail, trust, ...). Delegates built
@@ -777,7 +863,7 @@ Singleton {
     function companionAddonList(): var {
         const result = [];
         for (const entry of root.entries) {
-            if (!entry || entry.enabled === false || entry.dataOnly !== true)
+            if (!entry || !entry.enabled || !entry.installed || entry.dataOnly !== true)
                 continue;
             const addons = entry.contributes && Array.isArray(entry.contributes.companionAddons) ? entry.contributes.companionAddons : [];
             for (const addon of addons)
@@ -1099,14 +1185,17 @@ Singleton {
     }
 
     // Signal instrument deck (services/deck.js): the curated first-party
-    // instruments, in catalogue order. Unlike desktopPlugins() they need
-    // not be enabled in Extensions: an installed package whose payload is
-    // trusted loads for the deck only (the person keeps the per-mode
-    // off switch, and Extensions state is never written). Missing,
-    // untrusted or safe-mode entries are simply absent here and are
-    // reported by deckAvailability().
+    // instruments, in catalogue order. Enforces explicit user consent
+    // (`enabled`, `authorized !== false`, `!reauth_required`, not removed)
+    // and trust verification so preinstalled system packages never run
+    // unconsented QML. Missing, disabled, reauth-required, untrusted, or
+    // safe-mode entries are absent here and reported by deckAvailability().
     function deckEligible(entry: var): bool {
-        return !!entry && !root.hostingBlocked && !!entry.installed && ["official", "trusted", "signed"].includes(entry.trust) && !!root.surfaceFor(entry, "desktop");
+        return !!entry && !root.hostingBlocked && !!entry.enabled && !!entry.installed
+            && entry.authorized !== false && entry.reauth_required !== true
+            && entry.user_decision !== "removed"
+            && ["official", "trusted", "signed"].includes(entry.trust)
+            && !!root.surfaceFor(entry, "desktop");
     }
 
     function deckPlugins(): var {
@@ -1127,7 +1216,7 @@ Singleton {
         return result;
     }
 
-    // id -> ready | not-installed | untrusted | failed, for Deck.status().
+    // id -> ready | not-installed | untrusted | reauth-required | disabled | failed | safe-mode | kit-too-old, for Deck.status().
     function deckAvailability(): var {
         const out = ({});
         for (const id of Deck.ids()) {
@@ -1136,10 +1225,14 @@ Singleton {
                 out[id] = "safe-mode";
             else if (root.kitBlocked)
                 out[id] = "kit-too-old";
-            else if (!entry || !entry.installed)
+            else if (!entry || !entry.installed || entry.user_decision === "removed")
                 out[id] = "not-installed";
             else if (!["official", "trusted", "signed"].includes(entry.trust))
                 out[id] = "untrusted";
+            else if (entry.reauth_required === true || (entry.requestedEnabled && entry.authorized === false))
+                out[id] = "reauth-required";
+            else if (!entry.enabled)
+                out[id] = "disabled";
             else if (!root.surfaceFor(entry, "desktop"))
                 out[id] = "not-installed";
             else
@@ -1263,7 +1356,13 @@ Singleton {
                 text = "";
             }
         }
-        return text.split(`file://${root.pluginsDir}/`).join("").replace(/\?v=[^:\s]*/g, "").replace(/\s+/g, " ").trim();
+        for (const e of root.entries) {
+            const pdir = root.payloadDir(e.id);
+            if (pdir !== "")
+                text = text.split(`file://${pdir}/`).join("");
+        }
+        text = text.split(`file://${root.pluginsDir}/`).join("").split(`file://${root.systemPluginsDir}/store/`).join("");
+        return text.replace(/\?v=[^:\s]*/g, "").replace(/\s+/g, " ").trim();
     }
 
     // Per-extension reload (shell#380): reset one entry to pending
@@ -1381,26 +1480,56 @@ Singleton {
             for (const prior of root.entries)
                 previousById[prior.id] = prior;
             root.entries = parsed.map(e => {
-                const requestedEnabled = !!e.enabled && !!e.installed;
+                const reauthRequired = e.reauth_required === true;
+                const authorized = e.authorized !== false && !reauthRequired;
+                const decision = typeof e.user_decision === "string" ? e.user_decision : "";
                 const trusted = ["official", "trusted", "signed"].includes(e.trust);
-                const enabled = requestedEnabled && trusted;
+                const requestedEnabled = (!!e.enabled || decision === "enabled") && decision !== "disabled" && decision !== "removed" && !!e.installed;
+                const enabled = !!e.enabled && requestedEnabled && trusted && authorized && !reauthRequired;
+                const scope = typeof e.scope === "string" ? e.scope : "";
+                const path = typeof e.path === "string" ? e.path : "";
+                const provenance = typeof e.provenance === "string" ? e.provenance : "";
+                const updateAvailable = e.update_available === true;
                 const prior = previousById[e.id] || {};
                 const priorAttempts = typeof prior.attempts === "number" ? prior.attempts : 0;
                 const priorTimes = Array.isArray(prior.attemptTimesMs) ? prior.attemptTimesMs : [];
+                let state = "disabled";
+                let detail = "";
+                if (enabled && root.safeMode) {
+                    state = "safe-mode";
+                    detail = qsTr("Safe mode is on: this plugin was not loaded. Disable it here, or turn safe mode off to load plugins again.");
+                } else if (reauthRequired) {
+                    state = "blocked";
+                    detail = qsTr("Capabilities expanded on update; re-authorize this plugin before enabling it again.");
+                } else if (requestedEnabled && !trusted) {
+                    state = "blocked";
+                    detail = qsTr("This plugin is marked enabled, but its payload is not trusted. Review and trust it, then enable it again.");
+                } else if (requestedEnabled && !authorized) {
+                    state = "blocked";
+                    detail = qsTr("User authorization is required before this plugin can run. Review and enable it again.");
+                } else if (enabled) {
+                    state = "pending";
+                }
                 return Object.assign({}, e, {
                     // Marketplace metadata may ride the list JSON
                     // (shell#379); sanitize it here so the pane only
                     // ever renders the validated static shape.
                     marketplace: root.normalizeMarketplace(e.marketplace),
                     placement: typeof e.placement === "string" ? e.placement : "",
+                    scope: scope,
+                    path: path,
+                    provenance: provenance,
+                    authorized: authorized,
+                    userDecision: decision,
+                    user_decision: decision,
+                    updateAvailable: updateAvailable,
+                    update_available: updateAvailable,
+                    reauthRequired: reauthRequired,
+                    reauth_required: reauthRequired,
                     requestedEnabled: requestedEnabled,
                     enabled: enabled,
-                    state: enabled && root.safeMode ? "safe-mode" : requestedEnabled && !trusted ? "blocked" : enabled ? "pending" : "disabled",
-                    detail: enabled && root.safeMode
-                        ? qsTr("Safe mode is on: this plugin was not loaded. Disable it here, or turn safe mode off to load plugins again.")
-                        : requestedEnabled && !trusted
-                        ? qsTr("This plugin is marked enabled, but its payload is not trusted. Review and trust it, then enable it again.")
-                        : "",
+                    state: state,
+                    detail: detail,
                     loadStartedAtMs: discoveredAtMs,
                     loadMs: -1,
                     attempts: enabled ? priorAttempts + 1 : priorAttempts,

@@ -228,3 +228,283 @@ def test_all_placement_examples_use_only_public_plugin_api_and_qt():
         imports = [line.strip() for line in source.splitlines() if line.strip().startswith("import ")]
         assert "import Hornero.PluginKit" in imports, placement
         assert all(line == "import QtQuick" or line == "import Hornero.PluginKit" for line in imports), placement
+
+
+def test_multi_root_host_and_desktop_a11y_contracts():
+    assert 'readonly property string systemPluginsDir: "/usr/share/hornero/plugins"' in SERVICE
+    assert "function payloadDir(id: string): string" in SERVICE
+    assert "Plugins.pluginsDir" not in HOST
+    assert "Plugins.payloadDir(modelData.id)" in HOST
+    assert "Plugins.payloadDir(previewSlot.modelData.id)" in HOST
+    assert "!entry || !entry.enabled || !entry.installed || entry.dataOnly !== true" in SERVICE
+
+    # DesktopWidgetFrame: 24x24 resize grip + reactive hostCalendarEvents bridge.
+    grip_block = WIDGETS_DESKTOP[WIDGETS_DESKTOP.index("id: grip"):WIDGETS_DESKTOP.index("Accessible.role: Accessible.Grip", WIDGETS_DESKTOP.index("id: grip"))]
+    assert "width: 24" in grip_block and "height: 24" in grip_block
+    assert 'property: "hostCalendarEvents"' in WIDGETS_DESKTOP
+    assert "CalendarEvents.upcomingEvents" in WIDGETS_DESKTOP
+
+    # PluginDesktopWidgets ToolbarButton: keyboard focusable, Enter/Return/Space, focus ring, >=24x24.
+    tb = DESKTOP_HOST[DESKTOP_HOST.index("component ToolbarButton:"):]
+    assert "activeFocusOnTab: true" in tb
+    assert "Keys.onReturnPressed" in tb and "Keys.onEnterPressed" in tb and "Keys.onSpacePressed" in tb
+    assert "Signal.palette.focus" in tb and "FocusMode.keyboard" in tb
+    assert "height: 24" in tb and "width: Math.max(24," in tb
+
+
+def test_plugins_service_multi_root_trust_and_deck_runtime_offscreen(tmp_path):
+    """Execute the real services/Plugins.qml inside offscreen qmltestrunner to
+    verify path confinement, 8-state trust & reauth_required gating,
+    deckEligible consent enforcement, loaderError stripping, and
+    companionAddonList installed guard."""
+    import json
+    import shutil
+    import subprocess
+    from tests.pluginkit_harness import qmltestrunner
+
+    runner = qmltestrunner()
+    if runner is None:
+        import pytest
+        pytest.skip("NOT RUN (offscreen): Qt6 qmltestrunner not available")
+
+    imp = tmp_path / "imports"
+    qs_dir = imp / "Quickshell"
+    qs_io = qs_dir / "Io"
+    cfg_dir = imp / "qs" / "config"
+    utils_dir = imp / "qs" / "utils"
+    svc_dir = imp / "qs" / "services"
+    for d in (qs_io, cfg_dir, utils_dir, svc_dir):
+        d.mkdir(parents=True)
+
+    (qs_dir / "qmldir").write_text(
+        "module Quickshell\nsingleton Quickshell 1.0 Quickshell.qml\nSingleton 1.0 Singleton.qml\n",
+        encoding="utf-8",
+    )
+    (qs_dir / "Singleton.qml").write_text(
+        "import QtQuick\nQtObject {\n    default property list<QtObject> resources\n}\n",
+        encoding="utf-8",
+    )
+    (qs_dir / "Quickshell.qml").write_text(
+        "pragma Singleton\nimport QtQuick\nQtObject {\n"
+        "    property var _env: ({\n"
+        "        'HORNERO_SAFE_MODE': '',\n"
+        "        'HORNERO_SYSTEM_PLUGINS_DIR': '/opt/custom-hornero-plugins',\n"
+        "        'XDG_DATA_DIRS': '/opt/xdg-share:/usr/share'\n"
+        "    })\n"
+        "    function env(k) { return _env[k] || ''; }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (qs_io / "qmldir").write_text(
+        "module Quickshell.Io\nProcess 1.0 Process.qml\nSplitParser 1.0 SplitParser.qml\n",
+        encoding="utf-8",
+    )
+    (qs_io / "Process.qml").write_text(
+        "import QtQuick\nQtObject {\n"
+        "    property var command: []\n"
+        "    property bool running: false\n"
+        "    property QtObject stdout: null\n"
+        "    signal exited(int exitCode, int exitStatus)\n"
+        "    function feed(text, code) { if (stdout) stdout.read(text); exited(code === undefined ? 0 : code, 0); }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (qs_io / "SplitParser.qml").write_text(
+        "import QtQuick\nQtObject { signal read(string data) }\n",
+        encoding="utf-8",
+    )
+    (cfg_dir / "qmldir").write_text("module qs.config\nsingleton Config 1.0 Config.qml\n", encoding="utf-8")
+    (cfg_dir / "Config.qml").write_text(
+        "pragma Singleton\nimport QtQuick\nQtObject {\n"
+        "    readonly property QtObject plugins: QtObject {\n"
+        "        property bool safeMode: false\n"
+        "        function quickTilesList() { return []; }\n"
+        "        function instancesOf(id) { return []; }\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (utils_dir / "qmldir").write_text("module qs.utils\nsingleton Paths 1.0 Paths.qml\n", encoding="utf-8")
+    (utils_dir / "Paths.qml").write_text(
+        "pragma Singleton\nimport QtQuick\nQtObject {\n"
+        "    readonly property string data: '/home/test/.local/share/hornero'\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+    shutil.copy(ROOT / "services" / "Plugins.qml", svc_dir / "Plugins.qml")
+    shutil.copy(ROOT / "services" / "deck.js", svc_dir / "deck.js")
+    (svc_dir / "qmldir").write_text("module qs.services\nsingleton Plugins 1.0 Plugins.qml\n", encoding="utf-8")
+
+    payload = json.dumps({
+        "ok": True,
+        "data": {
+            "plugins": [
+                {
+                    "id": "hornero-calendar",
+                    "name": "Calendar",
+                    "version": "1.0.0",
+                    "installed": True,
+                    "enabled": True,
+                    "trust": "official",
+                    "scope": "system",
+                    "path": "/usr/share/hornero/plugins/store/hornero-calendar",
+                    "provenance": "bundled-official",
+                    "authorized": True,
+                    "user_decision": "enabled",
+                    "update_available": False,
+                    "reauth_required": False,
+                    "placement": "desktop",
+                    "entrypoint": "Main.qml",
+                },
+                {
+                    "id": "hornero-agenda",
+                    "name": "Agenda",
+                    "version": "1.0.0",
+                    "installed": True,
+                    "enabled": False,
+                    "trust": "official",
+                    "scope": "system",
+                    "path": "/usr/local/share/hornero/plugins/store/hornero-agenda",
+                    "provenance": "bundled-official",
+                    "authorized": False,
+                    "user_decision": "unset",
+                    "update_available": False,
+                    "reauth_required": False,
+                    "placement": "desktop",
+                    "entrypoint": "Main.qml",
+                },
+                {
+                    "id": "hornero-audio-deck",
+                    "name": "Audio Deck",
+                    "version": "1.1.0",
+                    "installed": True,
+                    "enabled": False,
+                    "trust": "official",
+                    "scope": "system",
+                    "path": "/opt/custom-hornero-plugins/store/hornero-audio-deck",
+                    "provenance": "bundled-official",
+                    "authorized": False,
+                    "user_decision": "enabled",
+                    "update_available": True,
+                    "reauth_required": True,
+                    "placement": "desktop",
+                    "entrypoint": "Main.qml",
+                },
+                {
+                    "id": "hornero-network-scope",
+                    "name": "Network Scope",
+                    "version": "1.0.0",
+                    "installed": True,
+                    "enabled": False,
+                    "trust": "official",
+                    "scope": "system",
+                    "path": "/tmp/evil/store/hornero-network-scope",
+                    "provenance": "bundled-official",
+                    "authorized": True,
+                    "user_decision": "removed",
+                    "update_available": False,
+                    "reauth_required": False,
+                    "placement": "desktop",
+                    "entrypoint": "Main.qml",
+                },
+                {
+                    "id": "addon-uninstalled",
+                    "name": "Addon Uninstalled",
+                    "version": "1.0.0",
+                    "installed": False,
+                    "enabled": True,
+                    "trust": "official",
+                    "scope": "user",
+                    "path": "/home/test/.local/share/hornero/plugins/addon-uninstalled",
+                    "dataOnly": True,
+                    "contributes": {
+                        "companionAddons": [{
+                            "id": "party",
+                            "title": "Party",
+                            "definition": "addons/party.json",
+                            "forCharacter": "capi",
+                        }]
+                    },
+                },
+            ]
+        },
+    })
+
+    test_qml = tmp_path / "tst_plugins_service.qml"
+    test_qml.write_text(
+        "import QtQuick\n"
+        "import QtTest\n"
+        "import qs.services\n"
+        "Item {\n"
+        "    TestCase {\n"
+        "        name: 'PluginsServiceM12'\n"
+        "        function findListProc() {\n"
+        "            for (let i = 0; i < Plugins.resources.length; i++) {\n"
+        "                const r = Plugins.resources[i];\n"
+        "                if (r && Array.isArray(r.command) && r.command.indexOf('list') >= 0) return r;\n"
+        "            }\n"
+        "            return null;\n"
+        "        }\n"
+        "        function test_multi_root_trust_and_deck() {\n"
+        "            const proc = findListProc();\n"
+        "            verify(proc !== null, 'listProcess exists');\n"
+        f"            proc.feed({json.dumps(payload)}, 0);\n"
+        "            compare(Plugins.payloadDir('hornero-calendar'), '/usr/share/hornero/plugins/store/hornero-calendar');\n"
+        "            compare(Plugins.payloadDir('hornero-agenda'), '/usr/local/share/hornero/plugins/store/hornero-agenda');\n"
+        "            compare(Plugins.payloadDir('hornero-audio-deck'), '/opt/custom-hornero-plugins/store/hornero-audio-deck');\n"
+        "            // Arbitrary outside /tmp/evil path must be rejected and fall back to user pluginsDir.\n"
+        "            compare(Plugins.payloadDir('hornero-network-scope'), '/home/test/.local/share/hornero/plugins/hornero-network-scope');\n"
+        "            compare(Plugins.payloadDir('../etc'), '');\n"
+        "            compare(Plugins.payloadDir('a/b'), '');\n"
+        "            compare(Plugins.payloadDir('%2e%2e'), '');\n"
+        "            compare(Plugins.payloadDir('foo#bar'), '');\n"
+        "            compare(Plugins.payloadDir('foo?bar'), '');\n"
+        "            compare(Plugins.entrypointUrl('hornero-calendar', 'Main.qml'), 'file:///usr/share/hornero/plugins/store/hornero-calendar/Main.qml?v=1.0.0');\n"
+        "            compare(Plugins.entrypointUrl('hornero-calendar', '%2e%2e/%2e%2e/outside.qml'), '');\n"
+        "            compare(Plugins.entrypointUrl('hornero-calendar', 'Main.qml#evil'), '');\n"
+        "            compare(Plugins.entrypointUrl('hornero-calendar', 'Main.qml?v=evil'), '');\n"
+        "            compare(Plugins.entrypointUrl('hornero-calendar', '../outside.qml'), '');\n"
+        "            compare(Plugins.loaderError('file:///usr/share/hornero/plugins/store/hornero-calendar/Main.qml?v=1.0.0:3:1: bad', ''), 'Main.qml:3:1: bad');\n"
+        "            const cal = Plugins.entryFor('hornero-calendar');\n"
+        "            const ag = Plugins.entryFor('hornero-agenda');\n"
+        "            const audio = Plugins.entryFor('hornero-audio-deck');\n"
+        "            const net = Plugins.entryFor('hornero-network-scope');\n"
+        "            compare(cal.enabled, true);\n"
+        "            compare(cal.state, 'pending');\n"
+        "            compare(ag.enabled, false);\n"
+        "            compare(ag.state, 'disabled');\n"
+        "            compare(audio.enabled, false);\n"
+        "            compare(audio.reauthRequired, true);\n"
+        "            compare(audio.reauth_required, true);\n"
+        "            compare(audio.authorized, false);\n"
+        "            compare(audio.state, 'blocked');\n"
+        "            verify(audio.detail.length > 0);\n"
+        "            compare(net.enabled, false);\n"
+        "            compare(net.requestedEnabled, false);\n"
+        "            compare(net.userDecision, 'removed');\n"
+        "            compare(Plugins.deckEligible(cal), true);\n"
+        "            compare(Plugins.deckEligible(ag), false);\n"
+        "            compare(Plugins.deckEligible(audio), false);\n"
+        "            compare(Plugins.deckEligible(net), false);\n"
+        "            const avail = Plugins.deckAvailability();\n"
+        "            compare(avail['hornero-calendar'], 'ready');\n"
+        "            compare(avail['hornero-agenda'], 'disabled');\n"
+        "            compare(avail['hornero-audio-deck'], 'reauth-required');\n"
+        "            compare(avail['hornero-network-scope'], 'not-installed');\n"
+        "            compare(avail['hornero-system-insight'], 'not-installed');\n"
+        "            compare(Plugins.companionAddonList().length, 0);\n"
+        "        }\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    res = subprocess.run(
+        [str(runner), "-import", str(imp), "-input", str(test_qml), "-o", "-,txt"],
+        capture_output=True, text=True, timeout=120,
+        env={"QT_QPA_PLATFORM": "offscreen", "PATH": "/usr/bin"},
+    )
+    out = res.stdout + res.stderr
+    assert "PluginsServiceM12" in out, out
+    assert ", 0 failed" in out, out
+    assert res.returncode == 0, out

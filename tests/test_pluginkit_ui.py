@@ -230,7 +230,8 @@ def test_popover_and_tooltip_use_signal_motion():
     popover = _src("UiPopover")
     assert "Theme.anim.curves.enter" in popover and "Theme.anim.curves.exit" in popover
     assert 'Theme.duration("short")' in popover and 'Theme.duration("quick")' in popover
-    assert "from: Theme.reducedMotion ? 0 : 6" in popover  # 6 px scan-in travel
+    assert "from: Theme.effectiveTravel(6)" in popover  # 6 px scan-in travel
+    assert "to: Theme.effectiveTravel(4)" in popover
     assert "id: notch" in popover and "Theme.palette.signal" in popover
     assert "Theme.palette.panel" in popover
     tooltip = _src("UiTooltip")
@@ -333,3 +334,131 @@ def test_metric_label_elides_inside_a_narrow_tile():
     source = (KIT / "UiMetric.qml").read_text(encoding="utf-8")
     assert "elide: Text.ElideRight" in source
     assert "root.width - (root.well" in source
+
+
+def test_calendar_translations_and_popover_runtime_offscreen(tmp_path):
+    """Runtime probe for PluginKit/Calendar.qml, Translations.qml multi-root
+    payloadDir resolution, and Theme.effectiveTravel integration."""
+    import json
+    import os
+    import shutil
+    import subprocess
+
+    _runner_or_skip()
+    harness.build(tmp_path)
+
+    # Stage real Calendar.qml, Translations.qml, and Format.js in harness kit.
+    kit_dir = tmp_path / "Hornero" / "PluginKit"
+    for fname in ("Calendar.qml", "Translations.qml", "Format.js"):
+        shutil.copy(KIT / fname, kit_dir / fname)
+    qmldir_text = (kit_dir / "qmldir").read_text(encoding="utf-8")
+    for decl in ("singleton Calendar 1.0 Calendar.qml", "Translations 1.0 Translations.qml"):
+        if decl not in qmldir_text:
+            qmldir_text += decl + "\n"
+    (kit_dir / "qmldir").write_text(qmldir_text, encoding="utf-8")
+
+    # Stage system-root plugin translation catalog under tmp_path.
+    sys_plugin = tmp_path / "sys_plugins" / "store" / "hornero-calendar" / "translations"
+    sys_plugin.mkdir(parents=True)
+    (sys_plugin / "es_AR.json").write_text(json.dumps({"Calendar": "Calendario"}), encoding="utf-8")
+
+    services_dir = tmp_path / "qs" / "services"
+    (services_dir / "CalendarEvents.qml").write_text(
+        "pragma Singleton\n"
+        "import QtQuick\n"
+        "QtObject {\n"
+        "    property var calendars: [{id: 'local', name: 'Personal', color: '#D98A3A'}]\n"
+        "    property string syncStatus: 'idle'\n"
+        "    property bool hasEvents: true\n"
+        "    property string lastError: ''\n"
+        "    property var _events: [{id: 'e1', title: 'Standup', startMs: 1796036400000}]\n"
+        "    function eventsForDate(d) { return _events; }\n"
+        "    function upcomingEvents(limit) { return _events.slice(0, limit || 10); }\n"
+        "    function redactedTitle(ev, locked) { return locked ? 'Private event' : ev.title; }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (services_dir / "Plugins.qml").write_text(
+        "pragma Singleton\n"
+        "import QtQuick\n"
+        "QtObject {\n"
+        f"    readonly property string pluginsDir: {json.dumps(str(tmp_path / 'user_plugins'))}\n"
+        f"    readonly property string sysRoot: {json.dumps(str(tmp_path / 'sys_plugins' / 'store'))}\n"
+        "    function payloadDir(id) { return id === 'hornero-calendar' ? `${sysRoot}/${id}` : `${pluginsDir}/${id}`; }\n"
+        "    function translationDeclaration(id) {\n"
+        "        return id === 'hornero-calendar' ? {sourceLocale: 'en', locales: ['es_AR'], directory: 'translations'} : null;\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    svc_qmldir = (services_dir / "qmldir").read_text(encoding="utf-8")
+    svc_qmldir += "singleton CalendarEvents 1.0 CalendarEvents.qml\nsingleton Plugins 1.0 Plugins.qml\n"
+    (services_dir / "qmldir").write_text(svc_qmldir, encoding="utf-8")
+
+    # Minimal Quickshell.Io FileView stub for Translations.qml in offscreen qmltestrunner.
+    qs_io = tmp_path / "Quickshell" / "Io"
+    qs_io.mkdir(parents=True)
+    (qs_io / "qmldir").write_text("module Quickshell.Io\nFileView 1.0 FileView.qml\n", encoding="utf-8")
+    (qs_io / "FileView.qml").write_text(
+        "import QtQuick\n"
+        "QtObject {\n"
+        "    property string path: ''\n"
+        "    property bool printErrors: false\n"
+        "    property string _content: ''\n"
+        "    signal loaded()\n"
+        "    signal loadFailed(int err)\n"
+        "    function text() { return _content; }\n"
+        "    onPathChanged: {\n"
+        "        if (!path) return;\n"
+        "        const xhr = new XMLHttpRequest();\n"
+        "        xhr.open('GET', 'file://' + path, false);\n"
+        "        xhr.send();\n"
+        "        if (xhr.status === 200 || xhr.status === 0) { _content = xhr.responseText; loaded(); }\n"
+        "        else { loadFailed(1); }\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+    test_qml = tmp_path / "tst_pluginkit_m1_2.qml"
+    test_qml.write_text(
+        "import QtQuick\n"
+        "import QtTest\n"
+        "import Hornero.PluginKit\n"
+        "import qs.services as Services\n"
+        "Item {\n"
+        "    width: 200; height: 200\n"
+        "    Translations { id: i18n; pluginId: 'hornero-calendar'; localeName: 'es_AR' }\n"
+        "    TestCase {\n"
+        "        name: 'PluginKitM12Runtime'\n"
+        "        function test_calendar_facade_clones_and_reads_events() {\n"
+        "            verify(Calendar.hasEvents);\n"
+        "            compare(Calendar.syncStatus, 'idle');\n"
+        "            compare(Calendar.calendars.length, 1);\n"
+        "            const up = Calendar.upcomingEvents(5);\n"
+        "            compare(up.length, 1);\n"
+        "            compare(up[0].title, 'Standup');\n"
+        "            up[0].title = 'Mutated';\n"
+        "            compare(Services.CalendarEvents._events[0].title, 'Standup');\n"
+        "            compare(Calendar.redactedTitle(up[0], true), 'Private event');\n"
+        "        }\n"
+        "        function test_translations_loads_from_payload_dir() {\n"
+        "            tryCompare(i18n, 'ready', true);\n"
+        "            compare(i18n.resolvedLocale, 'es_AR');\n"
+        "            compare(i18n.tr('Calendar'), 'Calendario');\n"
+        "        }\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    runner = harness.qmltestrunner()
+    assert runner is not None
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QML_XHR_ALLOW_FILE_READ="1")
+    result = subprocess.run(
+        [str(runner), "-import", str(tmp_path), "-input", str(test_qml)],
+        capture_output=True, text=True, env=env, timeout=180,
+    )
+    out = result.stdout + result.stderr
+    assert "PluginKitM12Runtime" in out, out
+    assert ", 0 failed" in out, out
+    assert result.returncode == 0, out

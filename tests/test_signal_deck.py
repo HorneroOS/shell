@@ -85,7 +85,7 @@ def test_catalogue_is_the_curated_instrument_set():
     out = run_js("return ids();")
     assert out == [
         "hornero-system-insight", "hornero-network-scope", "hornero-audio-deck",
-        "hornero-calendar", "hornero-agenda", "hornero-moon-phase",
+        "hornero-calendar", "hornero-agenda",
     ]
 
 
@@ -113,7 +113,7 @@ def test_large_screen_shows_the_whole_deck_on_both_flanks():
     res = compose(area)
     assert res["dropped"] == []
     xs = {p["id"]: p["x"] for p in res["placements"]}
-    assert len(xs) == 6
+    assert len(xs) == 5
     sides = {"left" if x == 0 else "right" for x in xs.values()}
     assert sides == {"left", "right"}
 
@@ -150,7 +150,7 @@ def test_tiny_area_places_nothing_and_does_not_throw():
     for area in ({"width": 0, "height": 0}, {"width": 300, "height": 200}):
         res = compose(area)
         assert res["placements"] == []
-        assert len(res["dropped"]) == 6
+        assert len(res["dropped"]) == 5
 
 
 def test_reserved_zone_is_never_covered():
@@ -305,7 +305,19 @@ def test_status_is_honest_about_every_widget():
     assert states["hornero-audio-deck"] == "failed"
     assert states["hornero-calendar"] == "untrusted"
     assert states["hornero-agenda"] == "hidden"
-    assert states["hornero-moon-phase"] == "not-installed"
+
+    out2 = run_js("""
+        const comp = compose({area: {width: 1888, height: 690}, items: items({}), hidden: []});
+        return status(comp, {
+            "hornero-system-insight": "ready",
+            "hornero-network-scope": "reauth-required",
+            "hornero-audio-deck": "disabled",
+        }, []).map(s => [s.id, s.state]);
+    """)
+    states2 = dict(out2)
+    assert states2["hornero-network-scope"] == "reauth-required"
+    assert states2["hornero-audio-deck"] == "disabled"
+    assert states2["hornero-calendar"] == "not-installed"
 
 
 # --- service contracts ---------------------------------------------------
@@ -399,11 +411,17 @@ def test_user_widgets_use_the_deck_solver_and_never_overlap():
 
 
 def test_missing_extensions_degrade_honestly():
-    for state in ("not-installed", "untrusted", "failed", "safe-mode"):
+    for state in ("not-installed", "untrusted", "reauth-required", "disabled", "failed", "safe-mode"):
         assert f'"{state}"' in PLUGINS
     manager = (ROOT / "modules" / "controlcenter" / "experience" / "DeckManager.qml").read_text()
     assert "Plugins.deckAvailability()" in manager
     assert "not installed" in manager and "failed to load" in manager
+
+
+def test_deck_eligible_enforces_explicit_user_consent():
+    body = PLUGINS[PLUGINS.index("function deckEligible"): PLUGINS.index("function deckPlugins")]
+    for token in ("!!entry.enabled", "entry.authorized !== false", "entry.reauth_required !== true", 'entry.user_decision !== "removed"'):
+        assert token in body, token
 
 
 def test_deck_never_writes_extension_lifecycle_state():
@@ -449,7 +467,7 @@ def test_deck_ipc_is_documented_and_validated():
 def test_deck_never_makes_a_widget_shorter_than_its_content():
     """VA-06: measured content heights raise the solver minimums; no two
     rectangles intersect and nothing is shorter than its need."""
-    need = {"hornero-system-insight": 410, "hornero-moon-phase": 333, "hornero-network-scope": 100}
+    need = {"hornero-system-insight": 410, "hornero-audio-deck": 333, "hornero-network-scope": 100}
     for area in ({"width": 1920, "height": 1080}, {"width": 1366, "height": 768}, {"width": 2048, "height": 1152}):
         res = run_js(
             f"""
@@ -465,8 +483,8 @@ def test_deck_never_makes_a_widget_shorter_than_its_content():
                 assert not overlap(a, b), (a["id"], b["id"])
         if "hornero-system-insight" in by_id:
             assert by_id["hornero-system-insight"]["height"] >= 416  # 410 snapped to the 8 px grid
-        if "hornero-moon-phase" in by_id:
-            assert by_id["hornero-moon-phase"]["height"] >= 336
+        if "hornero-audio-deck" in by_id:
+            assert by_id["hornero-audio-deck"]["height"] >= 336
 
 
 def test_hosts_feed_measured_content_height_back_to_the_solver():
@@ -507,19 +525,19 @@ def test_a_floating_reserved_zone_shrinks_a_widget_instead_of_dropping_the_rail(
 
 def test_anchor_and_order_prefs_change_the_composition_and_validate():
     out = run_js("""
-        let d = setAnchor({}, "signal", "hornero-moon-phase", "right-top").deck;
-        d = moveWidget(d, "signal", "hornero-moon-phase", -1).deck;
-        const it = items({}, prefsFor(d, "signal")).find(i => i.id === "hornero-moon-phase");
+        let d = setAnchor({}, "signal", "hornero-agenda", "right-top").deck;
+        d = moveWidget(d, "signal", "hornero-agenda", -1).deck;
+        const it = items({}, prefsFor(d, "signal")).find(i => i.id === "hornero-agenda");
         return {
             side: it.side, edge: it.edge, prio: it.priority,
-            bad: setAnchor({}, "signal", "hornero-moon-phase", "middle").ok,
+            bad: setAnchor({}, "signal", "hornero-agenda", "middle").ok,
             unknown: setAnchor({}, "signal", "hornero-nope", "left-top").ok,
             factory: items({}).map(i => i.id) .join() === ids().join(),
-            cleared: isCustomised(setAnchor(d, "signal", "hornero-moon-phase", "").deck, "signal"),
+            cleared: isCustomised(setAnchor(d, "signal", "hornero-agenda", "").deck, "signal"),
         };
     """)
     assert out["side"] == "right" and out["edge"] == "top"
-    assert out["prio"] == 4
+    assert out["prio"] == 3
     assert out["bad"] is False and out["unknown"] is False and out["factory"] is True
 
 
@@ -576,8 +594,8 @@ def test_builtin_presets_choose_widgets_and_cozy_looks():
             sized: items({}, prefsFor(cozy, "signal")).find(i => i.id === "hornero-calendar").width,
         };
     """)
-    assert out["monHidden"] == ["hornero-calendar", "hornero-agenda", "hornero-moon-phase"]
-    assert out["cozyShown"] == ["hornero-calendar", "hornero-agenda", "hornero-moon-phase"]
+    assert out["monHidden"] == ["hornero-calendar", "hornero-agenda"]
+    assert out["cozyShown"] == ["hornero-calendar", "hornero-agenda"]
     assert out["look"] == {"opacity": 0.82, "size": "large", "accent": "cue", "density": "roomy"}
     assert out["unknown"] is False and out["sized"] == 384
 

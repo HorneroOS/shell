@@ -8027,6 +8027,10 @@ Huella de la clave del autor: %3</translation>
         <source>Catalogue unavailable (network or horneroctl).</source>
         <translation>Catálogo no disponible (red o horneroctl).</translation>
     </message>
+    <message>
+        <source>Extension composition unavailable.</source>
+        <translation>Composición de extensiones no disponible.</translation>
+    </message>
 </context>
 <context>
     <name>ExtensionsIsland</name>
@@ -13171,8 +13175,16 @@ Snapshot del plugin: %3</translation>
         <translation>horneroctl plugin list devolvió JSON mal formado</translation>
     </message>
     <message>
+        <source>Capabilities expanded on update; re-authorize this plugin before enabling it again.</source>
+        <translation>Las capacidades se ampliaron al actualizar; volvé a autorizar este plugin antes de activarlo de nuevo.</translation>
+    </message>
+    <message>
         <source>This plugin is marked enabled, but its payload is not trusted. Review and trust it, then enable it again.</source>
         <translation>Este plugin figura como activado, pero su contenido no es de confianza. Revisalo y marcalo como confiable, y después volvé a activarlo.</translation>
+    </message>
+    <message>
+        <source>User authorization is required before this plugin can run. Review and enable it again.</source>
+        <translation>Se requiere autorización de usuario antes de que este plugin pueda ejecutarse. Revisalo y volvé a activarlo.</translation>
     </message>
 </context>
 <context>

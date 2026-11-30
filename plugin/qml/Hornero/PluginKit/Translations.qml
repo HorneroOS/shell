@@ -112,8 +112,16 @@ QtObject {
             root._ready = true;
             return;
         }
+        const dir = Plugins.payloadDir(root.pluginId);
+        const nextPath = dir !== "" ? `${dir}/${root._directory}/${root._candidates[index]}.json` : "";
+        if (nextPath === "") {
+            root._tryCandidate(index + 1);
+            return;
+        }
+        if (root._catalogView.path === nextPath && root._ready)
+            return;
         root._ready = false;
-        root._catalogView.path = `${Plugins.pluginsDir}/${root.pluginId}/${root._directory}/${root._candidates[index]}.json`;
+        root._catalogView.path = nextPath;
     }
 
     on_CandidatesChanged: root._tryCandidate(root._candidates.length > 0 ? 0 : -1)

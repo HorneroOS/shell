@@ -275,12 +275,28 @@ Item {
         signal activated
 
         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        width: buttonLabel.implicitWidth + Appearance.padding.larger * 2
+        width: Math.max(24, buttonLabel.implicitWidth + Appearance.padding.larger * 2)
         height: 24
+        implicitWidth: width
+        implicitHeight: 24
         radius: Appearance.rounding.small
         color: button.primary ? Signal.palette.signal : buttonArea.containsMouse ? Signal.palette.raised : Signal.palette.panel
         border.width: button.primary ? 0 : 1
         border.color: Signal.palette.ruleStrong
+        activeFocusOnTab: true
+
+        Keys.onReturnPressed: event => {
+            button.activated();
+            event.accepted = true;
+        }
+        Keys.onEnterPressed: event => {
+            button.activated();
+            event.accepted = true;
+        }
+        Keys.onSpacePressed: event => {
+            button.activated();
+            event.accepted = true;
+        }
 
         Accessible.role: Accessible.Button
         Accessible.name: button.label
@@ -294,6 +310,16 @@ Item {
             font.weight: button.primary ? Font.Medium : Font.Normal
             color: button.primary ? Signal.palette.onSignal : Signal.palette.ink
             text: button.label
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -2
+            radius: button.radius + 2
+            color: "transparent"
+            border.width: 2
+            border.color: Signal.palette.focus
+            visible: button.activeFocus && FocusMode.keyboard
         }
 
         MouseArea {

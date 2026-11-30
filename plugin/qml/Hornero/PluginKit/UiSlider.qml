@@ -52,7 +52,7 @@ Slider {
         text: root.tooltipText
     }
 
-    implicitHeight: 20
+    implicitHeight: 24
 
     background: Rectangle {
         x: root.leftPadding

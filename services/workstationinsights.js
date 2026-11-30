@@ -11,6 +11,15 @@
 var DEFAULT_RETENTION_DAYS = 30;
 var MAX_RETENTION_DAYS = 365;
 var MIN_RETENTION_DAYS = 1;
+var MIN_APP_LIMIT_MINUTES = 1;
+var MAX_APP_LIMIT_MINUTES = 1440;
+
+var DEFAULT_EXCLUDED_SUGGESTIONS = [
+    "keepassxc",
+    "bitwarden",
+    "1password",
+    "polkit-gnome-authentication-agent-1"
+];
 
 var CATEGORIES = [
     "development",
@@ -84,12 +93,20 @@ function clampRetention(days) {
     return Math.max(MIN_RETENTION_DAYS, Math.min(MAX_RETENTION_DAYS, n));
 }
 
+function clampAppLimit(minutes) {
+    var n = typeof minutes === "number" ? Math.round(minutes) : parseInt(minutes, 10);
+    if (isNaN(n))
+        return MIN_APP_LIMIT_MINUTES;
+    return Math.max(MIN_APP_LIMIT_MINUTES, Math.min(MAX_APP_LIMIT_MINUTES, n));
+}
+
 function emptyLedger() {
     return {
         version: 1,
         enabled: false,
         retentionDays: DEFAULT_RETENTION_DAYS,
         excludedApps: [],
+        appLimits: {},
         days: {}
     };
 }
@@ -100,13 +117,13 @@ function normalizeAppId(raw) {
     var cleaned = raw.trim().toLowerCase();
     if (!cleaned)
         return "";
-    // Strip desktop suffix if present and keep reverse-DNS or binary class only.
-    cleaned = cleaned.replace(/\.desktop$/i, "");
-    // Guard against accidentally passing a path or multi-word string.
+    // Guard against accidentally passing a multi-word string or path before suffix stripping.
+    cleaned = cleaned.split(/\s+/)[0] || "";
     var slash = cleaned.lastIndexOf("/");
     if (slash >= 0)
         cleaned = cleaned.slice(slash + 1);
-    cleaned = cleaned.split(/\s+/)[0] || "";
+    // Strip desktop suffix if present and keep reverse-DNS or binary class only.
+    cleaned = cleaned.replace(/\.desktop$/i, "");
     return cleaned.slice(0, 128);
 }
 
@@ -139,7 +156,13 @@ function parseDateKey(key) {
     var m = String(key || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m)
         return null;
-    return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10), 0, 0, 0, 0);
+    var y = parseInt(m[1], 10);
+    var mo = parseInt(m[2], 10);
+    var day = parseInt(m[3], 10);
+    var d = new Date(y, mo - 1, day, 0, 0, 0, 0);
+    if (isNaN(d.getTime()) || d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== day)
+        return null;
+    return d;
 }
 
 function emptyHours() {
@@ -188,6 +211,15 @@ function sanitizeLedger(raw) {
             }
         }
         base.excludedApps = ex;
+    }
+    if (raw.appLimits && typeof raw.appLimits === "object" && !Array.isArray(raw.appLimits)) {
+        var limitKeys = Object.keys(raw.appLimits);
+        for (var l = 0; l < limitKeys.length; l++) {
+            var lApp = normalizeAppId(limitKeys[l]);
+            var lMin = Number(raw.appLimits[limitKeys[l]]);
+            if (lApp && isFinite(lMin) && lMin >= MIN_APP_LIMIT_MINUTES)
+                base.appLimits[lApp] = Math.min(MAX_APP_LIMIT_MINUTES, Math.round(lMin));
+        }
     }
     if (raw.days && typeof raw.days === "object") {
         var keys = Object.keys(raw.days);
@@ -323,6 +355,84 @@ function todayTotalSeconds(ledger, nowMs) {
 function todayAgentActivitySeconds(ledger, nowMs) {
     var d = dayEntry(ledger, dateKey(nowMs || Date.now()));
     return d ? d.agentActivitySeconds : 0;
+}
+
+function todayAppSeconds(ledger, appId, nowMs) {
+    var norm = normalizeAppId(appId);
+    if (!norm)
+        return 0;
+    var d = dayEntry(ledger, dateKey(nowMs || Date.now()));
+    return (d && d.apps && Number(d.apps[norm])) ? Number(d.apps[norm]) : 0;
+}
+
+function setAppLimit(ledger, appId, minutes) {
+    var out = cloneLedger(ledger);
+    var norm = normalizeAppId(appId);
+    if (!norm)
+        return out;
+    out.appLimits[norm] = clampAppLimit(minutes);
+    return out;
+}
+
+function removeAppLimit(ledger, appId) {
+    var out = cloneLedger(ledger);
+    var norm = normalizeAppId(appId);
+    if (norm && Object.prototype.hasOwnProperty.call(out.appLimits, norm))
+        delete out.appLimits[norm];
+    return out;
+}
+
+function deleteAppHistory(ledger, appId) {
+    var out = cloneLedger(ledger);
+    var norm = normalizeAppId(appId);
+    if (!norm || !out.days)
+        return out;
+    var cat = categorizeApp(norm);
+    var keys = Object.keys(out.days);
+    for (var i = 0; i < keys.length; i++) {
+        var dk = keys[i];
+        var dayObj = out.days[dk];
+        if (!dayObj || typeof dayObj !== "object")
+            continue;
+        var appSec = (dayObj.apps && Number(dayObj.apps[norm])) || 0;
+        if (dayObj.apps && Object.prototype.hasOwnProperty.call(dayObj.apps, norm))
+            delete dayObj.apps[norm];
+        if (appSec > 0) {
+            dayObj.totalSeconds = Math.max(0, (Number(dayObj.totalSeconds) || 0) - appSec);
+            if (dayObj.categories && typeof dayObj.categories === "object") {
+                if (dayObj.totalSeconds === 0) {
+                    dayObj.categories = emptyCategories();
+                } else if ((Number(dayObj.categories[cat]) || 0) >= appSec) {
+                    dayObj.categories[cat] = Math.max(0, (Number(dayObj.categories[cat]) || 0) - appSec);
+                } else {
+                    var sumCats = 0;
+                    for (var c = 0; c < CATEGORIES.length; c++)
+                        sumCats += Math.max(0, Number(dayObj.categories[CATEGORIES[c]]) || 0);
+                    if (sumCats > dayObj.totalSeconds && sumCats > 0) {
+                        var scale = dayObj.totalSeconds / sumCats;
+                        for (var c2 = 0; c2 < CATEGORIES.length; c2++) {
+                            var ck = CATEGORIES[c2];
+                            dayObj.categories[ck] = Math.max(0, Math.round((Number(dayObj.categories[ck]) || 0) * scale));
+                        }
+                    }
+                }
+            }
+        }
+        var remainingApps = dayObj.apps ? Object.keys(dayObj.apps).length : 0;
+        if ((Number(dayObj.totalSeconds) || 0) <= 0 && (Number(dayObj.agentActivitySeconds) || 0) <= 0 && remainingApps === 0)
+            delete out.days[dk];
+    }
+    return out;
+}
+
+function deleteDay(ledger, dateKeyStr) {
+    var out = cloneLedger(ledger);
+    var key = String(dateKeyStr || "").trim();
+    if (!parseDateKey(key))
+        return out;
+    if (out.days && Object.prototype.hasOwnProperty.call(out.days, key))
+        delete out.days[key];
+    return out;
 }
 
 function offsetDate(nowMs, dayOffset) {
@@ -520,16 +630,17 @@ function exportJson(ledger) {
         collectionDisclosure: COLLECTION_DISCLOSURE,
         retentionDays: clean.retentionDays,
         excludedApps: clean.excludedApps,
+        appLimits: clean.appLimits,
         days: clean.days
     }, null, 2);
 }
 
 function purgeAllData(ledger) {
+    var clean = cloneLedger(ledger);
     var out = emptyLedger();
-    if (ledger && typeof ledger === "object") {
-        out.enabled = ledger.enabled === true;
-        out.retentionDays = clampRetention(ledger.retentionDays);
-        out.excludedApps = Array.isArray(ledger.excludedApps) ? ledger.excludedApps.slice() : [];
-    }
+    out.enabled = clean.enabled;
+    out.retentionDays = clean.retentionDays;
+    out.excludedApps = clean.excludedApps;
+    out.appLimits = clean.appLimits;
     return out;
 }

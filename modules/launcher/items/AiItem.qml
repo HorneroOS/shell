@@ -44,6 +44,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: root.handoff ? AssistantCopy.t("action.continue-workbench", root.lang) : root.failed ? qsTr("Open this question in the Javi chat") : (root.busy ? qsTr("Stop Javi") : (root.question !== "" ? qsTr("Ask Javi: %1").arg(root.question) : qsTr("Ask Javi")))
+    Accessible.onPressAction: root.onClicked()
 
     StateLayer {
         radius: Appearance.rounding.normal

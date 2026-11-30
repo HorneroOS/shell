@@ -61,7 +61,8 @@ Item {
         if (ocrProbeProc.running)
             return;
         ocrProbeProc.out = "";
-        ocrProbeProc.command = ["tesseract", "--list-langs"];
+        ocrProbeProc.usingFallback = false;
+        ocrProbeProc.command = ["horneroctl", "capture", "ocr-langs", "list", "--json"];
         ocrProbeProc.running = true;
     }
 
@@ -141,11 +142,42 @@ Item {
         id: ocrProbeProc
 
         property string out: ""
+        property bool usingFallback: false
 
         stdout: StdioCollector {
             onStreamFinished: ocrProbeProc.out = text
         }
         onExited: (exitCode, exitStatus) => {
+            if (!ocrProbeProc.usingFallback) {
+                if (exitCode === 0 && exitStatus === 0) {
+                    try {
+                        const env = JSON.parse(ocrProbeProc.out.trim());
+                        if (env && env.ok === true) {
+                            const d = env.data ?? {};
+                            const langs = JSON.parse(d.languages || "[]");
+                            const locs = JSON.parse(d.locations || "{}");
+                            root.tesseractPresent = d.tesseract_present !== undefined
+                                ? String(d.tesseract_present) === "true"
+                                : (Array.isArray(langs) && langs.length > 0);
+                            const firstDir = Array.isArray(langs) && langs.length > 0 && locs[langs[0]]
+                                ? String(locs[langs[0]])
+                                : "";
+                            root.tessdataPath = firstDir || (d.user_dir ? String(d.user_dir) : "");
+                            root.ocrLanguages = Array.isArray(langs) ? langs.map(String) : [];
+                            if (root.ocrLanguages.length > 0 && root.ocrLanguages.indexOf(root.selectedOcrLang) < 0)
+                                root.selectedOcrLang = root.ocrLanguages.indexOf("eng") >= 0 ? "eng" : root.ocrLanguages[0];
+                            return;
+                        }
+                    } catch (e) {
+                        // Fall through to tesseract --list-langs
+                    }
+                }
+                ocrProbeProc.usingFallback = true;
+                ocrProbeProc.out = "";
+                ocrProbeProc.command = ["tesseract", "--list-langs"];
+                ocrProbeProc.running = true;
+                return;
+            }
             if (exitCode !== 0 || exitStatus !== 0) {
                 root.tesseractPresent = false;
                 root.tessdataPath = "";
@@ -250,13 +282,15 @@ Item {
                             wrapMode: Text.Wrap
                         }
 
-                        RowLayout {
+                        Flow {
+                            Layout.fillWidth: true
                             spacing: Appearance.spacing.small
 
                             TextButton {
                                 text: qsTr("Take screenshot")
                                 type: TextButton.Filled
                                 enabled: root.screenshotPresent && !root.busy
+                                disabled: !(root.screenshotPresent && !root.busy)
                                 onClicked: root.runAction(["horneroctl", "capture", "screenshot", "--yes", "--json"])
                             }
 
@@ -264,7 +298,17 @@ Item {
                                 text: qsTr("Select region")
                                 type: TextButton.Tonal
                                 enabled: root.screenshotPresent && !root.busy
+                                disabled: !(root.screenshotPresent && !root.busy)
                                 onClicked: root.runAction(["horneroctl", "capture", "screenshot", "--region", "--yes", "--json"])
+                            }
+
+                            TextButton {
+                                text: qsTr("Pick color")
+                                Accessible.name: qsTr("Pick screen color")
+                                type: TextButton.Tonal
+                                enabled: !root.busy
+                                disabled: root.busy
+                                onClicked: root.runAction(["horneroctl", "capture", "color", "--yes", "--json"])
                             }
                         }
 
@@ -298,6 +342,7 @@ Item {
                                 text: qsTr("Start recording")
                                 type: TextButton.Filled
                                 enabled: !root.busy
+                                disabled: root.busy
                                 onClicked: root.runAction(["horneroctl", "capture", "record", "start", "--yes", "--json"])
                             }
 
@@ -306,6 +351,7 @@ Item {
                                 text: root.recordingPaused ? qsTr("Resume") : qsTr("Pause")
                                 type: TextButton.Tonal
                                 enabled: !root.busy
+                                disabled: root.busy
                                 onClicked: root.runAction(["horneroctl", "capture", "record", "pause", "--yes", "--json"])
                             }
 
@@ -314,6 +360,7 @@ Item {
                                 text: qsTr("Stop recording")
                                 type: TextButton.Filled
                                 enabled: !root.busy
+                                disabled: root.busy
                                 onClicked: root.runAction(["horneroctl", "capture", "record", "stop", "--yes", "--json"])
                             }
 

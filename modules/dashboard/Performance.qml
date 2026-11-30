@@ -29,6 +29,53 @@ Item {
     readonly property bool anyBattery: UPower.displayDevice.isLaptopBattery && Config.dashboard.performance.showBattery
     readonly property bool hasLeft: anyCpu || anyGpu || Config.dashboard.performance.showGpu
     readonly property bool hasRight: anyMem || anyStorage || anyNet || anyBattery || Config.dashboard.performance.showBattery
+    readonly property real liveWatts: {
+        const uWatts = Math.abs(UPower.displayDevice.changeRate ?? 0);
+        if (isFinite(uWatts) && uWatts > 0)
+            return uWatts;
+        return SystemUsage.powerAvailable ? SystemUsage.powerWatts : 0;
+    }
+    readonly property bool hasPowerSensor: root.liveWatts > 0 || SystemUsage.powerAvailable
+    readonly property string powerProfileLabel: {
+        if (PowerProfiles.profile === PowerProfile.PowerSaver)
+            return qsTr("Power Saver");
+        if (PowerProfiles.profile === PowerProfile.Performance)
+            return qsTr("Performance");
+        if (PowerProfiles.profile === PowerProfile.Balanced)
+            return qsTr("Balanced");
+        return qsTr("Unavailable");
+    }
+    readonly property var insightsWeeklyBars: {
+        const totals = WorkstationInsights.weeklyTotals || [];
+        return totals.map(d => ({
+                    label: String(d.date || "").slice(5),
+                    value: Math.round(((Number(d.totalSeconds) || 0) / 60) * 10) / 10
+                }));
+    }
+    readonly property real heatmapPeak: {
+        const matrix = WorkstationInsights.dayHourHeatmap || [];
+        let peak = 0;
+        for (let r = 0; r < matrix.length; r++) {
+            const row = matrix[r] || [];
+            for (let c = 0; c < row.length; c++) {
+                const v = Number(row[c]) || 0;
+                if (v > peak)
+                    peak = v;
+            }
+        }
+        return peak;
+    }
+
+    function fmtDuration(seconds: int): string {
+        const s = Math.max(0, Math.round(seconds || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (h > 0)
+            return qsTr("%1h %2m").arg(h).arg(m);
+        if (m > 0)
+            return qsTr("%1m").arg(m);
+        return qsTr("%1s").arg(s);
+    }
 
     // View mode ("live" | "bars") and local in-memory window size (15 | 30 | 60 samples)
     property string viewMode: "live"
@@ -545,8 +592,8 @@ Item {
                                 Layout.fillWidth: true
 
                                 label: qsTr("Temp · VRAM")
-                                value: SystemUsage.gpuTempAvailable ? root.displayTemp(SystemUsage.gpuTemp) : ""
-                                unit: Config.services.useFahrenheitPerformance ? "°F · —" : "°C · —"
+                                value: SystemUsage.gpuTempAvailable ? root.displayTemp(SystemUsage.gpuTemp) : (SystemUsage.vramAvailable ? root.fmtKib(SystemUsage.vramUsed) : "")
+                                unit: SystemUsage.gpuTempAvailable ? `${Config.services.useFahrenheitPerformance ? "°F" : "°C"} · ${SystemUsage.vramAvailable ? root.fmtKib(SystemUsage.vramUsed) : "\u2014"}` : ""
                             }
                         }
                     }
@@ -627,7 +674,7 @@ Item {
 
                             StyledText {
                                 mono: true
-                                text: qsTr("VRAM: Unavailable")
+                                text: SystemUsage.vramAvailable ? qsTr("VRAM: %1 / %2").arg(root.fmtKib(SystemUsage.vramUsed)).arg(root.fmtKib(SystemUsage.vramTotal)) : qsTr("VRAM: Unavailable")
                                 color: Signal.palette.inkMuted
                                 font.pointSize: Appearance.font.size.small
                             }
@@ -749,65 +796,330 @@ Item {
                     }
                 }
 
-                // Battery (real battery when present, explicit Unavailable when absent)
+                // Battery / Power (real battery & wattage when present, explicit Unavailable when absent)
                 Instruments.Frame {
                     Layout.fillWidth: true
 
                     visible: Config.dashboard.performance.showBattery
                     Layout.fillHeight: true
-                    implicitHeight: headerHeight + (root.anyBattery ? batteryBody.implicitHeight : batteryUnavailable.implicitHeight) + 16
+                    implicitHeight: headerHeight + powerBody.implicitHeight + 16
                     channel: "06"
-                    title: qsTr("Battery")
-                    context: !root.anyBattery ? qsTr("unavailable") : UPower.displayDevice.state === UPowerDeviceState.Charging ? qsTr("charging") : UPower.displayDevice.state === UPowerDeviceState.FullyCharged ? qsTr("full") : ""
+                    title: root.anyBattery ? qsTr("Battery & Power") : qsTr("Power")
+                    context: !root.anyBattery && !root.hasPowerSensor ? qsTr("unavailable") : root.anyBattery ? (UPower.displayDevice.state === UPowerDeviceState.Charging ? qsTr("charging") : UPower.displayDevice.state === UPowerDeviceState.FullyCharged ? qsTr("full") : (root.hasPowerSensor ? `${root.liveWatts.toFixed(1)} W` : "")) : `${root.liveWatts.toFixed(1)} W`
                     contextColor: root.anyBattery && UPower.displayDevice.state === UPowerDeviceState.Charging ? Signal.palette.phosphor : Signal.palette.inkMuted
 
-                    StyledText {
-                        id: batteryUnavailable
+                    ColumnLayout {
+                        id: powerBody
 
-                        visible: !root.anyBattery
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        text: qsTr("Battery / power sensor unavailable on this workstation.")
+                        spacing: Appearance.spacing.small
+
+                        StyledText {
+                            id: batteryUnavailable
+
+                            visible: !root.anyBattery && !root.hasPowerSensor
+                            Layout.fillWidth: true
+                            text: qsTr("Battery / power sensor unavailable on this workstation.")
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                            wrapMode: Text.WordWrap
+                        }
+
+                        RowLayout {
+                            id: batteryBody
+
+                            visible: root.anyBattery
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.normal
+
+                            Accessible.role: Accessible.ProgressBar
+                            Accessible.name: qsTr("Battery %1%").arg(Math.round(UPower.displayDevice.percentage * 100))
+
+                            Item {
+                                id: batteryBox
+
+                                Layout.fillWidth: true
+                                implicitHeight: 12
+
+                                Instruments.SegmentMeter {
+                                    count: Math.max(8, Math.floor((batteryBox.width + 2) / 5))
+                                    segmentWidth: 3
+                                    segmentLength: 12
+                                    gap: 2
+                                    value: UPower.displayDevice.percentage
+                                    // Low charge is the only state worth amber.
+                                    onColor: UPower.displayDevice.percentage < 0.2 ? Signal.palette.signal : Signal.palette.ink
+                                }
+                            }
+
+                            AnimatedNumber {
+                                Layout.preferredWidth: 48
+                                value: Math.round(UPower.displayDevice.percentage * 100)
+                                suffix: "%"
+                                mono: true
+                                tabular: true
+                                pointSize: Appearance.font.size.small
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.normal
+
+                            StyledText {
+                                mono: true
+                                tabular: true
+                                text: root.hasPowerSensor ? qsTr("Draw: %1 W").arg(root.liveWatts.toFixed(1)) : qsTr("Draw: \u2014")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+
+                            StyledText {
+                                mono: true
+                                text: qsTr("Profile: %1").arg(root.powerProfileLabel)
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Channel 07: Local-first Workstation Insights & Screen Time
+        Instruments.Frame {
+            Layout.fillWidth: true
+            implicitHeight: headerHeight + insightsBody.implicitHeight + 16
+            channel: "07"
+            title: qsTr("Workstation Insights")
+            context: !WorkstationInsights.enabled ? qsTr("opt-in disabled") : WorkstationInsights.privateSession ? qsTr("private") : WorkstationInsights.paused ? qsTr("paused") : qsTr("local-only")
+            contextColor: WorkstationInsights.recordingActive ? Signal.palette.phosphor : Signal.palette.inkMuted
+
+            ColumnLayout {
+                id: insightsBody
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                spacing: Appearance.spacing.normal
+
+                RowLayout {
+                    visible: !WorkstationInsights.enabled
+                    Layout.fillWidth: true
+                    spacing: Appearance.spacing.normal
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: WorkstationInsights.collectionDisclosure
                         color: Signal.palette.inkMuted
                         font.pointSize: Appearance.font.size.small
                         wrapMode: Text.WordWrap
                     }
 
-                    RowLayout {
-                        id: batteryBody
+                    TextButton {
+                        text: qsTr("Enable Insights")
+                        Accessible.name: qsTr("Enable local Workstation Insights")
+                        onClicked: WorkstationInsights.setEnabled(true)
+                    }
+                }
 
-                        visible: root.anyBattery
-                        anchors.left: parent.left
-                        anchors.right: parent.right
+                ColumnLayout {
+                    visible: WorkstationInsights.enabled
+                    Layout.fillWidth: true
+                    spacing: Appearance.spacing.small
+
+                    RowLayout {
+                        Layout.fillWidth: true
                         spacing: Appearance.spacing.normal
 
-                        Accessible.role: Accessible.ProgressBar
-                        Accessible.name: qsTr("Battery %1%").arg(Math.round(UPower.displayDevice.percentage * 100))
+                        StyledText {
+                            mono: true
+                            tabular: true
+                            text: qsTr("Today: %1").arg(root.fmtDuration(WorkstationInsights.todayTotalSeconds))
+                            font.pointSize: Appearance.font.size.small
+                            font.weight: Appearance.font.weight.medium
+                        }
+
+                        StyledText {
+                            mono: true
+                            tabular: true
+                            text: qsTr("7d Avg: %1").arg(root.fmtDuration(WorkstationInsights.averageDailySeconds))
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+
+                        StyledText {
+                            mono: true
+                            tabular: true
+                            text: qsTr("Δ Prev: %1%2").arg(WorkstationInsights.deltaVsPreviousDay >= 0 ? "+" : "-").arg(root.fmtDuration(Math.abs(WorkstationInsights.deltaVsPreviousDay)))
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+
+                        StyledText {
+                            mono: true
+                            tabular: true
+                            text: qsTr("Agent: %1").arg(root.fmtDuration(WorkstationInsights.agentActivitySeconds))
+                            color: Signal.palette.cue
+                            font.pointSize: Appearance.font.size.small
+                        }
 
                         Item {
-                            id: batteryBox
-
                             Layout.fillWidth: true
-                            implicitHeight: 12
+                        }
 
-                            Instruments.SegmentMeter {
-                                count: Math.max(8, Math.floor((batteryBox.width + 2) / 5))
-                                segmentWidth: 3
-                                segmentLength: 12
-                                gap: 2
-                                value: UPower.displayDevice.percentage
-                                // Low charge is the only state worth amber.
-                                onColor: UPower.displayDevice.percentage < 0.2 ? Signal.palette.signal : Signal.palette.ink
+                        ToggleButton {
+                            label: WorkstationInsights.paused ? qsTr("Resume") : qsTr("Pause")
+                            icon: WorkstationInsights.paused ? "player-play" : "player-pause"
+                            toggled: WorkstationInsights.paused
+                            verticalPadding: Appearance.padding.smaller
+                            horizontalPadding: Appearance.padding.normal
+                            onClicked: WorkstationInsights.paused ? WorkstationInsights.resume() : WorkstationInsights.pause()
+                        }
+
+                        ToggleButton {
+                            label: qsTr("Private")
+                            icon: "eye-off"
+                            toggled: WorkstationInsights.privateSession
+                            verticalPadding: Appearance.padding.smaller
+                            horizontalPadding: Appearance.padding.normal
+                            onClicked: WorkstationInsights.setPrivateSession(!WorkstationInsights.privateSession)
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.normal
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Instruments.Eyebrow {
+                                label: qsTr("7-day activity · min")
+                            }
+
+                            AnimatedBarChart {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 76
+                                values: root.insightsWeeklyBars
+                                unit: "m"
+                                emptyText: qsTr("No recorded days yet")
+                                accessibleName: qsTr("7-day workstation insights activity chart")
+                            }
+
+                            Instruments.Eyebrow {
+                                label: qsTr("7×24 activity heatmap")
+                            }
+
+                            Column {
+                                id: heatmapGrid
+
+                                Layout.fillWidth: true
+                                spacing: 2
+                                Accessible.role: Accessible.StaticText
+                                Accessible.name: qsTr("7 by 24 hour workstation activity heatmap")
+
+                                Repeater {
+                                    model: WorkstationInsights.dayHourHeatmap
+
+                                    Row {
+                                        id: heatRow
+
+                                        required property var modelData
+                                        required property int index
+
+                                        spacing: 2
+
+                                        Repeater {
+                                            model: heatRow.modelData || []
+
+                                            Rectangle {
+                                                required property real modelData
+
+                                                readonly property real intensity: root.heatmapPeak > 0 ? Math.max(0, Math.min(1, modelData / root.heatmapPeak)) : 0
+
+                                                width: 14
+                                                height: 6
+                                                radius: 1 // fixed: 1px heatmap cell corner, not a theme corner
+                                                color: modelData <= 0 ? Signal.palette.sunken : Qt.alpha(Signal.palette.signal, 0.25 + 0.75 * intensity)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
-                        AnimatedNumber {
-                            Layout.preferredWidth: 48
-                            value: Math.round(UPower.displayDevice.percentage * 100)
-                            suffix: "%"
-                            mono: true
-                            tabular: true
-                            pointSize: Appearance.font.size.small
+                        ColumnLayout {
+                            Layout.preferredWidth: 380
+                            Layout.alignment: Qt.AlignTop
+                            spacing: 6
+
+                            Instruments.Eyebrow {
+                                label: qsTr("Top apps · 7d")
+                            }
+
+                            StyledText {
+                                visible: (WorkstationInsights.topApps || []).length === 0
+                                text: qsTr("No app activity recorded in the last 7 days.")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                                wrapMode: Text.WordWrap
+                            }
+
+                            Repeater {
+                                model: (WorkstationInsights.topApps || []).slice(0, 4)
+
+                                RowLayout {
+                                    id: topAppRow
+
+                                    required property var modelData
+                                    readonly property int limitMin: Number(WorkstationInsights.appLimits[modelData.appId] || 0)
+
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.smaller
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: topAppRow.modelData.appId
+                                        elide: Text.ElideRight
+                                        font.pointSize: Appearance.font.size.small
+                                    }
+
+                                    StyledText {
+                                        mono: true
+                                        tabular: true
+                                        text: root.fmtDuration(topAppRow.modelData.totalSeconds)
+                                        color: Signal.palette.inkMuted
+                                        font.pointSize: Appearance.font.size.small
+                                    }
+
+                                    TextButton {
+                                        text: topAppRow.limitMin > 0 ? qsTr("%1m").arg(topAppRow.limitMin) : qsTr("Limit")
+                                        type: topAppRow.limitMin > 0 ? TextButton.Filled : TextButton.Tonal
+                                        Accessible.name: topAppRow.limitMin > 0 ? qsTr("Remove %1 minute limit for %2").arg(topAppRow.limitMin).arg(topAppRow.modelData.appId) : qsTr("Set 60 minute daily limit for %1").arg(topAppRow.modelData.appId)
+                                        onClicked: topAppRow.limitMin > 0 ? WorkstationInsights.removeAppLimit(topAppRow.modelData.appId) : WorkstationInsights.setAppLimit(topAppRow.modelData.appId, 60)
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Exclude")
+                                        type: TextButton.Tonal
+                                        Accessible.name: qsTr("Exclude %1 from insights").arg(topAppRow.modelData.appId)
+                                        onClicked: WorkstationInsights.excludeApp(topAppRow.modelData.appId)
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Delete")
+                                        type: TextButton.Text
+                                        Accessible.name: qsTr("Delete recorded history for %1").arg(topAppRow.modelData.appId)
+                                        onClicked: WorkstationInsights.deleteAppHistory(topAppRow.modelData.appId)
+                                    }
+                                }
+                            }
                         }
                     }
                 }

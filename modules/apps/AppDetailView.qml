@@ -82,6 +82,9 @@ StyledRect {
     border.width: 1
     border.color: Signal.palette.rule
 
+    Accessible.role: Accessible.Pane
+    Accessible.name: root.app ? qsTr("%1 details").arg(root.app.name) : qsTr("Application details")
+
     StyledFlickable {
         id: detailFlick
 
@@ -135,6 +138,9 @@ StyledRect {
                 color: (root.error !== "" || AppsStore.lastError !== "") ? Signal.palette.alertWell : (AppsStore.lastSuccess !== "" ? Signal.palette.phosphorWell : Signal.palette.panel)
                 border.width: 1
                 border.color: (root.error !== "" || AppsStore.lastError !== "") ? Signal.palette.alert : (AppsStore.lastSuccess !== "" ? Signal.palette.phosphor : Signal.palette.rule)
+
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: root.error !== "" ? root.error : (AppsStore.lastError !== "" ? AppsStore.lastError : (AppsStore.lastSuccess !== "" ? AppsStore.lastSuccess : qsTr("Loading application details…")))
 
                 RowLayout {
                     id: bannerRow
@@ -231,6 +237,9 @@ StyledRect {
                             font.pointSize: Appearance.font.size.extraLarge
                             font.weight: Appearance.font.weight.strong
                             elide: Text.ElideRight
+
+                            Accessible.role: Accessible.Heading
+                            Accessible.name: root.app ? root.app.name : ""
                         }
 
                         StyledText {

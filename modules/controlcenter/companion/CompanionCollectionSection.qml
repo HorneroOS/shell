@@ -155,7 +155,9 @@ ChannelPanel {
                                     asynchronous: true
                                     cache: true
                                     fillMode: Image.PreserveAspectFit
-                                    smooth: !(characterCard.modelData.legacy || characterCard.modelData.definition?.canvas?.pixelArt === true)
+                                    sourceSize.width: 96
+                                    sourceSize.height: 96
+                                    smooth: !characterCard.isPixelArt
                                     source: characterCard.modelData.previewUrl
                                     Accessible.ignored: true
                                 }
@@ -283,6 +285,8 @@ ChannelPanel {
                                 asynchronous: true
                                 cache: true
                                 fillMode: Image.PreserveAspectFit
+                                sourceSize.width: 48
+                                sourceSize.height: 48
                                 smooth: !(instanceCard.definition?.canvas?.pixelArt === true)
                                 source: instanceCard.character ? instanceCard.character.previewUrl : ""
                                 Accessible.ignored: true

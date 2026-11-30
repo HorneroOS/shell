@@ -3,6 +3,7 @@ pragma Singleton
 import "workstationinsights.js" as Model
 import qs.services
 import qs.utils
+import Hornero
 import Hornero.Internal
 import Quickshell
 import Quickshell.Io
@@ -23,7 +24,9 @@ Singleton {
     id: root
 
     readonly property string statePath: `${Paths.state}/insights/usage.json`
+    readonly property string exportPath: `${Paths.state}/insights/export.json`
     readonly property string collectionDisclosure: qsTr("Workstation Insights is off by default. When enabled, it stores only active application IDs, categories, session durations, and local AI agent run time on this device in $XDG_STATE_HOME/hornero/insights/usage.json. It never collects keystrokes, window titles, screen contents, browser history, prompts, or cloud telemetry.")
+    readonly property var suggestedExclusions: Model.DEFAULT_EXCLUDED_SUGGESTIONS
 
     property bool enabled: false
     property bool paused: false
@@ -32,11 +35,17 @@ Singleton {
     property bool locked: false
     property int retentionDays: Model.DEFAULT_RETENTION_DAYS
     property var excludedApps: []
+    property var appLimits: ({})
 
     property var _ledger: Model.emptyLedger()
     property double _lastSampleMs: 0
     property string _lastAppId: ""
     property bool _dirty: false
+    property var _snoozedUntilMs: ({})
+    property var _overriddenToday: ({})
+
+    signal appLimitReached(string appId, int usedSeconds, int limitSeconds)
+    signal jsonExported(string path, bool ok)
 
     readonly property bool recordingActive: root.enabled && !root.paused && !root.privateSession && ((!root.idle && !root.locked) || AssistantRun.active)
 
@@ -139,13 +148,89 @@ Singleton {
         return Model.exportJson(root._ledger);
     }
 
+    function exportJsonToFile(): string {
+        const json = root.exportJson();
+        if (!exportProc.running) {
+            exportProc.begin(json);
+        } else {
+            exportProc.pendingPayload = json;
+            exportProc.pending = true;
+        }
+        return root.exportPath;
+    }
+
+    function deleteAppHistory(appId: string): void {
+        const norm = Model.normalizeAppId(appId);
+        if (!norm)
+            return;
+        root._ledger = Model.deleteAppHistory(root._ledger, norm);
+        root._persistNow();
+    }
+
+    function deleteDay(dateKeyStr: string): void {
+        root._ledger = Model.deleteDay(root._ledger, dateKeyStr);
+        root._persistNow();
+    }
+
+    function setAppLimit(appId: string, minutes: int): void {
+        const norm = Model.normalizeAppId(appId);
+        if (!norm)
+            return;
+        root._ledger = Model.setAppLimit(root._ledger, norm, minutes);
+        root.appLimits = root._ledger.appLimits || ({});
+        root._persistNow();
+    }
+
+    function removeAppLimit(appId: string): void {
+        const norm = Model.normalizeAppId(appId);
+        if (!norm)
+            return;
+        root._ledger = Model.removeAppLimit(root._ledger, norm);
+        root.appLimits = root._ledger.appLimits || ({});
+        root._persistNow();
+    }
+
+    function snoozeAppLimit(appId: string, minutes: int): void {
+        const norm = Model.normalizeAppId(appId);
+        if (!norm)
+            return;
+        const mins = Math.max(1, Math.min(240, Math.round(Number(minutes) || 15)));
+        const next = Object.assign({}, root._snoozedUntilMs);
+        next[norm] = Date.now() + mins * 60000;
+        root._snoozedUntilMs = next;
+    }
+
+    function overrideToday(appId: string): void {
+        const norm = Model.normalizeAppId(appId);
+        if (!norm)
+            return;
+        const key = Model.dateKey(Date.now()) + "|" + norm;
+        const next = Object.assign({}, root._overriddenToday);
+        next[key] = true;
+        root._overriddenToday = next;
+    }
+
+    function todayAppSeconds(appId: string): int {
+        return Model.todayAppSeconds(root._ledger, appId, Date.now());
+    }
+
     function purgeAllData(): void {
         root._ledger = Model.purgeAllData(root._ledger);
+        root.appLimits = root._ledger.appLimits || ({});
         root._dirty = false;
         root._lastSampleMs = 0;
-        purgeProc.running = true;
-        if (root.enabled)
+        root._snoozedUntilMs = ({});
+        root._overriddenToday = ({});
+        if (root.enabled) {
+            purgeProc.pendingAfterWrite = false;
             root._persistNow();
+        } else {
+            writeProc.pending = false;
+            if (writeProc.running)
+                purgeProc.pendingAfterWrite = true;
+            else
+                purgeProc.running = true;
+        }
     }
 
     function _captureTick(appOverride: string): void {
@@ -180,6 +265,22 @@ Singleton {
             root._dirty = true;
             if (!persistTimer.running)
                 persistTimer.restart();
+
+            const normApp = Model.normalizeAppId(appId);
+            const limitMin = normApp ? Number(root.appLimits[normApp] || 0) : 0;
+            if (limitMin > 0 && !root.idle && !root.locked) {
+                const todayKey = Model.dateKey(now);
+                const overrideKey = todayKey + "|" + normApp;
+                const snoozeUntil = Number(root._snoozedUntilMs[normApp] || 0);
+                const usedSec = Model.todayAppSeconds(root._ledger, normApp, now);
+                const limitSec = limitMin * 60;
+                if (!root._overriddenToday[overrideKey] && now >= snoozeUntil && usedSec >= limitSec) {
+                    // Non-destructive nudge + 15-minute auto-snooze to avoid 5s spam.
+                    root.snoozeAppLimit(normApp, 15);
+                    root.appLimitReached(normApp, usedSec, limitSec);
+                    Toaster.toast(qsTr("Daily limit reached"), qsTr("%1 reached its %2 min daily limit.").arg(normApp).arg(limitMin), "clock", Toast.Warning);
+                }
+            }
         }
     }
 
@@ -191,9 +292,9 @@ Singleton {
     function _persistNow(): void {
         persistTimer.stop();
         root._dirty = false;
-        writeProc.payload = JSON.stringify(root._ledger, null, 2);
+        const json = JSON.stringify(root._ledger, null, 2);
         if (!writeProc.running)
-            writeProc.running = true;
+            writeProc.begin(json);
         else
             writeProc.pending = true;
     }
@@ -267,6 +368,7 @@ Singleton {
             root.enabled = root._ledger.enabled === true;
             root.retentionDays = root._ledger.retentionDays;
             root.excludedApps = root._ledger.excludedApps;
+            root.appLimits = root._ledger.appLimits || ({});
             if (root.enabled)
                 root._lastSampleMs = Date.now();
         }
@@ -279,25 +381,87 @@ Singleton {
     Process {
         id: writeProc
 
-        property string payload: ""
+        property string sending: ""
         property bool pending: false
 
-        command: ["sh", "-c", 'set -e; mkdir -p "$(dirname "$HORNERO_INSIGHTS_PATH")"; tmp="$HORNERO_INSIGHTS_PATH.tmp.$$"; printf "%s" "$HORNERO_INSIGHTS_BODY" > "$tmp"; mv -f "$tmp" "$HORNERO_INSIGHTS_PATH"']
-        environment: ({
-                "HORNERO_INSIGHTS_PATH": root.statePath,
-                "HORNERO_INSIGHTS_BODY": writeProc.payload
-            })
+        function begin(jsonText: string): void {
+            writeProc.sending = jsonText;
+            writeProc.command = [
+                "sh", "-c",
+                'set -e; dir="$(dirname "$1")"; mkdir -p "$dir"; chmod 700 "$dir" 2>/dev/null || true; tmp="$(mktemp "$dir/.usage.XXXXXX")"; chmod 600 "$tmp"; cat > "$tmp"; mv -f "$tmp" "$1"',
+                "--",
+                root.statePath
+            ];
+            writeProc.stdinEnabled = true;
+            writeProc.running = true;
+        }
+
+        running: false
+        stdinEnabled: true
+        onStarted: {
+            writeProc.write(writeProc.sending);
+            writeProc.sending = "";
+            writeProc.stdinEnabled = false;
+        }
         onExited: {
             if (writeProc.pending) {
                 writeProc.pending = false;
-                writeProc.payload = JSON.stringify(root._ledger, null, 2);
-                writeProc.running = true;
+                writeProc.begin(JSON.stringify(root._ledger, null, 2));
+            } else if (purgeProc.pendingAfterWrite) {
+                purgeProc.pendingAfterWrite = false;
+                if (!root.enabled)
+                    purgeProc.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: exportProc
+
+        property string sending: ""
+        property string pendingPayload: ""
+        property bool pending: false
+
+        function begin(jsonText: string): void {
+            exportProc.sending = jsonText;
+            exportProc.command = [
+                "sh", "-c",
+                'set -e; dir="$(dirname "$1")"; mkdir -p "$dir"; chmod 700 "$dir" 2>/dev/null || true; tmp="$(mktemp "$dir/.export.XXXXXX")"; chmod 600 "$tmp"; cat > "$tmp"; mv -f "$tmp" "$1"',
+                "--",
+                root.exportPath
+            ];
+            exportProc.stdinEnabled = true;
+            exportProc.running = true;
+        }
+
+        running: false
+        stdinEnabled: true
+        onStarted: {
+            exportProc.write(exportProc.sending);
+            exportProc.sending = "";
+            exportProc.stdinEnabled = false;
+        }
+        onExited: exitCode => {
+            const ok = exitCode === 0;
+            root.jsonExported(root.exportPath, ok);
+            if (ok)
+                Toaster.toast(qsTr("Insights exported"), qsTr("Saved local JSON report to %1").arg(root.exportPath), "file-text", Toast.Success);
+            else
+                Toaster.toast(qsTr("Insights export failed"), qsTr("Could not write %1").arg(root.exportPath), "alert-circle", Toast.Warning);
+
+            if (exportProc.pending) {
+                exportProc.pending = false;
+                const next = exportProc.pendingPayload;
+                exportProc.pendingPayload = "";
+                exportProc.begin(next);
             }
         }
     }
 
     Process {
         id: purgeProc
+
+        property bool pendingAfterWrite: false
 
         command: ["rm", "-f", root.statePath]
     }

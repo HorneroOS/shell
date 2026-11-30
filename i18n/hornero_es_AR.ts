@@ -204,6 +204,18 @@
 <context>
     <name>AgentCenterPane</name>
     <message>
+        <source>%1h %2m</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <source>%1m</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>%1s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
         <source>Agent list unavailable (is horneroctl installed?).</source>
         <translation>Lista de agentes no disponible (¿está instalado horneroctl?).</translation>
     </message>
@@ -362,6 +374,226 @@
     <message>
         <source>Reading agent config…</source>
         <translation>Leyendo la configuración del agente…</translation>
+    </message>
+    <message>
+        <source>Workstation Insights &amp; Screen Time</source>
+        <translation>Estadísticas de la estación y tiempo de pantalla</translation>
+    </message>
+    <message>
+        <source>AI agent active time today: %1 · Today total: %2</source>
+        <translation>Tiempo activo de agentes de IA hoy: %1 · Total de hoy: %2</translation>
+    </message>
+    <message>
+        <source>Focus Mode active</source>
+        <translation>Modo Concentración activo</translation>
+    </message>
+    <message>
+        <source>Focus Mode</source>
+        <translation>Modo Concentración</translation>
+    </message>
+    <message>
+        <source>Switch to Focus Mode</source>
+        <translation>Pasar al Modo Concentración</translation>
+    </message>
+    <message>
+        <source>Enable local Workstation Insights</source>
+        <translation>Activar las estadísticas locales de la estación</translation>
+    </message>
+    <message>
+        <source>Resume tracking</source>
+        <translation>Reanudar el registro</translation>
+    </message>
+    <message>
+        <source>Pause tracking</source>
+        <translation>Pausar el registro</translation>
+    </message>
+    <message>
+        <source>Private session</source>
+        <translation>Sesión privada</translation>
+    </message>
+    <message>
+        <source>History retention</source>
+        <translation>Conservación del historial</translation>
+    </message>
+    <message>
+        <source>Workstation Insights retention period</source>
+        <translation>Período de conservación de las estadísticas de la estación</translation>
+    </message>
+    <message>
+        <source>Excluded applications</source>
+        <translation>Aplicaciones excluidas</translation>
+    </message>
+    <message>
+        <source>Suggested privacy exclusions (one click):</source>
+        <translation>Exclusiones de privacidad sugeridas (un clic):</translation>
+    </message>
+    <message>
+        <source>App ID to exclude (e.g. keepassxc)</source>
+        <translation>ID de app a excluir (ej.: keepassxc)</translation>
+    </message>
+    <message>
+        <source>Application ID to exclude from tracking</source>
+        <translation>ID de la aplicación a excluir del registro</translation>
+    </message>
+    <message>
+        <source>Exclude app</source>
+        <translation>Excluir app</translation>
+    </message>
+    <message>
+        <source>Add application to exclusion list</source>
+        <translation>Agregar la aplicación a la lista de exclusión</translation>
+    </message>
+    <message>
+        <source>Include</source>
+        <translation>Incluir</translation>
+    </message>
+    <message>
+        <source>Remove %1 from excluded apps</source>
+        <translation>Quitar %1 de las apps excluidas</translation>
+    </message>
+    <message>
+        <source>Daily app limits (non-destructive nudges)</source>
+        <translation>Límites diarios por app (avisos no destructivos)</translation>
+    </message>
+    <message>
+        <source>App ID (e.g. firefox)</source>
+        <translation>ID de app (ej.: firefox)</translation>
+    </message>
+    <message>
+        <source>Application ID for daily limit</source>
+        <translation>ID de la aplicación para el límite diario</translation>
+    </message>
+    <message>
+        <source>Minutes</source>
+        <translation>Minutos</translation>
+    </message>
+    <message>
+        <source>Daily limit in minutes</source>
+        <translation>Límite diario en minutos</translation>
+    </message>
+    <message>
+        <source>Set limit</source>
+        <translation>Fijar límite</translation>
+    </message>
+    <message>
+        <source>Save daily limit for application</source>
+        <translation>Guardar el límite diario de la aplicación</translation>
+    </message>
+    <message>
+        <source>No per-app daily limits configured.</source>
+        <translation>No configuraste límites diarios por app.</translation>
+    </message>
+    <message>
+        <source>%1 · %2m/day (%3 today)</source>
+        <translation>%1 · %2 min/día (%3 hoy)</translation>
+    </message>
+    <message>
+        <source>Snooze 15m</source>
+        <translation>Posponer 15 min</translation>
+    </message>
+    <message>
+        <source>Snooze %1 limit reminder for 15 minutes</source>
+        <translation>Posponer el aviso de límite de %1 por 15 minutos</translation>
+    </message>
+    <message>
+        <source>Snoozed %1 limit nudge for 15 minutes.</source>
+        <translation>Pospusiste el aviso de límite de %1 por 15 minutos.</translation>
+    </message>
+    <message>
+        <source>Override today</source>
+        <translation>Ignorar hoy</translation>
+    </message>
+    <message>
+        <source>Override %1 limit reminder for today</source>
+        <translation>Ignorar el aviso de límite de %1 por hoy</translation>
+    </message>
+    <message>
+        <source>Overrode %1 limit nudge for today.</source>
+        <translation>Ignoraste el aviso de límite de %1 por hoy.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Quitar</translation>
+    </message>
+    <message>
+        <source>Remove daily limit for %1</source>
+        <translation>Quitar el límite diario de %1</translation>
+    </message>
+    <message>
+        <source>Recorded history management</source>
+        <translation>Gestión del historial registrado</translation>
+    </message>
+    <message>
+        <source>%1 · %2 (7d)</source>
+        <translation>%1 · %2 (7 días)</translation>
+    </message>
+    <message>
+        <source>Delete app</source>
+        <translation>Borrar app</translation>
+    </message>
+    <message>
+        <source>Delete recorded history for %1</source>
+        <translation>Borrar el historial registrado de %1</translation>
+    </message>
+    <message>
+        <source>Deleted recorded history for %1.</source>
+        <translation>Borraste el historial registrado de %1.</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Delete day</source>
+        <translation>Borrar día</translation>
+    </message>
+    <message>
+        <source>Delete recorded insights for %1</source>
+        <translation>Borrar las estadísticas registradas de %1</translation>
+    </message>
+    <message>
+        <source>Deleted recorded data for %1.</source>
+        <translation>Borraste los datos registrados de %1.</translation>
+    </message>
+    <message>
+        <source>Export JSON</source>
+        <translation>Exportar JSON</translation>
+    </message>
+    <message>
+        <source>Export Workstation Insights ledger as local JSON</source>
+        <translation>Exportar el registro de estadísticas como JSON local</translation>
+    </message>
+    <message>
+        <source>Exported local JSON to %1 and copied to clipboard.</source>
+        <translation>Exportaste el JSON local a %1 y lo copiaste al portapapeles.</translation>
+    </message>
+    <message>
+        <source>Purge all data</source>
+        <translation>Borrar todos los datos</translation>
+    </message>
+    <message>
+        <source>Arm purge of all Workstation Insights data</source>
+        <translation>Preparar el borrado de todos los datos de estadísticas</translation>
+    </message>
+    <message>
+        <source>Confirm purge</source>
+        <translation>Confirmar borrado</translation>
+    </message>
+    <message>
+        <source>Confirm permanent deletion of all Workstation Insights history</source>
+        <translation>Confirmar el borrado permanente de todo el historial de estadísticas</translation>
+    </message>
+    <message>
+        <source>All Workstation Insights history purged.</source>
+        <translation>Borraste todo el historial de estadísticas.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Cancel purge of Workstation Insights data</source>
+        <translation>Cancelar el borrado de los datos de estadísticas</translation>
     </message>
 </context>
 <context>
@@ -627,6 +859,14 @@
 <context>
     <name>AppDetailView</name>
     <message>
+        <source>%1 details</source>
+        <translation>Detalles de %1</translation>
+    </message>
+    <message>
+        <source>Application details</source>
+        <translation>Detalles de la aplicación</translation>
+    </message>
+    <message>
         <source>Back to catalog</source>
         <translation>Volver al catálogo</translation>
     </message>
@@ -820,6 +1060,10 @@
     <message>
         <source>APP</source>
         <translation>APP</translation>
+    </message>
+    <message>
+        <source>REC</source>
+        <translation>REC</translation>
     </message>
 </context>
 <context>
@@ -1120,6 +1364,13 @@
     <message>
         <source>Tool</source>
         <translation>Herramienta</translation>
+    </message>
+</context>
+<context>
+    <name>Apps</name>
+    <message>
+        <source>Launching %1</source>
+        <translation>Abriendo %1</translation>
     </message>
 </context>
 <context>
@@ -3479,6 +3730,10 @@
         <translation>Error</translation>
     </message>
     <message>
+        <source>FX rates unavailable offline</source>
+        <translation>Cotizaciones de divisas no disponibles sin conexión</translation>
+    </message>
+    <message>
         <source>Open in calculator</source>
         <translation>Abrir en la calculadora</translation>
     </message>
@@ -3594,6 +3849,14 @@
     <message>
         <source>Select region</source>
         <translation>Seleccionar región</translation>
+    </message>
+    <message>
+        <source>Pick color</source>
+        <translation>Elegir color</translation>
+    </message>
+    <message>
+        <source>Pick screen color</source>
+        <translation>Elegir un color de la pantalla</translation>
     </message>
     <message>
         <source>Screen recording</source>
@@ -4819,6 +5082,10 @@
     <message>
         <source>All</source>
         <translation>Todo</translation>
+    </message>
+    <message>
+        <source>Clear color filter</source>
+        <translation>Limpiar el filtro de color</translation>
     </message>
 </context>
 <context>
@@ -6076,6 +6343,26 @@ Huella de la clave del autor: %3</translation>
         <translation>%1 resultados</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Todo</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Desarrollo</translation>
+    </message>
+    <message>
+        <source>Internet</source>
+        <translation>Internet</translation>
+    </message>
+    <message>
+        <source>Multimedia</source>
+        <translation>Multimedia</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>Sistema</translation>
+    </message>
+    <message>
         <source>search apps, or %1 for commands</source>
         <translation>buscá apps, o %1 para comandos</translation>
     </message>
@@ -6446,6 +6733,14 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>not installed</source>
         <translation>no instalado</translation>
+    </message>
+    <message>
+        <source>disabled in Extensions</source>
+        <translation>desactivada en Extensiones</translation>
+    </message>
+    <message>
+        <source>re-authorization required in Extensions</source>
+        <translation>requiere reautorización en Extensiones</translation>
     </message>
     <message>
         <source>not trusted</source>
@@ -8629,8 +8924,48 @@ Ajustes que guarda: %5</translation>
         <translation>Actualizaciones</translation>
     </message>
     <message>
+        <source>Re-authorize</source>
+        <translation>Reautorizar</translation>
+    </message>
+    <message>
+        <source>Removed</source>
+        <translation>Quitada</translation>
+    </message>
+    <message>
+        <source>reauth-required</source>
+        <translation>requiere reautorización</translation>
+    </message>
+    <message>
+        <source>Re-authorization required</source>
+        <translation>Reautorización requerida</translation>
+    </message>
+    <message>
+        <source>Bundled</source>
+        <translation>Del sistema</translation>
+    </message>
+    <message>
+        <source>Bundled system extension</source>
+        <translation>Extensión incluida en el sistema</translation>
+    </message>
+    <message>
+        <source>Capabilities expanded on update; review declared permissions and re-authorize this extension before enabling it again.</source>
+        <translation>La actualización amplió sus capacidades; revisá los permisos declarados y reautorizá esta extensión antes de volver a activarla.</translation>
+    </message>
+    <message>
+        <source>Removed from your user session (bundled system files remain on disk). Enable to restore.</source>
+        <translation>Quitada de tu sesión (los archivos del sistema quedan en disco). Activala para restaurarla.</translation>
+    </message>
+    <message>
+        <source>Re-authorize…</source>
+        <translation>Reautorizar…</translation>
+    </message>
+    <message>
         <source>Catalogue revision: %1</source>
         <translation>Revisión del catálogo: %1</translation>
+    </message>
+    <message>
+        <source>Removed from your user session — enable in the list above</source>
+        <translation>Quitada de tu sesión: activala en la lista de arriba</translation>
     </message>
     <message>
         <source>1 extension installed</source>
@@ -10782,6 +11117,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Search applications...</source>
         <translation>Buscar aplicaciones...</translation>
+    </message>
+    <message>
+        <source>Clear application search</source>
+        <translation>Limpiar la búsqueda de aplicaciones</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -12964,6 +13303,26 @@ Snapshot del plugin: %3</translation>
         <translation>No disponible</translation>
     </message>
     <message>
+        <source>Power Saver</source>
+        <translation>Ahorro de energía</translation>
+    </message>
+    <message>
+        <source>Balanced</source>
+        <translation>Equilibrado</translation>
+    </message>
+    <message>
+        <source>%1h %2m</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <source>%1m</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>%1s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
         <source>Cores · %1</source>
         <translation>Núcleos · %1</translation>
     </message>
@@ -13040,6 +13399,10 @@ Snapshot del plugin: %3</translation>
         <translation>VRAM: No disponible</translation>
     </message>
     <message>
+        <source>VRAM: %1 / %2</source>
+        <translation>VRAM: %1 / %2</translation>
+    </message>
+    <message>
         <source>Storage</source>
         <translation>Almacenamiento</translation>
     </message>
@@ -13088,8 +13451,12 @@ Snapshot del plugin: %3</translation>
         <translation>Gráfico de descarga reciente</translation>
     </message>
     <message>
-        <source>Battery</source>
-        <translation>Batería</translation>
+        <source>Battery &amp; Power</source>
+        <translation>Batería y energía</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Energía</translation>
     </message>
     <message>
         <source>charging</source>
@@ -13106,6 +13473,126 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Battery %1%</source>
         <translation>Batería %1%</translation>
+    </message>
+    <message>
+        <source>Draw: %1 W</source>
+        <translation>Consumo: %1 W</translation>
+    </message>
+    <message>
+        <source>Draw: —</source>
+        <translation>Consumo: —</translation>
+    </message>
+    <message>
+        <source>Profile: %1</source>
+        <translation>Perfil: %1</translation>
+    </message>
+    <message>
+        <source>opt-in disabled</source>
+        <translation>opt-in desactivado</translation>
+    </message>
+    <message>
+        <source>private</source>
+        <translation>privado</translation>
+    </message>
+    <message>
+        <source>paused</source>
+        <translation>en pausa</translation>
+    </message>
+    <message>
+        <source>local-only</source>
+        <translation>solo local</translation>
+    </message>
+    <message>
+        <source>Enable Insights</source>
+        <translation>Activar estadísticas</translation>
+    </message>
+    <message>
+        <source>Enable local Workstation Insights</source>
+        <translation>Activar las estadísticas locales de la estación</translation>
+    </message>
+    <message>
+        <source>Today: %1</source>
+        <translation>Hoy: %1</translation>
+    </message>
+    <message>
+        <source>7d Avg: %1</source>
+        <translation>Promedio 7 días: %1</translation>
+    </message>
+    <message>
+        <source>Δ Prev: %1%2</source>
+        <translation>Δ anterior: %1%2</translation>
+    </message>
+    <message>
+        <source>Agent: %1</source>
+        <translation>Agente: %1</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation>Reanudar</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <source>Private</source>
+        <translation>Privado</translation>
+    </message>
+    <message>
+        <source>7-day activity · min</source>
+        <translation>Actividad de 7 días · min</translation>
+    </message>
+    <message>
+        <source>No recorded days yet</source>
+        <translation>Todavía no hay días registrados</translation>
+    </message>
+    <message>
+        <source>7-day workstation insights activity chart</source>
+        <translation>Gráfico de actividad de 7 días de las estadísticas de la estación</translation>
+    </message>
+    <message>
+        <source>7×24 activity heatmap</source>
+        <translation>Mapa de calor de actividad 7×24</translation>
+    </message>
+    <message>
+        <source>7 by 24 hour workstation activity heatmap</source>
+        <translation>Mapa de calor de actividad de la estación, 7 días por 24 horas</translation>
+    </message>
+    <message>
+        <source>Top apps · 7d</source>
+        <translation>Apps más usadas · 7 días</translation>
+    </message>
+    <message>
+        <source>No app activity recorded in the last 7 days.</source>
+        <translation>No se registró actividad de apps en los últimos 7 días.</translation>
+    </message>
+    <message>
+        <source>Limit</source>
+        <translation>Límite</translation>
+    </message>
+    <message>
+        <source>Remove %1 minute limit for %2</source>
+        <translation>Quitar el límite de %1 minutos de %2</translation>
+    </message>
+    <message>
+        <source>Set 60 minute daily limit for %1</source>
+        <translation>Fijar un límite diario de 60 minutos para %1</translation>
+    </message>
+    <message>
+        <source>Exclude</source>
+        <translation>Excluir</translation>
+    </message>
+    <message>
+        <source>Exclude %1 from insights</source>
+        <translation>Excluir %1 de las estadísticas</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Borrar</translation>
+    </message>
+    <message>
+        <source>Delete recorded history for %1</source>
+        <translation>Borrar el historial registrado de %1</translation>
     </message>
     <message>
         <source>%1 rate trace, now %2, scale %3</source>
@@ -13315,6 +13802,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Install tesseract and tessdata (e.g. tesseract-data-eng).</source>
         <translation>Instalá tesseract y tessdata (ej. tesseract-data-eng).</translation>
+    </message>
+    <message>
+        <source>Capture failed</source>
+        <translation>Falló la captura</translation>
+    </message>
+    <message>
+        <source>Could not prepare private capture directory.</source>
+        <translation>No se pudo preparar la carpeta privada de captura.</translation>
     </message>
     <message>
         <source>Screenshot</source>
@@ -14423,6 +14918,10 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>Providers</name>
     <message>
+        <source>Calculate</source>
+        <translation>Calcular</translation>
+    </message>
+    <message>
         <source>Javi is thinking…</source>
         <translation>Javi está pensando…</translation>
     </message>
@@ -15170,6 +15669,42 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>%1</source>
         <translation>%1</translation>
+    </message>
+    <message>
+        <source>Calculator currency (FX)</source>
+        <translation>Divisas de la calculadora (FX)</translation>
+    </message>
+    <message>
+        <source>Optional daily currency rates for launcher calculations</source>
+        <translation>Cotizaciones diarias opcionales para los cálculos del lanzador</translation>
+    </message>
+    <message>
+        <source>Online currency exchange rates</source>
+        <translation>Cotizaciones de divisas en línea</translation>
+    </message>
+    <message>
+        <source>Disabled by default. When enabled, fetches USD reference rates from open.er-api.com at most once per 24 hours and caches them locally.</source>
+        <translation>Desactivado por defecto. Si lo activás, busca cotizaciones de referencia en USD desde open.er-api.com como máximo una vez cada 24 horas y las guarda localmente.</translation>
+    </message>
+    <message>
+        <source>Refreshing FX rates…</source>
+        <translation>Actualizando cotizaciones…</translation>
+    </message>
+    <message>
+        <source>FX cache active (updated %1)</source>
+        <translation>Caché de cotizaciones activa (actualizada: %1)</translation>
+    </message>
+    <message>
+        <source>FX refresh failed (offline)</source>
+        <translation>Falló la actualización de cotizaciones (sin conexión)</translation>
+    </message>
+    <message>
+        <source>Offline (FX rates uncached)</source>
+        <translation>Sin conexión (cotizaciones no guardadas)</translation>
+    </message>
+    <message>
+        <source>Refresh FX rates</source>
+        <translation>Actualizar cotizaciones</translation>
     </message>
 </context>
 <context>
@@ -18892,6 +19427,30 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Workstation Insights is off by default. When enabled, it stores only active application IDs, categories, session durations, and local AI agent run time on this device in $XDG_STATE_HOME/hornero/insights/usage.json. It never collects keystrokes, window titles, screen contents, browser history, prompts, or cloud telemetry.</source>
         <translation>Workstation Insights está desactivado por defecto. Al activarlo, guarda solo IDs de aplicaciones activas, categorías, duraciones de sesión y tiempo de ejecución local del agente IA en este dispositivo en $XDG_STATE_HOME/hornero/insights/usage.json. Nunca recopila pulsaciones de teclas, títulos de ventanas, contenido de pantalla, historial del navegador, prompts ni telemetría en la nube.</translation>
+    </message>
+    <message>
+        <source>Daily limit reached</source>
+        <translation>Límite diario alcanzado</translation>
+    </message>
+    <message>
+        <source>%1 reached its %2 min daily limit.</source>
+        <translation>%1 alcanzó su límite diario de %2 min.</translation>
+    </message>
+    <message>
+        <source>Insights exported</source>
+        <translation>Estadísticas exportadas</translation>
+    </message>
+    <message>
+        <source>Saved local JSON report to %1</source>
+        <translation>Informe JSON local guardado en %1</translation>
+    </message>
+    <message>
+        <source>Insights export failed</source>
+        <translation>Falló la exportación de estadísticas</translation>
+    </message>
+    <message>
+        <source>Could not write %1</source>
+        <translation>No se pudo escribir %1</translation>
     </message>
 </context>
 <context>

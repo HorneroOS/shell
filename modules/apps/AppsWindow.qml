@@ -396,8 +396,10 @@ FloatingWindow {
                         Accessible.role: Accessible.Button
                         Accessible.name: navDelegate.modelData.label
                         onClicked: {
+                            FocusMode.reportPointer();
                             navList.currentIndex = navDelegate.index;
                             AppsStore.clearSelectedApp();
+                            navList.forceActiveFocus(Qt.MouseFocusReason);
                         }
                     }
                 }

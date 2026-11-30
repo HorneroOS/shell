@@ -57,12 +57,12 @@ StyledListView {
     state: {
         const text = search.text;
         const prefix = Config.launcher.actionPrefix;
+        const providerState = Providers.stateFor(text);
         if (text.startsWith(prefix)) {
             // Provider-routed states (shell#250 slice 1): the
             // registry claims calc/win; every other prefixed
             // action keeps its historic state below. No prefix
             // match anywhere still means the default apps flow.
-            const providerState = Providers.stateFor(text);
             if (providerState === "calc" || providerState === "win" || providerState === "clip" || providerState === "emoji" || providerState === "file" || providerState === "ai")
                 return providerState;
             // Plugin-defined providers (surfaces.launcher): any
@@ -77,6 +77,11 @@ StyledListView {
 
             return "actions";
         }
+
+        if (providerState === "calc")
+            return "calc";
+        if (providerState !== "")
+            return "plugin";
 
         if (Calc.looksLikeExpression(text))
             return "calc";

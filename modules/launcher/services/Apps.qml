@@ -9,6 +9,43 @@ import Quickshell
 Searcher {
     id: root
 
+    property var recentIds: []
+    property string categoryFilter: ""
+    property string lastLaunchedName: ""
+
+    signal appLaunched(string appId, string appName)
+
+    function setCategoryFilter(category: string): void {
+        root.categoryFilter = String(category || "");
+    }
+
+    function isRecent(entry: var): bool {
+        if (!entry)
+            return false;
+        const id = String(entry.id || "");
+        if (id !== "" && root.recentIds.includes(id))
+            return true;
+        return Number(entry.frequency ?? 0) > 0;
+    }
+
+    function matchesCategory(entry: var, category: string): bool {
+        const cat = String(category || "").toLowerCase();
+        if (cat === "" || cat === "all")
+            return true;
+        const raw = String(entry?.categories ?? entry?.category ?? "").toLowerCase();
+        if (raw === "")
+            return false;
+        if (cat === "development")
+            return /\b(development|ide|programming|debugger|revisioncontrol)\b/.test(raw);
+        if (cat === "internet")
+            return /\b(network|internet|webbrowser|email|instantmessaging)\b/.test(raw);
+        if (cat === "multimedia")
+            return /\b(audiovideo|audio|video|multimedia|music|graphics|photography)\b/.test(raw);
+        if (cat === "system")
+            return /\b(system|settings|utility|terminalemulator|consoleonly|monitor)\b/.test(raw);
+        return raw.includes(cat);
+    }
+
     function shellQuote(arg: var): string {
         return `'${String(arg).replace(/'/g, `'"'"'`)}'`;
     }
@@ -30,6 +67,13 @@ Searcher {
             return;
         }
         appDb.incrementFrequency(entry.id);
+        const appId = String(entry.id || "");
+        const appName = String(entry.name || entry.entry?.name || appId);
+        if (appId !== "") {
+            root.recentIds = [appId, ...root.recentIds.filter(x => x !== appId)].slice(0, 12);
+            root.lastLaunchedName = appName;
+            root.appLaunched(appId, appName);
+        }
 
         if (entry.runInTerminal) {
             runDetachedWithFallback([
@@ -40,10 +84,14 @@ Searcher {
         } else {
             runDetachedWithFallback([...entry.command], entry.workingDirectory);
         }
+
+        if (appName !== "")
+            Toaster.toast(qsTr("Launching %1").arg(appName), "", "rocket", Toast.Info, 2000);
     }
 
     function search(search: string): list<var> {
         const prefix = Config.launcher.specialPrefix;
+        const activeCat = root.categoryFilter;
 
         if (search.startsWith(`${prefix}i `)) {
             keys = ["id", "name"];
@@ -71,13 +119,18 @@ Searcher {
             weights = [0.65, 0.15, 0.12, 0.08];
 
             if (!search.startsWith(`${prefix}t `)) {
-                const installed = query(search).map(e => e.entry);
+                let installed = query(search).map(e => e.entry);
+                if (activeCat !== "")
+                    installed = installed.filter(a => root.matchesCategory(a, activeCat));
                 const catalog = CatalogApps.search(search, appDb.entries);
-                return catalog.length > 0 ? [...installed, ...catalog] : installed;
+                const filteredCatalog = activeCat !== "" ? catalog.filter(c => root.matchesCategory(c, activeCat)) : catalog;
+                return filteredCatalog.length > 0 ? [...installed, ...filteredCatalog] : installed;
             }
         }
 
-        const results = query(search.slice(prefix.length + 2)).map(e => e.entry);
+        let results = query(search.slice(prefix.length + 2)).map(e => e.entry);
+        if (activeCat !== "" && !search.startsWith(`${prefix}c `))
+            results = results.filter(a => root.matchesCategory(a, activeCat));
         if (search.startsWith(`${prefix}t `))
             return results.filter(a => a.runInTerminal);
         return results;

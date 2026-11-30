@@ -31,12 +31,16 @@ Singleton {
         if (!found)
             return;
         root.defaultEngine = found.id;
-        configWriteProc.payload = JSON.stringify({
+        const body = JSON.stringify({
             defaultEngine: root.defaultEngine,
             customEngines: root.customEngines
         }, null, 2);
-        if (!configWriteProc.running)
-            configWriteProc.running = true;
+        if (configWriteProc.running) {
+            configWriteProc.pendingPayload = body;
+            configWriteProc.pending = true;
+            return;
+        }
+        configWriteProc.begin(body);
     }
 
     function query(text: string): var {
@@ -75,12 +79,36 @@ Singleton {
     Process {
         id: configWriteProc
 
-        property string payload: ""
+        property string sending: ""
+        property string pendingPayload: ""
+        property bool pending: false
 
-        command: ["sh", "-c", 'set -e; mkdir -p "$(dirname "$HORNERO_WEBSEARCH_CFG")"; tmp="$HORNERO_WEBSEARCH_CFG.tmp.$$"; printf "%s" "$HORNERO_WEBSEARCH_BODY" > "$tmp"; mv -f "$tmp" "$HORNERO_WEBSEARCH_CFG"']
-        environment: ({
-                "HORNERO_WEBSEARCH_CFG": root.configPath,
-                "HORNERO_WEBSEARCH_BODY": configWriteProc.payload
-            })
+        function begin(jsonText: string): void {
+            sending = jsonText;
+            command = [
+                "sh", "-c",
+                'set -e; dir="$(dirname "$1")"; mkdir -p "$dir"; chmod 700 "$dir" 2>/dev/null || true; tmp="$(mktemp "$dir/.websearch.XXXXXX")"; chmod 600 "$tmp"; cat > "$tmp"; mv -f "$tmp" "$1"',
+                "--",
+                root.configPath
+            ];
+            stdinEnabled = true;
+            running = true;
+        }
+
+        running: false
+        stdinEnabled: true
+        onStarted: {
+            write(sending);
+            sending = "";
+            stdinEnabled = false;
+        }
+        onExited: {
+            if (pending) {
+                const next = pendingPayload;
+                pendingPayload = "";
+                pending = false;
+                begin(next);
+            }
+        }
     }
 }

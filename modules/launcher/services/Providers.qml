@@ -157,7 +157,7 @@ Singleton {
                     if (token.length === 0)
                         continue;
                     const route = `${actionPrefix}${token}`;
-                    const matched = text === route || text.startsWith(`${route} `) || (token === "?" && text.startsWith(route) && text.length > route.length);
+                    const matched = text === route || text.startsWith(`${route} `) || ((token === "?" || token === "=") && text.startsWith(route) && text.length > route.length);
                     if (matched && token.length > bestToken.length) {
                         best = p;
                         bestToken = token;
@@ -173,7 +173,7 @@ Singleton {
                     if (token.length === 0)
                         continue;
                     const route = token;
-                    const matched = text === route || text.startsWith(`${route} `) || (token === "?" && text.startsWith(route) && text.length > route.length);
+                    const matched = text === route || text.startsWith(`${route} `) || ((token === "?" || token === "=") && text.startsWith(route) && text.length > route.length);
                     if (matched && token.length > bestToken.length) {
                         best = p;
                         bestToken = token;
@@ -251,8 +251,10 @@ Singleton {
         registerProvider({
             "id": "calc",
             "prefix": "calc",
+            "aliases": ["="],
             "icon": "function",
-            "section": "calc",
+            "section": qsTr("Calculate"),
+            "bare": true,
             "query": text => {
                 const r = Calc.evaluate(text);
                 return [{

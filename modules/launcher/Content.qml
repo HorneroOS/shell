@@ -24,6 +24,8 @@ Item {
         const st = list.currentList?.state ?? "";
         if (list.showWallpapers)
             return qsTr("Wallpaper");
+        if (st === "plugin")
+            return Providers.providerFor(search.text)?.section || qsTr("Extension");
         return ({
                 "apps": qsTr("Launch"),
                 "actions": qsTr("Command"),
@@ -39,7 +41,7 @@ Item {
     }
 
     implicitWidth: listWrapper.width + padding * 2
-    implicitHeight: header.height + listWrapper.height + searchWrapper.height + padding * 2 + 1
+    implicitHeight: header.height + (categoryBar.visible ? categoryBar.implicitHeight + 8 : 0) + listWrapper.height + searchWrapper.height + padding * 2 + 1
 
     AtmosphereTexture {}
 
@@ -70,11 +72,51 @@ Item {
     }
 
     Rectangle {
+        id: headerRule
+
         anchors.top: header.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         height: 1
         color: Signal.palette.rule
+    }
+
+    Row {
+        id: categoryBar
+
+        readonly property var categories: [
+            { id: "", label: qsTr("All") },
+            { id: "development", label: qsTr("Development") },
+            { id: "internet", label: qsTr("Internet") },
+            { id: "multimedia", label: qsTr("Multimedia") },
+            { id: "system", label: qsTr("System") }
+        ]
+
+        visible: (list.currentList?.state ?? "apps") === "apps" && !list.showWallpapers
+        anchors.top: headerRule.bottom
+        anchors.topMargin: visible ? 8 : 0
+        anchors.left: parent.left
+        anchors.leftMargin: root.padding + 4
+        anchors.right: parent.right
+        anchors.rightMargin: root.padding + 4
+        spacing: Appearance.spacing.small
+
+        Repeater {
+            model: categoryBar.categories
+
+            delegate: ToggleButton {
+                id: catChip
+
+                required property var modelData
+
+                toggled: Apps.categoryFilter === modelData.id
+                label: modelData.label
+                accent: "signal"
+                horizontalPadding: Appearance.padding.normal
+                verticalPadding: Appearance.padding.smaller
+                onClicked: Apps.setCategoryFilter(catChip.modelData.id)
+            }
+        }
     }
 
     Item {
@@ -93,7 +135,7 @@ Item {
             content: root
             visibilities: root.visibilities
             panels: root.panels
-            maxHeight: root.maxHeight - searchWrapper.implicitHeight - header.height - root.padding * 3
+            maxHeight: root.maxHeight - searchWrapper.implicitHeight - header.height - (categoryBar.visible ? categoryBar.implicitHeight + 8 : 0) - root.padding * 3
             search: search
             padding: root.padding
             rounding: root.rounding
@@ -223,6 +265,7 @@ Item {
                 function onLauncherChanged(): void {
                     if (!root.visibilities.launcher) {
                         search.text = "";
+                        Apps.setCategoryFilter("");
                         // Closing the launcher (including the
                         // central Escape cascade) cancels any
                         // in-flight inline ask.
@@ -251,41 +294,40 @@ Item {
             label: qsTr("↑↓  ⏎  esc")
         }
 
-        Glyph {
+        Item {
             id: clearIcon
 
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
-            anchors.rightMargin: 12
+            anchors.rightMargin: 8
 
-            width: search.text ? implicitWidth : implicitWidth / 2
-            opacity: {
-                if (!search.text)
-                    return 0;
-                if (mouse.pressed)
-                    return 0.7;
-                if (mouse.containsMouse)
-                    return 0.8;
-                return 1;
-            }
+            implicitWidth: search.text ? 28 : 0
+            implicitHeight: 28
+            visible: search.text !== ""
+            opacity: search.text ? 1 : 0
 
-            name: "x"
-            color: Signal.palette.inkMuted
-
-            MouseArea {
+            Interactive {
                 id: mouse
 
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: search.text ? Qt.PointingHandCursor : undefined
-
+                radius: Appearance.rounding.small
+                disabled: !search.text
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear search")
 
-                onClicked: search.text = ""
+                function onClicked(): void {
+                    search.text = "";
+                    search.forceActiveFocus();
+                }
             }
 
-            Behavior on width {
+            Glyph {
+                anchors.centerIn: parent
+                name: "x"
+                color: Signal.palette.inkMuted
+                Accessible.ignored: true
+            }
+
+            Behavior on implicitWidth {
                 Anim {
                     duration: Appearance.anim.durations.short
                 }

@@ -82,7 +82,7 @@ def test_pane_assistant_section_and_javi_name():
     assert "Assistant (Hermes)" in PANE
     assert "Companions" in PANE  # platform collection pane (shell#713)
     assert "chatStreaming" in PANE and "chatHistoryLimit" in PANE
-    assert '"Javi"' in REGISTRY
+    assert '"Companions"' in REGISTRY and "Javi" in REGISTRY
 
 
 def test_bridge_sessions_and_panel_bar():

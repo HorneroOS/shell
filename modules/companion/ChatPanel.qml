@@ -1,8 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
-import qs.modules.companion
 import qs.components.controls
+import qs.components.motion
+import qs.modules.companion
 import qs.services
 import qs.config
 import QtQuick
@@ -49,24 +50,31 @@ Item {
         return AssistantCopy.t(key, root.lang);
     }
 
-    visible: root.bridge.chatOpen
+    visible: opacity > 0
     // Level C expands the same panel to the right; the layer surface
-    // is remapped by the host when `workbenchOpen` changes.
+    // tracks implicitWidth/implicitHeight smoothly without remapping.
     implicitWidth: root.cardWidth + (root.bridge.workbenchOpen ? bench.implicitWidth + Appearance.spacing.normal : 0)
     implicitHeight: card.implicitHeight
 
     Behavior on opacity {
-        NumberAnimation {
-            duration: Appearance.anim.durations.medium
-            easing.type: Easing.OutCubic
+        FadeAnim {
+            leaving: !root.bridge.chatOpen
+        }
+    }
+    Behavior on scale {
+        enabled: Choreography.spatial
+
+        MotionAnim {
+            kind: "settleFast"
         }
     }
     opacity: root.bridge.chatOpen ? 1 : 0
-    scale: root.bridge.chatOpen ? 1 : 0.96
+    scale: (root.bridge.chatOpen || !Choreography.spatial) ? 1 : 0.96
+    transformOrigin: Item.Bottom
 
     Timer {
         interval: 400
-        running: root.bridge.busy && !CompanionStore.reducedMotion
+        running: root.bridge.busy && !(Appearance.anim.reduced || CompanionStore.reducedMotion)
         repeat: true
         onTriggered: root.dotPhase = (root.dotPhase + 1) % 4
     }
@@ -216,7 +224,7 @@ Item {
                             implicitHeight: 8
                             radius: width / 2
                             color: root.statusColor()
-                            opacity: root.bridge.busy && !CompanionStore.reducedMotion ? (root.dotPhase % 2 === 0 ? 1 : 0.35) : 1
+                            opacity: root.bridge.busy && !(Appearance.anim.reduced || CompanionStore.reducedMotion) ? (root.dotPhase % 2 === 0 ? 1 : 0.35) : 1
                         }
 
                         StyledText {

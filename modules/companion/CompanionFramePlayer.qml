@@ -108,7 +108,7 @@ Item {
             asynchronous: true
             cache: true
             fillMode: Image.PreserveAspectFit
-            smooth: true
+            smooth: !(root.definition?.canvas?.pixelArt === true)
             source: "file://" + root.basePath + "/" + modelData
             sourceClipRect: root.frame && root.frame.clip ? Qt.rect(root.frame.clip[0], root.frame.clip[1], root.frame.clip[2], root.frame.clip[3]) : Qt.rect(0, 0, -1, -1)
             Accessible.ignored: true
@@ -125,7 +125,7 @@ Item {
             asynchronous: true
             cache: true
             fillMode: Image.PreserveAspectFit
-            smooth: true
+            smooth: !(root.definition?.canvas?.pixelArt === true)
             source: "file://" + root.basePath + "/" + modelData.file
             z: 2 + (modelData.zIndex || 0)
             Accessible.ignored: true

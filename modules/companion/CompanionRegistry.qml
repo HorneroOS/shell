@@ -59,7 +59,7 @@ Singleton {
         const loaded = [root._builtInJavi()];
         for (const key of Object.keys(root._definitions).sort())
             loaded.push(root._definitions[key]);
-        return loaded;
+        return Packs.dedupeCharacters(loaded);
     }
 
     readonly property var byKey: {
@@ -165,6 +165,8 @@ Singleton {
             printErrors: false
 
             onLoaded: {
+                if (root._loaders.indexOf(loader) < 0)
+                    return;
                 try {
                     const contribution = loader.contributionData;
                     const definition = Packs.sanitizeDefinition(JSON.parse(loader.text()), contribution.id);
@@ -180,6 +182,8 @@ Singleton {
                     next[contribution.key] = {
                         key: contribution.key,
                         pluginId: contribution.pluginId,
+                        pluginName: contribution.pluginName || contribution.pluginId,
+                        trust: contribution.trust || "",
                         characterId: contribution.id,
                         legacy: false,
                         available: true,

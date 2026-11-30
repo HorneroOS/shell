@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import qs.components.motion
 import qs.services
 import QtQuick
 
@@ -10,6 +11,10 @@ Item {
     id: root
 
     property string text: ""
+    property bool shown: true
+    // Preserve last non-empty text during exit FadeAnim so the bubble does
+    // not collapse to empty before fading out.
+    property string _renderedText: ""
     // Accent kind: "speech" (default), "alert" (warning/error says),
     // or "tip". Only the edge color changes; shape stays identical.
     property string kind: "speech"
@@ -21,6 +26,24 @@ Item {
 
     Accessible.role: Accessible.StaticText
     Accessible.name: root.text
+
+    onTextChanged: {
+        if (root.text !== "")
+            root._renderedText = root.text;
+    }
+    Component.onCompleted: {
+        if (root.text !== "")
+            root._renderedText = root.text;
+    }
+
+    visible: opacity > 0
+    opacity: root.shown && root.text !== "" ? 1 : 0
+
+    Behavior on opacity {
+        FadeAnim {
+            leaving: !root.shown || root.text === ""
+        }
+    }
 
     readonly property color bg: root.theme === "light" ? (Signal.light ? Signal.palette.lifted : Signal.palette.inverse) : root.theme === "pampa" ? (Signal.light ? Signal.palette.raised : Signal.palette.inverse) : (Signal.light ? Signal.palette.inverse : Signal.palette.panel)
     readonly property color fg: root.theme === "dark" ? (Signal.light ? Signal.palette.onInverse : Signal.palette.ink) : (Signal.light ? Signal.palette.ink : Signal.palette.onInverse)
@@ -36,7 +59,7 @@ Item {
         id: measure
 
         visible: false
-        text: root.text
+        text: root._renderedText
         textFormat: Text.PlainText
         font.pixelSize: 13
     }
@@ -58,7 +81,7 @@ Item {
             anchors.margins: 12
             anchors.topMargin: 10
             anchors.bottomMargin: 10
-            text: root.text
+            text: root._renderedText
             textFormat: Text.PlainText
             color: root.fg
             font.pixelSize: 13

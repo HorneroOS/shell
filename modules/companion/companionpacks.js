@@ -276,7 +276,7 @@ function sanitizeDefinition(raw, expectedId) {
             tool: _text(raw.provenance.tool, 120)
         } : ({ author: "", license: "", source: "", attribution: "", tool: "" }),
         preview: _safePath(raw.preview) ? raw.preview : "",
-        canvas: { width: width, height: height, anchors: anchors },
+        canvas: { width: width, height: height, anchors: anchors, pixelArt: raw.canvas.pixelArt === true },
         defaultSkin: raw.defaultSkin,
         skins: skins,
         capabilities: (Array.isArray(raw.capabilities) ? raw.capabilities : []).filter(c => CAPABILITIES.indexOf(c) >= 0),
@@ -437,4 +437,39 @@ function mergeAddons(definition, addons) {
             merged.habitat = addon.habitat;
     }
     return merged;
+}
+
+// Deduplicate a list of registered characters (built-in + plugin packs)
+// by key and canonical characterId, keeping the first/official entry.
+function dedupeCharacters(characters) {
+    if (!Array.isArray(characters))
+        return [];
+    const result = [];
+    const indexByCharId = {};
+    const seenKeys = {};
+    for (const entry of characters) {
+        if (!entry || typeof entry !== "object")
+            continue;
+        const key = typeof entry.key === "string" ? entry.key : "";
+        const charId = typeof entry.characterId === "string" && entry.characterId !== "" ? entry.characterId : key;
+        if (!key || seenKeys[key])
+            continue;
+        const existingIdx = indexByCharId[charId];
+        if (existingIdx !== undefined) {
+            const existing = result[existingIdx];
+            const entryOfficial = entry.legacy === true || entry.trust === "official";
+            const existingOfficial = existing.legacy === true || existing.trust === "official";
+            if (entryOfficial && !existingOfficial) {
+                delete seenKeys[existing.key];
+                seenKeys[key] = true;
+                result[existingIdx] = entry;
+            }
+            continue;
+        }
+        seenKeys[key] = true;
+        if (charId)
+            indexByCharId[charId] = result.length;
+        result.push(entry);
+    }
+    return result;
 }

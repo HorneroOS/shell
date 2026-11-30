@@ -96,6 +96,10 @@
           "minimum": 32,
           "maximum": 2048
         },
+        "pixelArt": {
+          "type": "boolean",
+          "default": false
+        },
         "anchors": {
           "type": "object",
           "minProperties": 2,

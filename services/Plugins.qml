@@ -735,21 +735,39 @@ Singleton {
     // Character contributions of enabled data-only packages. Listing
     // reads manifests only; definition files are loaded by the native
     // companion registry, never by package code (there is none run).
+    // Deduplicates by canonical characterId (and key), keeping the
+    // first/official validated entry so duplicate packages or reloads
+    // never show the same companion twice.
     function companionList(): var {
         const result = [];
-        for (const entry of root.entries) {
-            if (!entry || entry.enabled === false || entry.dataOnly !== true)
+        const byCharacterId = ({});
+        const seenKeys = new Set();
+        const ordered = root.entries.slice().sort((a, b) => {
+            const ao = a && a.trust === "official" ? 0 : 1;
+            const bo = b && b.trust === "official" ? 0 : 1;
+            return ao - bo;
+        });
+        for (const entry of ordered) {
+            if (!entry || entry.enabled === false || entry.installed === false || entry.dataOnly !== true)
                 continue;
             const companions = entry.contributes && Array.isArray(entry.contributes.companions) ? entry.contributes.companions : [];
-            for (const companion of companions)
-                result.push(Object.assign({}, companion, {
+            for (const companion of companions) {
+                const key = `${entry.id}:${companion.id}`;
+                if (seenKeys.has(key) || byCharacterId[companion.id])
+                    continue;
+                seenKeys.add(key);
+                const item = Object.assign({}, companion, {
                     pluginId: entry.id,
                     pluginName: entry.name || entry.id,
+                    trust: entry.trust || "",
                     version: entry.version || "",
-                    key: `${entry.id}:${companion.id}`,
+                    key: key,
                     definitionUrl: root.entrypointUrl(entry.id, companion.definition),
                     previewUrl: companion.preview ? root.entrypointUrl(entry.id, companion.preview) : ""
-                }));
+                });
+                byCharacterId[companion.id] = item;
+                result.push(item);
+            }
         }
         return result;
     }

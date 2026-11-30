@@ -63,6 +63,10 @@
         <translation>Leyendo el cursor…</translation>
     </message>
     <message>
+        <source>Cursor size adjustment requires Hyprland; managed by your compositor here.</source>
+        <translation>El ajuste del tamaño del cursor requiere Hyprland; acá lo gestiona tu compositor.</translation>
+    </message>
+    <message>
         <source>Cursor theme %1 · size %2 (from %3)</source>
         <translation>Tema del cursor %1 · tamaño %2 (de %3)</translation>
     </message>
@@ -103,6 +107,34 @@
         <translation>Movimiento</translation>
     </message>
     <message>
+        <source>Motion profile</source>
+        <translation>Perfil de movimiento</translation>
+    </message>
+    <message>
+        <source>Expressive</source>
+        <translation>Expresivo</translation>
+    </message>
+    <message>
+        <source>Balanced</source>
+        <translation>Equilibrado</translation>
+    </message>
+    <message>
+        <source>Performance</source>
+        <translation>Rendimiento</translation>
+    </message>
+    <message>
+        <source>Reduced Motion</source>
+        <translation>Movimiento reducido</translation>
+    </message>
+    <message>
+        <source>Motion profile: %1</source>
+        <translation>Perfil de movimiento: %1</translation>
+    </message>
+    <message>
+        <source>Active profile: %1 · Curve style: %2</source>
+        <translation>Perfil activo: %1 · Estilo de curva: %2</translation>
+    </message>
+    <message>
         <source>Animation speed</source>
         <translation>Velocidad de animación</translation>
     </message>
@@ -141,6 +173,10 @@
     <message>
         <source>Applies to the Hyprland cursor immediately and is restored at login; other apps pick up the size when they start.</source>
         <translation>Se aplica al cursor de Hyprland al instante y se restaura al iniciar sesión; las demás apps toman el tamaño al abrirse.</translation>
+    </message>
+    <message>
+        <source>Hyprland cursor tuning is unavailable on this compositor; nothing is faked.</source>
+        <translation>El ajuste del cursor de Hyprland no está disponible en este compositor; acá no se simula nada.</translation>
     </message>
 </context>
 <context>
@@ -411,6 +447,30 @@
     <message>
         <source>Controls choreography pacing, ambient effects, and transition richness across the shell and plugins.</source>
         <translation>Controla el ritmo de la coreografía, los efectos ambientales y la riqueza de las transiciones en el shell y los plugins.</translation>
+    </message>
+    <message>
+        <source>Curve style</source>
+        <translation>Estilo de curva</translation>
+    </message>
+    <message>
+        <source>Smooth</source>
+        <translation>Suave</translation>
+    </message>
+    <message>
+        <source>Snappy</source>
+        <translation>Ágil</translation>
+    </message>
+    <message>
+        <source>Lively</source>
+        <translation>Animado</translation>
+    </message>
+    <message>
+        <source>Curve style: %1</source>
+        <translation>Estilo de curva: %1</translation>
+    </message>
+    <message>
+        <source>Active profile: %1 · Curve style: %2</source>
+        <translation>Perfil activo: %1 · Estilo de curva: %2</translation>
     </message>
     <message>
         <source>Wallpaper transition</source>

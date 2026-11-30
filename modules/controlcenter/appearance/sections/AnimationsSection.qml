@@ -36,19 +36,23 @@ CollapsibleSection {
                 model: [
                     {
                         id: "expressive",
-                        label: qsTr("Expressive")
+                        label: qsTr("Expressive"),
+                        curveStyle: "lively"
                     },
                     {
                         id: "balanced",
-                        label: qsTr("Balanced")
+                        label: qsTr("Balanced"),
+                        curveStyle: "smooth"
                     },
                     {
                         id: "performance",
-                        label: qsTr("Performance")
+                        label: qsTr("Performance"),
+                        curveStyle: "snappy"
                     },
                     {
                         id: "reduced",
-                        label: qsTr("Reduced Motion")
+                        label: qsTr("Reduced Motion"),
+                        curveStyle: "snappy"
                     }
                 ]
 
@@ -58,11 +62,14 @@ CollapsibleSection {
                     text: modelData.label
                     toggle: true
                     checked: Appearance.anim.motionProfile === modelData.id
-                    disabled: root.systemOrGlobalReduced && modelData.id !== "reduced"
+                    disabled: SystemMotion.reduced && modelData.id !== "reduced"
                     type: TextButton.Tonal
                     Accessible.name: qsTr("Motion profile: %1").arg(modelData.label)
                     onClicked: {
                         Config.appearance.motionProfile = modelData.id;
+                        Config.appearance.anim.curveStyle = modelData.curveStyle;
+                        if (modelData.id !== "reduced" && Config.appearance.reducedMotion && !SystemMotion.reduced)
+                            Config.appearance.reducedMotion = false;
                         Config.save();
                     }
                 }
@@ -72,6 +79,55 @@ CollapsibleSection {
         StyledText {
             Layout.fillWidth: true
             text: root.systemOrGlobalReduced ? qsTr("System or accessibility reduced motion is active and overrides the motion profile.") : qsTr("Controls choreography pacing, ambient effects, and transition richness across the shell and plugins.")
+            font.pointSize: Appearance.font.size.small
+            color: Signal.palette.inkMuted
+            wrapMode: Text.WordWrap
+        }
+
+        StyledText {
+            text: qsTr("Curve style")
+            font.pointSize: Appearance.font.size.normal
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: [
+                    {
+                        id: "smooth",
+                        label: qsTr("Smooth")
+                    },
+                    {
+                        id: "snappy",
+                        label: qsTr("Snappy")
+                    },
+                    {
+                        id: "lively",
+                        label: qsTr("Lively")
+                    }
+                ]
+
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    toggle: true
+                    checked: Appearance.anim.curves.style === modelData.id
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Curve style: %1").arg(modelData.label)
+                    onClicked: {
+                        Config.appearance.anim.curveStyle = modelData.id;
+                        Config.save();
+                    }
+                }
+            }
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            text: qsTr("Active profile: %1 · Curve style: %2").arg(Appearance.anim.motionProfile).arg(Appearance.anim.curves.style)
             font.pointSize: Appearance.font.size.small
             color: Signal.palette.inkMuted
             wrapMode: Text.WordWrap
@@ -253,12 +309,14 @@ CollapsibleSection {
         TextButton {
             text: qsTr("Reset motion feel")
             type: TextButton.Tonal
-            enabled: Config.appearance.motionProfile !== "balanced" || Config.appearance.anim.curveStyle !== "smooth" || Math.abs(Config.appearance.anim.trailRatio - 1.6) > 0.005
+            disabled: Config.appearance.motionProfile === "balanced" && Config.appearance.anim.curveStyle === "smooth" && Math.abs(Config.appearance.anim.trailRatio - 1.6) <= 0.005 && !Config.appearance.reducedMotion
             Accessible.name: qsTr("Reset motion style to Smooth and trailing edge stretch to 1.6")
             onClicked: {
                 Config.appearance.motionProfile = "balanced";
                 Config.appearance.anim.curveStyle = "smooth";
                 Config.appearance.anim.trailRatio = 1.6;
+                if (Config.appearance.reducedMotion && !SystemMotion.reduced)
+                    Config.appearance.reducedMotion = false;
                 Config.save();
             }
         }

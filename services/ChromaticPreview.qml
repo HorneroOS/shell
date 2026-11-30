@@ -30,8 +30,11 @@ import "chromaticcli.js" as Cli
 Singleton {
     id: root
 
+    // Live colour mode tracked only while not previewing, so a hover/live
+    // preview of an opposite-mode scheme cannot overwrite request.currentMode.
+    property string _liveMode: Signal.themeMode === "light" ? "light" : "dark"
     // Working copy of Config.appearance.chromatic (+ image path / seeds).
-    property var request: Cli.normalise(Config.appearance.chromatic, Signal.themeMode)
+    property var request: Cli.normalise(Config.appearance.chromatic, _liveMode)
     // Last good helper document: {scheme, analysis, inference, gates,
     // adjustments, fingerprint, request} or null.
     property var result: null
@@ -293,6 +296,7 @@ Singleton {
     onHelperAvailableChanged: _variantTrigger.restart()
     onRequestChanged: _variantTrigger.restart()
     onWallpaperChanged: _variantTrigger.restart()
+    onPerModeChanged: _variantTrigger.restart()
 
     Timer {
         id: _variantTrigger
@@ -321,7 +325,10 @@ Singleton {
             })
     }
 
-    Component.onCompleted: _loadEngine()
+    Component.onCompleted: {
+        _liveMode = Signal.themeMode === "light" ? "light" : "dark";
+        _loadEngine();
+    }
 
     property bool _again: false
     property string _idleToken: ""
@@ -344,7 +351,7 @@ Singleton {
 
     // Reset the working copy from the saved preferences.
     function reset(): void {
-        request = Cli.normalise(Config.appearance.chromatic, Signal.themeMode);
+        request = Cli.normalise(Config.appearance.chromatic, root._liveMode);
         regenerate();
     }
 
@@ -355,13 +362,13 @@ Singleton {
             r.path = String(pathOrSeeds ?? "");
         else if (kind === "seed")
             r.seeds = Array.isArray(pathOrSeeds) ? pathOrSeeds : [String(pathOrSeeds)];
-        _change(Cli.normalise(r, Signal.themeMode));
+        _change(Cli.normalise(r, root._liveMode));
     }
 
     function set(key: string, value: var): void {
         const r = JSON.parse(JSON.stringify(request));
         r[key] = value;
-        _change(Cli.normalise(r, Signal.themeMode));
+        _change(Cli.normalise(r, root._liveMode));
     }
 
     // A user change: choosing what is already applied does nothing, anything
@@ -383,6 +390,12 @@ Singleton {
         }
         _applyWanted = true;
         applyQuiet.restart();
+    }
+
+    // Per-mode preference changed: rebuild candidate and auto-apply when quiet.
+    function applyPerModeChange(): void {
+        _applyWanted = true;
+        regenerate();
     }
 
     function regenerate(): void {
@@ -453,7 +466,7 @@ Singleton {
             "active": Config.appearance.theme === "hornero-chromatic",
             "themeId": Signal.themeId,
             "prefs": root._prefsCopy(),
-            "request": Cli.normalise(Config.appearance.chromatic, Signal.themeMode)
+            "request": Cli.normalise(Config.appearance.chromatic, root._liveMode)
         };
     }
 
@@ -832,6 +845,27 @@ Singleton {
                     Undo.report("chromatic", qsTr("Chromatic did not change"), root.notice);
             }
             root._runQueuedOff();
+        }
+    }
+
+    Connections {
+        target: Signal
+
+        function onThemeModeChanged(): void {
+            if (Signal.previewing || Signal._snapshot !== null)
+                return;
+            const nextMode = Signal.themeMode === "light" ? "light" : "dark";
+            const changed = root._liveMode !== nextMode || root.request.currentMode !== nextMode;
+            if (!changed)
+                return;
+            root._liveMode = nextMode;
+            if (root.request.currentMode !== nextMode) {
+                const r = JSON.parse(JSON.stringify(root.request));
+                r.currentMode = nextMode;
+                root.request = r;
+            }
+            if (root.helperAvailable || root._engine)
+                root.regenerate();
         }
     }
 

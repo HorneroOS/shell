@@ -96,7 +96,7 @@ ColumnLayout {
             Repeater {
                 model: root.seeds
 
-                StyledRect {
+                Rectangle {
                     id: seedChip
 
                     required property var modelData
@@ -107,15 +107,25 @@ ColumnLayout {
                     radius: Appearance.rounding.small
                     color: Signal.layer(Signal.palette.raised, 1)
                     border.width: 1
-                    border.color: activeFocus ? Signal.palette.focus : Signal.palette.rule
+                    border.color: (activeFocus && FocusMode.keyboard) ? Signal.palette.focus : Signal.palette.rule
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Use %1 as the accent, found %2 of the image").arg(modelData.hex).arg(Math.round((modelData.share ?? 0) * 100) + "%")
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            FocusMode.reportFocus(seedMouse.pressed);
+                    }
+                    Keys.onTabPressed: event => FocusMode.handleTab(seedChip, event, false)
+                    Keys.onBacktabPressed: event => FocusMode.handleTab(seedChip, event, true)
                     Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
+                        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             root.seedChosen(modelData.hex);
                             event.accepted = true;
                         }
+                    }
+
+                    FocusRing {
+                        radius: seedChip.radius + 2
                     }
 
                     Row {
@@ -140,8 +150,14 @@ ColumnLayout {
                     }
 
                     MouseArea {
+                        id: seedMouse
+
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
+                        onPressed: {
+                            FocusMode.reportPointer();
+                            seedChip.forceActiveFocus(Qt.MouseFocusReason);
+                        }
                         onClicked: root.seedChosen(seedChip.modelData.hex)
                     }
                 }

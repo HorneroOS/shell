@@ -342,49 +342,127 @@ function costText(entry, telemetry, es) {
     return parts.join("\n");
 }
 
-function _confinedPayloadPath(candidate, pluginId) {
-    if (typeof candidate !== "string" || !pluginId || candidate.charAt(0) !== "/")
+var DEFAULT_SYSTEM_PLUGIN_ROOTS = ["/usr/share/hornero/plugins", "/usr/local/share/hornero/plugins"];
+var SCREENSHOT_IMAGE_EXT = /\.(?:png|jpg|jpeg|webp)$/i;
+
+function _validPluginId(id) {
+    return typeof id === "string" && id.length > 0 && id !== "." && id !== ".."
+        && id.indexOf("/") < 0 && id.indexOf("\\") < 0 && id.indexOf("..") < 0
+        && !/[\u0000-\u001f\u007f]/.test(id);
+}
+
+function _isCanonicalAbsPath(path) {
+    if (typeof path !== "string" || path.length <= 1 || path.charAt(0) !== "/" || path.charAt(path.length - 1) === "/")
+        return false;
+    if (path.indexOf("\\") >= 0 || path.indexOf("//") >= 0 || /[\u0000-\u001f\u007f]/.test(path))
+        return false;
+    var segments = path.split("/");
+    for (var i = 1; i < segments.length; i++) {
+        if (segments[i] === "." || segments[i] === "..")
+            return false;
+    }
+    return true;
+}
+
+function _hasAllowedImageExtension(path) {
+    if (typeof path !== "string" || !SCREENSHOT_IMAGE_EXT.test(path))
+        return false;
+    var lastSlash = path.lastIndexOf("/");
+    var base = lastSlash >= 0 ? path.slice(lastSlash + 1) : path;
+    return base.replace(SCREENSHOT_IMAGE_EXT, "").length > 0;
+}
+
+function _isSafeScreenshotRelPath(path) {
+    if (typeof path !== "string" || path === "" || path.length > 240)
+        return false;
+    if (path.charAt(0) === "/" || path.charAt(path.length - 1) === "/")
+        return false;
+    if (path.indexOf("\\") >= 0 || path.indexOf("//") >= 0 || /[\u0000-\u001f\u007f]/.test(path))
+        return false;
+    var segments = path.split("/");
+    for (var i = 0; i < segments.length; i++) {
+        if (segments[i] === "" || segments[i] === "." || segments[i] === "..")
+            return false;
+    }
+    return _hasAllowedImageExtension(path);
+}
+
+function _isSafeScreenshotFile(filePath) {
+    return _isCanonicalAbsPath(filePath) && _hasAllowedImageExtension(filePath);
+}
+
+function _normalizedSystemRoots(allowedSystemRoots) {
+    var list = isList(allowedSystemRoots) ? asArray(allowedSystemRoots) : DEFAULT_SYSTEM_PLUGIN_ROOTS;
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        if (typeof r !== "string" || r === "")
+            continue;
+        var clean = r.length > 1 ? r.replace(/\/+$/, "") : r;
+        if (_isCanonicalAbsPath(clean) && out.indexOf(clean) < 0)
+            out.push(clean);
+    }
+    return out;
+}
+
+function _isAllowedSystemPayloadPath(candidate, pluginId, allowedSystemRoots) {
+    if (!_validPluginId(pluginId) || !_isCanonicalAbsPath(candidate))
+        return false;
+    var roots = _normalizedSystemRoots(allowedSystemRoots);
+    for (var i = 0; i < roots.length; i++) {
+        if (candidate === roots[i] + "/store/" + pluginId)
+            return true;
+    }
+    return false;
+}
+
+function _confinedPayloadPath(candidate, pluginId, allowedBaseDir, allowedSystemRoots) {
+    if (!_validPluginId(pluginId) || !_isCanonicalAbsPath(candidate))
         return "";
-    if (candidate.indexOf("..") >= 0 || candidate.indexOf("\\") >= 0 || candidate.indexOf("//") >= 0 || /[\u0000-\u001f\u007f]/.test(candidate))
-        return "";
-    if (candidate.slice(-pluginId.length - 1) !== "/" + pluginId)
-        return "";
-    return candidate;
+    if (_isCanonicalAbsPath(allowedBaseDir) && candidate === allowedBaseDir + "/" + pluginId)
+        return candidate;
+    if (_isAllowedSystemPayloadPath(candidate, pluginId, allowedSystemRoots))
+        return candidate;
+    return "";
 }
 
 // Screenshots for a catalogue row: local files horneroctl hash-verified
 // and cached (screenshot_files), or packaged previews of an installed
 // copy (supporting per-entry payloadDir resolver, path map, direct
-// payload path, or legacy pluginsDir). Never a remote URL.
-function screenshotSources(catalogueEntry, pluginsDirOrResolver, installed) {
+// system payload path, or legacy pluginsDir). Never a remote URL.
+function screenshotSources(catalogueEntry, pluginsDirOrResolver, installed, allowedSystemRoots) {
     var e = catalogueEntry || {};
     var out = [];
     asArray(e.screenshot_files).forEach(function (s) {
-        if (s && typeof s.file === "string" && s.file.charAt(0) === "/" && s.file.indexOf("..") < 0)
+        if (s && _isSafeScreenshotFile(s.file))
             out.push({ source: "file://" + s.file, alt: String(s.alt || e.name || e.id || "") });
     });
     var decision = (installed && typeof installed === "object" && (installed.user_decision || installed.userDecision))
         || (e.local && e.local.user_decision) || "";
     var isInstalled = !!installed && decision !== "removed" && (typeof installed !== "object" || installed.installed !== false);
-    if (out.length === 0 && isInstalled && e.marketplace && isList(e.marketplace.screenshots)) {
+    if (out.length === 0 && isInstalled && _validPluginId(e.id) && e.marketplace && isList(e.marketplace.screenshots)) {
         var baseDir = "";
         if (typeof pluginsDirOrResolver === "function") {
-            baseDir = String(pluginsDirOrResolver(e.id) || "");
+            var resolved = String(pluginsDirOrResolver(e.id) || "");
+            if (_isCanonicalAbsPath(resolved))
+                baseDir = resolved;
         } else if (pluginsDirOrResolver && typeof pluginsDirOrResolver === "object") {
-            baseDir = String(pluginsDirOrResolver[e.id] || "");
+            var mapped = String(pluginsDirOrResolver[e.id] || "");
+            if (_isCanonicalAbsPath(mapped))
+                baseDir = mapped;
         } else if (typeof pluginsDirOrResolver === "string" && pluginsDirOrResolver !== "") {
-            if (_confinedPayloadPath(pluginsDirOrResolver, e.id)) {
+            if (_isAllowedSystemPayloadPath(pluginsDirOrResolver, e.id, allowedSystemRoots)) {
                 baseDir = pluginsDirOrResolver;
-            } else {
-                var fromEntry = _confinedPayloadPath(installed && installed.path, e.id)
-                    || _confinedPayloadPath(e.path, e.id)
-                    || _confinedPayloadPath(e.local && e.local.path, e.id);
+            } else if (_isCanonicalAbsPath(pluginsDirOrResolver)) {
+                var fromEntry = _confinedPayloadPath(installed && installed.path, e.id, pluginsDirOrResolver, allowedSystemRoots)
+                    || _confinedPayloadPath(e.path, e.id, pluginsDirOrResolver, allowedSystemRoots)
+                    || _confinedPayloadPath(e.local && e.local.path, e.id, pluginsDirOrResolver, allowedSystemRoots);
                 baseDir = fromEntry || (pluginsDirOrResolver + "/" + e.id);
             }
         }
         if (baseDir !== "") {
             asArray(e.marketplace.screenshots).forEach(function (s) {
-                if (s && typeof s.path === "string" && s.path.indexOf("..") < 0 && s.path.charAt(0) !== "/")
+                if (s && _isSafeScreenshotRelPath(s.path))
                     out.push({ source: "file://" + baseDir + "/" + s.path, alt: String(s.alt || e.name || e.id || "") });
             });
         }

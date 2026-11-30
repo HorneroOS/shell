@@ -342,3 +342,115 @@ def test_composition_parsing_and_multi_root_store_helpers():
     assert "property bool catalogueOffline:" in STORE
     assert "property var compositionProfiles:" in STORE
     assert "property var compositionPlugins:" in STORE
+
+
+def test_screenshot_sources_strict_confinement_and_path_validation():
+    plugins_dir = "/home/user/.local/share/quickshell/plugins"
+    entry = {"id": "foo", "name": "Foo", "marketplace": {"screenshots": [{"path": "assets/shot.png", "alt": "Shot"}]}}
+
+    # Outside arbitrary path and non-canonical /./ segment must fall back to pluginsDir/id.
+    for bad_path in (
+        "/tmp/evil/foo",
+        "/usr/share/hornero/plugins/store/./foo",
+        "/usr/share/hornero/plugins/store/../store/foo",
+        "/usr/share/hornero/plugins/store//foo",
+        "/usr/share/hornero/plugins/store/foo/",
+        "/usr/share/hornero/plugins/store\\foo",
+        "/usr/share/hornero/plugins/store/foo\n",
+        "/usr/share/hornero/plugins/store/foo\x00",
+    ):
+        got = run_js(
+            "return screenshotSources(D.e, D.dir, D.inst);",
+            {"e": entry, "dir": plugins_dir, "inst": {"installed": True, "path": bad_path}},
+        )
+        assert got == [{"source": f"file://{plugins_dir}/foo/assets/shot.png", "alt": "Shot"}], bad_path
+
+    # Canonical allowed system roots (default and custom) are accepted.
+    for ok_sys in (
+        "/usr/share/hornero/plugins/store/foo",
+        "/usr/local/share/hornero/plugins/store/foo",
+    ):
+        got = run_js(
+            "return screenshotSources(D.e, D.dir, D.inst);",
+            {"e": entry, "dir": plugins_dir, "inst": {"installed": True, "path": ok_sys}},
+        )
+        assert got == [{"source": f"file://{ok_sys}/assets/shot.png", "alt": "Shot"}], ok_sys
+
+    custom_got = run_js(
+        "return screenshotSources(D.e, D.dir, D.inst, ['/opt/hornero/plugins']);",
+        {"e": entry, "dir": plugins_dir, "inst": {"installed": True, "path": "/opt/hornero/plugins/store/foo"}},
+    )
+    assert custom_got == [{"source": "file:///opt/hornero/plugins/store/foo/assets/shot.png", "alt": "Shot"}]
+
+    # A plugin named "plugins" must never confuse pluginsDir basename with a payload path.
+    plugins_named = {"id": "plugins", "name": "Plugins", "marketplace": {"screenshots": [{"path": "assets/shot.png", "alt": "Shot"}]}}
+    assert run_js(
+        "return screenshotSources(D.e, D.dir, {installed: true});",
+        {"e": plugins_named, "dir": plugins_dir},
+    ) == [{"source": f"file://{plugins_dir}/plugins/assets/shot.png", "alt": "Shot"}]
+    assert run_js(
+        "return screenshotSources(D.e, '/usr/share/hornero/plugins/store/plugins', true);",
+        {"e": plugins_named},
+    ) == [{"source": "file:///usr/share/hornero/plugins/store/plugins/assets/shot.png", "alt": "Shot"}]
+
+    # Unsafe marketplace.screenshots[].path values must be rejected; safe raster images (case-insensitive) kept.
+    bad_rel_paths = [
+        "assets\\evil.png",
+        "assets//evil.png",
+        "assets/evil.png\n",
+        "assets/evil.png\x00",
+        "assets/./shot.png",
+        "./shot.png",
+        "../shot.png",
+        "/abs.png",
+        "assets/shot.png/",
+        "assets/evil.svg",
+        "assets/evil.qml",
+        "assets/evil.gif",
+        ".png",
+        "",
+    ]
+    good_rel_paths = ["assets/a.png", "assets/b.JPG", "assets/c.jpeg", "assets/d.webp"]
+    shots_entry = {
+        "id": "foo",
+        "name": "Foo",
+        "marketplace": {"screenshots": [{"path": p, "alt": p} for p in bad_rel_paths + good_rel_paths]},
+    }
+    rel_got = run_js(
+        "return screenshotSources(D.e, D.dir, {installed: true});",
+        {"e": shots_entry, "dir": plugins_dir},
+    )
+    assert rel_got == [
+        {"source": f"file://{plugins_dir}/foo/{p}", "alt": p} for p in good_rel_paths
+    ]
+
+    # Unsafe screenshot_files[].file values must be rejected; canonical raster files kept.
+    bad_files = [
+        "/tmp/cache//evil.png",
+        "/tmp/cache\\evil.png",
+        "/tmp/cache/evil.png\n",
+        "/tmp/cache/evil.png\x00",
+        "/tmp/cache/./evil.png",
+        "/tmp/cache/../evil.png",
+        "/tmp/cache/evil.svg",
+        "/tmp/cache/evil.qml",
+        "relative/evil.png",
+        "/tmp/cache/evil.png/",
+        "/tmp/cache/.png",
+        "",
+    ]
+    good_files = [
+        "/tmp/cache/ok.png",
+        "/tmp/cache/ok.PNG",
+        "/tmp/cache/ok.jpg",
+        "/tmp/cache/ok.jpeg",
+        "/tmp/cache/ok.webp",
+    ]
+    files_entry = {
+        "id": "foo",
+        "name": "Foo",
+        "screenshot_files": [{"file": f, "alt": f} for f in bad_files + good_files],
+    }
+    files_got = run_js("return screenshotSources(D.e, D.dir, false);", {"e": files_entry, "dir": plugins_dir})
+    assert files_got == [{"source": f"file://{f}", "alt": f} for f in good_files]
+

@@ -399,6 +399,7 @@ Item {
                     id: dspStatusPill
 
                     Layout.fillWidth: true
+                    implicitWidth: 0
                     implicitHeight: Math.max(24, dspStatusRow.implicitHeight + Appearance.padding.small)
                     pressed: dspStateLayer.pressed
                     hovered: dspStateLayer.containsMouse
@@ -440,7 +441,9 @@ Item {
                         RowLayout {
                             id: dspStatusRow
 
-                            anchors.fill: parent
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
                             anchors.leftMargin: Appearance.padding.small
                             anchors.rightMargin: Appearance.padding.small
                             spacing: Appearance.spacing.small

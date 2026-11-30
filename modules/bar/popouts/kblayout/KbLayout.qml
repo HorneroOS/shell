@@ -94,10 +94,9 @@ ColumnLayout {
 
             Interactive {
                 id: layer
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                implicitHeight: Math.max(24, parent.height - 4)
+                anchors.fill: parent
+                anchors.topMargin: 2
+                anchors.bottomMargin: 2
 
                 radius: Appearance.rounding.small
                 disabled: rowItem.isDisabled

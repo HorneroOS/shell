@@ -312,7 +312,7 @@ ColumnLayout {
             Rectangle {
                 id: sheen
 
-                visible: root.visible && root.charging && !root.reducedMotion && Choreography.ambientIntensity > 0
+                visible: root.charging && !root.reducedMotion && root.visible && Choreography.ambientIntensity > 0
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: Math.max(24, fill.width * 0.35)

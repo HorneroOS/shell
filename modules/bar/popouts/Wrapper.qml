@@ -150,6 +150,8 @@ AnchoredSurface {
         if (!hasCurrent) {
             keyboardIntent = false;
             closeGrace.stop();
+        } else if (currentName === "wirelesspassword") {
+            keyboardIntent = true;
         }
     }
     onKeyboardFocusedChanged: {
@@ -237,22 +239,6 @@ AnchoredSurface {
         active: Compositor.isHyprland && root.isDetached && !root._drawersManaged
         windows: [QsWindow.window]
         onCleared: root.close()
-    }
-
-    Binding {
-        when: root.isDetached
-
-        target: QsWindow.window
-        property: "WlrLayershell.keyboardFocus"
-        value: Compositor.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
-    }
-
-    Binding {
-        when: root.hasCurrent && root.currentName === "wirelesspassword"
-
-        target: QsWindow.window
-        property: "WlrLayershell.keyboardFocus"
-        value: Compositor.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
     }
 
     Content {

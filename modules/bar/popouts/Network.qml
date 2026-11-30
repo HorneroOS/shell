@@ -437,6 +437,8 @@ ColumnLayout {
         id: rescanTactile
 
         visible: root.view === "wireless"
+        implicitWidth: rescanBtn.implicitWidth + Appearance.padding.normal * 2
+        implicitHeight: rescanSurface.implicitHeight
         Layout.preferredHeight: visible ? rescanSurface.implicitHeight : 0
         Layout.topMargin: visible ? Appearance.spacing.small : 0
         Layout.fillWidth: true

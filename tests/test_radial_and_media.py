@@ -81,7 +81,7 @@ def test_battery_circular_ring_and_no_false_low_flash():
     assert "readonly property bool low: root.ready && !root.charging && root.level <= 0.2" in gauge
     assert "shownLevel" in gauge
     # Charging sheen gated by visibility, reducedMotion, and ambientIntensity using Choreography curve.
-    assert "visible: root.visible && root.charging && !root.reducedMotion && Choreography.ambientIntensity > 0" in gauge
+    assert "visible: root.charging && !root.reducedMotion && root.visible && Choreography.ambientIntensity > 0" in gauge
     assert "running: root.visible && root.charging && !root.reducedMotion && Choreography.ambientIntensity > 0" in gauge
     assert "Choreography.curves.standard" in gauge
     assert "Easing.InOutQuad" not in gauge

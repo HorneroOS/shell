@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import "."
 import ".."
 import "../components"
 import "displays_helpers.js" as DisplaysHelpers

@@ -7,6 +7,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.components.containers
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.utils
@@ -238,45 +239,47 @@ Item {
                         }
                     }
 
-                    Glyph {
+                    Item {
                         id: clearIcon
 
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.right: parent.right
-                        anchors.rightMargin: Appearance.padding.normal
+                        anchors.rightMargin: Appearance.padding.small
 
-                        width: searchField.text ? implicitWidth : implicitWidth / 2
-                        opacity: {
-                            if (!searchField.text)
-                                return 0;
-                            if (clearMouse.pressed)
-                                return 0.7;
-                            if (clearMouse.containsMouse)
-                                return 0.8;
-                            return 1;
-                        }
+                        implicitWidth: searchField.text ? 28 : 0
+                        implicitHeight: 28
+                        visible: searchField.text !== ""
+                        opacity: searchField.text ? 1 : 0
 
-                        name: "x"
-                        color: Signal.palette.inkMuted
-
-                        MouseArea {
+                        Interactive {
                             id: clearMouse
 
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: searchField.text ? Qt.PointingHandCursor : undefined
+                            radius: Appearance.rounding.small
+                            disabled: !searchField.text
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Clear application search")
 
-                            onClicked: searchField.text = ""
+                            function onClicked(): void {
+                                searchField.text = "";
+                                searchField.forceActiveFocus();
+                            }
                         }
 
-                        Behavior on width {
+                        Glyph {
+                            anchors.centerIn: parent
+                            name: "x"
+                            color: Signal.palette.inkMuted
+                            Accessible.ignored: true
+                        }
+
+                        Behavior on implicitWidth {
                             Anim {
                                 duration: Appearance.anim.durations.short
                             }
                         }
 
                         Behavior on opacity {
-                            Anim {
+                            FadeAnim {
                                 duration: Appearance.anim.durations.short
                             }
                         }
@@ -321,10 +324,7 @@ Item {
                             opacity: 0
 
                             Behavior on opacity {
-                                NumberAnimation {
-                                    duration: 1000
-                                    easing.type: Easing.OutCubic
-                                }
+                                FadeAnim {}
                             }
 
                             Component.onCompleted: {

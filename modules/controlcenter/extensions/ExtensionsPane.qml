@@ -315,6 +315,33 @@ Item {
         return qsTr("Version history:\n%1").arg(marketplace.changelog.map(item => `${item.version}: ${item.notes}`).join("\n"));
     }
 
+    function pluginRootDir(pluginId): string {
+        const id = String(pluginId || "");
+        if (!id)
+            return "";
+        return typeof Plugins.payloadDir === "function" ? Plugins.payloadDir(id) : `${Plugins.pluginsDir}/${id}`;
+    }
+
+    function pluginParentDir(pluginId): string {
+        const dir = root.pluginRootDir(pluginId);
+        const id = String(pluginId || "");
+        if (dir && id && dir.endsWith(`/${id}`))
+            return dir.slice(0, -(id.length + 1));
+        return Plugins.pluginsDir;
+    }
+
+    function isReauthRequired(entry): bool {
+        return !!entry && (entry.reauth_required === true || entry.reauthRequired === true);
+    }
+
+    function isUserRemoved(entry): bool {
+        return !!entry && String(entry.user_decision ?? entry.userDecision ?? "") === "removed";
+    }
+
+    function isBundled(entry): bool {
+        return !!entry && String(entry.scope ?? "") === "system";
+    }
+
     // Static previews (shell#379): screenshot image files shipped in
     // an installed package, shown as plain Images. No plugin
     // entrypoint is ever loaded to render a preview; a catalogue
@@ -327,8 +354,11 @@ Item {
         const installed = root.installedEntry(entry.id);
         if (!installed)
             return [];
+        const dir = root.pluginRootDir(entry.id);
+        if (!dir)
+            return [];
         return marketplace.screenshots.map(shot => ({
-            source: `file://${Plugins.pluginsDir}/${entry.id}/${shot.path}`,
+            source: `file://${dir}/${shot.path}`,
             alt: shot.alt || qsTr("Screenshot of %1").arg(entry.name || entry.id)
         }));
     }
@@ -808,8 +838,46 @@ Item {
                                         spacing: Appearance.spacing.small
 
                                         ExtensionChip {
-                                            label: Plugins.safeMode && row.entry.enabled ? qsTr("Safe mode") : !row.entry.enabled && !row.entry.requestedEnabled ? qsTr("Disabled") : row.entry.state === "loaded" ? qsTr("Loaded") : row.entry.state === "failed" ? qsTr("Failed") : row.entry.state === "blocked" ? qsTr("Blocked") : qsTr("Pending")
-                                            tone: !row.entry.enabled && !row.entry.requestedEnabled ? "neutral" : row.entry.state === "loaded" ? "good" : row.entry.state === "failed" || row.entry.state === "blocked" ? "bad" : "neutral"
+                                            label: Plugins.safeMode && row.entry.enabled
+                                                ? qsTr("Safe mode")
+                                                : root.isReauthRequired(row.entry)
+                                                ? qsTr("Re-authorize")
+                                                : root.isUserRemoved(row.entry)
+                                                ? qsTr("Removed")
+                                                : !row.entry.enabled && !row.entry.requestedEnabled
+                                                ? qsTr("Disabled")
+                                                : row.entry.state === "loaded"
+                                                ? qsTr("Loaded")
+                                                : row.entry.state === "failed"
+                                                ? qsTr("Failed")
+                                                : row.entry.state === "blocked"
+                                                ? qsTr("Blocked")
+                                                : qsTr("Pending")
+                                            tone: root.isReauthRequired(row.entry) || row.entry.state === "failed" || row.entry.state === "blocked"
+                                                ? "bad"
+                                                : (!row.entry.enabled && !row.entry.requestedEnabled) || root.isUserRemoved(row.entry)
+                                                ? "neutral"
+                                                : row.entry.state === "loaded"
+                                                ? "good"
+                                                : "neutral"
+                                        }
+
+                                        ExtensionChip {
+                                            visible: root.isReauthRequired(row.entry)
+                                            label: qsTr("reauth-required")
+                                            icon: "alert-triangle"
+                                            tone: "bad"
+                                            Accessible.role: Accessible.StaticText
+                                            Accessible.name: qsTr("Re-authorization required")
+                                        }
+
+                                        ExtensionChip {
+                                            visible: root.isBundled(row.entry)
+                                            label: qsTr("Bundled")
+                                            icon: "folders"
+                                            tone: "neutral"
+                                            Accessible.role: Accessible.StaticText
+                                            Accessible.name: qsTr("Bundled system extension")
                                         }
 
                                         ExtensionChip {
@@ -903,6 +971,52 @@ Item {
                                 text: row.entry.detail ?? ""
                                 font.pointSize: Appearance.font.size.small
                                 color: Signal.palette.alert
+                                wrapMode: Text.Wrap
+                            }
+
+                            StyledRect {
+                                Layout.fillWidth: true
+                                visible: root.isReauthRequired(row.entry)
+                                implicitHeight: reauthBannerRow.implicitHeight + Appearance.padding.normal * 2
+                                radius: Appearance.rounding.small
+                                color: Signal.palette.alertWell
+                                border.width: 1
+                                border.color: Signal.palette.alert
+
+                                Accessible.role: Accessible.AlertMessage
+                                Accessible.name: reauthBannerText.text
+
+                                RowLayout {
+                                    id: reauthBannerRow
+
+                                    anchors.fill: parent
+                                    anchors.margins: Appearance.padding.normal
+                                    spacing: Appearance.spacing.small
+
+                                    Glyph {
+                                        name: "alert-triangle"
+                                        color: Signal.palette.onAlertWell
+                                        font.pointSize: Appearance.font.size.normal
+                                    }
+
+                                    StyledText {
+                                        id: reauthBannerText
+
+                                        Layout.fillWidth: true
+                                        text: qsTr("Capabilities expanded on update; review declared permissions and re-authorize this extension before enabling it again.")
+                                        font.pointSize: Appearance.font.size.small
+                                        color: Signal.palette.onAlertWell
+                                        wrapMode: Text.Wrap
+                                    }
+                                }
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                visible: root.isUserRemoved(row.entry)
+                                text: qsTr("Removed from your user session (bundled system files remain on disk). Enable to restore.")
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.inkMuted
                                 wrapMode: Text.Wrap
                             }
 
@@ -1248,7 +1362,17 @@ Item {
                                 }
 
                                 TextButton {
-                                    visible: !row.entry.enabled && !row.entry.requestedEnabled && root.pendingEnable !== row.entry.id
+                                    visible: !row.entry.enabled && root.isReauthRequired(row.entry) && root.pendingEnable !== row.entry.id
+                                    enabled: !ExtensionStore.busy
+                                    text: qsTr("Re-authorize…")
+                                    type: TextButton.Tonal
+                                    onClicked: {
+                                        root.pendingEnable = row.entry.id;
+                                    }
+                                }
+
+                                TextButton {
+                                    visible: !row.entry.enabled && !root.isReauthRequired(row.entry) && root.pendingEnable !== row.entry.id
                                     enabled: !ExtensionStore.busy
                                     text: qsTr("Enable…")
                                     type: TextButton.Tonal
@@ -1291,7 +1415,7 @@ Item {
                                 }
 
                                 TextButton {
-                                    visible: root.pendingCatalogAction !== "remove:" + row.entry.id
+                                    visible: !root.isUserRemoved(row.entry) && root.pendingCatalogAction !== "remove:" + row.entry.id
                                     enabled: !ExtensionStore.busy
                                     text: qsTr("Remove…")
                                     type: TextButton.Text
@@ -1614,10 +1738,10 @@ Item {
                             Flow {
                                 Layout.fillWidth: true
                                 spacing: Appearance.spacing.small
-                                visible: Store.screenshotSources(catRow.modelData, Plugins.pluginsDir, catRow.installed).length > 0
+                                visible: Store.screenshotSources(catRow.modelData, root.pluginParentDir(catRow.modelData.id), catRow.installed && root.pluginRootDir(catRow.modelData.id) !== "").length > 0
 
                                 Repeater {
-                                    model: Store.screenshotSources(catRow.modelData, Plugins.pluginsDir, catRow.installed).slice(0, catRow.expanded ? 6 : 1)
+                                    model: Store.screenshotSources(catRow.modelData, root.pluginParentDir(catRow.modelData.id), catRow.installed && root.pluginRootDir(catRow.modelData.id) !== "").slice(0, catRow.expanded ? 6 : 1)
 
                                     delegate: Image {
                                         required property var modelData
@@ -1870,7 +1994,7 @@ Item {
 
                                 StyledText {
                                     visible: catRow.installed && !(root.installedEntry(catRow.modelData.id)?.enabled ?? false)
-                                    text: Store.t("installedOff", root.es)
+                                    text: root.isUserRemoved(root.installedEntry(catRow.modelData.id)) ? qsTr("Removed from your user session — enable in the list above") : Store.t("installedOff", root.es)
                                     font.pointSize: Appearance.font.size.small
                                     color: Signal.palette.inkMuted
                                 }

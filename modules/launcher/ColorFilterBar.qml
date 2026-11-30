@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.config
 
@@ -49,7 +50,7 @@ StyledRect {
             anchors.verticalCenter: parent.verticalCenter
             color: Wallpapers.colorFilter !== "" ? Signal.palette.cueWell : "transparent"
             radius: Appearance.rounding.normal
-            implicitWidth: badgeContent.implicitWidth + (Wallpapers.colorFilter !== "" ? Appearance.padding.normal : Appearance.padding.small)
+            implicitWidth: Math.max(26, badgeContent.implicitWidth + (Wallpapers.colorFilter !== "" ? Appearance.padding.normal : Appearance.padding.small))
             implicitHeight: 26
 
             Row {
@@ -68,19 +69,18 @@ StyledRect {
                     name: "x"
                     color: Signal.palette.onCueWell
                     font.pointSize: Appearance.font.size.small
-
-                    StateLayer {
-                        radius: Appearance.rounding.full
-
-                        onClicked: Wallpapers.colorFilter = ""
-                    }
                 }
             }
 
-            StateLayer {
+            Interactive {
                 radius: parent.radius
+                disabled: Wallpapers.colorFilter === ""
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Clear color filter")
 
-                onClicked: Wallpapers.colorFilter = ""
+                function onClicked(): void {
+                    Wallpapers.colorFilter = "";
+                }
             }
         }
 
@@ -102,13 +102,15 @@ StyledRect {
                 border.width: Wallpapers.colorFilter === modelData.id ? 3 : 1
                 border.color: Wallpapers.colorFilter === modelData.id ? Signal.palette.ink : Signal.palette.ruleStrong
 
-                Accessible.role: Accessible.Button
-                Accessible.name: swatch.modelData.name
-
-                StateLayer {
+                Interactive {
                     radius: parent.radius
+                    Accessible.role: Accessible.Button
+                    Accessible.name: swatch.modelData.name
+                    Accessible.checked: Wallpapers.colorFilter === swatch.modelData.id
 
-                    onClicked: Wallpapers.colorFilter = swatch.modelData.id
+                    function onClicked(): void {
+                        Wallpapers.colorFilter = swatch.modelData.id;
+                    }
                 }
 
                 Behavior on border.width {

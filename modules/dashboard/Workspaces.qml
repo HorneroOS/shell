@@ -145,9 +145,27 @@ Item {
                         model: root.specialWorkspaces
 
                         delegate: SpecialWsCard {
+                            id: specialCard
+
                             isActive: modelData.name === root.activeSpecialName
 
+                            activeFocusOnTab: true
+                            onActiveFocusChanged: {
+                                if (activeFocus)
+                                    FocusMode.reportFocus(false);
+                            }
+                            Keys.onTabPressed: event => FocusMode.handleTab(specialCard, event, false)
+                            Keys.onBacktabPressed: event => FocusMode.handleTab(specialCard, event, true)
+                            Keys.onReturnPressed: specialCard.clicked()
+                            Keys.onEnterPressed: specialCard.clicked()
+                            Keys.onSpacePressed: specialCard.clicked()
+
+                            FocusRing {
+                                radius: Appearance.rounding.small + 2
+                            }
+
                             onClicked: {
+                                FocusMode.reportPointer();
                                 Compositor.toggleSpecialWorkspaceByName(modelData.name);
                             }
                         }
@@ -164,10 +182,28 @@ Item {
                         model: root.regularWorkspaces
 
                         delegate: WorkspaceCard {
+                            id: wsCard
+
                             isActive: modelData.id === Compositor.activeWorkspaceIdForScreen({ name: Compositor.focusedOutputName })
                             isSelected: modelData.id === root.selectedWsId
 
+                            activeFocusOnTab: true
+                            onActiveFocusChanged: {
+                                if (activeFocus)
+                                    FocusMode.reportFocus(false);
+                            }
+                            Keys.onTabPressed: event => FocusMode.handleTab(wsCard, event, false)
+                            Keys.onBacktabPressed: event => FocusMode.handleTab(wsCard, event, true)
+                            Keys.onReturnPressed: wsCard.clicked()
+                            Keys.onEnterPressed: wsCard.clicked()
+                            Keys.onSpacePressed: wsCard.clicked()
+
+                            FocusRing {
+                                radius: Appearance.rounding.small + 2
+                            }
+
                             onClicked: {
+                                FocusMode.reportPointer();
                                 root.selectedWsId = modelData.id;
                                 Compositor.focusWorkspace(modelData);
                             }

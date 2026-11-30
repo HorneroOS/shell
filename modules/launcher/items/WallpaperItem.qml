@@ -29,6 +29,10 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: Strings.wallpaperDisplayName(root.modelData.name)
+    Accessible.onPressAction: {
+        Wallpapers.setWallpaper(root.modelData.path);
+        root.visibilities.launcher = false;
+    }
 
     StateLayer {
         radius: Appearance.rounding.normal

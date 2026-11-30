@@ -16,6 +16,7 @@ Scope {
         property bool freeze
         property bool closing
         property bool clipboardOnly
+        property string initialMode: "screenshot"
 
         // The companion suppresses itself while the picker owns the
         // screen (see CompanionStore.areaPickerOpen).
@@ -48,6 +49,7 @@ Scope {
                 Picker {
                     loader: root
                     screen: win.modelData
+                    initialMode: root.initialMode
                 }
             }
         }
@@ -60,6 +62,7 @@ Scope {
             root.freeze = false;
             root.closing = false;
             root.clipboardOnly = false;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
     }
@@ -75,6 +78,7 @@ Scope {
             root.freeze = false;
             root.closing = false;
             root.clipboardOnly = false;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
 
@@ -87,6 +91,7 @@ Scope {
             root.freeze = true;
             root.closing = false;
             root.clipboardOnly = false;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
 
@@ -98,6 +103,7 @@ Scope {
             root.freeze = false;
             root.closing = false;
             root.clipboardOnly = true;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
 
@@ -110,6 +116,31 @@ Scope {
             root.freeze = true;
             root.closing = false;
             root.clipboardOnly = true;
+            root.initialMode = "screenshot";
+            root.activeAsync = true;
+        }
+
+        function openOcr(): void {
+            root.freeze = false;
+            root.closing = false;
+            root.clipboardOnly = false;
+            root.initialMode = "ocr";
+            root.activeAsync = true;
+        }
+
+        function openColor(): void {
+            root.freeze = false;
+            root.closing = false;
+            root.clipboardOnly = false;
+            root.initialMode = "color";
+            root.activeAsync = true;
+        }
+
+        function openInteractive(): void {
+            root.freeze = false;
+            root.closing = false;
+            root.clipboardOnly = false;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
     }
@@ -121,6 +152,7 @@ Scope {
             root.freeze = false;
             root.closing = false;
             root.clipboardOnly = false;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
     }
@@ -132,6 +164,7 @@ Scope {
             root.freeze = true;
             root.closing = false;
             root.clipboardOnly = false;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
     }
@@ -143,6 +176,7 @@ Scope {
             root.freeze = false;
             root.closing = false;
             root.clipboardOnly = true;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
     }
@@ -154,6 +188,7 @@ Scope {
             root.freeze = true;
             root.closing = false;
             root.clipboardOnly = true;
+            root.initialMode = "screenshot";
             root.activeAsync = true;
         }
     }

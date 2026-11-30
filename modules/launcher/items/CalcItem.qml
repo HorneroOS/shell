@@ -1,5 +1,6 @@
 import "../services"
 import qs.components
+import qs.components.controls
 import qs.services
 import qs.config
 import QtQuick
@@ -14,10 +15,15 @@ Item {
 
     required property var list
     readonly property string calcPrefix: `${Config.launcher.actionPrefix}calc `
+    readonly property string actionEqPrefix: `${Config.launcher.actionPrefix}=`
     readonly property string math: {
         const text = list.search.text;
         if (text.startsWith(calcPrefix))
             return text.slice(calcPrefix.length);
+        if (text.startsWith(actionEqPrefix))
+            return text.slice(actionEqPrefix.length).trimStart();
+        if (text.startsWith("="))
+            return text.slice(1).trimStart();
         if (text.startsWith(Config.launcher.actionPrefix))
             return "";
         return text;
@@ -91,7 +97,7 @@ Item {
 
                 anchors.centerIn: parent
                 width: Math.min(implicitWidth, parent.Layout.maximumWidth - 16)
-                text: root.result.ok ? root.result.text : qsTr("Error")
+                text: root.result.ok ? root.result.text : (root.result.error === "fx_offline" ? qsTr("FX rates unavailable offline") : qsTr("Error"))
                 color: root.result.ok ? Signal.palette.ink : Signal.palette.alert
                 font.family: Appearance.font.family.display
                 font.weight: Font.Medium
@@ -104,7 +110,7 @@ Item {
         Rectangle {
             id: qalc
 
-            implicitWidth: qalcLabel.implicitWidth + 16
+            implicitWidth: Math.max(24, qalcLabel.implicitWidth + 16)
             implicitHeight: 24
             radius: Appearance.rounding.small
             color: qalcLayer.containsMouse ? Signal.palette.raised : "transparent"
@@ -112,13 +118,12 @@ Item {
             border.color: Signal.palette.ruleStrong
             Layout.alignment: Qt.AlignVCenter
 
-            Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Open in calculator")
-
-            StateLayer {
+            Interactive {
                 id: qalcLayer
 
                 radius: Appearance.rounding.small
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Open in calculator")
 
                 function onClicked(): void {
                     const expr = root.math.trim();
@@ -136,6 +141,7 @@ Item {
                 text: qsTr("QALC ↗")
                 color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
+                Accessible.ignored: true
             }
         }
     }

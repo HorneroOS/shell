@@ -52,6 +52,22 @@ Item {
     property bool busy: false
     property var pendingStatusIds: []
     property string currentStatusId: ""
+    property bool purgeArmed: false
+    property string insightsNotice: ""
+    readonly property var retentionPresets: [7, 14, 30, 90, 365]
+    readonly property var limitKeys: Object.keys(WorkstationInsights.appLimits || ({})).sort()
+    readonly property var recordedDays: (WorkstationInsights.weeklyTotals || []).filter(d => (d.totalSeconds || 0) > 0 || (d.agentActivitySeconds || 0) > 0)
+
+    function formatDuration(seconds: int): string {
+        const s = Math.max(0, Math.round(seconds || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        if (h > 0)
+            return qsTr("%1h %2m").arg(h).arg(m);
+        if (m > 0)
+            return qsTr("%1m").arg(m);
+        return qsTr("%1s").arg(s);
+    }
 
     function refresh(): void {
         if (root.loading || root.busy || statusProc.running)
@@ -609,6 +625,477 @@ Item {
                         StyledText {
                             Layout.fillWidth: true
                             text: root.configSummary.length > 0 ? root.configSummary : qsTr("Reading agent config…")
+                            wrapMode: Text.WordWrap
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+                    }
+
+                    SectionContainer {
+                        contentSpacing: Appearance.spacing.normal
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.normal
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: qsTr("Workstation Insights & Screen Time")
+                                    font.pointSize: Appearance.font.size.large
+                                    font.weight: Appearance.font.weight.strong
+                                }
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    mono: true
+                                    tabular: true
+                                    text: qsTr("AI agent active time today: %1 · Today total: %2").arg(root.formatDuration(WorkstationInsights.agentActivitySeconds)).arg(root.formatDuration(WorkstationInsights.todayTotalSeconds))
+                                    wrapMode: Text.WordWrap
+                                    color: Signal.palette.inkMuted
+                                    font.pointSize: Appearance.font.size.small
+                                }
+                            }
+
+                            TextButton {
+                                text: Experience.focus ? qsTr("Focus Mode active") : qsTr("Focus Mode")
+                                type: Experience.focus ? TextButton.Filled : TextButton.Tonal
+                                Accessible.name: qsTr("Switch to Focus Mode")
+                                onClicked: Experience.set("focus", "user")
+                            }
+                        }
+
+                        SwitchRow {
+                            label: qsTr("Enable local Workstation Insights")
+                            checked: WorkstationInsights.enabled
+                            onToggled: checked => WorkstationInsights.setEnabled(checked)
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: WorkstationInsights.collectionDisclosure
+                            wrapMode: Text.WordWrap
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            ToggleButton {
+                                label: WorkstationInsights.paused ? qsTr("Resume tracking") : qsTr("Pause tracking")
+                                icon: WorkstationInsights.paused ? "player-play" : "player-pause"
+                                toggled: WorkstationInsights.paused
+                                disabled: !WorkstationInsights.enabled
+                                onClicked: WorkstationInsights.paused ? WorkstationInsights.resume() : WorkstationInsights.pause()
+                            }
+
+                            ToggleButton {
+                                label: qsTr("Private session")
+                                icon: "eye-off"
+                                toggled: WorkstationInsights.privateSession
+                                disabled: !WorkstationInsights.enabled
+                                onClicked: WorkstationInsights.setPrivateSession(!WorkstationInsights.privateSession)
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.normal
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("History retention")
+                                font.pointSize: Appearance.font.size.normal
+                            }
+
+                            SegmentedControl {
+                                accessibleName: qsTr("Workstation Insights retention period")
+                                model: ["7d", "14d", "30d", "90d", "365d"]
+                                currentIndex: Math.max(0, root.retentionPresets.indexOf(WorkstationInsights.retentionDays))
+                                onActivated: idx => WorkstationInsights.setRetentionDays(root.retentionPresets[idx])
+                            }
+                        }
+
+                        Hairline {
+                            Layout.fillWidth: true
+                        }
+
+                        // Excluded applications & suggested privacy exclusions
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Excluded applications")
+                                font.pointSize: Appearance.font.size.normal
+                                font.weight: Appearance.font.weight.medium
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Suggested privacy exclusions (one click):")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
+
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: Appearance.spacing.small
+
+                                Repeater {
+                                    model: WorkstationInsights.suggestedExclusions
+
+                                    ToggleButton {
+                                        id: suggestionBtn
+
+                                        required property string modelData
+                                        readonly property bool isExcluded: (WorkstationInsights.excludedApps || []).indexOf(modelData) >= 0
+
+                                        label: suggestionBtn.modelData
+                                        icon: suggestionBtn.isExcluded ? "shield-check" : "shield"
+                                        toggled: suggestionBtn.isExcluded
+                                        verticalPadding: Appearance.padding.smaller
+                                        horizontalPadding: Appearance.padding.normal
+                                        onClicked: suggestionBtn.isExcluded ? WorkstationInsights.includeApp(suggestionBtn.modelData) : WorkstationInsights.excludeApp(suggestionBtn.modelData)
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Appearance.spacing.small
+
+                                StyledRect {
+                                    Layout.fillWidth: true
+                                    implicitHeight: excludeInput.implicitHeight + Appearance.padding.small * 2
+                                    radius: Appearance.rounding.small
+                                    color: Signal.palette.sunken
+                                    border.width: 1
+                                    border.color: excludeInput.activeFocus ? Signal.palette.focus : Signal.palette.rule
+
+                                    StyledTextField {
+                                        id: excludeInput
+
+                                        anchors.fill: parent
+                                        anchors.margins: Appearance.padding.small
+                                        placeholderText: qsTr("App ID to exclude (e.g. keepassxc)")
+                                        Accessible.name: qsTr("Application ID to exclude from tracking")
+                                    }
+                                }
+
+                                TextButton {
+                                    text: qsTr("Exclude app")
+                                    disabled: excludeInput.text.trim().length === 0
+                                    Accessible.name: qsTr("Add application to exclusion list")
+                                    onClicked: {
+                                        WorkstationInsights.excludeApp(excludeInput.text);
+                                        excludeInput.text = "";
+                                    }
+                                }
+                            }
+
+                            Repeater {
+                                model: WorkstationInsights.excludedApps
+
+                                RowLayout {
+                                    id: excludedRow
+
+                                    required property string modelData
+
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        mono: true
+                                        text: excludedRow.modelData
+                                        font.pointSize: Appearance.font.size.small
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Include")
+                                        type: TextButton.Tonal
+                                        Accessible.name: qsTr("Remove %1 from excluded apps").arg(excludedRow.modelData)
+                                        onClicked: WorkstationInsights.includeApp(excludedRow.modelData)
+                                    }
+                                }
+                            }
+                        }
+
+                        Hairline {
+                            Layout.fillWidth: true
+                        }
+
+                        // INS-02 Per-app daily limits (non-destructive nudge + snooze/override)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Daily app limits (non-destructive nudges)")
+                                font.pointSize: Appearance.font.size.normal
+                                font.weight: Appearance.font.weight.medium
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: Appearance.spacing.small
+
+                                StyledRect {
+                                    Layout.fillWidth: true
+                                    implicitHeight: limitAppInput.implicitHeight + Appearance.padding.small * 2
+                                    radius: Appearance.rounding.small
+                                    color: Signal.palette.sunken
+                                    border.width: 1
+                                    border.color: limitAppInput.activeFocus ? Signal.palette.focus : Signal.palette.rule
+
+                                    StyledTextField {
+                                        id: limitAppInput
+
+                                        anchors.fill: parent
+                                        anchors.margins: Appearance.padding.small
+                                        placeholderText: qsTr("App ID (e.g. firefox)")
+                                        Accessible.name: qsTr("Application ID for daily limit")
+                                    }
+                                }
+
+                                StyledRect {
+                                    Layout.preferredWidth: 110
+                                    implicitHeight: limitMinInput.implicitHeight + Appearance.padding.small * 2
+                                    radius: Appearance.rounding.small
+                                    color: Signal.palette.sunken
+                                    border.width: 1
+                                    border.color: limitMinInput.activeFocus ? Signal.palette.focus : Signal.palette.rule
+
+                                    StyledTextField {
+                                        id: limitMinInput
+
+                                        anchors.fill: parent
+                                        anchors.margins: Appearance.padding.small
+                                        text: "60"
+                                        placeholderText: qsTr("Minutes")
+                                        validator: IntValidator {
+                                            bottom: 1
+                                            top: 1440
+                                        }
+                                        Accessible.name: qsTr("Daily limit in minutes")
+                                    }
+                                }
+
+                                TextButton {
+                                    text: qsTr("Set limit")
+                                    disabled: limitAppInput.text.trim().length === 0
+                                    Accessible.name: qsTr("Save daily limit for application")
+                                    onClicked: {
+                                        const mins = parseInt(limitMinInput.text, 10);
+                                        WorkstationInsights.setAppLimit(limitAppInput.text, isNaN(mins) ? 60 : mins);
+                                        limitAppInput.text = "";
+                                    }
+                                }
+                            }
+
+                            StyledText {
+                                visible: root.limitKeys.length === 0
+                                text: qsTr("No per-app daily limits configured.")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
+
+                            Repeater {
+                                model: root.limitKeys
+
+                                RowLayout {
+                                    id: limitRow
+
+                                    required property string modelData
+                                    readonly property int limitMin: Number(WorkstationInsights.appLimits[modelData] || 0)
+                                    readonly property int usedSec: WorkstationInsights.todayAppSeconds(modelData)
+
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        mono: true
+                                        text: qsTr("%1 · %2m/day (%3 today)").arg(limitRow.modelData).arg(limitRow.limitMin).arg(root.formatDuration(limitRow.usedSec))
+                                        elide: Text.ElideRight
+                                        font.pointSize: Appearance.font.size.small
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Snooze 15m")
+                                        type: TextButton.Tonal
+                                        Accessible.name: qsTr("Snooze %1 limit reminder for 15 minutes").arg(limitRow.modelData)
+                                        onClicked: {
+                                            WorkstationInsights.snoozeAppLimit(limitRow.modelData, 15);
+                                            root.insightsNotice = qsTr("Snoozed %1 limit nudge for 15 minutes.").arg(limitRow.modelData);
+                                        }
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Override today")
+                                        type: TextButton.Tonal
+                                        Accessible.name: qsTr("Override %1 limit reminder for today").arg(limitRow.modelData)
+                                        onClicked: {
+                                            WorkstationInsights.overrideToday(limitRow.modelData);
+                                            root.insightsNotice = qsTr("Overrode %1 limit nudge for today.").arg(limitRow.modelData);
+                                        }
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Remove")
+                                        type: TextButton.Text
+                                        Accessible.name: qsTr("Remove daily limit for %1").arg(limitRow.modelData)
+                                        onClicked: WorkstationInsights.removeAppLimit(limitRow.modelData)
+                                    }
+                                }
+                            }
+                        }
+
+                        Hairline {
+                            Layout.fillWidth: true
+                        }
+
+                        // Per-app & per-day selective history deletion
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Recorded history management")
+                                font.pointSize: Appearance.font.size.normal
+                                font.weight: Appearance.font.weight.medium
+                            }
+
+                            Repeater {
+                                model: (WorkstationInsights.topApps || []).slice(0, 6)
+
+                                RowLayout {
+                                    id: appHistRow
+
+                                    required property var modelData
+
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        mono: true
+                                        text: qsTr("%1 · %2 (7d)").arg(appHistRow.modelData.appId).arg(root.formatDuration(appHistRow.modelData.totalSeconds))
+                                        elide: Text.ElideRight
+                                        font.pointSize: Appearance.font.size.small
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Delete app")
+                                        type: TextButton.Tonal
+                                        Accessible.name: qsTr("Delete recorded history for %1").arg(appHistRow.modelData.appId)
+                                        onClicked: {
+                                            WorkstationInsights.deleteAppHistory(appHistRow.modelData.appId);
+                                            root.insightsNotice = qsTr("Deleted recorded history for %1.").arg(appHistRow.modelData.appId);
+                                        }
+                                    }
+                                }
+                            }
+
+                            Repeater {
+                                model: root.recordedDays
+
+                                RowLayout {
+                                    id: dayHistRow
+
+                                    required property var modelData
+
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        mono: true
+                                        text: qsTr("%1 · %2").arg(dayHistRow.modelData.date).arg(root.formatDuration(dayHistRow.modelData.totalSeconds))
+                                        font.pointSize: Appearance.font.size.small
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Delete day")
+                                        type: TextButton.Tonal
+                                        Accessible.name: qsTr("Delete recorded insights for %1").arg(dayHistRow.modelData.date)
+                                        onClicked: {
+                                            WorkstationInsights.deleteDay(dayHistRow.modelData.date);
+                                            root.insightsNotice = qsTr("Deleted recorded data for %1.").arg(dayHistRow.modelData.date);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Hairline {
+                            Layout.fillWidth: true
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            TextButton {
+                                text: qsTr("Export JSON")
+                                type: TextButton.Tonal
+                                Accessible.name: qsTr("Export Workstation Insights ledger as local JSON")
+                                onClicked: {
+                                    const outPath = WorkstationInsights.exportJsonToFile();
+                                    Clipboard.copyText(WorkstationInsights.exportJson());
+                                    root.insightsNotice = qsTr("Exported local JSON to %1 and copied to clipboard.").arg(outPath);
+                                }
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+
+                            TextButton {
+                                visible: !root.purgeArmed
+                                text: qsTr("Purge all data")
+                                type: TextButton.Text
+                                Accessible.name: qsTr("Arm purge of all Workstation Insights data")
+                                onClicked: root.purgeArmed = true
+                            }
+
+                            TextButton {
+                                visible: root.purgeArmed
+                                text: qsTr("Confirm purge")
+                                Accessible.name: qsTr("Confirm permanent deletion of all Workstation Insights history")
+                                onClicked: {
+                                    WorkstationInsights.purgeAllData();
+                                    root.purgeArmed = false;
+                                    root.insightsNotice = qsTr("All Workstation Insights history purged.");
+                                }
+                            }
+
+                            TextButton {
+                                visible: root.purgeArmed
+                                text: qsTr("Cancel")
+                                type: TextButton.Tonal
+                                Accessible.name: qsTr("Cancel purge of Workstation Insights data")
+                                onClicked: root.purgeArmed = false
+                            }
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            visible: root.insightsNotice.length > 0
+                            text: root.insightsNotice
                             wrapMode: Text.WordWrap
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small

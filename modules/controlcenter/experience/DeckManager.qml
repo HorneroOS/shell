@@ -93,7 +93,19 @@ ColumnLayout {
         const avail = root.availability[id] ?? "not-installed";
         if (avail === "ready")
             return root.noRoom.includes(id) ? qsTr("no room on the desktop") : "";
-        return avail === "not-installed" ? qsTr("not installed") : avail === "untrusted" ? qsTr("not trusted") : avail === "safe-mode" ? qsTr("safe mode") : avail === "kit-too-old" ? qsTr("shell too old") : qsTr("failed to load");
+        if (avail === "not-installed")
+            return qsTr("not installed");
+        if (avail === "disabled")
+            return qsTr("disabled in Extensions");
+        if (avail === "reauth-required")
+            return qsTr("re-authorization required in Extensions");
+        if (avail === "untrusted")
+            return qsTr("not trusted");
+        if (avail === "safe-mode")
+            return qsTr("safe mode");
+        if (avail === "kit-too-old")
+            return qsTr("shell too old");
+        return qsTr("failed to load");
     }
 
     spacing: Appearance.spacing.small

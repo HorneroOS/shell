@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import ".."
 import "../components"
+import "../../launcher/services"
 import qs.components
 import qs.components.controls
 import qs.components.effects
@@ -254,6 +255,54 @@ ColumnLayout {
         PropertyRow {
             label: qsTr("Total hidden")
             value: qsTr("%1").arg(Config.launcher.hiddenApps ? Config.launcher.hiddenApps.length : 0)
+        }
+    }
+
+    SectionHeader {
+        Layout.topMargin: Appearance.spacing.large
+        title: qsTr("Calculator currency (FX)")
+        description: qsTr("Optional daily currency rates for launcher calculations")
+    }
+
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
+
+        ToggleRow {
+            label: qsTr("Online currency exchange rates")
+            checked: Calc.fxOnlineEnabled
+            toggle.onToggled: Calc.setFxEnabled(checked)
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            text: qsTr("Disabled by default. When enabled, fetches USD reference rates from open.er-api.com at most once per 24 hours and caches them locally.")
+            font.pointSize: Appearance.font.size.small
+            color: Signal.palette.inkMuted
+            wrapMode: Text.WordWrap
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.normal
+
+            StyledText {
+                Layout.fillWidth: true
+                text: Calc.fxLoading
+                    ? qsTr("Refreshing FX rates…")
+                    : (Calc.fxFetchedAt > 0
+                        ? qsTr("FX cache active (updated %1)").arg(new Date(Calc.fxFetchedAt).toLocaleString())
+                        : (Calc.fxStatus === "error" ? qsTr("FX refresh failed (offline)") : qsTr("Offline (FX rates uncached)")))
+                font.pointSize: Appearance.font.size.small
+                color: Calc.fxStatus === "error" ? Signal.palette.alert : Signal.palette.inkMuted
+                wrapMode: Text.WordWrap
+            }
+
+            TextButton {
+                text: qsTr("Refresh FX rates")
+                type: TextButton.Tonal
+                disabled: !Calc.fxOnlineEnabled || Calc.fxLoading
+                onClicked: Calc.refreshFxRates()
+            }
         }
     }
 }

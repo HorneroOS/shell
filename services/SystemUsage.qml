@@ -27,6 +27,14 @@ Singleton {
     property string gpuName: ""
     property real gpuPerc
     property real gpuTemp
+    property real vramUsed: 0
+    property real vramTotal: 0
+    readonly property real vramPerc: vramTotal > 0 ? Math.max(0, Math.min(1, vramUsed / vramTotal)) : 0
+    readonly property bool vramAvailable: vramTotal > 0
+
+    // Power wattage properties (Watts, from sysfs power_supply / hwmon)
+    property real powerWatts: 0
+    property bool powerAvailable: false
 
     // Memory properties
     property real memUsed
@@ -127,6 +135,7 @@ Singleton {
                 root._lastSensorsAt = now;
                 gpuUsage.running = true;
                 sensors.running = true;
+                powerUsage.running = true;
             }
             if (root.due(root._lastDisksAt, now, root.diskIntervalMs)) {
                 root._lastDisksAt = now;
@@ -336,21 +345,88 @@ Singleton {
     Process {
         id: gpuUsage
 
-        command: root.gpuType === "GENERIC" ? ["sh", "-c", "cat /sys/class/drm/card*/device/gpu_busy_percent"] : root.gpuType === "NVIDIA" ? ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"] : ["echo"]
+        command: root.gpuType === "GENERIC" ? ["sh", "-c", 'for c in /sys/class/drm/card*/device; do [ -r "$c/gpu_busy_percent" ] && printf "%s|%s|%s\\n" "$(cat "$c/gpu_busy_percent" 2>/dev/null)" "$(cat "$c/mem_info_vram_used" 2>/dev/null || echo 0)" "$(cat "$c/mem_info_vram_total" 2>/dev/null || echo 0)"; done'] : root.gpuType === "NVIDIA" ? ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"] : ["echo"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (root.gpuType === "GENERIC") {
-                    const percs = text.trim().split("\n");
-                    const sum = percs.reduce((acc, d) => acc + parseInt(d, 10), 0);
-                    root.gpuPerc = sum / percs.length / 100;
+                    const lines = text.trim().split("\n").filter(l => l.trim().length > 0);
+                    let pSum = 0;
+                    let pCount = 0;
+                    let vUsed = 0;
+                    let vTotal = 0;
+                    for (const line of lines) {
+                        const parts = line.split("|");
+                        const p = parseFloat(parts[0]);
+                        if (isFinite(p)) {
+                            pSum += p;
+                            pCount++;
+                        }
+                        const ub = parseFloat(parts[1]);
+                        const tb = parseFloat(parts[2]);
+                        if (isFinite(ub) && isFinite(tb) && tb > 0) {
+                            vUsed += ub / 1024;
+                            vTotal += tb / 1024;
+                        }
+                    }
+                    root.gpuPerc = pCount > 0 ? pSum / pCount / 100 : 0;
+                    root.vramUsed = vTotal > 0 ? vUsed : 0;
+                    root.vramTotal = vTotal > 0 ? vTotal : 0;
                 } else if (root.gpuType === "NVIDIA") {
-                    const [usage, temp] = text.trim().split(",");
-                    root.gpuPerc = parseInt(usage, 10) / 100;
-                    root.gpuTemp = parseInt(temp, 10);
-                    root.gpuTempAvailable = isFinite(root.gpuTemp);
+                    const lines = text.trim().split("\n").filter(l => l.trim().length > 0);
+                    let uSum = 0;
+                    let uCount = 0;
+                    let tSum = 0;
+                    let tCount = 0;
+                    let vUsed = 0;
+                    let vTotal = 0;
+                    for (const line of lines) {
+                        const parts = line.split(",").map(s => s.trim());
+                        const u = parseFloat(parts[0]);
+                        const t = parseFloat(parts[1]);
+                        const mu = parseFloat(parts[2]);
+                        const mt = parseFloat(parts[3]);
+                        if (isFinite(u)) {
+                            uSum += u;
+                            uCount++;
+                        }
+                        if (isFinite(t)) {
+                            tSum += t;
+                            tCount++;
+                        }
+                        if (isFinite(mu) && isFinite(mt) && mt > 0) {
+                            vUsed += mu * 1024;
+                            vTotal += mt * 1024;
+                        }
+                    }
+                    root.gpuPerc = uCount > 0 ? uSum / uCount / 100 : 0;
+                    root.gpuTemp = tCount > 0 ? tSum / tCount : 0;
+                    root.gpuTempAvailable = tCount > 0;
+                    root.vramUsed = vTotal > 0 ? vUsed : 0;
+                    root.vramTotal = vTotal > 0 ? vTotal : 0;
                 } else {
                     root.gpuPerc = 0;
                     root.gpuTemp = 0;
+                    root.gpuTempAvailable = false;
+                    root.vramUsed = 0;
+                    root.vramTotal = 0;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: powerUsage
+
+        command: ["sh", "-c", 'for p in /sys/class/power_supply/BAT*/power_now /sys/class/power_supply/AC*/power_now /sys/class/power_supply/ACAD*/power_now; do [ -r "$p" ] && v="$(cat "$p" 2>/dev/null)" && [ "${v:-0}" -gt 0 ] 2>/dev/null && echo "$v" && exit 0; done; for b in /sys/class/power_supply/BAT*; do if [ -r "$b/current_now" ] && [ -r "$b/voltage_now" ]; then c="$(cat "$b/current_now" 2>/dev/null)"; v="$(cat "$b/voltage_now" 2>/dev/null)"; if [ "${c:-0}" -gt 0 ] 2>/dev/null && [ "${v:-0}" -gt 0 ] 2>/dev/null; then res="$((c * v / 1000000))"; [ "$res" -gt 0 ] 2>/dev/null && echo "$res" && exit 0; fi; fi; done; for h in /sys/class/hwmon/hwmon*/power1_input /sys/class/hwmon/hwmon*/power1_average; do [ -r "$h" ] && v="$(cat "$h" 2>/dev/null)" && [ "${v:-0}" -gt 0 ] 2>/dev/null && echo "$v" && exit 0; done']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const raw = parseFloat(text.trim());
+                if (isFinite(raw) && raw > 0) {
+                    root.powerWatts = raw / 1e6;
+                    root.powerAvailable = true;
+                } else {
+                    root.powerWatts = 0;
+                    root.powerAvailable = false;
                 }
             }
         }

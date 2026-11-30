@@ -13,6 +13,7 @@ import "modules/polkit"
 import "modules/welcome"
 import "modules/keybinds"
 import "modules/clipboard"
+import "modules/wallpaper"
 import qs.services
 import Quickshell
 
@@ -39,6 +40,7 @@ ShellRoot {
     Shortcuts {}
     KeybindsOverlay {}
     ClipboardHost {}
+    WallpaperGalleryHost {}
     CompanionHost {
         lock: lock.lock
     }

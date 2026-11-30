@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
+<?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="es_AR" sourcelanguage="en">
 <context>
     <name>AccentSection</name>
@@ -2135,6 +2134,14 @@
         <translation>Fondo de pantalla activado</translation>
     </message>
     <message>
+        <source>Open Cinematic Gallery</source>
+        <translation>Abrir galería cinemática</translation>
+    </message>
+    <message>
+        <source>Open Cinematic Wallpaper Gallery</source>
+        <translation>Abrir galería cinemática de fondos</translation>
+    </message>
+    <message>
         <source>Wallpaper fit</source>
         <translation>Ajuste del fondo</translation>
     </message>
@@ -3043,6 +3050,25 @@
     <message>
         <source>Screenshot and recording defaults live in horneroctl capture (XDG pictures/videos directories); this pane never shows a control the backend cannot honour.</source>
         <translation>Los valores predeterminados de capturas y grabación están en horneroctl capture (carpetas XDG de imágenes y videos); esta página nunca muestra un control que el backend no pueda cumplir.</translation>
+    </message>
+</context>
+<context>
+    <name>CarouselCard</name>
+    <message>
+        <source>%1, current wallpaper</source>
+        <translation>%1, fondo actual</translation>
+    </message>
+    <message>
+        <source>Video wallpaper</source>
+        <translation>Fondo en video</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Quitar de favoritos</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Agregar a favoritos</translation>
     </message>
 </context>
 <context>
@@ -7798,6 +7824,229 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Preference kept for this session only</source>
         <translation>Preferencia guardada solo para esta sesión</translation>
+    </message>
+</context>
+<context>
+    <name>FloatingToolbar</name>
+    <message>
+        <source>Red</source>
+        <translation>Rojo</translation>
+    </message>
+    <message>
+        <source>Orange</source>
+        <translation>Naranja</translation>
+    </message>
+    <message>
+        <source>Yellow</source>
+        <translation>Amarillo</translation>
+    </message>
+    <message>
+        <source>Green</source>
+        <translation>Verde</translation>
+    </message>
+    <message>
+        <source>Blue</source>
+        <translation>Azul</translation>
+    </message>
+    <message>
+        <source>Purple</source>
+        <translation>Violeta</translation>
+    </message>
+    <message>
+        <source>Pink</source>
+        <translation>Rosa</translation>
+    </message>
+    <message>
+        <source>White</source>
+        <translation>Blanco</translation>
+    </message>
+    <message>
+        <source>Black</source>
+        <translation>Negro</translation>
+    </message>
+    <message>
+        <source>Patagonia mountains at dawn</source>
+        <translation>Montañas de la Patagonia al amanecer</translation>
+    </message>
+    <message>
+        <source>Buenos Aires retrofuturism</source>
+        <translation>Retrofuturismo de Buenos Aires</translation>
+    </message>
+    <message>
+        <source>Minimal landscapes</source>
+        <translation>Paisajes minimalistas</translation>
+    </message>
+    <message>
+        <source>Light desktop wallpapers</source>
+        <translation>Fondos de escritorio claros</translation>
+    </message>
+    <message>
+        <source>Diagonal</source>
+        <translation>Diagonal</translation>
+    </message>
+    <message>
+        <source>Aperture</source>
+        <translation>Apertura</translation>
+    </message>
+    <message>
+        <source>Crossfade</source>
+        <translation>Fundido cruzado</translation>
+    </message>
+    <message>
+        <source>Scanline</source>
+        <translation>Línea de barrido</translation>
+    </message>
+    <message>
+        <source>Circular</source>
+        <translation>Circular</translation>
+    </message>
+    <message>
+        <source>4K+</source>
+        <translation>4K+</translation>
+    </message>
+    <message>
+        <source>1080p+</source>
+        <translation>1080p+</translation>
+    </message>
+    <message>
+        <source>All res</source>
+        <translation>Todas las res.</translation>
+    </message>
+    <message>
+        <source>All monitors</source>
+        <translation>Todos los monitores</translation>
+    </message>
+    <message>
+        <source>Carousel</source>
+        <translation>Carrusel</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Grilla</translation>
+    </message>
+    <message>
+        <source>Switch to diagonal carousel view</source>
+        <translation>Cambiar a vista de carrusel diagonal</translation>
+    </message>
+    <message>
+        <source>Switch to grid view</source>
+        <translation>Cambiar a vista de grilla</translation>
+    </message>
+    <message>
+        <source>Local</source>
+        <translation>Locales</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Favoritos</translation>
+    </message>
+    <message>
+        <source>Discover</source>
+        <translation>Descubrir</translation>
+    </message>
+    <message>
+        <source>Source: %1</source>
+        <translation>Fuente: %1</translation>
+    </message>
+    <message>
+        <source>Toggle wallpaper search</source>
+        <translation>Alternar búsqueda de fondos</translation>
+    </message>
+    <message>
+        <source>Search Wikimedia / Wallhaven…</source>
+        <translation>Buscar en Wikimedia / Wallhaven…</translation>
+    </message>
+    <message>
+        <source>Filter wallpapers…</source>
+        <translation>Filtrar fondos…</translation>
+    </message>
+    <message>
+        <source>Clear search</source>
+        <translation>Limpiar búsqueda</translation>
+    </message>
+    <message>
+        <source>Toggle color filter</source>
+        <translation>Alternar filtro de color</translation>
+    </message>
+    <message>
+        <source>Color filter: %1</source>
+        <translation>Filtro de color: %1</translation>
+    </message>
+    <message>
+        <source>Clear color filter</source>
+        <translation>Limpiar filtro de color</translation>
+    </message>
+    <message>
+        <source>Resolution filter: %1</source>
+        <translation>Filtro de resolución: %1</translation>
+    </message>
+    <message>
+        <source>Random wallpaper</source>
+        <translation>Fondo aleatorio</translation>
+    </message>
+    <message>
+        <source>Random wallpaper (R)</source>
+        <translation>Fondo aleatorio (R)</translation>
+    </message>
+    <message>
+        <source>Pause wallpaper slideshow</source>
+        <translation>Pausar presentación de fondos</translation>
+    </message>
+    <message>
+        <source>Start wallpaper slideshow</source>
+        <translation>Iniciar presentación de fondos</translation>
+    </message>
+    <message>
+        <source>Slideshow active</source>
+        <translation>Presentación activa</translation>
+    </message>
+    <message>
+        <source>Start slideshow</source>
+        <translation>Iniciar presentación</translation>
+    </message>
+    <message>
+        <source>Target display: %1</source>
+        <translation>Pantalla destino: %1</translation>
+    </message>
+    <message>
+        <source>Wallpaper transition style: %1</source>
+        <translation>Estilo de transición del fondo: %1</translation>
+    </message>
+    <message>
+        <source>Source: Wallhaven</source>
+        <translation>Fuente: Wallhaven</translation>
+    </message>
+    <message>
+        <source>Source: Wikimedia</source>
+        <translation>Fuente: Wikimedia</translation>
+    </message>
+    <message>
+        <source>Cycle remote discovery source</source>
+        <translation>Cambiar fuente de búsqueda remota</translation>
+    </message>
+    <message>
+        <source>Searching…</source>
+        <translation>Buscando…</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <source>Run remote wallpaper search</source>
+        <translation>Ejecutar búsqueda remota de fondos</translation>
+    </message>
+    <message>
+        <source>Try query: %1</source>
+        <translation>Probar búsqueda: %1</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Retry remote search</source>
+        <translation>Reintentar búsqueda remota</translation>
     </message>
 </context>
 <context>
@@ -15827,6 +16076,88 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Browse wallpapers</source>
         <translation>Explorar fondos de pantalla</translation>
+    </message>
+</context>
+<context>
+    <name>WallpaperGalleryHost</name>
+    <message>
+        <source>Close wallpaper gallery</source>
+        <translation>Cerrar galería de fondos</translation>
+    </message>
+</context>
+<context>
+    <name>WallpaperGalleryWindow</name>
+    <message>
+        <source>Enter a search query first.</source>
+        <translation>Ingresá una búsqueda primero.</translation>
+    </message>
+    <message>
+        <source>Remote discovery failed (exit %1)</source>
+        <translation>Falló la búsqueda remota (código %1)</translation>
+    </message>
+    <message>
+        <source>Discovered wallpaper</source>
+        <translation>Fondo descubierto</translation>
+    </message>
+    <message>
+        <source>Could not parse discovery results.</source>
+        <translation>No se pudieron leer los resultados de búsqueda.</translation>
+    </message>
+    <message>
+        <source>Wallpaper download failed (exit %1)</source>
+        <translation>Falló la descarga del fondo (código %1)</translation>
+    </message>
+    <message>
+        <source>Download completed without a local wallpaper path.</source>
+        <translation>La descarga terminó sin una ruta local de fondo.</translation>
+    </message>
+    <message>
+        <source>Wallpaper Gallery</source>
+        <translation>Galería de fondos</translation>
+    </message>
+    <message>
+        <source>%1 items</source>
+        <translation>%1 elementos</translation>
+    </message>
+    <message>
+        <source>←/→ Browse · Enter Apply · F Favorite · R Random · G Grid · / Search · Esc Close</source>
+        <translation>←/→ Explorar · Enter Aplicar · F Favorito · R Aleatorio · G Grilla · / Buscar · Esc Cerrar</translation>
+    </message>
+    <message>
+        <source>Close wallpaper gallery</source>
+        <translation>Cerrar galería de fondos</translation>
+    </message>
+    <message>
+        <source>Searching remote wallpapers…</source>
+        <translation>Buscando fondos remotos…</translation>
+    </message>
+    <message>
+        <source>Discovery unavailable</source>
+        <translation>Búsqueda no disponible</translation>
+    </message>
+    <message>
+        <source>Search Wikimedia or Wallhaven above</source>
+        <translation>Buscá arriba en Wikimedia o Wallhaven</translation>
+    </message>
+    <message>
+        <source>No favorite wallpapers yet</source>
+        <translation>Todavía no tenés fondos favoritos</translation>
+    </message>
+    <message>
+        <source>No wallpapers match your filters</source>
+        <translation>Ningún fondo coincide con tus filtros</translation>
+    </message>
+    <message>
+        <source>Pick a suggestion chip below or enter a query and press Enter. Local &amp; Favorites never touch the network.</source>
+        <translation>Elegí una sugerencia abajo o escribí una búsqueda y apretá Enter. Locales y Favoritos nunca usan la red.</translation>
+    </message>
+    <message>
+        <source>Press F or click the heart icon on any wallpaper to bookmark it.</source>
+        <translation>Apretá F o tocá el ícono de corazón en cualquier fondo para guardarlo.</translation>
+    </message>
+    <message>
+        <source>Clear search, color, or resolution filters to see your full wallpaper collection.</source>
+        <translation>Limpiá los filtros de búsqueda, color o resolución para ver toda tu colección.</translation>
     </message>
 </context>
 <context>

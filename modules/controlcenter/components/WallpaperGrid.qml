@@ -5,6 +5,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.components.images
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.utils
@@ -200,10 +201,7 @@ Item {
                 opacity: status === Image.Ready ? 1 : 0
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 1000
-                        easing.type: Easing.OutQuad
-                    }
+                    FadeAnim {}
                 }
             }
 
@@ -224,10 +222,7 @@ Item {
                 opacity: status === Image.Ready && cachingImage.status !== Image.Ready ? 1 : 0
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 1000
-                        easing.type: Easing.OutQuad
-                    }
+                    FadeAnim {}
                 }
             }
 
@@ -273,10 +268,7 @@ Item {
                 opacity: 0
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 1000
-                        easing.type: Easing.OutCubic
-                    }
+                    FadeAnim {}
                 }
 
                 Component.onCompleted: {
@@ -301,8 +293,9 @@ Item {
             Behavior on border.width {
                 enabled: !Appearance.anim.reduced
                 NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutQuad
+                    duration: Choreography.brief
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Choreography.curves.enter
                 }
             }
 
@@ -339,10 +332,7 @@ Item {
             opacity: 0
 
             Behavior on opacity {
-                NumberAnimation {
-                    duration: 1000
-                    easing.type: Easing.OutCubic
-                }
+                FadeAnim {}
             }
 
             Component.onCompleted: {

@@ -13,17 +13,22 @@ Item {
     id: toolbar
 
     property bool gridMode: false
+    property string viewMode: "carousel" // "carousel" | "grid" | "list"
     property string sourceTab: "local" // "local" | "favorites" | "discover"
     property string searchQuery: ""
     property bool searchExpanded: false
     property bool colorExpanded: false
     property string resolutionFilter: "all" // "all" | "1080p" | "4k"
     property string targetMonitor: "" // "" = all monitors, else screen.name
-    property string discoverSource: "wikimedia" // "wikimedia" | "wallhaven"
+    property string discoverSource: "wikimedia" // "wikimedia" | "wallhaven" | ...
+    property string discoverSourceLabel: qsTr("Wikimedia")
     property bool discoverLoading: false
+    property string downloadingUrl: ""
     property string discoverError: ""
     property bool discoverHasResults: false
     property real maxToolbarWidth: 1120
+
+    readonly property real _maxInnerWidth: Math.max(240, toolbar.maxToolbarWidth - Appearance.padding.normal * 2)
 
     signal toggleViewModeRequested()
     signal sourceTabSelected(string tab)
@@ -35,6 +40,7 @@ Item {
     signal cycleTransitionRequested()
     signal cycleDiscoverSourceRequested()
     signal retryDiscoverRequested()
+    signal cancelDiscoverRequested()
 
     function focusSearchInput(): void {
         toolbar.searchExpanded = true;
@@ -108,48 +114,63 @@ Item {
             id: bezel
 
             Layout.alignment: Qt.AlignHCenter
-            implicitWidth: Math.min(toolbar.maxToolbarWidth, barRow.implicitWidth + Appearance.padding.normal * 2)
+            implicitWidth: Math.min(toolbar.maxToolbarWidth, barRow.width + Appearance.padding.normal * 2)
             implicitHeight: barRow.implicitHeight + Appearance.padding.smaller * 2
             radius: Appearance.rounding.normal
             color: Qt.alpha(Signal.palette.panel, 0.94)
             border.width: 1
             border.color: Signal.palette.ruleStrong
-            clip: true
+            clip: false
 
-            Behavior on implicitWidth {
-                enabled: Choreography.animated
-                MotionAnim {
-                    kind: "settleFast"
-                }
-            }
-
-            RowLayout {
+            Flow {
                 id: barRow
 
+                property real naturalWidth: {
+                    let w = 0;
+                    let visCount = 0;
+                    for (let i = 0; i < children.length; i++) {
+                        const c = children[i];
+                        if (!c || !c.visible)
+                            continue;
+                        w += c.implicitWidth;
+                        visCount++;
+                    }
+                    if (visCount > 1)
+                        w += (visCount - 1) * spacing;
+                    return Math.max(1, w);
+                }
+
                 anchors.centerIn: parent
+                width: Math.min(toolbar._maxInnerWidth, naturalWidth)
                 spacing: Appearance.spacing.small
 
-                // 1. Mode toggle: Carousel / Grid
+                // 1. Mode toggle: Carousel / Grid / List
                 IconTextButton {
                     id: modeBtn
 
-                    icon: toolbar.gridMode ? "layout-columns" : "layout-grid"
-                    text: toolbar.gridMode ? qsTr("Carousel") : qsTr("Grid")
+                    icon: toolbar.viewMode === "list" ? "list" : (toolbar.viewMode === "grid" ? "layout-grid" : "layout-columns")
+                    text: toolbar.viewMode === "list" ? qsTr("List") : (toolbar.viewMode === "grid" ? qsTr("Grid") : qsTr("Carousel"))
                     type: IconTextButton.Tonal
                     horizontalPadding: Appearance.padding.normal
                     verticalPadding: Appearance.padding.small
-                    Accessible.name: toolbar.gridMode ? qsTr("Switch to diagonal carousel view") : qsTr("Switch to grid view")
+                    Accessible.name: toolbar.viewMode === "carousel"
+                        ? qsTr("Switch to grid view")
+                        : (toolbar.viewMode === "grid" ? qsTr("Switch to list view") : qsTr("Switch to diagonal carousel view"))
                     onClicked: toolbar.toggleViewModeRequested()
                 }
 
                 Rectangle {
+                    readonly property bool isDivider: true
+
+                    implicitWidth: 1
                     width: 1
-                    Layout.preferredHeight: 20
+                    height: 20
+                    visible: toolbar.maxToolbarWidth >= 820
                     color: Signal.palette.rule
                 }
 
                 // 2. Source tabs: Local | Favorites | Discover
-                RowLayout {
+                Row {
                     spacing: Appearance.spacing.small
 
                     Repeater {
@@ -180,8 +201,12 @@ Item {
                 }
 
                 Rectangle {
+                    readonly property bool isDivider: true
+
+                    implicitWidth: 1
                     width: 1
-                    Layout.preferredHeight: 20
+                    height: 20
+                    visible: toolbar.maxToolbarWidth >= 820
                     color: Signal.palette.rule
                 }
 
@@ -208,7 +233,7 @@ Item {
 
                     readonly property bool openBox: toolbar.searchExpanded || toolbar.sourceTab === "discover"
 
-                    visible: width > 1
+                    visible: implicitWidth > 1
                     implicitWidth: openBox ? 210 : 0
                     implicitHeight: 30
                     radius: Appearance.rounding.small
@@ -235,7 +260,7 @@ Item {
 
                             Layout.fillWidth: true
                             placeholderText: toolbar.sourceTab === "discover"
-                                ? qsTr("Search Wikimedia / Wallhaven…")
+                                ? qsTr("Search %1…").arg(toolbar.discoverSourceLabel)
                                 : qsTr("Filter wallpapers…")
                             text: toolbar.searchQuery
                             onTextChanged: {
@@ -273,10 +298,10 @@ Item {
                 Item {
                     id: colorDrawer
 
-                    visible: width > 1
-                    implicitWidth: toolbar.colorExpanded ? colorRow.implicitWidth + Appearance.padding.small : 0
-                    implicitHeight: 28
-                    clip: true
+                    visible: implicitWidth > 1
+                    implicitWidth: toolbar.colorExpanded ? colorRow.implicitWidth + Appearance.padding.small + 4 : 0
+                    implicitHeight: Math.max(34, colorRow.implicitHeight + 6)
+                    clip: implicitWidth < colorRow.implicitWidth + Appearance.padding.small + 4
 
                     Behavior on implicitWidth {
                         enabled: Choreography.animated
@@ -289,6 +314,8 @@ Item {
                         id: colorRow
 
                         anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.leftMargin: 2
                         spacing: Appearance.spacing.small
 
                         Repeater {
@@ -310,12 +337,13 @@ Item {
                                 Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Color filter: %1").arg(modelData.name)
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    Accessible.role: Accessible.Button
-                                    Accessible.name: swatch.Accessible.name
-                                    onClicked: {
+                                Interactive {
+                                    radius: parent.radius
+                                    disabled: !toolbar.colorExpanded
+                                    color: Signal.palette.ink
+                                    activeFocusOnTab: toolbar.colorExpanded
+
+                                    function onClicked(): void {
                                         Wallpapers.colorFilter = Wallpapers.colorFilter === swatch.modelData.id
                                             ? ""
                                             : swatch.modelData.id;
@@ -345,12 +373,16 @@ Item {
                 }
 
                 Rectangle {
+                    readonly property bool isDivider: true
+
+                    implicitWidth: 1
                     width: 1
-                    Layout.preferredHeight: 20
+                    height: 20
+                    visible: toolbar.maxToolbarWidth >= 820
                     color: Signal.palette.rule
                 }
 
-                // 6. Random + Slideshow + Per-monitor + Transition style
+                // 6. Random + Slideshow (+ inline drawer when active) + Per-monitor + Transition style
                 IconButton {
                     id: randomBtn
 
@@ -377,13 +409,73 @@ Item {
 
                     Tooltip {
                         target: slideshowBtn
-                        text: Wallpapers.slideshowEnabled ? qsTr("Slideshow active") : qsTr("Start slideshow")
+                        text: Wallpapers.slideshowPaused
+                            ? qsTr("Slideshow paused (%1)").arg(Wallpapers.slideshowPausedReason)
+                            : (Wallpapers.slideshowEnabled ? qsTr("Slideshow active") : qsTr("Start slideshow"))
+                    }
+                }
+
+                Item {
+                    id: slideshowDrawer
+
+                    visible: implicitWidth > 1
+                    implicitWidth: Wallpapers.slideshowEnabled ? slideshowRow.implicitWidth + Appearance.padding.small + 4 : 0
+                    implicitHeight: Math.max(34, slideshowRow.implicitHeight + 6)
+                    clip: implicitWidth < slideshowRow.implicitWidth + Appearance.padding.small + 4
+
+                    Behavior on implicitWidth {
+                        enabled: Choreography.animated
+                        MotionAnim {
+                            kind: "settleFast"
+                        }
+                    }
+
+                    Row {
+                        id: slideshowRow
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: parent.left
+                        anchors.leftMargin: 2
+                        spacing: Appearance.spacing.smaller
+
+                        TextButton {
+                            readonly property int mins: Math.round(Wallpapers.slideshowIntervalMs / 60000)
+
+                            text: mins >= 60 ? qsTr("%1h").arg(Math.round(mins / 60)) : qsTr("%1m").arg(mins)
+                            type: TextButton.Tonal
+                            horizontalPadding: Appearance.padding.small
+                            verticalPadding: Appearance.padding.small
+                            disabled: !Wallpapers.slideshowEnabled
+                            Accessible.name: qsTr("Slideshow interval: %1").arg(text)
+                            onClicked: Wallpapers.cycleSlideshowInterval()
+                        }
+
+                        TextButton {
+                            text: Wallpapers.slideshowOrder === "random" ? qsTr("Random") : qsTr("Sequential")
+                            type: TextButton.Tonal
+                            horizontalPadding: Appearance.padding.small
+                            verticalPadding: Appearance.padding.small
+                            disabled: !Wallpapers.slideshowEnabled
+                            Accessible.name: qsTr("Slideshow order: %1").arg(text)
+                            onClicked: Wallpapers.toggleSlideshowOrder()
+                        }
+
+                        TextButton {
+                            text: Wallpapers.slideshowScope === "favorites" ? qsTr("Favorites") : qsTr("All")
+                            type: TextButton.Tonal
+                            horizontalPadding: Appearance.padding.small
+                            verticalPadding: Appearance.padding.small
+                            disabled: !Wallpapers.slideshowEnabled
+                            Accessible.name: qsTr("Slideshow scope: %1").arg(text)
+                            onClicked: Wallpapers.toggleSlideshowScope()
+                        }
                     }
                 }
 
                 IconTextButton {
                     id: monitorBtn
 
+                    visible: Quickshell.screens.length > 1
                     icon: "device-desktop"
                     text: toolbar.monitorLabel
                     type: toolbar.targetMonitor !== "" ? IconTextButton.Filled : IconTextButton.Tonal
@@ -413,21 +505,38 @@ Item {
 
             visible: toolbar.sourceTab === "discover"
             Layout.alignment: Qt.AlignHCenter
-            implicitWidth: Math.min(toolbar.maxToolbarWidth, discoverRow.implicitWidth + Appearance.padding.normal * 2)
+            implicitWidth: Math.min(toolbar.maxToolbarWidth, discoverRow.width + Appearance.padding.normal * 2)
             implicitHeight: discoverRow.implicitHeight + Appearance.padding.smaller * 2
             radius: Appearance.rounding.normal
-            color: Qt.alpha(Signal.palette.panel, 0.92)
+            color: Qt.alpha(Signal.palette.panel, 0.94)
             border.width: 1
             border.color: Signal.palette.rule
+            clip: false
 
-            RowLayout {
+            Flow {
                 id: discoverRow
 
+                property real naturalWidth: {
+                    let w = 0;
+                    let visCount = 0;
+                    for (let i = 0; i < children.length; i++) {
+                        const c = children[i];
+                        if (!c || !c.visible)
+                            continue;
+                        w += c.implicitWidth;
+                        visCount++;
+                    }
+                    if (visCount > 1)
+                        w += (visCount - 1) * spacing;
+                    return Math.max(1, w);
+                }
+
                 anchors.centerIn: parent
+                width: Math.min(toolbar._maxInnerWidth, naturalWidth)
                 spacing: Appearance.spacing.small
 
                 TextButton {
-                    text: toolbar.discoverSource === "wallhaven" ? qsTr("Source: Wallhaven") : qsTr("Source: Wikimedia")
+                    text: qsTr("Source: %1").arg(toolbar.discoverSourceLabel)
                     type: TextButton.Tonal
                     horizontalPadding: Appearance.padding.normal
                     verticalPadding: Appearance.padding.small
@@ -443,6 +552,17 @@ Item {
                     verticalPadding: Appearance.padding.small
                     Accessible.name: qsTr("Run remote wallpaper search")
                     onClicked: toolbar.searchSubmitted(toolbar.searchQuery)
+                }
+
+                IconTextButton {
+                    visible: toolbar.discoverLoading || toolbar.downloadingUrl !== ""
+                    icon: "x"
+                    text: qsTr("Cancel")
+                    type: IconTextButton.Tonal
+                    horizontalPadding: Appearance.padding.normal
+                    verticalPadding: Appearance.padding.small
+                    Accessible.name: qsTr("Cancel remote wallpaper operation")
+                    onClicked: toolbar.cancelDiscoverRequested()
                 }
 
                 Repeater {
@@ -466,12 +586,12 @@ Item {
 
                 StyledText {
                     visible: toolbar.discoverError !== ""
+                    width: Math.min(implicitWidth, Math.min(360, toolbar._maxInnerWidth))
                     text: toolbar.discoverError
                     color: Signal.palette.alert
                     font.pointSize: Appearance.font.size.small
                     maximumLineCount: 1
                     elide: Text.ElideRight
-                    Layout.maximumWidth: 360
                 }
 
                 TextButton {

@@ -34,9 +34,10 @@ def test_wallpaper_gpu_shader_lifecycle_and_reduced_motion():
     assert "Appearance.anim.wallpaperRevealMs" in wp
     assert "Appearance.anim.curves.enter" in wp
     assert "Appearance.anim.curves.sweep" in wp
-    assert "onFinished: root._finishTransition()" in wp
-    assert "activeTransition.destroy()" in wp
-    assert "_destroyLayerItem(outgoingItem)" in wp
+    assert "onFinished: root._finishTransition(fx)" in wp
+    assert "onFinished: root._finishTransition(fadeHolder)" in wp
+    assert "oldFx.destroy()" in wp
+    assert "_destroyLayerItem(oldOut)" in wp
 
     # Reduced motion skips shader and uses 90 ms fade.
     assert "Appearance.anim.reduced" in wp
@@ -76,7 +77,7 @@ def test_carousel_card_fixed_source_size_and_parallelogram_shader():
 
     assert "parallelogrammask.frag.qsb" in card
     assert "Choreography.morph" in card
-    assert "sourceSize: Qt.size(480, 270)" in card
+    assert "sourceSize: Qt.size(Math.round(card.cardWidth * card.dpr), Math.round(card.cardHeight * card.dpr))" in card
     assert "asynchronous: true" in card
     assert "fillMode: Image.PreserveAspectCrop" in card
 
@@ -92,6 +93,7 @@ def test_carousel_card_fixed_source_size_and_parallelogram_shader():
 def test_gallery_window_and_floating_toolbar_controls_and_offline_discovery():
     win = _read("modules/wallpaper/WallpaperGalleryWindow.qml")
     bar = _read("modules/wallpaper/FloatingToolbar.qml")
+    svc = _read("modules/wallpaper/DiscoverService.qml")
 
     # Dynamic expansion/contraction without reserving permanent width for collapsed controls.
     assert "Behavior on implicitWidth" in bar
@@ -100,7 +102,7 @@ def test_gallery_window_and_floating_toolbar_controls_and_offline_discovery():
     assert "implicitWidth: toolbar.colorExpanded ?" in bar
 
     # Required toolbar controls.
-    for label in ('qsTr("Local")', 'qsTr("Favorites")', 'qsTr("Discover")', 'qsTr("Carousel")', 'qsTr("Grid")', 'qsTr("1080p+")', 'qsTr("4K+")'):
+    for label in ('qsTr("Local")', 'qsTr("Favorites")', 'qsTr("Discover")', 'qsTr("Carousel")', 'qsTr("Grid")', 'qsTr("List")', 'qsTr("1080p+")', 'qsTr("4K+")'):
         assert label in bar
     assert "Wallpapers.toggleSlideshow()" in win
     assert "Wallpapers.slideshowEnabled" in bar
@@ -108,19 +110,21 @@ def test_gallery_window_and_floating_toolbar_controls_and_offline_discovery():
     assert "cycleTransition()" in win
 
     # Keyboard & pointer navigation.
-    for key in ("Key_Left", "Key_Right", "Key_Home", "Key_End", "Key_Return", "Key_F", "Key_R", "Key_G", "Key_Slash", "Key_Escape"):
+    for key in ("Key_Left", "Key_Right", "Key_Home", "Key_End", "Key_Return", "Key_F", "Key_R", "Key_G", "Key_L", "Key_Slash", "Key_Escape"):
         assert key in win
     assert "WheelHandler" in win
     assert "Wallpapers.setTransitionOrigin(nx, ny)" in win
 
-    # Offline-safe remote discovery only runs on explicit search submit and supports cancellation/retry.
-    assert '"horneroctl", "--json", "wallpaper", "discover"' in win
-    assert '"horneroctl", "--json", "wallpaper", "download"' in win
-    assert "discoverProc.running = false" in win
+    # Offline-safe remote discovery extracted to DiscoverService.qml, only runs on explicit search submit and supports cancellation/retry.
+    assert "DiscoverService {" in win
+    assert '"horneroctl", "--json", "wallpaper", "discover"' in svc
+    assert '"horneroctl", "--json", "wallpaper", "download", "--yes"' in svc
+    assert "discoverProc.running = false" in svc
     assert "retryDiscoverRequested" in bar and "Retry" in bar
-    assert "Component.onCompleted" in win
+    assert "cancelDiscoverRequested" in bar and "Cancel" in bar
+    assert "Component.onCompleted:" in win
     comp_block = win.split("Component.onCompleted:", 1)[1].split("Component.onDestruction:", 1)[0]
-    assert "submitDiscover" not in comp_block
+    assert "submitDiscover" not in comp_block and "discoverService.search" not in comp_block
 
 
 def test_wallpaper_grid_no_hardcoded_1000ms_and_background_section_cta():

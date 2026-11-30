@@ -18,8 +18,15 @@ Scope {
 
     property bool open: false
 
-    function show(): void {
+    function _hasFullscreenOnTarget(): bool {
         if (Compositor.hasFullscreenOnFocusedOutput())
+            return true;
+        const targetScreen = Quickshell.screens.find(s => s.name === Compositor.focusedOutputName) ?? Quickshell.screens[0] ?? null;
+        return targetScreen ? Compositor.hasFullscreenOnScreen(targetScreen) : false;
+    }
+
+    function show(): void {
+        if (_hasFullscreenOnTarget() || Experience.gaming)
             return;
         root.open = true;
     }
@@ -40,6 +47,15 @@ Scope {
 
         function onGalleryRequested(): void {
             root.show();
+        }
+    }
+
+    Connections {
+        target: Experience
+
+        function onGamingChanged(): void {
+            if (Experience.gaming && root.open)
+                root.hide();
         }
     }
 
@@ -89,8 +105,8 @@ Scope {
                 "count": Wallpapers.list.length,
                 "favoritesCount": Wallpapers.favorites.length,
                 "slideshow": Wallpapers.slideshowEnabled,
-                "transition": Config.background.wallpaperTransition,
-                "origin": Config.background.wallpaperTransitionOrigin
+                "transition": Config.background?.wallpaperTransition ?? "circular",
+                "origin": Config.background?.wallpaperTransitionOrigin ?? "cursor"
             });
         }
     }
@@ -107,11 +123,20 @@ Scope {
         StyledWindow {
             id: win
 
+            readonly property bool hasFullscreen: Compositor.hasFullscreenOnScreen(win.screen) || Compositor.hasFullscreenOnFocusedOutput()
+
+            onHasFullscreenChanged: {
+                if (hasFullscreen)
+                    root.hide();
+            }
+
             name: "wallpaper-gallery"
             screen: Quickshell.screens.find(s => s.name === Compositor.focusedOutputName) ?? Quickshell.screens[0]
+            // Top, not Overlay: fullscreen windows always cover shell surfaces
+            // (tests/test_gaming_focus_contract.py); show() refuses under fullscreen/gaming.
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            WlrLayershell.keyboardFocus: root.open ? (Compositor.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
             color: "transparent"
 
             anchors.top: true

@@ -3,16 +3,26 @@ pragma Singleton
 import qs.config
 import qs.services
 import qs.utils
+import Hornero.Internal
 import Hornero.Models
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import QtQuick
 
 Searcher {
     id: root
 
     readonly property string wallpaperPointerPath: Paths.wallpaperPointer
+    readonly property string discoveredWallsdir: `${Paths.data}/wallpapers/discovered`
     readonly property string favoritesPath: `${Paths.state}/wallpaper/favorites.json`
+    readonly property string slideshowPath: `${Paths.state}/wallpaper/slideshow.json`
+    readonly property string monitorsPath: `${Paths.state}/wallpaper/monitors.json`
+    readonly property string videoPosterCacheDir: `${Paths.imagecache}/video-thumbs`
+    readonly property var slideshowIntervals: [60000, 300000, 900000, 1800000, 3600000]
+    readonly property var slideshowOrders: ["sequential", "random"]
+    readonly property var slideshowScopes: ["all", "favorites"]
+
     property bool showPreview: false
     readonly property string current: showPreview ? previewPath : actualCurrent
     property string previewPath
@@ -27,21 +37,91 @@ Searcher {
 
     // Per-monitor wallpaper overrides: screenName -> file path.
     property var screenWallpapers: ({})
+    property bool monitorsLoaded: false
 
     // Persisted favorite wallpaper paths + slideshow rotation state.
     property var favorites: []
     property bool favoritesLoaded: false
     property bool slideshowEnabled: false
     property int slideshowIntervalMs: 300000
+    property bool slideshowLoaded: false
+    property string slideshowOrder: "sequential" // "sequential" | "random"
+    property string slideshowScope: "all"        // "all" | "favorites"
+    property bool slideshowPauseOnBattery: true
+    property bool slideshowPauseOnFullscreen: true
+    property bool slideshowPauseOnOccluded: true
+    property bool videoPauseOnOccluded: true
+    property bool sessionLocked: false
 
     // Cached pixel dimensions for local wallpapers: path -> { width, height }.
     property var resolutionMap: ({})
     property bool _probingResolutions: false
 
+    // Cached video poster thumbnails: videoPath -> posterFilePath.
+    property var videoPosterMap: ({})
+    property var _videoPosterQueue: []
+    property var _failedVideoPosters: ({})
+    property bool _generatingPoster: false
+
+    readonly property bool _batteryDischarging: !!(UPower.displayDevice
+        && UPower.displayDevice.isPresent
+        && UPower.displayDevice.isLaptopBattery
+        && UPower.displayDevice.state === UPowerDeviceState.Discharging)
+
+    readonly property bool _fullscreenActive: {
+        if (Compositor.hasFullscreenOnFocusedOutput())
+            return true;
+        const screens = Quickshell.screens || [];
+        for (let i = 0; i < screens.length; i++) {
+            if (Compositor.hasFullscreenOnScreen(screens[i]))
+                return true;
+        }
+        return false;
+    }
+
+    readonly property bool _allScreensOccluded: {
+        if (!Compositor.connected)
+            return false;
+        const screens = Quickshell.screens || [];
+        if (screens.length === 0)
+            return false;
+        for (let i = 0; i < screens.length; i++) {
+            if (Compositor.hasOnlyFloatingWindowsOnScreen(screens[i]))
+                return false;
+        }
+        return true;
+    }
+
+    readonly property string slideshowPausedReason: {
+        if (!slideshowEnabled)
+            return "";
+        if (sessionLocked)
+            return "locked";
+        if (Experience.gaming)
+            return "gaming";
+        if (slideshowPauseOnBattery && _batteryDischarging)
+            return "battery";
+        if (slideshowPauseOnFullscreen && _fullscreenActive)
+            return "fullscreen";
+        if (slideshowPauseOnOccluded && _allScreensOccluded)
+            return "occluded";
+        return "";
+    }
+    readonly property bool slideshowPaused: slideshowPausedReason !== ""
+
     signal galleryRequested()
 
     function openGallery(): void {
         root.galleryRequested();
+    }
+
+    function setSessionLocked(locked: bool): void {
+        root.sessionLocked = !!locked;
+    }
+
+    function refreshDiscovered(): void {
+        discoveredWallpapers.path = "";
+        discoveredWallpapers.path = root.discoveredWallsdir;
     }
 
     function setTransitionOrigin(nx: real, ny: real): void {
@@ -72,13 +152,16 @@ Searcher {
             return;
         if (!screenName) {
             screenWallpapers = ({});
+            monitorsSaveTimer.restart();
             setWallpaper(path);
             return;
         }
         const nextMap = Object.assign({}, screenWallpapers);
         nextMap[screenName] = path;
         screenWallpapers = nextMap;
-        if (Quickshell.screens.length <= 1)
+        monitorsSaveTimer.restart();
+        const primaryName = Compositor.focusedOutputName || (Quickshell.screens.length > 0 ? (Quickshell.screens[0]?.name ?? "") : "");
+        if (Quickshell.screens.length <= 1 || screenName === primaryName || !actualCurrent)
             setWallpaper(path);
     }
 
@@ -88,6 +171,7 @@ Searcher {
         const nextMap = Object.assign({}, screenWallpapers);
         delete nextMap[screenName];
         screenWallpapers = nextMap;
+        monitorsSaveTimer.restart();
     }
 
     function preview(path: string): void {
@@ -122,23 +206,182 @@ Searcher {
         return added;
     }
 
+    function _slideshowConfigDefault(key: string, fallback: var): var {
+        const cfg = Config.background?.slideshow;
+        return (cfg && cfg[key] !== undefined) ? cfg[key] : fallback;
+    }
+
+    function _applyDefaultSlideshowConfig(): void {
+        const cfgEnabled = _slideshowConfigDefault("enabled", undefined);
+        if (typeof cfgEnabled === "boolean")
+            slideshowEnabled = cfgEnabled;
+        const cfgInt = Number(_slideshowConfigDefault("intervalMs", slideshowIntervalMs));
+        if (slideshowIntervals.indexOf(cfgInt) >= 0)
+            slideshowIntervalMs = cfgInt;
+        const cfgOrder = _slideshowConfigDefault("order", slideshowOrder);
+        if (slideshowOrders.indexOf(cfgOrder) >= 0)
+            slideshowOrder = cfgOrder;
+        const cfgScope = _slideshowConfigDefault("scope", slideshowScope);
+        if (slideshowScopes.indexOf(cfgScope) >= 0)
+            slideshowScope = cfgScope;
+        const cfgBattery = _slideshowConfigDefault("pauseOnBattery", undefined);
+        if (typeof cfgBattery === "boolean")
+            slideshowPauseOnBattery = cfgBattery;
+        const cfgFullscreen = _slideshowConfigDefault("pauseOnFullscreen", undefined);
+        if (typeof cfgFullscreen === "boolean")
+            slideshowPauseOnFullscreen = cfgFullscreen;
+        const cfgOccluded = _slideshowConfigDefault("pauseOnOccluded", undefined);
+        if (typeof cfgOccluded === "boolean")
+            slideshowPauseOnOccluded = cfgOccluded;
+        const cfgVideoOccluded = Config.background?.video?.pauseOnOccluded;
+        if (typeof cfgVideoOccluded === "boolean")
+            videoPauseOnOccluded = cfgVideoOccluded;
+    }
+
+    function setSlideshowEnabled(enabled: bool): void {
+        slideshowEnabled = !!enabled;
+        slideshowSaveTimer.restart();
+    }
+
     function toggleSlideshow(): bool {
-        slideshowEnabled = !slideshowEnabled;
+        setSlideshowEnabled(!slideshowEnabled);
         return slideshowEnabled;
+    }
+
+    function setSlideshowInterval(ms: int): void {
+        const valid = slideshowIntervals.indexOf(ms) >= 0 ? ms : 300000;
+        slideshowIntervalMs = valid;
+        slideshowSaveTimer.restart();
+    }
+
+    function cycleSlideshowInterval(): int {
+        const idx = slideshowIntervals.indexOf(slideshowIntervalMs);
+        const nextMs = slideshowIntervals[(idx + 1) % slideshowIntervals.length];
+        setSlideshowInterval(nextMs);
+        return nextMs;
+    }
+
+    function setSlideshowOrder(order: string): void {
+        slideshowOrder = slideshowOrders.indexOf(order) >= 0 ? order : "sequential";
+        slideshowSaveTimer.restart();
+    }
+
+    function toggleSlideshowOrder(): string {
+        setSlideshowOrder(slideshowOrder === "random" ? "sequential" : "random");
+        return slideshowOrder;
+    }
+
+    function setSlideshowScope(scope: string): void {
+        slideshowScope = slideshowScopes.indexOf(scope) >= 0 ? scope : "all";
+        slideshowSaveTimer.restart();
+    }
+
+    function toggleSlideshowScope(): string {
+        setSlideshowScope(slideshowScope === "favorites" ? "all" : "favorites");
+        return slideshowScope;
+    }
+
+    function setSlideshowPausePolicy(key: string, enabled: bool): void {
+        const val = !!enabled;
+        if (key === "battery")
+            slideshowPauseOnBattery = val;
+        else if (key === "fullscreen")
+            slideshowPauseOnFullscreen = val;
+        else if (key === "occluded")
+            slideshowPauseOnOccluded = val;
+        else if (key === "videoOccluded") {
+            videoPauseOnOccluded = val;
+            if (Config.background?.video && typeof Config.background.video.pauseOnOccluded === "boolean") {
+                Config.background.video.pauseOnOccluded = val;
+                Config.save();
+            }
+        } else
+            return;
+        slideshowSaveTimer.restart();
     }
 
     function _playableWallpapers(): var {
         const out = [];
+        const seen = ({});
         const entries = root.list || [];
         for (let i = 0; i < entries.length; i++) {
             const e = entries[i];
-            if (!e || e.isDir || !e.path)
+            if (!e || e.isDir || !e.path || seen[e.path])
                 continue;
+            seen[e.path] = true;
             const name = String(e.name || e.path).toLowerCase();
             if (Images.isValidImageByName(name) || Images.isAnimatedImage(name))
                 out.push(e);
         }
         return out;
+    }
+
+    function advanceSlideshow(): string {
+        let pool = _playableWallpapers();
+        if (slideshowScope === "favorites")
+            pool = pool.filter(e => isFavorite(e.path));
+        if (pool.length === 0)
+            return "";
+        const focusedOut = Compositor.focusedOutputName || "";
+        const focusedOverride = (Config.background?.slideshow?.scope === "focused" && focusedOut && screenWallpapers && screenWallpapers[focusedOut])
+            ? focusedOut
+            : "";
+        const curPath = focusedOverride ? screenWallpapers[focusedOverride] : root.actualCurrent;
+        let target = pool[0];
+        if (slideshowOrder === "random") {
+            if (pool.length > 1) {
+                let pick = Math.floor(Math.random() * pool.length);
+                if (pool[pick].path === curPath)
+                    pick = (pick + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+                target = pool[pick];
+            }
+        } else {
+            const idx = pool.findIndex(e => e.path === curPath);
+            target = pool[(idx + 1 + pool.length) % pool.length];
+        }
+        setTransitionOrigin(0.5, 0.5);
+        if (focusedOverride)
+            setWallpaperForScreen(target.path, focusedOverride);
+        else
+            setWallpaper(target.path);
+        return target.path;
+    }
+
+    function _posterCachePath(videoPath: string): string {
+        const s = String(videoPath || "");
+        let h1 = 2166136261;
+        let h2 = 5381;
+        for (let i = 0; i < s.length; i++) {
+            const c = s.charCodeAt(i);
+            h1 = ((h1 ^ c) * 16777619) >>> 0;
+            h2 = (((h2 << 5) + h2) ^ c) >>> 0;
+        }
+        const rawBase = s.split("/").pop() || "video";
+        const slug = rawBase.replace(/[^A-Za-z0-9._-]/g, "_").slice(-32);
+        return `${root.videoPosterCacheDir}/${h1.toString(16)}_${h2.toString(16)}_${slug}.jpg`;
+    }
+
+    function ensureVideoPoster(path: string): void {
+        const p = String(path || "");
+        if (!p || !Images.isVideo(p.toLowerCase()))
+            return;
+        if (videoPosterMap[p] || _failedVideoPosters[p])
+            return;
+        if (_videoPosterQueue.indexOf(p) >= 0)
+            return;
+        _videoPosterQueue = _videoPosterQueue.concat([p]);
+        _pumpVideoPosterQueue();
+    }
+
+    function _pumpVideoPosterQueue(): void {
+        if (_generatingPoster || _videoPosterQueue.length === 0)
+            return;
+        const nextPath = _videoPosterQueue[0];
+        _videoPosterQueue = _videoPosterQueue.slice(1);
+        _generatingPoster = true;
+        posterProc.videoPath = nextPath;
+        posterProc.posterPath = _posterCachePath(nextPath);
+        posterProc.running = true;
     }
 
     function nextWallpaper(): string {
@@ -225,21 +468,34 @@ Searcher {
     }
 
     // User wallpapers remain writable and separate from the package; factory
-    // art is read from its system-owned path. Present both in one catalogue.
-    list: wallpapers.entries.concat(factoryWallpapers.entries)
+    // art is read from its system-owned path; discovered remote downloads live
+    // under ${Paths.data}/wallpapers/discovered. Present all in one catalogue.
+    list: wallpapers.entries.concat(factoryWallpapers.entries).concat(discoveredWallpapers.entries)
     key: "relativePath"
     useFuzzy: Config.launcher.useFuzzy.wallpapers
     extraOpts: useFuzzy ? ({}) : ({
             forward: false
         })
 
+    LogindManager {
+        id: logindManager
+
+        onLockRequested: root.setSessionLocked(true)
+        onUnlockRequested: root.setSessionLocked(false)
+        onAboutToSleep: {
+            root.setSessionLocked(true);
+            logindManager.releaseSleepInhibitor();
+        }
+        onResumed: root.setSessionLocked(false)
+    }
+
     Timer {
         id: slideshowTimer
 
-        interval: Math.max(1000, root.slideshowIntervalMs)
+        interval: Math.max(60000, root.slideshowIntervalMs)
         repeat: true
-        running: root.slideshowEnabled && !Compositor.hasFullscreenOnFocusedOutput()
-        onTriggered: root.nextWallpaper()
+        running: root.slideshowEnabled && !root.slideshowPaused
+        onTriggered: root.advanceSlideshow()
     }
 
     Timer {
@@ -247,6 +503,20 @@ Searcher {
 
         interval: 250
         onTriggered: favoritesWriteProc.running = true
+    }
+
+    Timer {
+        id: slideshowSaveTimer
+
+        interval: 250
+        onTriggered: slideshowWriteProc.running = true
+    }
+
+    Timer {
+        id: monitorsSaveTimer
+
+        interval: 250
+        onTriggered: monitorsWriteProc.running = true
     }
 
     FileView {
@@ -268,6 +538,77 @@ Searcher {
         }
     }
 
+    FileView {
+        id: slideshowView
+
+        path: root.slideshowPath
+        onLoaded: {
+            root._applyDefaultSlideshowConfig();
+            try {
+                const parsed = JSON.parse(text());
+                if (parsed && typeof parsed === "object") {
+                    if (typeof parsed.enabled === "boolean")
+                        root.slideshowEnabled = parsed.enabled;
+                    const parsedInt = Number(parsed.intervalMs);
+                    if (root.slideshowIntervals.indexOf(parsedInt) >= 0)
+                        root.slideshowIntervalMs = parsedInt;
+                    if (root.slideshowOrders.indexOf(parsed.order) >= 0)
+                        root.slideshowOrder = parsed.order;
+                    if (root.slideshowScopes.indexOf(parsed.scope) >= 0)
+                        root.slideshowScope = parsed.scope;
+                    if (typeof parsed.pauseOnBattery === "boolean")
+                        root.slideshowPauseOnBattery = parsed.pauseOnBattery;
+                    if (typeof parsed.pauseOnFullscreen === "boolean")
+                        root.slideshowPauseOnFullscreen = parsed.pauseOnFullscreen;
+                    if (typeof parsed.pauseOnOccluded === "boolean")
+                        root.slideshowPauseOnOccluded = parsed.pauseOnOccluded;
+                    if (typeof parsed.videoPauseOnOccluded === "boolean")
+                        root.videoPauseOnOccluded = parsed.videoPauseOnOccluded;
+                }
+            } catch (e) {
+                root._applyDefaultSlideshowConfig();
+            }
+            root.slideshowLoaded = true;
+        }
+        onLoadFailed: {
+            root._applyDefaultSlideshowConfig();
+            root.slideshowLoaded = true;
+        }
+    }
+
+    FileView {
+        id: monitorsView
+
+        path: root.monitorsPath
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(text());
+                const rawScreens = (parsed && typeof parsed === "object" && parsed.screens && typeof parsed.screens === "object")
+                    ? parsed.screens
+                    : parsed;
+                const clean = ({});
+                if (rawScreens && typeof rawScreens === "object" && !Array.isArray(rawScreens)) {
+                    const keys = Object.keys(rawScreens);
+                    for (let i = 0; i < keys.length; i++) {
+                        const k = keys[i];
+                        if (k === "schemaVersion")
+                            continue;
+                        const v = rawScreens[k];
+                        if (typeof v === "string" && v.length > 0)
+                            clean[k] = v;
+                    }
+                }
+                root.screenWallpapers = clean;
+            } catch (e) {
+                root.screenWallpapers = ({});
+            }
+            root.monitorsLoaded = true;
+        }
+        onLoadFailed: {
+            root.monitorsLoaded = true;
+        }
+    }
+
     Process {
         id: favoritesWriteProc
 
@@ -276,6 +617,70 @@ Searcher {
             "HORNERO_FAVS_PATH": root.favoritesPath,
             "HORNERO_FAVS_JSON": JSON.stringify(root.favorites)
         })
+    }
+
+    Process {
+        id: slideshowWriteProc
+
+        command: ["sh", "-c", 'mkdir -p "$(dirname "$HORNERO_SLIDE_PATH")" && tmp="$HORNERO_SLIDE_PATH.tmp.$$" && printf "%s" "$HORNERO_SLIDE_JSON" > "$tmp" && mv -f "$tmp" "$HORNERO_SLIDE_PATH"']
+        environment: ({
+            "HORNERO_SLIDE_PATH": root.slideshowPath,
+            "HORNERO_SLIDE_JSON": JSON.stringify({
+                "schemaVersion": 1,
+                "enabled": root.slideshowEnabled,
+                "intervalMs": root.slideshowIntervalMs,
+                "order": root.slideshowOrder,
+                "scope": root.slideshowScope,
+                "pauseOnBattery": root.slideshowPauseOnBattery,
+                "pauseOnFullscreen": root.slideshowPauseOnFullscreen,
+                "pauseOnOccluded": root.slideshowPauseOnOccluded,
+                "videoPauseOnOccluded": root.videoPauseOnOccluded
+            })
+        })
+    }
+
+    Process {
+        id: monitorsWriteProc
+
+        command: ["sh", "-c", 'mkdir -p "$(dirname "$HORNERO_MON_PATH")" && tmp="$HORNERO_MON_PATH.tmp.$$" && printf "%s" "$HORNERO_MON_JSON" > "$tmp" && mv -f "$tmp" "$HORNERO_MON_PATH"']
+        environment: ({
+            "HORNERO_MON_PATH": root.monitorsPath,
+            "HORNERO_MON_JSON": JSON.stringify({
+                "schemaVersion": 1,
+                "screens": root.screenWallpapers
+            })
+        })
+    }
+
+    Process {
+        id: posterProc
+
+        property string videoPath: ""
+        property string posterPath: ""
+
+        command: ["sh", "-c", 'if [ -s "$HORNERO_VID_DST" ]; then exit 0; fi; mkdir -p "$(dirname "$HORNERO_VID_DST")"; if command -v ffmpegthumbnailer >/dev/null 2>&1; then ffmpegthumbnailer -i "$HORNERO_VID_SRC" -o "$HORNERO_VID_DST" -s 640 -q 8; elif command -v ffmpeg >/dev/null 2>&1; then ffmpeg -y -loglevel error -ss 00:00:01 -i "$HORNERO_VID_SRC" -vframes 1 -vf "scale=640:-1" "$HORNERO_VID_DST"; else exit 127; fi']
+        environment: ({
+            "HORNERO_VID_SRC": posterProc.videoPath,
+            "HORNERO_VID_DST": posterProc.posterPath
+        })
+        running: false
+        onExited: (exitCode, exitStatus) => {
+            const vp = posterProc.videoPath;
+            const pp = posterProc.posterPath;
+            if (vp) {
+                if (exitCode === 0 && pp) {
+                    const nextMap = Object.assign({}, root.videoPosterMap);
+                    nextMap[vp] = pp;
+                    root.videoPosterMap = nextMap;
+                } else {
+                    const nextFailed = Object.assign({}, root._failedVideoPosters);
+                    nextFailed[vp] = true;
+                    root._failedVideoPosters = nextFailed;
+                }
+            }
+            root._generatingPoster = false;
+            Qt.callLater(() => root._pumpVideoPosterQueue());
+        }
     }
 
     Process {
@@ -362,5 +767,16 @@ Searcher {
         filter: FileSystemModel.Files
     }
 
-    Component.onCompleted: Qt.callLater(() => reloadWallpaperPath())
+    FileSystemModel {
+        id: discoveredWallpapers
+
+        recursive: true
+        path: root.discoveredWallsdir
+        filter: FileSystemModel.Files
+    }
+
+    Component.onCompleted: {
+        _applyDefaultSlideshowConfig();
+        Qt.callLater(() => reloadWallpaperPath());
+    }
 }

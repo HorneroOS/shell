@@ -50,8 +50,11 @@ Item {
         const mode = Config.background.wallpaperTransitionOrigin;
         if (mode === "center")
             return { x: 0.5, y: 0.5 };
-        if (mode === "thumbnail")
-            return { x: Wallpapers.transitionOriginX, y: Wallpapers.transitionOriginY };
+        if (mode === "thumbnail") {
+            if (Date.now() - Wallpapers.transitionOriginSetAt < 3000)
+                return { x: Wallpapers.transitionOriginX, y: Wallpapers.transitionOriginY };
+            return { x: 0.5, y: 0.5 };
+        }
         // "cursor": prefer explicit normalized origin when recently set (gallery / pointer click),
         // otherwise sample the passive desktop HoverHandler when available.
         if (Date.now() - Wallpapers.transitionOriginSetAt < 3000)
@@ -68,7 +71,7 @@ Item {
     function _createLayerItem(path: string): var {
         if (!path)
             return null;
-        if (Images.isVideo(path))
+        if (Images.isVideo(String(path).toLowerCase()))
             return videoComp.createObject(root, { path: path });
         if (Images.isAnimatedImage(path))
             return animatedImgComp.createObject(root, { path: path });
@@ -83,19 +86,46 @@ Item {
         item.destroy();
     }
 
-    function _finishTransition(): void {
-        if (activeTransition) {
-            activeTransition.destroy();
-            activeTransition = null;
+    function _rejectPendingItem(item: var, reason: string): void {
+        console.warn(reason, item?.path ?? _pendingSource);
+        if (root.pending === item) {
+            root.pending = null;
+            root._pendingSource = "";
         }
-        if (outgoingItem) {
-            _destroyLayerItem(outgoingItem);
+        Qt.callLater(() => root._destroyLayerItem(item));
+    }
+
+    function _finishTransition(expectedFx = undefined): void {
+        if (expectedFx !== undefined && root.activeTransition !== expectedFx)
+            return;
+        if (activeTransition) {
+            const oldFx = activeTransition;
+            activeTransition = null;
+            if (typeof oldFx.stopTransition === "function")
+                oldFx.stopTransition();
+            oldFx.visible = false;
+            oldFx.destroy();
+        }
+        if (outgoingItem && outgoingItem !== current) {
+            const oldOut = outgoingItem;
+            outgoingItem = null;
+            _destroyLayerItem(oldOut);
+        } else {
             outgoingItem = null;
         }
         if (current) {
             current.z = 0;
             current.opacity = 1;
         }
+    }
+
+    readonly property int effectiveRevealMs: {
+        if (Appearance.anim.reduced || Appearance.anim.wallpaperRevealMs <= 0)
+            return 0;
+        const cfgMs = Config.background?.wallpaperTransitionMs;
+        if (typeof cfgMs === "number" && cfgMs >= 0 && cfgMs !== 650)
+            return Math.round(cfgMs * Config.appearance.anim.durations.scale);
+        return Appearance.anim.wallpaperRevealMs;
     }
 
     function _beginTransition(nextItem: var): void {
@@ -122,7 +152,10 @@ Item {
         pending = null;
         _pendingSource = "";
 
-        const useReducedFade = Appearance.anim.reduced || Appearance.anim.wallpaperRevealMs <= 0;
+        const revealMs = root.effectiveRevealMs;
+        const useReducedFade = Appearance.anim.reduced
+            || Appearance.anim.motionProfile === "performance"
+            || revealMs <= 0;
         if (useReducedFade) {
             outgoingItem = oldItem;
             oldItem.z = 0;
@@ -136,8 +169,8 @@ Item {
         }
 
         const origin = _resolveOrigin();
-        const isLiveSrc = Images.isVideo(oldItem.path) || Images.isAnimatedImage(oldItem.path);
-        const isLiveDst = Images.isVideo(nextItem.path) || Images.isAnimatedImage(nextItem.path);
+        const isLiveSrc = Images.isVideo(String(oldItem.path).toLowerCase()) || Images.isAnimatedImage(oldItem.path);
+        const isLiveDst = Images.isVideo(String(nextItem.path).toLowerCase()) || Images.isAnimatedImage(nextItem.path);
         // Keep static source textures frozen during Signal palette tweens so
         // dynamic theming and GPU reveal never contend for FBO updates.
         const themeTweening = Signal.transitionActive || ChromaticPreview.applying;
@@ -155,7 +188,7 @@ Item {
             transitionMode: root.transitionModeIndex,
             originX: origin.x,
             originY: origin.y,
-            revealMs: Appearance.anim.wallpaperRevealMs,
+            revealMs: revealMs,
             useEnterCurve: root.transitionModeIndex === 3
         });
     }
@@ -191,6 +224,8 @@ Item {
         pending = item;
         if (item && item.isReady)
             _beginTransition(item);
+        else if (item && item.isFailed)
+            _rejectPendingItem(item, "Wallpaper: failed to load media");
     }
 
     onSourceChanged: {
@@ -354,6 +389,10 @@ Item {
             z: 5
             fragmentShader: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/shaders/wallpapertransition.frag.qsb`)
 
+            function stopTransition(): void {
+                revealAnim.stop();
+            }
+
             NumberAnimation {
                 id: revealAnim
 
@@ -365,7 +404,7 @@ Item {
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: fx.useEnterCurve ? Appearance.anim.curves.enter : Appearance.anim.curves.sweep
                 running: true
-                onFinished: root._finishTransition()
+                onFinished: root._finishTransition(fx)
             }
         }
     }
@@ -379,7 +418,13 @@ Item {
 
             required property Item targetItem
 
+            function stopTransition(): void {
+                fadeAnim.stop();
+            }
+
             NumberAnimation {
+                id: fadeAnim
+
                 target: fadeHolder.targetItem
                 property: "opacity"
                 from: 0.0
@@ -388,7 +433,7 @@ Item {
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.anim.curves.enter
                 running: true
-                onFinished: root._finishTransition()
+                onFinished: root._finishTransition(fadeHolder)
             }
         }
     }
@@ -401,7 +446,12 @@ Item {
             id: vidRoot
 
             property string path
-            readonly property bool isReady: player.mediaStatus === MediaPlayer.LoadedMedia || player.mediaStatus === MediaPlayer.BufferedMedia || player.mediaStatus === MediaPlayer.BufferingMedia || player.playbackState === MediaPlayer.PlayingState || player.playbackState === MediaPlayer.PausedState
+            property int retryCount: 0
+            readonly property int maxRetries: 2
+            property bool codecFailed: false
+            property string errorMessage: ""
+            readonly property bool isReady: !codecFailed && (player.mediaStatus === MediaPlayer.LoadedMedia || player.mediaStatus === MediaPlayer.BufferedMedia || player.mediaStatus === MediaPlayer.BufferingMedia || player.playbackState === MediaPlayer.PlayingState || player.playbackState === MediaPlayer.PausedState)
+            readonly property bool isFailed: codecFailed
 
             function releaseMedia(): void {
                 player.stop();
@@ -427,7 +477,10 @@ Item {
                 readonly property bool isCovered: {
                     try {
                         if (!Config.background.video.enabled)
-                            return false;
+                            return true;
+
+                        if (Wallpapers.sessionLocked)
+                            return true;
 
                         if (Config.background.video.pauseOnGameMode && Experience.gaming)
                             return true;
@@ -437,13 +490,15 @@ Item {
                                 return true;
                         }
 
-                        if (Config.background.video.pauseOnFullscreen && Compositor.hasFullscreenOnFocusedOutput()) {
-                            const winClass = Compositor.activeWindowAppId.toLowerCase();
-                            const browsers = ["firefox", "brave", "chromium", "chrome", "zen", "thorium", "vivaldi", "opera", "floorp", "waterfox", "librewolf", "edge"];
-                            if (browsers.some(b => winClass.includes(b)))
-                                return false;
+                        const screen = QsWindow.window?.screen;
+                        if (Config.background.video.pauseOnFullscreen && (screen ? Compositor.hasFullscreenOnScreen(screen) : Compositor.hasFullscreenOnFocusedOutput()))
                             return true;
-                        }
+
+                        const pauseOnOccluded = Wallpapers.slideshowLoaded
+                            ? Wallpapers.videoPauseOnOccluded
+                            : (Config.background?.video?.pauseOnOccluded ?? Wallpapers.videoPauseOnOccluded);
+                        if (pauseOnOccluded && screen && Compositor.connected && !Compositor.hasOnlyFloatingWindowsOnScreen(screen))
+                            return true;
 
                         return false;
                     } catch (e) {
@@ -454,19 +509,35 @@ Item {
                 onIsCoveredChanged: {
                     if (isCovered)
                         player.pause();
-                    else if (root.current === vidRoot)
+                    else if (root.current === vidRoot && !vidRoot.codecFailed)
                         player.play();
                 }
 
                 onErrorOccurred: (error, errorString) => {
                     if (error !== MediaPlayer.NoError && vidRoot.path) {
-                        const p = vidRoot.path;
-                        vidRoot.path = "";
-                        Qt.callLater(() => {
-                            vidRoot.path = p;
-                            if (!player.isCovered)
-                                player.play();
-                        });
+                        if (vidRoot.retryCount < vidRoot.maxRetries) {
+                            vidRoot.retryCount += 1;
+                            const p = vidRoot.path;
+                            vidRoot.path = "";
+                            Qt.callLater(() => {
+                                if (!vidRoot.codecFailed) {
+                                    vidRoot.path = p;
+                                    if (!player.isCovered)
+                                        player.play();
+                                }
+                            });
+                            return;
+                        }
+                        vidRoot.codecFailed = true;
+                        vidRoot.errorMessage = errorString || qsTr("Video wallpaper unavailable");
+                        player.stop();
+                        player.source = "";
+                        console.warn("Wallpaper: video playback failed after retries:", vidRoot.path, vidRoot.errorMessage);
+                        if (root.pending === vidRoot) {
+                            root.pending = null;
+                            root._pendingSource = "";
+                            Qt.callLater(() => root._destroyLayerItem(vidRoot));
+                        }
                     }
                 }
 
@@ -486,8 +557,13 @@ Item {
                 }
 
                 onMediaStatusChanged: {
-                    if ((mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) && root.pending === vidRoot)
-                        root._beginTransition(vidRoot);
+                    if (mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) {
+                        vidRoot.retryCount = 0;
+                        vidRoot.codecFailed = false;
+                        vidRoot.errorMessage = "";
+                        if (root.pending === vidRoot)
+                            root._beginTransition(vidRoot);
+                    }
                 }
             }
 
@@ -496,6 +572,19 @@ Item {
 
                 anchors.fill: parent
                 fillMode: root.videoFill
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                visible: vidRoot.codecFailed
+                color: Signal.palette.base
+
+                StyledText {
+                    anchors.centerIn: parent
+                    text: vidRoot.errorMessage || qsTr("Video wallpaper unavailable")
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.normal
+                }
             }
         }
     }
@@ -510,7 +599,8 @@ Item {
             id: animImg
 
             property string path
-            readonly property bool isReady: status === Image.Ready && path !== ""
+            readonly property bool isReady: status === Image.Ready && path !== "" && implicitWidth > 0 && implicitHeight > 0
+            readonly property bool isFailed: status === Image.Error || (status === Image.Ready && path !== "" && (implicitWidth <= 0 || implicitHeight <= 0))
 
             function releaseMedia(): void {
                 animImg.source = "";
@@ -524,10 +614,13 @@ Item {
             opacity: 0
 
             onStatusChanged: {
-                if (status === Image.Ready && root.pending === animImg)
+                if (root.pending !== animImg)
+                    return;
+                if (animImg.isReady) {
                     root._beginTransition(animImg);
-                else if (status === Image.Error && root.pending === animImg)
-                    root._beginTransition(animImg);
+                } else if (animImg.isFailed) {
+                    root._rejectPendingItem(animImg, "Wallpaper: failed to load animated image");
+                }
             }
         }
     }
@@ -539,7 +632,8 @@ Item {
         CachingImage {
             id: img
 
-            readonly property bool isReady: status === Image.Ready
+            readonly property bool isReady: status === Image.Ready && implicitWidth > 0 && implicitHeight > 0
+            readonly property bool isFailed: status === Image.Error || (status === Image.Ready && (implicitWidth <= 0 || implicitHeight <= 0))
 
             function releaseMedia(): void {
                 img.source = "";
@@ -550,10 +644,13 @@ Item {
             opacity: 0
 
             onStatusChanged: {
-                if (status === Image.Ready && root.pending === img)
+                if (root.pending !== img)
+                    return;
+                if (img.isReady) {
                     root._beginTransition(img);
-                else if (status === Image.Error && root.pending === img)
-                    root._beginTransition(img);
+                } else if (img.isFailed) {
+                    root._rejectPendingItem(img, "Wallpaper: failed to load image");
+                }
             }
         }
     }

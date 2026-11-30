@@ -46,6 +46,7 @@ def test_exclusive_keyboard_focus_is_only_requested_by_intentional_surfaces():
         "modules/drawers/Drawers.qml",          # Niri-only keyboardIntent branch
         "modules/keybinds/KeybindsOverlay.qml", # keybinding overlay the person summoned (never over fullscreen)
         "modules/clipboard/ClipboardHost.qml", # native clipboard overlay the person summoned (never over fullscreen)
+        "modules/wallpaper/WallpaperGalleryHost.qml", # wallpaper gallery the person summoned (never over fullscreen/gaming)
     }
     files = {f for f, _ in hits(r"WlrKeyboardFocus\.Exclusive")}
     assert files <= allowed, f"unexpected Exclusive keyboard focus in {sorted(files - allowed)}"
@@ -73,3 +74,17 @@ def test_hover_surfaces_never_hold_the_keyboard():
     # Keyboard focus follows an explicit keyboard intent; hover-only is None.
     assert "keyboardIntent && Compositor.isNiri" in src
     assert ": keyboardIntent ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None" in src
+
+
+def test_wallpaper_gallery_stands_down_under_fullscreen_and_gaming():
+    src = (ROOT / "modules" / "wallpaper" / "WallpaperGalleryHost.qml").read_text()
+    assert "WlrLayershell.layer: WlrLayer.Top" in src
+    assert "WlrLayer.Overlay" not in src
+    assert "Compositor.hasFullscreenOnFocusedOutput()" in src
+    assert "Compositor.hasFullscreenOnScreen(" in src
+    assert "Experience.gaming" in src
+    show_fn = src[src.index("function show(): void"):src.index("function hide(): void")]
+    assert "Experience.gaming" in show_fn
+    assert "return;" in show_fn
+    assert "onGamingChanged" in src
+    assert "onHasFullscreenChanged" in src

@@ -1,4 +1,5 @@
 import qs.components
+import qs.components.widgets
 import qs.services
 import qs.config
 import qs.utils
@@ -7,14 +8,15 @@ import QtQuick.Layouts
 
 // Weather module. Shows what the weather service has; with no location or
 // no forecast it says so instead of drawing placeholder numbers. `strip`
-// lays it out on one thin line (the console composition).
+// lays it out on one thin line (the console composition); full card mode
+// showcases OrbitalClockWeather and real solar/wind/humidity metrics.
 Item {
     id: root
 
     property bool strip: false
     readonly property bool live: Weather.ready
 
-    implicitHeight: strip ? stripRow.implicitHeight : readout.implicitHeight
+    implicitHeight: strip ? stripRow.implicitHeight : (root.live ? orbitalCard.implicitHeight : readout.implicitHeight)
 
     Component.onCompleted: Weather.refreshIfStale()
 
@@ -50,12 +52,55 @@ Item {
             color: Signal.palette.inkMuted
             elide: Text.ElideRight
         }
+
+        Row {
+            visible: root.live
+            Layout.alignment: Qt.AlignVCenter
+            spacing: Appearance.spacing.normal
+
+            StyledText {
+                mono: true
+                tabular: true
+                text: `${Weather.humidity}%`
+                color: Signal.palette.inkMuted
+                font.pointSize: Appearance.font.size.small
+            }
+
+            StyledText {
+                visible: Weather.windSpeed > 0
+                mono: true
+                tabular: true
+                text: `${Math.round(Weather.windSpeed)} km/h`
+                color: Signal.palette.inkMuted
+                font.pointSize: Appearance.font.size.small
+            }
+
+            StyledText {
+                mono: true
+                tabular: true
+                text: `${Weather.sunrise}–${Weather.sunset}`
+                color: Signal.palette.inkMuted
+                font.pointSize: Appearance.font.size.small
+            }
+        }
+    }
+
+    OrbitalClockWeather {
+        id: orbitalCard
+
+        visible: !root.strip && root.live
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        compact: true
+        showClock: true
+        showMetrics: true
     }
 
     RowLayout {
         id: readout
 
-        visible: !root.strip
+        visible: !root.strip && !root.live
 
         anchors.left: parent.left
         anchors.right: parent.right

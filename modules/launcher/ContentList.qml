@@ -64,20 +64,24 @@ Item {
 
     Behavior on state {
         SequentialAnimation {
-            Anim {
+            NumberAnimation {
                 target: root
                 property: "opacity"
                 from: 1
                 to: 0
-                duration: Appearance.anim.durations.short
+                duration: Choreography.fade
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Choreography.curves.exit
             }
             PropertyAction {}
-            Anim {
+            NumberAnimation {
                 target: root
                 property: "opacity"
                 from: 0
                 to: 1
-                duration: Appearance.anim.durations.short
+                duration: Choreography.fadeIn
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Choreography.curves.enter
             }
         }
     }
@@ -115,14 +119,28 @@ Item {
     Row {
         id: empty
 
-        opacity: root.currentList?.count === 0 ? 1 : 0
-        scale: root.currentList?.count === 0 ? 1 : 0.5
+        readonly property bool shown: root.currentList?.count === 0
+
+        opacity: shown ? 1 : 0
+        visible: opacity > 0 || shown
 
         spacing: Appearance.spacing.normal
         padding: Appearance.padding.large
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
+
+        transform: Translate {
+            y: empty.shown ? 0 : Choreography.effectiveTravel(4, false)
+
+            Behavior on y {
+                enabled: Choreography.travel
+                MotionAnim {
+                    kind: "enter"
+                    speed: "brief"
+                }
+            }
+        }
 
         readonly property bool plainSearch: root.state !== "wallpapers" && !root.showThemesList
 
@@ -159,11 +177,11 @@ Item {
         }
 
         Behavior on opacity {
-            Anim {}
-        }
-
-        Behavior on scale {
-            Anim {}
+            NumberAnimation {
+                duration: empty.shown ? Choreography.fadeIn : Choreography.fade
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: empty.shown ? Choreography.curves.enter : Choreography.curves.exit
+            }
         }
     }
 

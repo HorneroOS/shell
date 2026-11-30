@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell
@@ -41,17 +42,21 @@ Item {
         brightness = root.monitor?.brightness ?? 0;
     }
 
-    visible: width > 0
+    function _syncRetained(): void {
+        if (!shouldBeActive && width <= 0 && content.opacity <= 0)
+            content.retained = false;
+    }
+
+    visible: width > 0 || content.opacity > 0
     implicitWidth: 0
 
     onShouldBeActiveChanged: {
         if (shouldBeActive)
             content.retained = true;
+        else
+            _syncRetained();
     }
-    onWidthChanged: {
-        if (width <= 0 && !shouldBeActive)
-            content.retained = false;
-    }
+    onWidthChanged: _syncRetained()
     implicitHeight: content.implicitHeight
 
     states: State {
@@ -68,20 +73,21 @@ Item {
             from: ""
             to: "visible"
 
-            Anim {
+            MotionAnim {
                 target: root
                 property: "implicitWidth"
-                easing.bezierCurve: Appearance.anim.curves.settle
+                kind: "settle"
             }
         },
         Transition {
             from: "visible"
             to: ""
 
-            Anim {
+            MotionAnim {
                 target: root
                 property: "implicitWidth"
-                easing.bezierCurve: Appearance.anim.curves.standard
+                kind: "exit"
+                speed: "brief"
             }
         }
     ]
@@ -139,22 +145,24 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
 
-        // Spring pop-in animation on the content
+        // Spring pop-in animation on the content (scale gated on Choreography.morph)
         opacity: root.shouldBeActive ? 1 : 0
-        scale: root.shouldBeActive ? 1 : 0.88
+        scale: Choreography.morph ? (root.shouldBeActive ? 1 : 0.9) : 1.0
+        onOpacityChanged: root._syncRetained()
 
-        // Opacity never overshoots (§11): enter, not settle.
+        // Opacity never overshoots (§11): enter on open, exit on close.
         Behavior on opacity {
-            Anim {
-                duration: Appearance.anim.durations.settleFast
-                easing.bezierCurve: Appearance.anim.curves.enter
+            NumberAnimation {
+                duration: root.shouldBeActive ? Choreography.fadeIn : Choreography.fade
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.shouldBeActive ? Choreography.curves.enter : Choreography.curves.exit
             }
         }
 
         Behavior on scale {
-            Anim {
-                duration: Appearance.anim.durations.settleFast
-                easing.bezierCurve: Appearance.anim.curves.settle
+            enabled: Choreography.morph
+            MotionAnim {
+                kind: "settleFast"
             }
         }
 

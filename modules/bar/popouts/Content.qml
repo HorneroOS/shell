@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components.placement
+import qs.services as Services
 import Quickshell
 import Quickshell.Services.SystemTray
 import QtQuick
@@ -170,6 +171,24 @@ Item {
             eyebrow: qsTr("06 · KEYBOARD")
             context: qsTr("LOCKS")
             sourceComponent: LockStatus {}
+        }
+
+        Popout {
+            name: "clock"
+            eyebrow: qsTr("08 · CLOCK")
+            context: Services.Time.format("ddd d MMM")
+            sourceComponent: ClockCalendar {
+                wrapper: root.wrapper
+            }
+        }
+
+        Popout {
+            name: "weather"
+            eyebrow: qsTr("09 · WEATHER")
+            context: Services.Weather.ready ? Services.Weather.city : qsTr("OFFLINE")
+            sourceComponent: WeatherPopout {
+                wrapper: root.wrapper
+            }
         }
 
         Repeater {

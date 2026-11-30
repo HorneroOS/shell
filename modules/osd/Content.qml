@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.components
 import qs.components.atmosphere
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.utils
@@ -133,15 +134,18 @@ Item {
         clip: true
 
         Behavior on implicitWidth {
-            Anim {
-                duration: Appearance.anim.durations.short
-                easing.bezierCurve: Appearance.anim.curves.standard
+            enabled: Choreography.animated
+            MotionAnim {
+                kind: "enter"
+                speed: "brief"
             }
         }
 
         Behavior on opacity {
-            Anim {
-                duration: Appearance.anim.durations.fade
+            NumberAnimation {
+                duration: channel.shown ? Choreography.fadeIn : Choreography.fade
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: channel.shown ? Choreography.curves.enter : Choreography.curves.exit
             }
         }
 

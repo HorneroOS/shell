@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs.components
 import qs.components.clearink
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.modules.plugins
@@ -221,6 +222,15 @@ Item {
         popouts.openFor(name, anchor, root.surfaceOwner, how);
     }
 
+    function togglePopout(name: string, anchor: Item, how: string): void {
+        if (!anchor)
+            return;
+        if (popouts.hasCurrent && popouts.currentName === name && popouts.currentAnchor === anchor && popouts.keyboardIntent)
+            popouts.close();
+        else
+            openPopout(name, anchor, how);
+    }
+
     // Extension popouts (shell#449) share the native popout panel. A host
     // Loader advertises `hostPopoutContent`; only extensions with a popover
     // open one, and they follow exactly the native hover/claim flow.
@@ -382,8 +392,12 @@ Item {
                 // Extensions in their own island or joined to a native one.
                 if (pluginHit && pluginHit.hostPopoutContent)
                     openPluginPopout(pluginHit, "hover");
+                else if (id === "clock" && item)
+                    openPopout("clock", item, "hover");
                 else
                     popouts.hoverLeave();
+            } else if (id === "weather" && item) {
+                openPopout("weather", item, "hover");
             } else if (id === "activeWindow" && Config.bar.popouts.activeWindow) {
                 if (!item)
                     return;
@@ -515,11 +529,42 @@ Item {
             return mainPos + mainLen <= hi + 0.5;
         }
 
+        property bool _settled: false
+        Component.onCompleted: Qt.callLater(() => island._settled = true)
+
         visible: fits
         width: root.vertical ? root.pillThickness : mainLen
         height: root.vertical ? mainLen : root.pillThickness
         x: root.vertical ? (root.edge === "left" ? root.floatGap : root.width - width - root.floatGap) : mainPos
         y: root.vertical ? mainPos : (root.edge === "top" ? root.floatGap : root.height - height - root.floatGap)
+
+        Behavior on width {
+            enabled: !island.fill && !root.vertical && island._settled && Choreography.spatial
+            MotionAnim {
+                kind: "settleFast"
+            }
+        }
+
+        Behavior on height {
+            enabled: !island.fill && root.vertical && island._settled && Choreography.spatial
+            MotionAnim {
+                kind: "settleFast"
+            }
+        }
+
+        Behavior on x {
+            enabled: !island.fill && !root.vertical && island._settled && Choreography.spatial
+            MotionAnim {
+                kind: "settleFast"
+            }
+        }
+
+        Behavior on y {
+            enabled: !island.fill && root.vertical && island._settled && Choreography.spatial
+            MotionAnim {
+                kind: "settleFast"
+            }
+        }
 
         // Own background unless an attached strip is backed by the frame or
         // the bar is clear
@@ -781,6 +826,7 @@ Item {
                                 barEdge: root.edge
                                 vertical: root.vertical
                                 options: clockLoader.options
+                                onPopoutRequested: how => root.togglePopout("clock", clockLoader.item, how)
                             }
                         }
                     }
@@ -877,9 +923,12 @@ Item {
                     DelegateChoice {
                         roleValue: "weather"
                         delegate: WrappedLoader {
+                            id: weatherLoader
+
                             sourceComponent: WeatherChip {
                                 vertical: root.vertical
                                 density: Experience.barDensity(root.spec.density)
+                                onPopoutRequested: how => root.togglePopout("weather", weatherLoader.item, how)
                             }
                         }
                     }

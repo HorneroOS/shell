@@ -4,16 +4,20 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.components
+import qs.components.controls
 import qs.components.misc
+import qs.components.motion
+import qs.components.widgets
 import qs.config
 import qs.services
 import qs.modules.instruments as Instruments
 
 // Performance tab (Signal Bezel): instruments, not gauges. A CPU
 // oscilloscope with per-core columns, a GPU trace, used/total partitions
-// with dimension lines for memory and every disk, network traces and a
-// battery meter. Each reads SystemUsage / NetworkUsage / UPower; a sensor
-// that reports nothing shows an em dash, never a placeholder number.
+// with dimension lines for memory and every disk, network traces, a
+// battery meter, and AnimatedBarChart + AnimatedNumber insights across
+// selectable local in-memory windows. Missing sensors (GPU/VRAM/battery)
+// show an explicit Unavailable state, never fabricated values.
 Item {
     id: root
 
@@ -23,9 +27,53 @@ Item {
     readonly property bool anyStorage: Config.dashboard.performance.showStorage
     readonly property bool anyNet: Config.dashboard.performance.showNetwork
     readonly property bool anyBattery: UPower.displayDevice.isLaptopBattery && Config.dashboard.performance.showBattery
-    readonly property bool hasLeft: anyCpu || anyGpu
-    readonly property bool hasRight: anyMem || anyStorage || anyNet || anyBattery
-    readonly property int windowSeconds: Math.round(cpuBuffer.length * Experience.telemetryIntervalMs / 1000)
+    readonly property bool hasLeft: anyCpu || anyGpu || Config.dashboard.performance.showGpu
+    readonly property bool hasRight: anyMem || anyStorage || anyNet || anyBattery || Config.dashboard.performance.showBattery
+
+    // View mode ("live" | "bars") and local in-memory window size (15 | 30 | 60 samples)
+    property string viewMode: "live"
+    property int sampleWindow: 30
+    readonly property int windowSeconds: Math.round(root.sampleWindow * Experience.telemetryIntervalMs / 1000)
+
+    // Local in-memory sample rings (zero cloud calls, zero fabricated metrics)
+    property var _cpuRing: []
+    property var _gpuRing: []
+    property var _memRing: []
+
+    readonly property var cpuWindowSamples: root._sliceTail(root._cpuRing, root.sampleWindow)
+    readonly property var gpuWindowSamples: root._sliceTail(root._gpuRing, root.sampleWindow)
+    readonly property var memWindowSamples: root._sliceTail(root._memRing, root.sampleWindow)
+    readonly property var netDownWindowSamples: root._sliceTail(NetworkUsage.downloadHistory, root.sampleWindow)
+    readonly property var netUpWindowSamples: root._sliceTail(NetworkUsage.uploadHistory, root.sampleWindow)
+
+    function _sliceTail(arr: var, count: int): var {
+        if (!arr || arr.length === 0)
+            return [];
+        const list = Array.from(arr);
+        if (list.length <= count)
+            return list;
+        return list.slice(list.length - count);
+    }
+
+    function _appendRing(arr: var, val: real, cap: int): var {
+        const next = Array.isArray(arr) ? arr.slice() : [];
+        next.push(isFinite(val) ? Math.max(0, val) : 0);
+        if (next.length > cap)
+            next.shift();
+        return next;
+    }
+
+    function toChartBars(samples: var, maxBars: int, scale: real): var {
+        if (!samples || samples.length === 0)
+            return [];
+        const src = Array.from(samples);
+        const take = Math.min(src.length, maxBars);
+        const tail = src.slice(src.length - take);
+        return tail.map((v, idx) => ({
+                    label: idx === tail.length - 1 ? qsTr("Now") : `-${tail.length - 1 - idx}`,
+                    value: Math.round(v * scale * 10) / 10
+                }));
+    }
 
     function displayTemp(temp: real): string {
         return String(Math.round(Config.services.useFahrenheitPerformance ? temp * 1.8 + 32 : temp));
@@ -38,11 +86,11 @@ Item {
 
     function rate(bytes: real): string {
         const f = NetworkUsage.formatBytes(bytes ?? 0);
-        return f ? `${f.value.toFixed(1)} ${f.unit}` : "—";
+        return f ? `${f.value.toFixed(1)} ${f.unit}` : "\u2014";
     }
 
     implicitWidth: 968
-    implicitHeight: (hasLeft || hasRight) ? content.implicitHeight : placeholder.implicitHeight
+    implicitHeight: (hasLeft || hasRight) ? mainCol.implicitHeight : placeholder.implicitHeight
 
     Ref {
         service: SystemUsage
@@ -69,8 +117,12 @@ Item {
 
         function onSampled(): void {
             cpuBuffer.sample(SystemUsage.cpuPerc);
-            if (root.anyGpu)
+            root._cpuRing = root._appendRing(root._cpuRing, SystemUsage.cpuPerc, 60);
+            root._memRing = root._appendRing(root._memRing, SystemUsage.memPerc, 60);
+            if (root.anyGpu) {
                 gpuBuffer.sample(SystemUsage.gpuPerc);
+                root._gpuRing = root._appendRing(root._gpuRing, SystemUsage.gpuPerc, 60);
+            }
         }
     }
 
@@ -109,44 +161,311 @@ Item {
         }
     }
 
-    RowLayout {
-        id: content
+    ColumnLayout {
+        id: mainCol
 
         anchors.left: parent.left
         anchors.right: parent.right
         visible: root.hasLeft || root.hasRight
         spacing: Appearance.spacing.small
 
-        ColumnLayout {
-            Layout.minimumWidth: 560
-            Layout.preferredWidth: 560
-            Layout.maximumWidth: 560
-            Layout.fillHeight: true
-            visible: root.hasLeft
+        // Insights toolbar: view mode (Live Traces / Recent Bars) + local sample window
+        Instruments.Frame {
+            Layout.fillWidth: true
+            implicitHeight: toolbarRow.implicitHeight + padding * 2
+            padding: Appearance.padding.normal
+
+            RowLayout {
+                id: toolbarRow
+
+                anchors.fill: parent
+                spacing: Appearance.spacing.normal
+
+                Instruments.Eyebrow {
+                    channel: "00"
+                    label: qsTr("Workstation Insights")
+                }
+
+                StyledText {
+                    mono: true
+                    tabular: true
+                    text: qsTr("%1 samples buffered").arg(root._cpuRing.length)
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.small
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                SegmentedControl {
+                    accessibleName: qsTr("Telemetry view mode")
+                    model: [qsTr("Live"), qsTr("Recent bars")]
+                    currentIndex: root.viewMode === "bars" ? 1 : 0
+                    onActivated: idx => root.viewMode = idx === 1 ? "bars" : "live"
+                }
+
+                SegmentedControl {
+                    accessibleName: qsTr("Sample window")
+                    model: [qsTr("15s"), qsTr("30s"), qsTr("60s")]
+                    currentIndex: root.sampleWindow === 15 ? 0 : root.sampleWindow === 60 ? 2 : 1
+                    onActivated: idx => root.sampleWindow = idx === 0 ? 15 : idx === 2 ? 60 : 30
+                }
+            }
+        }
+
+        RowLayout {
+            id: content
+
+            Layout.fillWidth: true
             spacing: Appearance.spacing.small
 
-            // CPU
-            Instruments.Frame {
-                Layout.fillWidth: true
+            Behavior on opacity {
+                MotionAnim {
+                    kind: "enter"
+                    speed: "quick"
+                }
+            }
 
-                visible: root.anyCpu
-                // The last frame of each column absorbs spare height so both
-                // columns end on the same line.
-                Layout.fillHeight: !root.anyGpu
-                implicitHeight: headerHeight + cpuBody.implicitHeight + 16
-                channel: "01"
-                title: SystemUsage.cpuName ? qsTr("CPU · %1").arg(root.shortName(SystemUsage.cpuName)) : qsTr("CPU")
-                context: qsTr("%1 s window").arg(root.windowSeconds)
+            ColumnLayout {
+                Layout.minimumWidth: 560
+                Layout.preferredWidth: 560
+                Layout.maximumWidth: 560
+                Layout.fillHeight: true
+                visible: root.hasLeft
+                spacing: Appearance.spacing.small
 
-                ColumnLayout {
-                    id: cpuBody
+                // CPU
+                Instruments.Frame {
+                    Layout.fillWidth: true
 
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    spacing: Appearance.spacing.normal
+                    visible: root.anyCpu
+                    // The last frame of each column absorbs spare height so both
+                    // columns end on the same line.
+                    Layout.fillHeight: !root.anyGpu
+                    implicitHeight: headerHeight + cpuBody.implicitHeight + 16
+                    channel: "01"
+                    title: SystemUsage.cpuName ? qsTr("CPU · %1").arg(root.shortName(SystemUsage.cpuName)) : qsTr("CPU")
+                    context: qsTr("%1 s window").arg(root.windowSeconds)
+
+                    ColumnLayout {
+                        id: cpuBody
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: Appearance.spacing.normal
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.normal
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Instruments.Eyebrow {
+                                    label: root.viewMode === "bars" ? qsTr("Recent CPU load · %") : qsTr("Load · 25 %/div")
+                                }
+
+                                Instruments.ScopeTrace {
+                                    visible: root.viewMode === "live"
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 120
+
+                                    samples: cpuBuffer.samples
+                                    persistence: cpuBuffer.persistence
+                                    window: Math.min(cpuBuffer.length, root.sampleWindow)
+                                    secondsPerSample: Experience.telemetryIntervalMs / 1000
+                                    glow: Experience.glow
+                                    scanlines: Experience.scanlines
+
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: qsTr("CPU load trace, %1 seconds, now %2%").arg(root.windowSeconds).arg(Math.round(SystemUsage.cpuPerc * 100))
+                                }
+
+                                AnimatedBarChart {
+                                    visible: root.viewMode === "bars"
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 120
+                                    values: root.toChartBars(root.cpuWindowSamples, 18, 100)
+                                    maxValue: 100
+                                    unit: "%"
+                                    emptyText: qsTr("Collecting samples…")
+                                    accessibleName: qsTr("Recent CPU utilization chart")
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.alignment: Qt.AlignTop
+                                Layout.preferredWidth: 128
+                                spacing: Appearance.spacing.small
+
+                                Instruments.Well {
+                                    Layout.fillWidth: true
+                                    implicitHeight: cpuUsageCol.implicitHeight + 12
+
+                                    Column {
+                                        id: cpuUsageCol
+
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.margins: 10
+                                        spacing: 2
+
+                                        Instruments.Eyebrow {
+                                            label: qsTr("Usage")
+                                        }
+
+                                        AnimatedNumber {
+                                            value: Math.round(SystemUsage.cpuPerc * 100)
+                                            suffix: "%"
+                                            mono: true
+                                            tabular: true
+                                            pointSize: Appearance.font.size.extraLarge * 0.85
+                                            fontWeight: Appearance.font.weight.medium
+                                            color: SystemUsage.cpuPerc > 0.85 ? Signal.palette.alert : Signal.palette.ink
+                                        }
+                                    }
+                                }
+
+                                Instruments.Well {
+                                    Layout.fillWidth: true
+                                    implicitHeight: cpuTempCol.implicitHeight + 12
+
+                                    Column {
+                                        id: cpuTempCol
+
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        anchors.margins: 10
+                                        spacing: 2
+
+                                        Instruments.Eyebrow {
+                                            label: qsTr("Temp")
+                                        }
+
+                                        AnimatedNumber {
+                                            visible: SystemUsage.cpuTempAvailable
+                                            value: Config.services.useFahrenheitPerformance ? SystemUsage.cpuTemp * 1.8 + 32 : SystemUsage.cpuTemp
+                                            suffix: Config.services.useFahrenheitPerformance ? "°F" : "°C"
+                                            mono: true
+                                            tabular: true
+                                            pointSize: Appearance.font.size.extraLarge * 0.85
+                                            fontWeight: Appearance.font.weight.medium
+                                            color: SystemUsage.cpuTemp > 85 ? Signal.palette.alert : Signal.palette.ink
+                                        }
+
+                                        StyledText {
+                                            visible: !SystemUsage.cpuTempAvailable
+                                            mono: true
+                                            text: qsTr("Unavailable")
+                                            color: Signal.palette.inkMuted
+                                            font.pointSize: Appearance.font.size.small
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // One vertical meter per core, in /proc/stat order (or AnimatedBarChart in bars mode)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            visible: SystemUsage.cpuCores.length > 0
+                            spacing: 6
+
+                            Instruments.Eyebrow {
+                                label: qsTr("Cores · %1").arg(SystemUsage.cpuCores.length)
+                            }
+
+                            Row {
+                                visible: root.viewMode === "live"
+                                spacing: 6
+
+                                Repeater {
+                                    model: SystemUsage.cpuCores
+
+                                    Column {
+                                        id: core
+
+                                        required property real modelData
+                                        required property int index
+
+                                        spacing: 4
+
+                                        Accessible.role: Accessible.ProgressBar
+                                        Accessible.name: qsTr("Core %1 %2%").arg(core.index).arg(Math.round(core.modelData * 100))
+
+                                        Instruments.SegmentMeter {
+                                            vertical: true
+                                            count: 12
+                                            segmentWidth: 3
+                                            segmentLength: 14
+                                            gap: 2
+                                            value: core.modelData
+                                        }
+
+                                        StyledText {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+
+                                            mono: true
+                                            text: core.index
+                                            color: Signal.palette.inkMuted
+                                            font.pointSize: Appearance.font.size.small
+                                            Accessible.ignored: true
+                                        }
+                                    }
+                                }
+                            }
+
+                            AnimatedBarChart {
+                                visible: root.viewMode === "bars"
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 80
+                                values: SystemUsage.cpuCores.map((v, idx) => ({
+                                            label: `C${idx}`,
+                                            value: Math.round(v * 100)
+                                        }))
+                                maxValue: 100
+                                unit: "%"
+                                barColor: Signal.palette.cue
+                                accessibleName: qsTr("Per-core CPU utilization")
+                            }
+                        }
+                    }
+                }
+
+                // GPU (live when present, explicit Unavailable when absent)
+                Instruments.Frame {
+                    Layout.fillWidth: true
+
+                    visible: Config.dashboard.performance.showGpu
+                    Layout.fillHeight: true
+                    implicitHeight: headerHeight + (root.anyGpu ? gpuBody.implicitHeight : gpuUnavailable.implicitHeight) + 16
+                    channel: "02"
+                    title: root.anyGpu && SystemUsage.gpuName ? qsTr("GPU · %1").arg(root.shortName(SystemUsage.gpuName)) : qsTr("GPU")
+                    context: root.anyGpu ? qsTr("%1 s window").arg(root.windowSeconds) : qsTr("unavailable")
+                    contextColor: root.anyGpu ? Signal.palette.inkMuted : Signal.palette.inkMuted
+
+                    StyledText {
+                        id: gpuUnavailable
+
+                        visible: !root.anyGpu
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        text: qsTr("GPU & VRAM telemetry unavailable on this system.")
+                        color: Signal.palette.inkMuted
+                        font.pointSize: Appearance.font.size.small
+                        wrapMode: Text.WordWrap
+                    }
 
                     RowLayout {
-                        Layout.fillWidth: true
+                        id: gpuBody
+
+                        visible: root.anyGpu
+                        anchors.left: parent.left
+                        anchors.right: parent.right
                         spacing: Appearance.spacing.normal
 
                         ColumnLayout {
@@ -154,347 +473,342 @@ Item {
                             spacing: 6
 
                             Instruments.Eyebrow {
-                                label: qsTr("Load · 25 %/div")
+                                label: root.viewMode === "bars" ? qsTr("Recent GPU load · %") : qsTr("Load · 25 %/div")
                             }
 
                             Instruments.ScopeTrace {
+                                visible: root.viewMode === "live"
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 120
+                                Layout.preferredHeight: 80
 
-                                samples: cpuBuffer.samples
-                                persistence: cpuBuffer.persistence
-                                window: cpuBuffer.length
+                                samples: gpuBuffer.samples
+                                persistence: gpuBuffer.persistence
+                                window: Math.min(gpuBuffer.length, root.sampleWindow)
                                 secondsPerSample: Experience.telemetryIntervalMs / 1000
-                                glow: Experience.glow
+                                traceColor: Signal.palette.cue
                                 scanlines: Experience.scanlines
 
                                 Accessible.role: Accessible.StaticText
-                                Accessible.name: qsTr("CPU load trace, %1 seconds, now %2%").arg(root.windowSeconds).arg(Math.round(SystemUsage.cpuPerc * 100))
+                                Accessible.name: qsTr("GPU load trace, %1 seconds, now %2%").arg(root.windowSeconds).arg(Math.round(SystemUsage.gpuPerc * 100))
+                            }
+
+                            AnimatedBarChart {
+                                visible: root.viewMode === "bars"
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 80
+                                values: root.toChartBars(root.gpuWindowSamples, 18, 100)
+                                maxValue: 100
+                                unit: "%"
+                                barColor: Signal.palette.cue
+                                emptyText: qsTr("Collecting GPU samples…")
+                                accessibleName: qsTr("Recent GPU utilization chart")
                             }
                         }
 
                         ColumnLayout {
                             Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: 120
+                            Layout.minimumWidth: 128
+                            Layout.preferredWidth: 128
+                            Layout.maximumWidth: 128
                             spacing: Appearance.spacing.small
 
-                            Instruments.Readout {
+                            Instruments.Well {
                                 Layout.fillWidth: true
+                                implicitHeight: gpuUsageCol.implicitHeight + 12
 
-                                label: qsTr("Usage")
-                                value: String(Math.round(SystemUsage.cpuPerc * 100))
-                                unit: "%"
+                                Column {
+                                    id: gpuUsageCol
+
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.margins: 10
+                                    spacing: 2
+
+                                    Instruments.Eyebrow {
+                                        label: qsTr("Usage")
+                                    }
+
+                                    AnimatedNumber {
+                                        value: Math.round(SystemUsage.gpuPerc * 100)
+                                        suffix: "%"
+                                        mono: true
+                                        tabular: true
+                                        pointSize: Appearance.font.size.extraLarge * 0.85
+                                        fontWeight: Appearance.font.weight.medium
+                                        color: Signal.palette.ink
+                                    }
+                                }
                             }
 
                             Instruments.Readout {
                                 Layout.fillWidth: true
 
-                                label: qsTr("Temp")
-                                value: SystemUsage.cpuTempAvailable ? root.displayTemp(SystemUsage.cpuTemp) : ""
-                                unit: Config.services.useFahrenheitPerformance ? "°F" : "°C"
+                                label: qsTr("Temp · VRAM")
+                                value: SystemUsage.gpuTempAvailable ? root.displayTemp(SystemUsage.gpuTemp) : ""
+                                unit: Config.services.useFahrenheitPerformance ? "°F · —" : "°C · —"
                             }
                         }
                     }
+                }
+            }
 
-                    // One vertical meter per core, in /proc/stat order.
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: root.hasRight
+                spacing: Appearance.spacing.small
+
+                // Memory
+                Instruments.Frame {
+                    Layout.fillWidth: true
+
+                    visible: root.anyMem
+                    Layout.fillHeight: !root.anyStorage && !root.anyNet && !root.anyBattery
+                    implicitHeight: headerHeight + memBody.implicitHeight + 16
+                    channel: "03"
+                    title: qsTr("Memory")
+                    context: SystemUsage.memTotal > 0 ? root.fmtKib(SystemUsage.memTotal) : "\u2014"
+
                     ColumnLayout {
-                        Layout.fillWidth: true
-                        visible: SystemUsage.cpuCores.length > 0
-                        spacing: 6
+                        id: memBody
 
-                        Instruments.Eyebrow {
-                            label: qsTr("Cores · %1").arg(SystemUsage.cpuCores.length)
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: Appearance.spacing.small
+
+                        Accessible.role: Accessible.ProgressBar
+                        Accessible.name: qsTr("Memory %1%").arg(Math.round(SystemUsage.memPerc * 100))
+
+                        Instruments.Partition {
+                            visible: root.viewMode === "live"
+                            Layout.fillWidth: true
+
+                            total: SystemUsage.memTotal
+                            used: SystemUsage.memUsed
+                            usedLabel: qsTr("%1 used").arg(root.fmtKib(SystemUsage.memUsed))
                         }
 
-                        Row {
-                            spacing: 6
+                        AnimatedBarChart {
+                            visible: root.viewMode === "bars"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 72
+                            values: root.toChartBars(root.memWindowSamples, 14, 100)
+                            maxValue: 100
+                            unit: "%"
+                            emptyText: qsTr("Collecting memory samples…")
+                            accessibleName: qsTr("Recent memory usage chart")
+                        }
 
-                            Repeater {
-                                model: SystemUsage.cpuCores
+                        RowLayout {
+                            Layout.fillWidth: true
 
-                                Column {
-                                    id: core
+                            AnimatedNumber {
+                                visible: SystemUsage.memTotal > 0
+                                value: Math.round(SystemUsage.memPerc * 100)
+                                suffix: qsTr("% in use")
+                                mono: true
+                                tabular: true
+                                pointSize: Appearance.font.size.small
+                                color: Signal.palette.inkMuted
+                            }
 
-                                    required property real modelData
-                                    required property int index
+                            StyledText {
+                                visible: SystemUsage.memTotal <= 0
+                                mono: true
+                                text: "\u2014"
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
 
-                                    spacing: 4
+                            Item {
+                                Layout.fillWidth: true
+                            }
 
-                                    Accessible.role: Accessible.ProgressBar
-                                    Accessible.name: qsTr("Core %1 %2%").arg(core.index).arg(Math.round(core.modelData * 100))
+                            StyledText {
+                                mono: true
+                                text: qsTr("VRAM: Unavailable")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
+                        }
+                    }
+                }
 
-                                    Instruments.SegmentMeter {
-                                        vertical: true
-                                        count: 12
-                                        segmentWidth: 3
-                                        segmentLength: 14
-                                        gap: 2
-                                        value: core.modelData
-                                    }
+                // Storage
+                Instruments.Frame {
+                    Layout.fillWidth: true
 
-                                    StyledText {
-                                        anchors.horizontalCenter: parent.horizontalCenter
+                    visible: root.anyStorage
+                    Layout.fillHeight: !root.anyNet && !root.anyBattery
+                    implicitHeight: headerHeight + diskBody.implicitHeight + 16
+                    channel: "04"
+                    title: qsTr("Storage")
+                    context: SystemUsage.disks.length === 1 ? qsTr("1 disk") : qsTr("%1 disks").arg(SystemUsage.disks.length)
 
-                                        mono: true
-                                        text: core.index
-                                        color: Signal.palette.inkMuted
-                                        font.pointSize: Appearance.font.size.small
-                                        Accessible.ignored: true
-                                    }
+                    ColumnLayout {
+                        id: diskBody
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: Appearance.spacing.normal
+
+                        StyledText {
+                            visible: SystemUsage.disks.length === 0
+                            text: qsTr("No mounted disks reported")
+                            color: Signal.palette.inkMuted
+                        }
+
+                        AnimatedBarChart {
+                            visible: root.viewMode === "bars" && SystemUsage.disks.length > 0
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 76
+                            values: SystemUsage.disks.map(d => ({
+                                        label: d.mount,
+                                        value: Math.round((d.perc ?? 0) * 100)
+                                    }))
+                            maxValue: 100
+                            unit: "%"
+                            accessibleName: qsTr("Disk usage distribution")
+                        }
+
+                        Repeater {
+                            model: root.viewMode === "live" ? SystemUsage.disks : []
+
+                            ColumnLayout {
+                                id: disk
+
+                                required property var modelData
+
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Accessible.role: Accessible.ProgressBar
+                                Accessible.name: qsTr("%1 %2%").arg(disk.modelData.mount).arg(Math.round(disk.modelData.perc * 100))
+
+                                Instruments.Eyebrow {
+                                    Layout.fillWidth: true
+
+                                    label: `${disk.modelData.mount} · ${root.fmtKib(disk.modelData.total)}`
+                                }
+
+                                Instruments.Partition {
+                                    Layout.fillWidth: true
+
+                                    total: disk.modelData.total
+                                    used: disk.modelData.used
+                                    usedLabel: qsTr("%1 used").arg(root.fmtKib(disk.modelData.used))
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            // GPU
-            Instruments.Frame {
-                Layout.fillWidth: true
+                // Network
+                Instruments.Frame {
+                    Layout.fillWidth: true
 
-                visible: root.anyGpu
-                Layout.fillHeight: true
-                implicitHeight: headerHeight + gpuBody.implicitHeight + 16
-                channel: "02"
-                title: SystemUsage.gpuName ? qsTr("GPU · %1").arg(root.shortName(SystemUsage.gpuName)) : qsTr("GPU")
-                context: qsTr("%1 s window").arg(root.windowSeconds)
-
-                RowLayout {
-                    id: gpuBody
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    spacing: Appearance.spacing.normal
+                    visible: root.anyNet
+                    Layout.fillHeight: !root.anyBattery
+                    implicitHeight: headerHeight + netBody.implicitHeight + 16
+                    channel: "05"
+                    title: qsTr("Network")
+                    context: qsTr("%1 samples").arg(root.netDownWindowSamples.length)
 
                     ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
+                        id: netBody
 
-                        Instruments.Eyebrow {
-                            label: qsTr("Load · 25 %/div")
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: Appearance.spacing.normal
+
+                        Channel {
+                            visible: root.viewMode === "live"
+                            label: qsTr("Down")
+                            history: root.netDownWindowSamples
+                            speed: NetworkUsage.downloadSpeed
                         }
 
-                        Instruments.ScopeTrace {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 80
-
-                            samples: gpuBuffer.samples
-                            persistence: gpuBuffer.persistence
-                            window: gpuBuffer.length
-                            secondsPerSample: Experience.telemetryIntervalMs / 1000
-                            traceColor: Signal.palette.cue
-                            scanlines: Experience.scanlines
-
-                            Accessible.role: Accessible.StaticText
-                            Accessible.name: qsTr("GPU load trace, %1 seconds, now %2%").arg(root.windowSeconds).arg(Math.round(SystemUsage.gpuPerc * 100))
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.alignment: Qt.AlignTop
-                        Layout.minimumWidth: 120
-                        Layout.preferredWidth: 120
-                        Layout.maximumWidth: 120
-                        spacing: Appearance.spacing.small
-
-                        Instruments.Readout {
-                            Layout.fillWidth: true
-
-                            label: qsTr("Usage")
-                            value: String(Math.round(SystemUsage.gpuPerc * 100))
-                            unit: "%"
+                        Channel {
+                            visible: root.viewMode === "live"
+                            label: qsTr("Up")
+                            history: root.netUpWindowSamples
+                            speed: NetworkUsage.uploadSpeed
                         }
 
-                        Instruments.Readout {
+                        AnimatedBarChart {
+                            visible: root.viewMode === "bars"
                             Layout.fillWidth: true
-
-                            label: qsTr("Temp")
-                            value: SystemUsage.gpuTempAvailable ? root.displayTemp(SystemUsage.gpuTemp) : ""
-                            unit: Config.services.useFahrenheitPerformance ? "°F" : "°C"
+                            Layout.preferredHeight: 84
+                            values: root.toChartBars(root.netDownWindowSamples, 14, 1 / 1024)
+                            unit: " KB/s"
+                            barColor: Signal.palette.cue
+                            emptyText: qsTr("Waiting for network samples…")
+                            accessibleName: qsTr("Recent download throughput chart")
                         }
                     }
                 }
-            }
-        }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: root.hasRight
-            spacing: Appearance.spacing.small
+                // Battery (real battery when present, explicit Unavailable when absent)
+                Instruments.Frame {
+                    Layout.fillWidth: true
 
-            // Memory
-            Instruments.Frame {
-                Layout.fillWidth: true
-
-                visible: root.anyMem
-                Layout.fillHeight: !root.anyStorage && !root.anyNet && !root.anyBattery
-                implicitHeight: headerHeight + memBody.implicitHeight + 16
-                channel: "03"
-                title: qsTr("Memory")
-                context: SystemUsage.memTotal > 0 ? root.fmtKib(SystemUsage.memTotal) : "—"
-
-                ColumnLayout {
-                    id: memBody
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    spacing: Appearance.spacing.small
-
-                    Accessible.role: Accessible.ProgressBar
-                    Accessible.name: qsTr("Memory %1%").arg(Math.round(SystemUsage.memPerc * 100))
-
-                    Instruments.Partition {
-                        Layout.fillWidth: true
-
-                        total: SystemUsage.memTotal
-                        used: SystemUsage.memUsed
-                        usedLabel: qsTr("%1 used").arg(root.fmtKib(SystemUsage.memUsed))
-                    }
+                    visible: Config.dashboard.performance.showBattery
+                    Layout.fillHeight: true
+                    implicitHeight: headerHeight + (root.anyBattery ? batteryBody.implicitHeight : batteryUnavailable.implicitHeight) + 16
+                    channel: "06"
+                    title: qsTr("Battery")
+                    context: !root.anyBattery ? qsTr("unavailable") : UPower.displayDevice.state === UPowerDeviceState.Charging ? qsTr("charging") : UPower.displayDevice.state === UPowerDeviceState.FullyCharged ? qsTr("full") : ""
+                    contextColor: root.anyBattery && UPower.displayDevice.state === UPowerDeviceState.Charging ? Signal.palette.phosphor : Signal.palette.inkMuted
 
                     StyledText {
-                        mono: true
-                        text: SystemUsage.memTotal > 0 ? qsTr("%1 % in use").arg(Math.round(SystemUsage.memPerc * 100)) : "—"
+                        id: batteryUnavailable
+
+                        visible: !root.anyBattery
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        text: qsTr("Battery / power sensor unavailable on this workstation.")
                         color: Signal.palette.inkMuted
                         font.pointSize: Appearance.font.size.small
-                    }
-                }
-            }
-
-            // Storage
-            Instruments.Frame {
-                Layout.fillWidth: true
-
-                visible: root.anyStorage
-                Layout.fillHeight: !root.anyNet && !root.anyBattery
-                implicitHeight: headerHeight + diskBody.implicitHeight + 16
-                channel: "04"
-                title: qsTr("Storage")
-                context: SystemUsage.disks.length === 1 ? qsTr("1 disk") : qsTr("%1 disks").arg(SystemUsage.disks.length)
-
-                ColumnLayout {
-                    id: diskBody
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    spacing: Appearance.spacing.normal
-
-                    StyledText {
-                        visible: SystemUsage.disks.length === 0
-                        text: qsTr("No mounted disks reported")
-                        color: Signal.palette.inkMuted
+                        wrapMode: Text.WordWrap
                     }
 
-                    Repeater {
-                        model: SystemUsage.disks
+                    RowLayout {
+                        id: batteryBody
 
-                        ColumnLayout {
-                            id: disk
+                        visible: root.anyBattery
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: Appearance.spacing.normal
 
-                            required property var modelData
+                        Accessible.role: Accessible.ProgressBar
+                        Accessible.name: qsTr("Battery %1%").arg(Math.round(UPower.displayDevice.percentage * 100))
+
+                        Item {
+                            id: batteryBox
 
                             Layout.fillWidth: true
-                            spacing: 6
+                            implicitHeight: 12
 
-                            Accessible.role: Accessible.ProgressBar
-                            Accessible.name: qsTr("%1 %2%").arg(disk.modelData.mount).arg(Math.round(disk.modelData.perc * 100))
-
-                            Instruments.Eyebrow {
-                                Layout.fillWidth: true
-
-                                label: `${disk.modelData.mount} · ${root.fmtKib(disk.modelData.total)}`
-                            }
-
-                            Instruments.Partition {
-                                Layout.fillWidth: true
-
-                                total: disk.modelData.total
-                                used: disk.modelData.used
-                                usedLabel: qsTr("%1 used").arg(root.fmtKib(disk.modelData.used))
+                            Instruments.SegmentMeter {
+                                count: Math.max(8, Math.floor((batteryBox.width + 2) / 5))
+                                segmentWidth: 3
+                                segmentLength: 12
+                                gap: 2
+                                value: UPower.displayDevice.percentage
+                                // Low charge is the only state worth amber.
+                                onColor: UPower.displayDevice.percentage < 0.2 ? Signal.palette.signal : Signal.palette.ink
                             }
                         }
-                    }
-                }
-            }
 
-            // Network
-            Instruments.Frame {
-                Layout.fillWidth: true
-
-                visible: root.anyNet
-                Layout.fillHeight: !root.anyBattery
-                implicitHeight: headerHeight + netBody.implicitHeight + 16
-                channel: "05"
-                title: qsTr("Network")
-                context: qsTr("%1 samples").arg(NetworkUsage.historyLength)
-
-                ColumnLayout {
-                    id: netBody
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    spacing: Appearance.spacing.normal
-
-                    Channel {
-                        label: qsTr("Down")
-                        history: NetworkUsage.downloadHistory
-                        speed: NetworkUsage.downloadSpeed
-                    }
-
-                    Channel {
-                        label: qsTr("Up")
-                        history: NetworkUsage.uploadHistory
-                        speed: NetworkUsage.uploadSpeed
-                    }
-                }
-            }
-
-            // Battery
-            Instruments.Frame {
-                Layout.fillWidth: true
-
-                visible: root.anyBattery
-                Layout.fillHeight: true
-                implicitHeight: headerHeight + batteryBody.implicitHeight + 16
-                channel: "06"
-                title: qsTr("Battery")
-                context: UPower.displayDevice.state === UPowerDeviceState.Charging ? qsTr("charging") : UPower.displayDevice.state === UPowerDeviceState.FullyCharged ? qsTr("full") : ""
-                contextColor: UPower.displayDevice.state === UPowerDeviceState.Charging ? Signal.palette.phosphor : Signal.palette.inkMuted
-
-                RowLayout {
-                    id: batteryBody
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    spacing: Appearance.spacing.normal
-
-                    Accessible.role: Accessible.ProgressBar
-                    Accessible.name: qsTr("Battery %1%").arg(Math.round(UPower.displayDevice.percentage * 100))
-
-                    Item {
-                        id: batteryBox
-
-                        Layout.fillWidth: true
-                        implicitHeight: 12
-
-                        Instruments.SegmentMeter {
-                            count: Math.max(8, Math.floor((batteryBox.width + 2) / 5))
-                            segmentWidth: 3
-                            segmentLength: 12
-                            gap: 2
-                            value: UPower.displayDevice.percentage
-                            // Low charge is the only state worth amber.
-                            onColor: UPower.displayDevice.percentage < 0.2 ? Signal.palette.signal : Signal.palette.ink
+                        AnimatedNumber {
+                            Layout.preferredWidth: 48
+                            value: Math.round(UPower.displayDevice.percentage * 100)
+                            suffix: "%"
+                            mono: true
+                            tabular: true
+                            pointSize: Appearance.font.size.small
                         }
-                    }
-
-                    StyledText {
-                        Layout.preferredWidth: 44
-
-                        horizontalAlignment: Text.AlignRight
-                        mono: true
-                        text: Math.round(UPower.displayDevice.percentage * 100) + "%"
-                        font.pointSize: Appearance.font.size.small
                     }
                 }
             }
@@ -538,7 +852,7 @@ Item {
             Layout.preferredHeight: 44
 
             samples: ch.history
-            window: NetworkUsage.historyLength
+            window: Math.max(1, ch.history.length)
             maxValue: ch.peak
             traceColor: Signal.palette.cue
 

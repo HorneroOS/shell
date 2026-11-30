@@ -1,5 +1,6 @@
 import "weather"
 import qs.components
+import qs.components.widgets
 import qs.services
 import qs.config
 import qs.modules.instruments as Instruments
@@ -82,45 +83,21 @@ Item {
             spacing: Appearance.spacing.small
 
             Instruments.Frame {
-                Layout.preferredWidth: 360
+                Layout.preferredWidth: 340
                 Layout.fillHeight: true
-                implicitHeight: headerHeight + nowBody.implicitHeight + 16
+                implicitHeight: headerHeight + orbitBody.implicitHeight + 16
                 channel: "01"
                 title: qsTr("Now")
                 context: Weather.city
 
-                RowLayout {
-                    id: nowBody
+                OrbitalClockWeather {
+                    id: orbitBody
 
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    spacing: Appearance.spacing.large
-
-                    Glyph {
-                        name: Weather.icon
-                        color: Signal.palette.cue
-                        font.pointSize: Appearance.font.size.display
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: Appearance.spacing.small
-
-                        StyledText {
-                            text: Weather.temp
-                            font.family: Appearance.font.family.display
-                            font.weight: Font.Medium
-                            font.pointSize: Appearance.font.size.display * 0.85
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-
-                            text: Weather.description
-                            color: Signal.palette.inkMuted
-                            elide: Text.ElideRight
-                        }
-                    }
+                    compact: true
+                    showClock: true
+                    showMetrics: false
                 }
             }
 
@@ -171,6 +148,12 @@ Item {
                         Layout.fillWidth: true
                         label: qsTr("Sunset")
                         value: Weather.sunset
+                    }
+
+                    Instruments.Readout {
+                        Layout.fillWidth: true
+                        label: qsTr("Condition")
+                        value: Weather.description
                     }
                 }
             }

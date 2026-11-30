@@ -4,6 +4,7 @@ import qs.components
 import qs.components.atmosphere
 import qs.components.controls
 import qs.components.containers
+import qs.components.motion
 import qs.modules.controlcenter
 import qs.modules.welcome
 import qs.services
@@ -408,11 +409,13 @@ FloatingWindow {
                 Layout.fillHeight: true
                 Layout.margins: Appearance.padding.large
 
-                // Detail drawer/sheet when an app is selected (lazy-loaded)
-                Loader {
-                    anchors.fill: parent
-                    active: AppsStore.selectedApp !== null || AppsStore.detailLoading || AppsStore.detailError !== ""
-                    visible: active
+                readonly property bool detailShown: AppsStore.selectedApp !== null || AppsStore.detailLoading || AppsStore.detailError !== ""
+                readonly property bool searchShown: !detailShown && AppsStore.searchActive
+
+                // Detail drawer/sheet when an app is selected (lazy-loaded + choreographed)
+                ChoreographedView {
+                    shown: parent.detailShown
+                    travelPx: 10
                     z: 10
 
                     sourceComponent: Component {
@@ -425,10 +428,9 @@ FloatingWindow {
                 }
 
                 // Search results overlay when searching (lazy + virtualized GridView)
-                Loader {
-                    anchors.fill: parent
-                    active: AppsStore.selectedApp === null && !AppsStore.detailLoading && AppsStore.detailError === "" && AppsStore.searchActive
-                    visible: active
+                ChoreographedView {
+                    shown: parent.searchShown
+                    travelPx: 6
 
                     sourceComponent: Component {
                         ColumnLayout {
@@ -507,16 +509,23 @@ FloatingWindow {
                     }
                 }
 
-                // Lazy-loaded view container for the 8 nav views (only the active tab is instantiated)
+                // Lazy-loaded view container for the 8 nav views (choreographed crossfade + subtle travel)
                 Item {
                     anchors.fill: parent
-                    visible: AppsStore.selectedApp === null && !AppsStore.detailLoading && AppsStore.detailError === "" && !AppsStore.searchActive
+                    opacity: !parent.detailShown && !parent.searchShown ? 1 : 0
+                    visible: opacity > 0
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Choreography.fade
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Choreography.curves.enter
+                        }
+                    }
 
                     // ── 0: Discover ──────────────────────────────────────────
-                    Loader {
-                        anchors.fill: parent
-                        active: AppsStore.currentView === "discover"
-                        visible: active
+                    ChoreographedView {
+                        shown: AppsStore.currentView === "discover"
 
                         sourceComponent: Component {
                             StyledFlickable {
@@ -762,10 +771,8 @@ FloatingWindow {
                     }
 
                     // ── 1: AI & Agents ───────────────────────────────────────
-                    Loader {
-                        anchors.fill: parent
-                        active: AppsStore.currentView === "ai"
-                        visible: active
+                    ChoreographedView {
+                        shown: AppsStore.currentView === "ai"
 
                         sourceComponent: Component {
                             StyledFlickable {
@@ -872,10 +879,8 @@ FloatingWindow {
                     }
 
                     // ── 2: Categories (virtualized GridView) ─────────────────
-                    Loader {
-                        anchors.fill: parent
-                        active: AppsStore.currentView === "categories"
-                        visible: active
+                    ChoreographedView {
+                        shown: AppsStore.currentView === "categories"
 
                         sourceComponent: Component {
                             ColumnLayout {
@@ -979,10 +984,8 @@ FloatingWindow {
                     }
 
                     // ── 3: Collections (virtualized GridView) ────────────────
-                    Loader {
-                        anchors.fill: parent
-                        active: AppsStore.currentView === "collections"
-                        visible: active
+                    ChoreographedView {
+                        shown: AppsStore.currentView === "collections"
 
                         sourceComponent: Component {
                             ColumnLayout {
@@ -1067,10 +1070,8 @@ FloatingWindow {
                     }
 
                     // ── 4: Installed ─────────────────────────────────────────
-                    Loader {
-                        anchors.fill: parent
-                        active: AppsStore.currentView === "installed"
-                        visible: active
+                    ChoreographedView {
+                        shown: AppsStore.currentView === "installed"
 
                         sourceComponent: Component {
                             StyledFlickable {
@@ -1181,10 +1182,8 @@ FloatingWindow {
                     }
 
                     // ── 5: Updates ───────────────────────────────────────────
-                    Loader {
-                        anchors.fill: parent
-                        active: AppsStore.currentView === "updates"
-                        visible: active
+                    ChoreographedView {
+                        shown: AppsStore.currentView === "updates"
 
                         sourceComponent: Component {
                             StyledFlickable {
@@ -1270,10 +1269,8 @@ FloatingWindow {
                     }
 
                     // ── 6: Queue & AppImage / WebApp Tools ───────────────────
-                    Loader {
-                        anchors.fill: parent
-                        active: AppsStore.currentView === "queue"
-                        visible: active
+                    ChoreographedView {
+                        shown: AppsStore.currentView === "queue"
 
                         sourceComponent: Component {
                             StyledFlickable {
@@ -1469,10 +1466,8 @@ FloatingWindow {
                     }
 
                     // ── 7: Sources & Policy ──────────────────────────────────
-                    Loader {
-                        anchors.fill: parent
-                        active: AppsStore.currentView === "sources"
-                        visible: active
+                    ChoreographedView {
+                        shown: AppsStore.currentView === "sources"
 
                         sourceComponent: Component {
                             StyledFlickable {
@@ -1687,5 +1682,37 @@ FloatingWindow {
     AtmosphereLayer {
         lampOrigin: "topRight"
         lampReach: 1.0
+    }
+
+    component ChoreographedView: Loader {
+        id: viewLoader
+
+        property bool shown: false
+        property real travelPx: 8
+
+        anchors.fill: parent
+        active: shown || opacity > 0
+        visible: opacity > 0 || shown
+        opacity: shown ? 1 : 0
+
+        transform: Translate {
+            y: viewLoader.shown ? 0 : Choreography.effectiveTravel(viewLoader.travelPx, false)
+
+            Behavior on y {
+                enabled: Choreography.travel
+                MotionAnim {
+                    kind: "enter"
+                    speed: "brief"
+                }
+            }
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: viewLoader.shown ? Choreography.fadeIn : Choreography.fade
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: viewLoader.shown ? Choreography.curves.enter : Choreography.curves.exit
+            }
+        }
     }
 }

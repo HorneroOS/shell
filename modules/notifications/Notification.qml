@@ -95,23 +95,23 @@ StyledRect {
     }
 
     Behavior on x {
-        Anim {
-            duration: Appearance.anim.durations.short
-            easing.bezierCurve: Appearance.anim.curves.enter
+        MotionAnim {
+            kind: "enter"
+            speed: "brief"
         }
     }
 
     Behavior on opacity {
-        Anim {
-            duration: Appearance.anim.durations.fade
-            easing.bezierCurve: Appearance.anim.curves.enter
+        NumberAnimation {
+            duration: Choreography.fadeIn
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Choreography.curves.enter
         }
     }
 
     Behavior on implicitHeight {
-        Anim {
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+        MotionAnim {
+            kind: "settle"
         }
     }
 
@@ -329,34 +329,59 @@ StyledRect {
             }
         }
 
-        RowLayout {
-            id: actions
+        Item {
+            id: actionsBox
 
-            visible: root.expanded
-            Layout.topMargin: 6
             Layout.fillWidth: true
-            spacing: 6
+            implicitHeight: root.expanded ? actions.implicitHeight + 6 : 0
+            opacity: root.expanded ? 1 : 0
+            visible: opacity > 0 || root.expanded
+            clip: true
 
-            Repeater {
-                model: root.modelData.actions
-
-                delegate: Component {
-                    Action {}
+            Behavior on implicitHeight {
+                enabled: Choreography.animated
+                MotionAnim {
+                    kind: "settleFast"
                 }
             }
 
-            Action {
-                modelData: QtObject {
-                    readonly property string text: qsTr("Close")
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.expanded ? Choreography.fadeIn : Choreography.fade
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: root.expanded ? Choreography.curves.enter : Choreography.curves.exit
+                }
+            }
 
-                    function invoke(): void {
-                        root.modelData.close();
+            RowLayout {
+                id: actions
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                spacing: 6
+
+                Repeater {
+                    model: root.modelData.actions
+
+                    delegate: Component {
+                        Action {}
                     }
                 }
-            }
 
-            Item {
-                Layout.fillWidth: true
+                Action {
+                    modelData: QtObject {
+                        readonly property string text: qsTr("Close")
+
+                        function invoke(): void {
+                            root.modelData.close();
+                        }
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
             }
         }
     }

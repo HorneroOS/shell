@@ -185,6 +185,10 @@ def test_data_companion_host_horizontal_mirror_and_runtime_fixes():
     # CompanionFramePlayer.completeReel must not overwrite root.action (destroys DataCompanionHost binding)
     complete_fn = frame_player.split("function completeReel")[1].split("function restart")[0]
     assert "root.action =" not in complete_fn
+    assert "onReelChanged:" in frame_player
+    assert "onPlayingChanged:" in frame_player
+    assert "Component.onCompleted:" in frame_player
+    assert "property int _reelSeq" in frame_player
     assert "onReducedMotionChanged:" in frame_player
     assert "sourceSize:" in frame_player
 
@@ -201,9 +205,12 @@ def test_player_preserves_playing_binding_and_completes_under_reduced_motion():
     player = (COMP / "Player.qml").read_text(encoding="utf-8")
     assert "root.playing = false" not in player
     assert "_oneShotDone" in player
+    assert "property int _reelSeq" in player
     assert "root.holdStill ? 0 :" in player
     assert "root.holdStill || root.frames.length <= 1" in player
     assert "onHoldStillChanged:" in player
+    assert "onPlayingChanged:" in player
+    assert "onPausedChanged:" in player
 
 
 def test_companion_idle_ambient_and_contrast_a11y_gates():

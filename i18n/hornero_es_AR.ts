@@ -8611,6 +8611,10 @@ Snapshot del plugin: %3</translation>
         <translation>requiere reautorización</translation>
     </message>
     <message>
+        <source>removed</source>
+        <translation>eliminada</translation>
+    </message>
+    <message>
         <source>enabled</source>
         <translation>habilitada</translation>
     </message>

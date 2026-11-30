@@ -212,6 +212,7 @@ Item {
                         readonly property bool installed: modelData.installed === true
                         readonly property bool enabled: modelData.enabled === true
                         readonly property bool reauthRequired: modelData.reauthRequired === true
+                        readonly property bool removed: modelData.userDecision === "removed"
                         readonly property bool armed: root.armedPluginId === modelData.id
                         readonly property bool enableArmed: root.armedEnableId === modelData.id
                         readonly property var jobOutcome: Actions.extensionOutcome(modelData.id)
@@ -249,9 +250,11 @@ Item {
                                 StyledText {
                                     text: extCard.reauthRequired
                                         ? qsTr("reauth required")
-                                        : (extCard.installed
-                                            ? (extCard.enabled ? qsTr("enabled") : (extCard.modelData.bundled ? qsTr("bundled · off") : qsTr("installed · off")))
-                                            : (extCard.modelData.trust ? String(extCard.modelData.trust) : qsTr("community")))
+                                        : (extCard.removed
+                                            ? qsTr("removed")
+                                            : (extCard.installed
+                                                ? (extCard.enabled ? qsTr("enabled") : (extCard.modelData.bundled ? qsTr("bundled · off") : qsTr("installed · off")))
+                                                : (extCard.modelData.trust ? String(extCard.modelData.trust) : qsTr("community"))))
                                     mono: true
                                     font.pointSize: Appearance.font.size.small
                                     color: extCard.reauthRequired ? Signal.palette.alert : (extCard.enabled ? Signal.palette.phosphor : Signal.palette.inkMuted)
@@ -306,7 +309,7 @@ Item {
                                 }
 
                                 TextButton {
-                                    visible: extCard.installed && !extCard.enabled && !extCard.reauthRequired
+                                    visible: extCard.installed && !extCard.enabled && !extCard.reauthRequired && !extCard.removed
                                     type: extCard.enableArmed ? TextButton.Filled : TextButton.Tonal
                                     text: extCard.enableArmed ? qsTr("Confirm Enable") : qsTr("Enable")
                                     disabled: Actions.extensionBusy
@@ -337,7 +340,7 @@ Item {
                                 }
 
                                 TextButton {
-                                    visible: extCard.installed && extCard.enabled && !extCard.reauthRequired
+                                    visible: extCard.installed && (extCard.enabled || extCard.removed) && !extCard.reauthRequired
                                     type: TextButton.Tonal
                                     text: qsTr("Manage")
                                     horizontalPadding: Appearance.padding.normal

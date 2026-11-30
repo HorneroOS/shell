@@ -338,12 +338,17 @@ def test_generic_host_places_instances_via_slot_screen():
 def test_generic_frame_player_completes_single_frame_one_shots():
     # Same trap as Player, generic side: the frame timer only runs for
     # multi-frame reels with motion on, so a non-looping single-frame
-    # (or reduced-motion) reel must complete asynchronously from
-    # restart() or the companion freezes in its one-shot pose forever.
-    # Every one-shot in the official Capi/Bitín packs is single-frame.
+    # (or reduced-motion) reel must complete asynchronously via
+    # _completeIfCannotAnimate() on reel/playing/reducedMotion changes
+    # and Component.onCompleted, with monotonic _reelSeq cancellation.
     generic = (COMPANION / "CompanionFramePlayer.qml").read_text()
     assert "function completeReel" in generic
-    assert "Qt.callLater(root.completeReel)" in generic
+    assert "function _completeIfCannotAnimate" in generic
+    assert "property int _reelSeq" in generic
+    assert "onReelChanged:" in generic
+    assert "onPlayingChanged:" in generic
+    assert "Component.onCompleted:" in generic
+    assert "Qt.callLater(" in generic and "root.completeReel()" in generic
     assert "root.reel.frames.length <= 1" in generic
     assert "root.reducedMotion" in generic
 
@@ -517,5 +522,7 @@ def test_companion_registry_uses_multi_root_payload_dir_with_fallback():
     assert 'typeof Plugins.payloadDir === "function"' in reg
     assert "Plugins.payloadDir(pluginId)" in reg
     assert "`${Plugins.pluginsDir}/${pluginId}`" in reg
+    assert 'pluginId.indexOf("..") >= 0' in reg
+    assert 'pluginId.indexOf("/") >= 0' in reg
     assert reg.count("if (!baseDir)") == 2
     assert "if (!basePath)" in reg

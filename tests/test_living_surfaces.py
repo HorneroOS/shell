@@ -275,6 +275,8 @@ import qs.modules.welcome.views as WelcomeViews
 import qs.modules.welcome.components as WelcomeComp
 
 ShellRoot {
+    id: shellRoot
+    property bool phase1Ok: false
     Window {
         id: win
         width: 960
@@ -368,6 +370,8 @@ import qs.modules.welcome.scenes as WelcomeScenes
 import qs.modules.welcome.views as WelcomeViews
 
 ShellRoot {
+    id: shellRoot
+    property bool phase1Ok: false
     Window {
         id: win
         width: 1024
@@ -375,35 +379,111 @@ ShellRoot {
         visible: true
 
         property bool simSleeping: false
-        property string simAction: "greet"
+        property string simAction: "idle"
         property bool simPlaying: true
         property int finishedCalls: 0
+        property int greetFinishedCount: 0
+        property int fpInitFinCount: 0
+        property string fpInitFinAct: ""
+        property int fpQueuedReducedFin: 0
+        property int fpQueuedSingleFin: 0
+        property int fpRaceFin: 0
+        property int pRaceFin: 0
+        property int pPlayLaterFin: 0
 
+        readonly property var bitinDef: ({
+            id: "bitin",
+            defaultSkin: "default",
+            canvas: { width: 64, height: 64, pixelArt: true, anchors: { ground: [32, 63], center: [32, 32] } },
+            skins: {
+                "default": {
+                    accessories: [],
+                    animations: {
+                        "idle": { loop: true, frames: [{ file: "idle.png", ms: 400 }, { file: "idle2.png", ms: 400 }] },
+                        "sleep": { loop: true, frames: [{ file: "sleep.png", ms: 600 }] },
+                        "greet": { loop: false, next: "idle", frames: [{ file: "greet.png", ms: 200 }, { file: "greet2.png", ms: 200 }] },
+                        "hop": { loop: false, next: "idle", frames: [{ file: "hop.png", ms: 200 }] }
+                    }
+                }
+            }
+        })
+
+        // 1. Declarative initial greet + reducedMotion: true (Component.onCompleted)
+        Comp.CompanionFramePlayer {
+            id: fpInit
+            width: 64
+            height: 64
+            basePath: "/tmp"
+            definition: win.bitinDef
+            action: "greet"
+            reducedMotion: true
+            onFinished: act => {
+                win.fpInitFinCount += 1;
+                win.fpInitFinAct = act;
+            }
+        }
+
+        // 2. Runtime "idle" -> "greet" under reducedMotion: true + mirror + sleeping binding
         Comp.CompanionFramePlayer {
             id: framePlayer
             width: 64
             height: 64
             basePath: "/tmp"
-            definition: ({
-                id: "bitin",
-                defaultSkin: "default",
-                canvas: { width: 64, height: 64, pixelArt: true, anchors: { ground: [32, 63], center: [32, 32] } },
-                skins: {
-                    "default": {
-                        accessories: [],
-                        animations: {
-                            "idle": { loop: true, frames: [{ file: "idle.png", ms: 400 }] },
-                            "sleep": { loop: true, frames: [{ file: "sleep.png", ms: 600 }] },
-                            "greet": { loop: false, next: "idle", frames: [{ file: "greet.png", ms: 200 }] }
-                        }
-                    }
-                }
-            })
+            definition: win.bitinDef
             action: win.simSleeping ? "sleep" : win.simAction
+            reducedMotion: true
             mirror: true
             onFinished: act => {
+                if (act === "greet")
+                    win.greetFinishedCount += 1;
                 if (act !== "idle")
                     win.simAction = "idle";
+            }
+        }
+
+        // 3. Queued one-shot while playing: false -> true (reducedMotion: true, multi-frame)
+        Comp.CompanionFramePlayer {
+            id: fpQueuedReduced
+            width: 64
+            height: 64
+            basePath: "/tmp"
+            definition: win.bitinDef
+            action: "greet"
+            playing: false
+            reducedMotion: true
+            onFinished: act => {
+                if (act === "greet")
+                    win.fpQueuedReducedFin += 1;
+            }
+        }
+
+        // 4. Queued single-frame one-shot while playing: false -> true (reducedMotion: false)
+        Comp.CompanionFramePlayer {
+            id: fpQueuedSingle
+            width: 64
+            height: 64
+            basePath: "/tmp"
+            definition: win.bitinDef
+            action: "hop"
+            playing: false
+            reducedMotion: false
+            onFinished: act => {
+                if (act === "hop")
+                    win.fpQueuedSingleFin += 1;
+            }
+        }
+
+        // 5. Rapid reel switch cancellation on CompanionFramePlayer (greet -> idle synchronously)
+        Comp.CompanionFramePlayer {
+            id: fpRace
+            width: 64
+            height: 64
+            basePath: "/tmp"
+            definition: win.bitinDef
+            action: "idle"
+            reducedMotion: true
+            onFinished: () => {
+                win.fpRaceFin += 1;
             }
         }
 
@@ -414,6 +494,26 @@ ShellRoot {
             onFinished: {
                 win.finishedCalls += 1;
                 javiPlayer.setReel(["a.png", "b.png"], 200, true, []);
+            }
+        }
+
+        // 6. Rapid setReel cancellation on Player (holdStill: true)
+        Comp.Player {
+            id: pRace
+            playing: true
+            holdStill: true
+            onFinished: () => {
+                win.pRaceFin += 1;
+            }
+        }
+
+        // 7. Player playing: false -> true on single-frame one-shot
+        Comp.Player {
+            id: pPlayLater
+            playing: false
+            holdStill: false
+            onFinished: () => {
+                win.pPlayLaterFin += 1;
             }
         }
 
@@ -430,23 +530,65 @@ ShellRoot {
 
         Component.onCompleted: {
             javiPlayer.setReel(["f1.png", "f2.png", "f3.png"], 120, false, []);
+            fpRace.action = "greet";
+            fpRace.action = "idle";
+            pRace.setReel(["a.png"], 100, false, []);
+            pRace.setReel(["idle0.png", "idle1.png"], 100, true, []);
+            pPlayLater.setReel(["a.png"], 100, false, []);
         }
     }
 
     Timer {
-        interval: 150
+        id: step1Timer
+        interval: 60
         running: true
+        onTriggered: {
+            // Verify Phase 1 outcomes before Phase 2 mutations:
+            // - fpInit completed declaratively
+            // - fpQueuedReduced / fpQueuedSingle / pPlayLater have NOT fired while playing: false
+            // - fpRace & pRace canceled stale Qt.callLater on rapid switch to idle
+            shellRoot.phase1Ok =
+                win.fpInitFinCount === 1 && win.fpInitFinAct === "greet"
+                && win.fpQueuedReducedFin === 0
+                && win.fpQueuedSingleFin === 0
+                && win.pPlayLaterFin === 0
+                && win.fpRaceFin === 0
+                && win.pRaceFin === 0;
+            // Now trigger runtime "idle" -> "greet" under reducedMotion: true
+            win.simAction = "greet";
+            // And toggle playing: false -> true on queued one-shots
+            fpQueuedReduced.playing = true;
+            fpQueuedSingle.playing = true;
+            pPlayLater.playing = true;
+            step2Timer.start();
+        }
+    }
+
+    Timer {
+        id: step2Timer
+        interval: 100
+        running: false
         onTriggered: {
             // 1. Check horizontal-only mirror (x flipped, y upright)
             const tl = framePlayer.mapToItem(win.contentItem, 0, 0);
             const bl = framePlayer.mapToItem(win.contentItem, 0, 64);
             const mirrorUpright = (tl.x > bl.x - 1) && (tl.y < bl.y);
-            // 2. After greet completed via completeReel(), sleeping binding must still fire!
+            // 2. "idle" -> "greet" under reducedMotion: true MUST have invoked onFinished("greet") & reset simAction to "idle"
+            const greetResetOk = win.greetFinishedCount === 1 && win.simAction === "idle" && framePlayer.action === "idle";
+            // 3. Queued playing: false -> true one-shots MUST have completed once each
+            const queuedOk = win.fpQueuedReducedFin === 1 && win.fpQueuedSingleFin === 1 && win.pPlayLaterFin === 1;
+            // 4. Rapid switch cancellations remain 0
+            const raceOk = win.fpRaceFin === 0 && win.pRaceFin === 0;
+            // 5. After greet completed, sleeping binding must still switch to "sleep"
             win.simSleeping = true;
             const sleepAction = framePlayer.action;
-            // 3. Player holdStill multi-frame one-shot must complete & keep win.simPlaying binding
+            // 6. Player holdStill multi-frame one-shot must complete & keep win.simPlaying binding
             const playerOk = win.finishedCalls === 1 && javiPlayer.playing === true && javiPlayer.loop === true;
-            // 4. FlightRail manual toggle + boundary auto-reset
+            // 7. CompanionRegistry traversal guard in legacy fallback
+            const regUnsafeEmpty = Comp.CompanionRegistry._pluginBaseDir("../evil") === ""
+                && Comp.CompanionRegistry._pluginBaseDir("a/b") === ""
+                && Comp.CompanionRegistry._pluginBaseDir("hornero-bitin") !== "";
+            // 8. FlightRail manual toggle + boundary auto-reset
             const beforeToggle = rail.showDeepDives;
             rail._manualDeepDivesValue = true;
             rail._manualDeepDivesSet = true;
@@ -457,9 +599,14 @@ ShellRoot {
             const afterLeave = rail.showDeepDives;
             console.log(
                 "M15_RUNTIME_OK",
+                shellRoot.phase1Ok,
                 mirrorUpright,
+                greetResetOk,
+                queuedOk,
+                raceOk,
                 sleepAction,
                 playerOk,
+                regUnsafeEmpty,
                 beforeToggle,
                 afterManual,
                 inRange,
@@ -504,5 +651,5 @@ ShellRoot {
         cwd=tmp_path,
     )
     log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
-    assert "M15_RUNTIME_OK true sleep true false true true false true true true true" in log, log[-2500:]
+    assert "M15_RUNTIME_OK true true true true true sleep true true false true true false true true true true" in log, log[-2500:]
     assert "Binding loop detected" not in log, log[-2500:]

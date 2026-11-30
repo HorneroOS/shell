@@ -682,9 +682,11 @@ function buildWelcomeExtensions(catalogue, compositionPlugins, installedEntries,
             ? (liveItem.authorized !== false && !reauthRequired)
             : (compItem ? (compItem.authorized !== false && !reauthRequired) : !reauthRequired);
         var enabled = !!(liveItem ? liveItem.enabled === true : (compItem && compItem.enabled === true)) && authorized && !reauthRequired;
-        var userDecision = liveItem
-            ? String(liveItem.user_decision || liveItem.userDecision || "unset")
-            : (compItem ? String(compItem.user_decision || "unset") : "unset");
+        var userDecision = String(
+            (liveItem && (liveItem.user_decision || liveItem.userDecision))
+            || (compItem && (compItem.user_decision || compItem.userDecision))
+            || "unset"
+        );
         var scope = liveItem
             ? String(liveItem.scope || "")
             : (compItem ? String(compItem.scope || "") : "");
@@ -728,7 +730,12 @@ function buildWelcomeExtensions(catalogue, compositionPlugins, installedEntries,
             seen[item.id] = true;
             if (item.activation_policy === "discoverable-only")
                 continue;
-            if (omitBattery && (item.hardware_predicate === "battery" || isBatteryOnlyExtension(item)))
+            var catEntry = catById[item.id] || null;
+            var liveEntry = liveById[item.id] || null;
+            if (omitBattery && (item.hardware_predicate === "battery"
+                    || isBatteryOnlyExtension(item)
+                    || isBatteryOnlyExtension(catEntry)
+                    || isBatteryOnlyExtension(liveEntry)))
                 continue;
             var rank = Object.prototype.hasOwnProperty.call(policyRank, item.activation_policy)
                 ? policyRank[item.activation_policy]
@@ -742,7 +749,10 @@ function buildWelcomeExtensions(catalogue, compositionPlugins, installedEntries,
         });
         for (i = 0; i < ranked.length; i++) {
             var r = ranked[i].item;
-            out.push(_enrich(r.id, r, catById[r.id] || null, liveById[r.id] || null));
+            var enrichedComp = _enrich(r.id, r, catById[r.id] || null, liveById[r.id] || null);
+            if (enrichedComp.userDecision === "removed")
+                continue;
+            out.push(enrichedComp);
         }
         return out;
     }
@@ -752,9 +762,13 @@ function buildWelcomeExtensions(catalogue, compositionPlugins, installedEntries,
         if (!cat || !cat.id || seen[cat.id])
             continue;
         seen[cat.id] = true;
-        if (omitBattery && isBatteryOnlyExtension(cat))
+        var liveCat = liveById[cat.id] || null;
+        if (omitBattery && (isBatteryOnlyExtension(cat) || isBatteryOnlyExtension(liveCat)))
             continue;
-        out.push(_enrich(cat.id, null, cat, liveById[cat.id] || null));
+        var enrichedCat = _enrich(cat.id, null, cat, liveCat);
+        if (enrichedCat.userDecision === "removed")
+            continue;
+        out.push(enrichedCat);
     }
     return out;
 }

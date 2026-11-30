@@ -121,6 +121,10 @@ Singleton {
     function _pluginBaseDir(pluginId: string): string {
         if (typeof Plugins.payloadDir === "function")
             return Plugins.payloadDir(pluginId);
+        if (typeof pluginId !== "string" || pluginId === "" || pluginId === "." || pluginId === ".."
+                || pluginId.indexOf("..") >= 0 || pluginId.indexOf("/") >= 0 || pluginId.indexOf("\\") >= 0
+                || !/^[a-z0-9._-]+$/i.test(pluginId))
+            return "";
         return `${Plugins.pluginsDir}/${pluginId}`;
     }
 

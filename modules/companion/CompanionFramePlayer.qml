@@ -32,6 +32,7 @@ Item {
     readonly property string resolvedAction: resolved ? resolved.action : ""
     property int frameIndex: 0
     property bool _reelCompleted: false
+    property int _reelSeq: 0
     readonly property var frame: {
         if (!root.reel || !root.reel.frames.length)
             return null;
@@ -48,6 +49,34 @@ Item {
     implicitWidth: definition ? definition.canvas.width : 128
     implicitHeight: definition ? definition.canvas.height : 128
 
+    function _reducedFrameIndex(): int {
+        return root.reel ? (root.reel.reducedMotionFrame || 0) : 0;
+    }
+
+    function _completeIfCannotAnimate(): void {
+        if (root.playing && !root._reelCompleted && root.reel && !root.reel.loop
+            && (root.reducedMotion || root.reel.frames.length <= 1)) {
+            const seq = root._reelSeq;
+            Qt.callLater(function() {
+                if (seq === root._reelSeq && root.playing && !root._reelCompleted && root.reel && !root.reel.loop
+                    && (root.reducedMotion || root.reel.frames.length <= 1)) {
+                    root.completeReel();
+                }
+            });
+        }
+    }
+
+    function _deferRestart(): void {
+        root._reelSeq += 1;
+        root._reelCompleted = false;
+        root.frameIndex = 0;
+        const seq = root._reelSeq;
+        Qt.callLater(function() {
+            if (seq === root._reelSeq)
+                root.restart();
+        });
+    }
+
     // End-of-reel handling shared by the timer path and by reels that
     // can never animate (single frame, or reduced motion): without it a
     // one-shot single-frame reel never finishes and the companion
@@ -55,35 +84,55 @@ Item {
     // Never mutate root.action imperatively here so parent declarative
     // bindings (e.g. DataCompanionHost) survive one-shot completion.
     function completeReel(): void {
-        if (!root.reel)
+        if (!root.reel || root._reelCompleted || !root.playing)
             return;
         root._reelCompleted = true;
         root.finished(root.resolvedAction);
     }
 
     function restart(): void {
+        root._reelSeq += 1;
         root._reelCompleted = false;
-        root.frameIndex = root.reducedMotion && root.reel ? (root.reel.reducedMotionFrame || 0) : 0;
+        root.frameIndex = root._reducedFrameIndex();
+        if (frameTimer.running)
+            frameTimer.restart();
         // The timer only runs for multi-frame reels with motion on, so
         // a non-looping reel that cannot animate must complete here —
-        // asynchronously, so action changes do not recurse into restart.
-        if (root.playing && root.reel && !root.reel.loop
-            && (root.reducedMotion || root.reel.frames.length <= 1))
-            Qt.callLater(root.completeReel);
+        // asynchronously, so action/reel changes do not recurse into restart.
+        root._completeIfCannotAnimate();
     }
 
-    onActionChanged: restart()
-    onSkinIdChanged: restart()
-    onDefinitionChanged: restart()
-    onReducedMotionChanged: {
-        if (root.reducedMotion) {
-            root.frameIndex = root.reel ? (root.reel.reducedMotionFrame || 0) : 0;
-            if (root.playing && root.reel && !root.reel.loop)
-                Qt.callLater(root.completeReel);
-        } else {
-            root.restart();
+    onReelChanged: restart()
+    onActionChanged: _deferRestart()
+    onSkinIdChanged: _deferRestart()
+    onDefinitionChanged: _deferRestart()
+    onPlayingChanged: {
+        root._reelSeq += 1;
+        if (root.playing) {
+            if (frameTimer.running)
+                frameTimer.restart();
+            root._completeIfCannotAnimate();
         }
     }
+    onReducedMotionChanged: {
+        root._reelSeq += 1;
+        const seq = root._reelSeq;
+        if (root.reducedMotion) {
+            Qt.callLater(function() {
+                if (seq === root._reelSeq && root.reducedMotion) {
+                    root.frameIndex = root._reducedFrameIndex();
+                    root._completeIfCannotAnimate();
+                }
+            });
+        } else {
+            root.frameIndex = 0;
+            Qt.callLater(function() {
+                if (seq === root._reelSeq && !root.reducedMotion)
+                    root.restart();
+            });
+        }
+    }
+    Component.onCompleted: restart()
 
     Timer {
         id: frameTimer

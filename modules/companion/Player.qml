@@ -24,6 +24,7 @@ Item {
     property bool holdStill: false
     property int currentIndex: 0
     property bool _oneShotDone: false
+    property int _reelSeq: 0
 
     signal finished()
 
@@ -35,7 +36,22 @@ Item {
         return (typeof d === "number" && d >= 80) ? d : root.frameMs;
     }
 
+    function _scheduleStaticCompletion(): void {
+        if (root.playing && !root.paused && !root._oneShotDone && !root.loop
+            && (root.holdStill || root.frames.length <= 1)) {
+            const seq = root._reelSeq;
+            Qt.callLater(function() {
+                if (seq === root._reelSeq && root.playing && !root.paused && !root._oneShotDone
+                    && !root.loop && (root.holdStill || root.frames.length <= 1)) {
+                    root._oneShotDone = true;
+                    root.finished();
+                }
+            });
+        }
+    }
+
     function restart(): void {
+        root._reelSeq += 1;
         root._oneShotDone = false;
         root.currentIndex = 0;
     }
@@ -43,6 +59,7 @@ Item {
     // Swap animation reels (resets to the first frame). Called by the
     // host whenever skin or animation changes. durations is optional.
     function setReel(frames: list<string>, frameMs: int, loop: bool, durations: list<int>): void {
+        root._reelSeq += 1;
         root.frames = frames;
         root.frameMs = (frameMs ?? 0) > 0 ? frameMs : 900;
         root.loop = loop ?? true;
@@ -51,10 +68,7 @@ Item {
         // Single-frame (or empty) non-looping reels, and any non-looping reel
         // held still under Reduced Motion, never run the timer, so finished()
         // would never fire and a one-shot override would stick forever.
-        if (!root.loop && (root.holdStill || root.frames.length <= 1)) {
-            root._oneShotDone = true;
-            Qt.callLater(root.finished);
-        }
+        root._scheduleStaticCompletion();
     }
 
     Timer {
@@ -80,18 +94,23 @@ Item {
     }
 
     onHoldStillChanged: {
+        root._reelSeq += 1;
         if (root.holdStill) {
             root.currentIndex = 0;
-            if (root.playing && !root.loop && !root._oneShotDone) {
-                root._oneShotDone = true;
-                Qt.callLater(root.finished);
-            }
+            root._scheduleStaticCompletion();
         }
     }
 
     onPlayingChanged: {
+        root._reelSeq += 1;
         if (root.playing)
-            root._oneShotDone = false;
+            root._scheduleStaticCompletion();
+    }
+
+    onPausedChanged: {
+        root._reelSeq += 1;
+        if (!root.paused)
+            root._scheduleStaticCompletion();
     }
 
     onFramesChanged: {
@@ -99,4 +118,6 @@ Item {
         if (root.currentIndex >= root.frames.length)
             root.currentIndex = 0;
     }
+
+    Component.onCompleted: _scheduleStaticCompletion()
 }

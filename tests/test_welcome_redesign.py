@@ -299,6 +299,37 @@ def test_build_welcome_extensions_composition_and_fallback():
     assert "hornero-battery" not in fb_ids and "hornero-clipboard" in fb_ids
 
 
+def test_build_welcome_extensions_composition_cat_battery_and_removed_decision():
+    res = _run_js("services/welcome_model.js", """
+        const cat = [
+            { id: "custom-power", name: "Custom Power", requires: "battery", installed: false },
+            { id: "hornero-clipboard", name: "Clipboard", installed: true },
+            { id: "hornero-weather", name: "Weather", installed: true }
+        ];
+        const comp = [
+            { id: "custom-power", activation_policy: "contextual-hardware", welcome_bundle: "essentials" },
+            { id: "hornero-clipboard", activation_policy: "recommended-first-flight", welcome_bundle: "essentials", installed: true, enabled: false, user_decision: "removed", scope: "system", path: "/usr/share/hornero/plugins/store/hornero-clipboard" },
+            { id: "hornero-weather", activation_policy: "recommended-first-flight", welcome_bundle: "essentials", installed: true, enabled: false, scope: "system", path: "/usr/share/hornero/plugins/store/hornero-weather" }
+        ];
+        const liveWithoutDecision = [
+            { id: "hornero-clipboard", installed: true, enabled: false, scope: "system" },
+            { id: "hornero-weather", installed: true, enabled: false, scope: "system" }
+        ];
+        const liveWithRemoved = [
+            { id: "hornero-weather", installed: true, enabled: false, user_decision: "removed", scope: "system" }
+        ];
+        return {
+            compNoBat: buildWelcomeExtensions(cat, comp, liveWithoutDecision, { hasBattery: false }).map(x => x.id),
+            compWithBat: buildWelcomeExtensions(cat, comp, liveWithoutDecision, { hasBattery: true }).map(x => x.id),
+            fallbackRemoved: buildWelcomeExtensions(cat, [], liveWithRemoved, { hasBattery: true }).map(x => x.id)
+        };
+    """)
+    assert res["compNoBat"] == ["hornero-weather"]
+    assert res["compWithBat"] == ["hornero-weather", "custom-power"]
+    assert "hornero-weather" not in res["fallbackRemoved"]
+    assert "hornero-clipboard" in res["fallbackRemoved"]
+
+
 def test_features_and_releases_include_764_capabilities():
     features = {f["id"] for f in json.loads((DATA / "features.json").read_text(encoding="utf-8"))["features"]}
     for expected in (

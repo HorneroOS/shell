@@ -18,6 +18,30 @@ StyledFlickable {
 
     required property Session session
     readonly property BluetoothDevice device: session.bt.active
+    readonly property string audioProfileLabel: {
+        const addr = (device?.address ?? "").replace(/:/g, "_").toUpperCase();
+        if (!addr || !device?.connected)
+            return qsTr("Unavailable");
+        let hasSink = false;
+        let hasSource = false;
+        for (let i = 0; i < Audio.sinks.length; i++) {
+            const name = String(Audio.sinks[i]?.name ?? "").toUpperCase();
+            if (name.indexOf(addr) >= 0)
+                hasSink = true;
+        }
+        for (let i = 0; i < Audio.sources.length; i++) {
+            const name = String(Audio.sources[i]?.name ?? "").toUpperCase();
+            if (name.indexOf(addr) >= 0)
+                hasSource = true;
+        }
+        if (hasSink && hasSource)
+            return qsTr("A2DP + HFP/HSP");
+        if (hasSink)
+            return qsTr("A2DP (Playback)");
+        if (hasSource)
+            return qsTr("HFP/HSP (Call)");
+        return qsTr("Unavailable");
+    }
 
     flickableDirection: Flickable.VerticalFlick
     contentHeight: detailsWrapper.height
@@ -250,12 +274,15 @@ StyledFlickable {
 
                                     StyledRect {
                                         implicitWidth: implicitHeight
-                                        implicitHeight: cancelEditIcon.implicitHeight + Appearance.padding.smaller * 2
+                                        implicitHeight: Math.max(24, cancelEditIcon.implicitHeight + Appearance.padding.smaller * 2)
 
                                         radius: Appearance.rounding.small
                                         color: Signal.palette.signalWell
                                         opacity: root.session.bt.editingDeviceName ? 1 : 0
                                         scale: root.session.bt.editingDeviceName ? 1 : 0.5
+
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: qsTr("Cancel device rename")
 
                                         Interactive {
                                             color: Signal.palette.onSignalWell
@@ -290,10 +317,13 @@ StyledFlickable {
 
                                     StyledRect {
                                         implicitWidth: implicitHeight
-                                        implicitHeight: editIcon.implicitHeight + Appearance.padding.smaller * 2
+                                        implicitHeight: Math.max(24, editIcon.implicitHeight + Appearance.padding.smaller * 2)
 
                                         radius: root.session.bt.editingDeviceName ? Appearance.rounding.small : implicitHeight / 2 * Math.min(1, Appearance.rounding.scale)
                                         color: Qt.alpha(Signal.palette.signal, root.session.bt.editingDeviceName ? 1 : 0)
+
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: root.session.bt.editingDeviceName ? qsTr("Save device name") : qsTr("Edit device name")
 
                                         Interactive {
                                             color: root.session.bt.editingDeviceName ? Signal.palette.onSignal : Signal.palette.ink
@@ -375,7 +405,7 @@ StyledFlickable {
                                 spacing: Appearance.spacing.small / 2
 
                                 StyledText {
-                                    text: root.device?.batteryAvailable ? qsTr("Device battery (%1%)").arg(root.device.battery * 100) : qsTr("Battery unavailable")
+                                    text: root.device?.batteryAvailable ? qsTr("Device battery (%1%)").arg(Math.round(root.device.battery * 100)) : qsTr("Battery unavailable")
                                 }
 
                                 RowLayout {
@@ -447,6 +477,17 @@ StyledFlickable {
                                     color: Signal.palette.inkMuted
                                     font.pointSize: Appearance.font.size.small
                                 }
+
+                                StyledText {
+                                    Layout.topMargin: Appearance.spacing.normal
+                                    text: qsTr("Audio profile")
+                                }
+
+                                StyledText {
+                                    text: root.audioProfileLabel
+                                    color: Signal.palette.inkMuted
+                                    font.pointSize: Appearance.font.size.small
+                                }
                             }
                         }
                     }
@@ -494,6 +535,9 @@ StyledFlickable {
 
                 radius: Appearance.rounding.small
                 color: Signal.palette.signalWell
+
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Bluetooth action: %1").arg(fabMenuItem.modelData.name)
 
                 opacity: 0
 
@@ -635,6 +679,9 @@ StyledFlickable {
 
             radius: Appearance.rounding.small
             color: root.session.bt.fabMenuOpen ? Signal.palette.signal : Signal.palette.signalWell
+
+            Accessible.role: Accessible.Button
+            Accessible.name: root.session.bt.fabMenuOpen ? qsTr("Close Bluetooth quick actions") : qsTr("Bluetooth quick actions")
 
             states: State {
                 name: "expanded"

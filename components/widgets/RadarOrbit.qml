@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.controls
 import qs.components.motion
 import qs.config
 import qs.services
@@ -94,7 +95,7 @@ Item {
         id: sweepRotor
 
         anchors.fill: parent
-        visible: root.scanning && !Choreography.reducedMotion
+        visible: root.scanning && !Choreography.reducedMotion && Choreography.ambientIntensity > 0
         transformOrigin: Item.Center
 
         RotationAnimation {
@@ -102,9 +103,9 @@ Item {
             property: "rotation"
             from: 0
             to: 360
-            duration: Math.max(600, root.sweepDurationMs)
+            duration: Math.max(600, Choreography.effectiveDuration(root.sweepDurationMs))
             loops: Animation.Infinite
-            running: root.visible && root.scanning && !Choreography.reducedMotion
+            running: root.visible && root.scanning && !Choreography.reducedMotion && Choreography.ambientIntensity > 0
         }
 
         Shape {
@@ -184,25 +185,48 @@ Item {
             readonly property color dotColor: modelData?.color ?? (active ? root.nodeColor : Signal.palette.cue)
             readonly property string label: modelData?.label ?? qsTr("Node %1").arg(index + 1)
 
-            width: active ? 12 : 9
-            height: width
+            width: 24
+            height: 24
             x: root._cx + Math.cos(angleRad) * dist - width / 2
             y: root._cy + Math.sin(angleRad) * dist - height / 2
+            focus: true
+            activeFocusOnTab: root.visible && root.enabled
+            onActiveFocusChanged: {
+                if (activeFocus)
+                    FocusMode.reportFocus(nodePointer.pressed);
+            }
+            Keys.onTabPressed: event => FocusMode.handleTab(nodeItem, event, false)
+            Keys.onBacktabPressed: event => FocusMode.handleTab(nodeItem, event, true)
+            Keys.onReturnPressed: event => {
+                root.nodeClicked(nodeItem.index, nodeItem.modelData);
+                event.accepted = true;
+            }
+            Keys.onSpacePressed: event => {
+                root.nodeClicked(nodeItem.index, nodeItem.modelData);
+                event.accepted = true;
+            }
 
             Accessible.role: Accessible.Button
             Accessible.name: nodeItem.label
 
             Rectangle {
-                anchors.fill: parent
+                anchors.centerIn: parent
+                width: nodeItem.active ? 12 : 9
+                height: width
                 radius: Appearance.rounding.full
                 color: nodeItem.dotColor
                 border.width: 1
                 border.color: Signal.palette.ground
             }
 
+            FocusRing {
+                radius: Appearance.rounding.full
+            }
+
             MouseArea {
+                id: nodePointer
+
                 anchors.fill: parent
-                anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.nodeClicked(nodeItem.index, nodeItem.modelData)

@@ -37,6 +37,15 @@ var ROUTING_KITS = [
     }
 ];
 
+var AUDIO_EQ_PRESETS = [
+    { id: "flat", label: "Flat", bands: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
+    { id: "warm", label: "Warm", bands: [3.0, 2.5, 1.5, 0.5, 0.0, -0.5, -1.0, -1.5, -2.0, -2.0] },
+    { id: "vocal", label: "Vocal", bands: [-2.0, -1.5, -0.5, 1.0, 3.0, 4.0, 3.5, 2.0, 0.5, -0.5] },
+    { id: "bass-boost", label: "Bass Boost", bands: [6.0, 5.0, 3.5, 1.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
+    { id: "studio-monitor", label: "Studio Monitor", bands: [0.0, 0.0, -0.5, 0.0, 0.0, 0.5, 0.5, 0.5, 0.0, 0.0] },
+    { id: "late-night", label: "Late Night", bands: [-3.0, -2.0, -1.0, 1.0, 2.5, 3.0, 2.5, 1.0, -1.5, -3.0] }
+];
+
 function _parseEnvelope(rawJson) {
     if (rawJson === null || rawJson === undefined)
         return null;
@@ -531,6 +540,121 @@ function parseRoutingStatus(rawJson) {
         sinks: sinks,
         zeroVolumeStreams: findZeroVolumeStreams(streams),
         error: ""
+    };
+}
+
+function _parseNumberOr(val, fallback) {
+    if (typeof val === "number" && isFinite(val))
+        return val;
+    if (typeof val === "string" && val.trim().length > 0) {
+        var n = Number(val.trim());
+        if (isFinite(n))
+            return n;
+    }
+    return fallback;
+}
+
+function computeAudioEqAutoPreampDb(bands) {
+    if (!Array.isArray(bands) || bands.length === 0)
+        return 0.0;
+    var peak = 0.0;
+    for (var i = 0; i < bands.length; i++) {
+        var g = Number(bands[i]);
+        if (isFinite(g) && g > peak)
+            peak = g;
+    }
+    return peak <= 0.0 ? 0.0 : -peak;
+}
+
+function parseAudioEqStatus(rawJson) {
+    var zeroBands = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    var env = _parseEnvelope(rawJson);
+    if (!env) {
+        return {
+            available: false,
+            ok: false,
+            errorCode: "unavailable",
+            error: "horneroctl audio eq is unavailable",
+            message: "",
+            backend: "none",
+            enabled: false,
+            active: false,
+            bypass: true,
+            dropinPresent: false,
+            restartRequired: false,
+            preset: "flat",
+            bands: zeroBands,
+            preampDb: 0.0,
+            balance: 0.0,
+            mono: false,
+            forced: false,
+            studioBypass: false,
+            studioReason: "",
+            pipewireConf: "",
+            stateFile: ""
+        };
+    }
+
+    var data = _parseJsonObject(env.data) || {};
+    var rawBands = _parseJsonArray(data.bands);
+    var bands = zeroBands.slice();
+    if (rawBands.length === 10) {
+        for (var i = 0; i < 10; i++) {
+            var item = rawBands[i];
+            if (item && typeof item === "object") {
+                var idx = _parseIntOr(item.index, i);
+                if (idx >= 0 && idx < 10) {
+                    var gObj = _parseNumberOr(item.gain_db !== undefined ? item.gain_db : item.gain, 0.0);
+                    bands[idx] = Math.max(-12.0, Math.min(12.0, gObj));
+                }
+            } else {
+                var gNum = _parseNumberOr(item, 0.0);
+                bands[i] = Math.max(-12.0, Math.min(12.0, gNum));
+            }
+        }
+    }
+
+    var ok = env.ok === true;
+    var errorCode = ok ? "" : String(data.error || "");
+    var enabled = _parseBool(data.enabled);
+    var active = _parseBool(data.active);
+    var dropinPresent = _parseBool(data.dropin_present);
+    var restartRequired = _parseBool(data.restart_required);
+    var studioBypass = _parseBool(data.studio_bypass);
+    var studioReason = String(data.studio_reason || "");
+    var forced = _parseBool(data.forced);
+    var mono = _parseBool(data.mono);
+    var balance = Math.max(-1.0, Math.min(1.0, _parseNumberOr(data.balance, 0.0)));
+    var autoPreamp = computeAudioEqAutoPreampDb(bands);
+    var preampDb = _parseNumberOr(data.preamp_db, autoPreamp);
+    var preset = String(data.preset || "flat").trim().toLowerCase() || "flat";
+    var backendRaw = String(data.backend || "").trim();
+    var hasData = data.bands !== undefined || backendRaw.length > 0 || errorCode === "studio-bypass";
+    var available = ok || hasData;
+    var backend = backendRaw.length > 0 ? backendRaw : (available ? "pipewire-filter-chain" : "none");
+
+    return {
+        available: available,
+        ok: ok,
+        errorCode: errorCode,
+        error: ok ? "" : _firstLine(env.message, "audio eq command failed"),
+        message: String(env.message || ""),
+        backend: backend,
+        enabled: enabled,
+        active: active,
+        bypass: !enabled || studioBypass,
+        dropinPresent: dropinPresent,
+        restartRequired: restartRequired,
+        preset: preset,
+        bands: bands,
+        preampDb: preampDb,
+        balance: balance,
+        mono: mono,
+        forced: forced,
+        studioBypass: studioBypass,
+        studioReason: studioReason,
+        pipewireConf: String(data.pipewire_conf || ""),
+        stateFile: String(data.state_file || "")
     };
 }
 

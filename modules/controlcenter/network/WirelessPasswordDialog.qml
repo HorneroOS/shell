@@ -230,10 +230,6 @@ Item {
                     Behavior on border.width {
                         CAnim {}
                     }
-
-                    Behavior on color {
-                        CAnim {}
-                    }
                 }
 
                 StateLayer {

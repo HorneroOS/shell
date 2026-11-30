@@ -78,6 +78,11 @@ Singleton {
         return Model.activeLineIndex(root.lines, posSeconds);
     }
 
+    function previewPosition(seconds: real): void {
+        const val = Number(seconds);
+        root.positionSeconds = isFinite(val) ? Math.max(0, val) : 0;
+    }
+
     function refreshPosition(): void {
         if (!root.hasPlayer) {
             root.positionSeconds = 0;
@@ -201,7 +206,7 @@ Singleton {
     Timer {
         id: positionTimer
 
-        interval: 1000
+        interval: 400
         repeat: true
         running: root.visible && root.isPlaying && root.synced
         onTriggered: root.refreshPosition()
@@ -215,8 +220,11 @@ Singleton {
         onLoaded: {
             try {
                 const cfg = JSON.parse(text());
-                if (typeof cfg.onlineFallbackEnabled === "boolean")
+                if (typeof cfg.onlineFallbackEnabled === "boolean") {
                     root.onlineFallbackEnabled = cfg.onlineFallbackEnabled;
+                    if (root.onlineFallbackEnabled && (root.status === "unavailable" || root.status === "idle"))
+                        root.refresh();
+                }
             } catch (e) {
             }
         }

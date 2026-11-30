@@ -39,6 +39,10 @@ Item {
     implicitHeight: 64
     focus: true
     activeFocusOnTab: root.enabled
+    onActiveFocusChanged: {
+        if (activeFocus)
+            FocusMode.reportFocus(pointerArea.pressed);
+    }
 
     Accessible.role: Accessible.Slider
     Accessible.name: root.accessibleName
@@ -98,6 +102,23 @@ Item {
         }
     }
 
+    Keys.onTabPressed: event => FocusMode.handleTab(root, event, false)
+    Keys.onBacktabPressed: event => FocusMode.handleTab(root, event, true)
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_PageUp) {
+            root._commitValue(root.value + Math.max(0.1, root.stepSize * 2));
+            event.accepted = true;
+        } else if (event.key === Qt.Key_PageDown) {
+            root._commitValue(root.value - Math.max(0.1, root.stepSize * 2));
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Home) {
+            root._commitValue(0);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_End) {
+            root._commitValue(1);
+            event.accepted = true;
+        }
+    }
     Keys.onUpPressed: event => {
         root._commitValue(root.value + root.stepSize);
         event.accepted = true;
@@ -136,7 +157,7 @@ Item {
         property: "_wavePhase"
         from: 0
         to: Math.PI * 2
-        duration: 1400
+        duration: Math.max(400, Choreography.effectiveDuration(1400))
         loops: Animation.Infinite
         running: root.visible && root.waveActive && !Choreography.reducedMotion && Choreography.ambientIntensity > 0
     }
@@ -147,8 +168,9 @@ Item {
         target: root
         property: "_waveAmp"
         to: 0
-        duration: 1100
-        easing.type: Easing.OutQuad
+        duration: Choreography.effectiveDuration(1100)
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Choreography.curves.standard
         onFinished: root.waveActive = false
     }
 
@@ -185,6 +207,8 @@ Item {
     }
 
     MouseArea {
+        id: pointerArea
+
         anchors.fill: parent
         enabled: root.enabled
         hoverEnabled: true

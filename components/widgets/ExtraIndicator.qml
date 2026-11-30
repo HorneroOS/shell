@@ -1,5 +1,6 @@
 import ".."
 import "../effects"
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -37,15 +38,13 @@ StyledRect {
     }
 
     Behavior on opacity {
-        Anim {
-            duration: Appearance.anim.durations.settleFast
-        }
+        FadeAnim {}
     }
 
     Behavior on scale {
-        Anim {
-            duration: Appearance.anim.durations.settleFast
-            easing.bezierCurve: Appearance.anim.curves.settleFast
+        enabled: Choreography.spatial
+        MotionAnim {
+            kind: "settleFast"
         }
     }
 }

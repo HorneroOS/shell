@@ -369,6 +369,10 @@
         <source>Activity chart</source>
         <translation>Gráfico de actividad</translation>
     </message>
+    <message>
+        <source>%1 bars, peak %2%3</source>
+        <translation>%1 barras, pico %2%3</translation>
+    </message>
 </context>
 <context>
     <name>AnimationsSection</name>
@@ -1997,10 +2001,6 @@
 <context>
     <name>AudioPane</name>
     <message>
-        <source>Preset %1 staged (Studio Pro-Audio bypass guard active).</source>
-        <translation>Preset %1 preparado (protección de bypass Pro-Audio de Studio activa).</translation>
-    </message>
-    <message>
         <source>Equalizer reset to Flat.</source>
         <translation>Ecualizador restablecido a Plano.</translation>
     </message>
@@ -2063,6 +2063,50 @@
     <message>
         <source>Input</source>
         <translation>Entrada</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Todo</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
+        <source>Equalizer</source>
+        <translation>Ecualizador</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Personalizado</translation>
+    </message>
+    <message>
+        <source>Studio Pro-Audio bypass guard active — click Override to apply %1.</source>
+        <translation>Protección de bypass Pro-Audio de Studio activa — hacé clic en Anular para aplicar %1.</translation>
+    </message>
+    <message>
+        <source>Restarting PipeWire services…</source>
+        <translation>Reiniciando servicios de PipeWire…</translation>
+    </message>
+    <message>
+        <source>Studio Pro-Audio bypass guard refused coloration.</source>
+        <translation>La protección de bypass Pro-Audio de Studio rechazó la coloración.</translation>
+    </message>
+    <message>
+        <source>DSP configuration saved — restart PipeWire to activate.</source>
+        <translation>Configuración DSP guardada — reiniciá PipeWire para activarla.</translation>
+    </message>
+    <message>
+        <source>PipeWire restart failed (exit %1).</source>
+        <translation>Falló el reinicio de PipeWire (código %1).</translation>
+    </message>
+    <message>
+        <source>PipeWire services restarted.</source>
+        <translation>Servicios de PipeWire reiniciados.</translation>
+    </message>
+    <message>
+        <source>Audio sections</source>
+        <translation>Secciones de audio</translation>
     </message>
     <message>
         <source>No input device</source>
@@ -2165,6 +2209,10 @@
         <translation>Ecualizador de audio (PipeWire DSP)</translation>
     </message>
     <message>
+        <source>STUDIO BYPASS</source>
+        <translation>BYPASS DE STUDIO</translation>
+    </message>
+    <message>
         <source>BYPASS</source>
         <translation>BYPASS</translation>
     </message>
@@ -2173,28 +2221,60 @@
         <translation>Protección de bypass Pro-Audio de Studio</translation>
     </message>
     <message>
+        <source>Studio mode is active with bypass guard overridden (--force) — monitor coloration may occur.</source>
+        <translation>El modo Studio está activo con la protección de bypass anulada (--force) — puede haber coloración en los monitores.</translation>
+    </message>
+    <message>
         <source>Studio low-latency mode is active. DSP equalization is bypassed to keep studio monitors uncolored.</source>
         <translation>El modo Studio de baja latencia está activo. La ecualización DSP queda en bypass para mantener los monitores sin coloración.</translation>
     </message>
     <message>
-        <source>Studio mode is active with bypass guard overridden — monitor coloration may occur.</source>
-        <translation>El modo Studio está activo con la protección de bypass anulada — puede haber coloración en los monitores.</translation>
+        <source>No PipeWire filter-chain, EasyEffects, or horneroctl audio eq backend was detected. Update horneroctl to enable live EQ processing.</source>
+        <translation>No se detectó ningún backend PipeWire filter-chain, EasyEffects ni horneroctl audio eq. Actualizá horneroctl para habilitar el procesamiento EQ en vivo.</translation>
     </message>
     <message>
-        <source>Guard active</source>
-        <translation>Protección activa</translation>
+        <source>Automatic preamp headroom</source>
+        <translation>Margen automático de preamplificación</translation>
+    </message>
+    <message>
+        <source>Auto-computed to prevent clipping on +%1 dB peak boost.</source>
+        <translation>Calculado automáticamente para evitar recorte con un realce pico de +%1 dB.</translation>
+    </message>
+    <message>
+        <source>Auto-computed by horneroctl from peak positive band gain.</source>
+        <translation>Calculado automáticamente por horneroctl según la ganancia positiva máxima.</translation>
     </message>
     <message>
         <source>Override</source>
         <translation>Anular</translation>
     </message>
     <message>
-        <source>DSP backend unavailable</source>
-        <translation>Backend DSP no disponible</translation>
+        <source>Override active</source>
+        <translation>Anulación activa</translation>
     </message>
     <message>
-        <source>No PipeWire filter-chain, EasyEffects, or horneroctl audio eq backend was detected. Install EasyEffects or update horneroctl to enable live EQ processing.</source>
-        <translation>No se detectó PipeWire filter-chain, EasyEffects ni horneroctl audio eq. Instalá EasyEffects o actualizá horneroctl para habilitar el procesamiento EQ en vivo.</translation>
+        <source>PipeWire restart required</source>
+        <translation>Se requiere reiniciar PipeWire</translation>
+    </message>
+    <message>
+        <source>99-hornero-eq.conf is staged. Restart PipeWire user services to load the 10-band filter-chain.</source>
+        <translation>99-hornero-eq.conf está preparado. Reiniciá los servicios de usuario de PipeWire para cargar la cadena de filtros de 10 bandas.</translation>
+    </message>
+    <message>
+        <source>Restarting…</source>
+        <translation>Reiniciando…</translation>
+    </message>
+    <message>
+        <source>Restart PipeWire</source>
+        <translation>Reiniciar PipeWire</translation>
+    </message>
+    <message>
+        <source>Restart PipeWire audio services</source>
+        <translation>Reiniciar servicios de audio de PipeWire</translation>
+    </message>
+    <message>
+        <source>DSP backend unavailable</source>
+        <translation>Backend DSP no disponible</translation>
     </message>
     <message>
         <source>Probe</source>
@@ -2243,30 +2323,6 @@
     <message>
         <source>%1 equalizer band</source>
         <translation>Banda del ecualizador %1</translation>
-    </message>
-    <message>
-        <source>Preamp &amp; safety headroom</source>
-        <translation>Preamplificador y margen de seguridad</translation>
-    </message>
-    <message>
-        <source>Safety cap active: preamp clamped to %1 dB to prevent clipping on +%2 dB boost.</source>
-        <translation>Tope de seguridad activo: preamplificador limitado a %1 dB para evitar recorte con +%2 dB de realce.</translation>
-    </message>
-    <message>
-        <source>Manual preamp gain: %1 dB (safety headroom cap off).</source>
-        <translation>Ganancia manual del preamplificador: %1 dB (tope de seguridad desactivado).</translation>
-    </message>
-    <message>
-        <source>Preamp gain safety cap</source>
-        <translation>Tope de seguridad del preamplificador</translation>
-    </message>
-    <message>
-        <source>Preamp</source>
-        <translation>Preamplificador</translation>
-    </message>
-    <message>
-        <source>Equalizer preamp gain</source>
-        <translation>Ganancia de preamplificación del ecualizador</translation>
     </message>
     <message>
         <source>Stereo balance &amp; mono fold-down</source>
@@ -6599,6 +6655,22 @@ Huella de la clave del autor: %3</translation>
 <context>
     <name>Details</name>
     <message>
+        <source>Unavailable</source>
+        <translation>No disponible</translation>
+    </message>
+    <message>
+        <source>A2DP + HFP/HSP</source>
+        <translation>A2DP + HFP/HSP</translation>
+    </message>
+    <message>
+        <source>A2DP (Playback)</source>
+        <translation>A2DP (Reproducción)</translation>
+    </message>
+    <message>
+        <source>HFP/HSP (Call)</source>
+        <translation>HFP/HSP (Llamada)</translation>
+    </message>
+    <message>
         <source>Connection status</source>
         <translation>Estado de la conexión</translation>
     </message>
@@ -6629,6 +6701,18 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Device name</source>
         <translation>Nombre del dispositivo</translation>
+    </message>
+    <message>
+        <source>Cancel device rename</source>
+        <translation>Cancelar cambio de nombre del dispositivo</translation>
+    </message>
+    <message>
+        <source>Save device name</source>
+        <translation>Guardar nombre del dispositivo</translation>
+    </message>
+    <message>
+        <source>Edit device name</source>
+        <translation>Editar nombre del dispositivo</translation>
     </message>
     <message>
         <source>Trusted</source>
@@ -6677,6 +6761,22 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>System name</source>
         <translation>Nombre del sistema</translation>
+    </message>
+    <message>
+        <source>Audio profile</source>
+        <translation>Perfil de audio</translation>
+    </message>
+    <message>
+        <source>Bluetooth action: %1</source>
+        <translation>Acción de Bluetooth: %1</translation>
+    </message>
+    <message>
+        <source>Close Bluetooth quick actions</source>
+        <translation>Cerrar acciones rápidas de Bluetooth</translation>
+    </message>
+    <message>
+        <source>Bluetooth quick actions</source>
+        <translation>Acciones rápidas de Bluetooth</translation>
     </message>
     <message>
         <source>No active client</source>
@@ -6782,6 +6882,14 @@ Huella de la clave del autor: %3</translation>
         <translation>Ajustes de Bluetooth</translation>
     </message>
     <message>
+        <source>Paired</source>
+        <translation>Emparejados</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Disponibles</translation>
+    </message>
+    <message>
         <source>Unknown</source>
         <translation>Desconocido</translation>
     </message>
@@ -6796,6 +6904,18 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source> (Paired)</source>
         <translation> (Emparejado)</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>Desconectar %1</translation>
+    </message>
+    <message>
+        <source>device</source>
+        <translation>dispositivo</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>Conectar %1</translation>
     </message>
     <message>
         <source>No Bluetooth adapter found. The Bluetooth service may be stopped, or this machine has no Bluetooth hardware.</source>
@@ -7403,6 +7523,10 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Settings</source>
         <translation>Ajustes</translation>
+    </message>
+    <message>
+        <source>Ethernet settings</source>
+        <translation>Ajustes de Ethernet</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -10962,6 +11086,42 @@ Snapshot del plugin: %3</translation>
         <translation>Pista siguiente</translation>
     </message>
     <message>
+        <source>Lyrics</source>
+        <translation>Letras</translation>
+    </message>
+    <message>
+        <source>Disable online lyrics lookup</source>
+        <translation>Desactivar búsqueda de letras en línea</translation>
+    </message>
+    <message>
+        <source>Enable online lyrics lookup</source>
+        <translation>Activar búsqueda de letras en línea</translation>
+    </message>
+    <message>
+        <source>Loading lyrics…</source>
+        <translation>Cargando letras…</translation>
+    </message>
+    <message>
+        <source>No lyrics found</source>
+        <translation>No se encontraron letras</translation>
+    </message>
+    <message>
+        <source>No local lyrics found</source>
+        <translation>No se encontraron letras locales</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Enable online lookup</source>
+        <translation>Activar búsqueda en línea</translation>
+    </message>
+    <message>
+        <source>Retry lyrics lookup</source>
+        <translation>Reintentar búsqueda de letras</translation>
+    </message>
+    <message>
         <source>Left channel spectrum</source>
         <translation>Espectro del canal izquierdo</translation>
     </message>
@@ -11006,12 +11166,36 @@ Snapshot del plugin: %3</translation>
         <translation>Cambiar a modo disco de vinilo</translation>
     </message>
     <message>
+        <source>Switch media player</source>
+        <translation>Cambiar reproductor multimedia</translation>
+    </message>
+    <message>
+        <source>Hide lyrics</source>
+        <translation>Ocultar letras</translation>
+    </message>
+    <message>
+        <source>Show lyrics</source>
+        <translation>Mostrar letras</translation>
+    </message>
+    <message>
         <source>Position %1 of %2</source>
         <translation>Posición %1 de %2</translation>
     </message>
     <message>
         <source>No position</source>
         <translation>Sin posición</translation>
+    </message>
+    <message>
+        <source>Local</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <source>Cache</source>
+        <translation>Caché</translation>
+    </message>
+    <message>
+        <source>LRCLIB</source>
+        <translation>LRCLIB</translation>
     </message>
     <message>
         <source>Playback</source>
@@ -11044,6 +11228,18 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Quit player</source>
         <translation>Cerrar el reproductor</translation>
+    </message>
+    <message>
+        <source>Refresh lyrics</source>
+        <translation>Actualizar letras</translation>
+    </message>
+    <message>
+        <source>No lyrics found for this track.</source>
+        <translation>No se encontraron letras para esta pista.</translation>
+    </message>
+    <message>
+        <source>No local lyrics found. Online lookup is off.</source>
+        <translation>No se encontraron letras locales. La búsqueda en línea está desactivada.</translation>
     </message>
     <message>
         <source>Playback position</source>
@@ -14724,12 +14920,24 @@ Snapshot del plugin: %3</translation>
         <translation>Ninguno</translation>
     </message>
     <message>
+        <source>Select Bluetooth adapter (%1)</source>
+        <translation>Seleccionar adaptador Bluetooth (%1)</translation>
+    </message>
+    <message>
         <source>Discoverable timeout</source>
         <translation>Tiempo visible</translation>
     </message>
     <message>
         <source>Rename adapter</source>
         <translation>Renombrar adaptador</translation>
+    </message>
+    <message>
+        <source>Cancel adapter rename</source>
+        <translation>Cancelar cambio de nombre del adaptador</translation>
+    </message>
+    <message>
+        <source>Save adapter name</source>
+        <translation>Guardar nombre del adaptador</translation>
     </message>
     <message>
         <source>Adapter information</source>
@@ -17473,6 +17681,22 @@ Snapshot del plugin: %3</translation>
         <translation>Desactivado</translation>
     </message>
     <message>
+        <source>Disconnect %1</source>
+        <translation>Desconectar %1</translation>
+    </message>
+    <message>
+        <source>VPN</source>
+        <translation>VPN</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>Conectar %1</translation>
+    </message>
+    <message>
+        <source>Delete %1</source>
+        <translation>Eliminar %1</translation>
+    </message>
+    <message>
         <source>Add VPN Provider</source>
         <translation>Agregar proveedor de VPN</translation>
     </message>
@@ -18306,6 +18530,18 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Settings</source>
         <translation>Ajustes</translation>
+    </message>
+    <message>
+        <source>Toggle Wi-Fi</source>
+        <translation>Activar o desactivar Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Scan for networks</source>
+        <translation>Buscar redes</translation>
+    </message>
+    <message>
+        <source>Wireless settings</source>
+        <translation>Ajustes de Wi-Fi</translation>
     </message>
     <message>
         <source>Unknown</source>

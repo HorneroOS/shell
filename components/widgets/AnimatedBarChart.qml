@@ -60,6 +60,7 @@ StyledRect {
 
     Accessible.role: Accessible.Chart
     Accessible.name: root.accessibleName
+    Accessible.description: root.hasData ? qsTr("%1 bars, peak %2%3").arg(root.values.length).arg(Math.round(root.resolvedMax * 10) / 10).arg(root.unit) : root.emptyText
 
     StyledText {
         anchors.centerIn: parent
@@ -154,7 +155,12 @@ StyledRect {
                         }
 
                         Behavior on color {
-                            CAnim {}
+                            enabled: root.visible && Choreography.animated
+                            ColorAnimation {
+                                duration: Choreography.brief
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Choreography.curves.standard
+                            }
                         }
                     }
                 }

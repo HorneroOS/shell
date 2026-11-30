@@ -4,6 +4,7 @@ import ".."
 import qs.components
 import qs.components.controls
 import qs.components.effects
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell
@@ -182,10 +183,13 @@ ColumnLayout {
 
                     StyledRect {
                         implicitWidth: implicitHeight
-                        implicitHeight: connectIcon.implicitHeight + Appearance.padding.smaller * 2
+                        implicitHeight: Math.max(24, connectIcon.implicitHeight + Appearance.padding.smaller * 2)
 
                         radius: Appearance.rounding.small
                         color: Qt.alpha(Signal.palette.signalWell, VPN.connected && modelData.enabled ? 1 : 0)
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: VPN.connected && modelData.enabled ? qsTr("Disconnect %1").arg(modelData.displayName || qsTr("VPN")) : qsTr("Connect %1").arg(modelData.displayName || qsTr("VPN"))
 
                         Interactive {
                             disabled: VPN.connecting
@@ -236,10 +240,13 @@ ColumnLayout {
 
                     StyledRect {
                         implicitWidth: implicitHeight
-                        implicitHeight: deleteIcon.implicitHeight + Appearance.padding.smaller * 2
+                        implicitHeight: Math.max(24, deleteIcon.implicitHeight + Appearance.padding.smaller * 2)
 
                         radius: Appearance.rounding.small
                         color: "transparent"
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Delete %1").arg(modelData.displayName || qsTr("VPN"))
 
                         Interactive {
                             function onClicked(): void {
@@ -441,10 +448,7 @@ ColumnLayout {
                 opacity: vpnDialog.currentState === "selection" ? 1 : 0
 
                 Behavior on opacity {
-                    Anim {
-                        duration: Appearance.anim.durations.short
-                        easing.bezierCurve: Appearance.anim.curves.standard
-                    }
+                    FadeAnim {}
                 }
 
                 Eyebrow {
@@ -553,10 +557,7 @@ ColumnLayout {
                 opacity: vpnDialog.currentState === "form" ? 1 : 0
 
                 Behavior on opacity {
-                    Anim {
-                        duration: Appearance.anim.durations.short
-                        easing.bezierCurve: Appearance.anim.curves.standard
-                    }
+                    FadeAnim {}
                 }
 
                 StyledText {
@@ -583,9 +584,6 @@ ColumnLayout {
                         border.width: 1
                         border.color: displayNameField.activeFocus ? Signal.palette.signal : Signal.palette.rule
 
-                        Behavior on color {
-                            CAnim {}
-                        }
                         Behavior on border.color {
                             CAnim {}
                         }
@@ -619,9 +617,6 @@ ColumnLayout {
                         border.width: 1
                         border.color: interfaceNameField.activeFocus ? Signal.palette.signal : Signal.palette.rule
 
-                        Behavior on color {
-                            CAnim {}
-                        }
                         Behavior on border.color {
                             CAnim {}
                         }

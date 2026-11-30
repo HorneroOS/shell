@@ -123,3 +123,63 @@ def test_dashboard_media_vinyl_crossfade_and_cava_gating():
     assert "Audio.cava.values" in tab
     assert 'qsTr("Switch to radial spectrum")' in tab
     assert 'qsTr("Switch to bar spectrum")' in tab
+
+    # Synchronized Lyrics wiring, leak-proof refcounting, WCAG target & FocusRing.
+    assert "Lyrics.acquire()" in tab
+    assert "Lyrics.release()" in tab
+    assert "Lyrics.refreshPosition()" in tab
+    assert "Lyrics.previewPosition(" in tab
+    assert "Lyrics.setOnlineFallbackEnabled(" in tab
+    assert "Component.onDestruction:" in tab
+    assert "Math.max(24," in tab
+    assert "FocusMode.reportFocus(" in tab
+    assert "FocusRing {" in tab
+
+    # Dash media deck supports multi-player switching & opt-in tower lyrics.
+    assert "Players.list.length > 1" in deck
+    assert "property bool lyricsOpen: false" in deck
+    assert "Lyrics.acquire()" in deck
+    assert "Lyrics.release()" in deck
+    assert "FocusRing {" in deck
+
+
+def test_expressive_widgets_motion_accessibility_and_api():
+    liquid = _read("components/widgets/LiquidGauge.qml")
+    for prop in ("value", "muted", "stepSize", "showReadout", "fillColor", "crestColor", "bgColor", "borderColor", "accessibleName", "waveActive"):
+        assert prop in liquid
+    assert "signal valueModified(real newValue)" in liquid
+    assert "signal muteToggled" in liquid
+    assert "FocusMode.reportFocus(pointerArea.pressed)" in liquid
+    assert "FocusMode.handleTab(" in liquid
+    for key in ("Qt.Key_PageUp", "Qt.Key_PageDown", "Qt.Key_Home", "Qt.Key_End"):
+        assert key in liquid
+    assert "Choreography.effectiveDuration(1400)" in liquid
+    assert "Choreography.effectiveDuration(1100)" in liquid
+    assert "Choreography.curves.standard" in liquid
+    assert "Easing.OutQuad" not in liquid
+
+    radar = _read("components/widgets/RadarOrbit.qml")
+    for prop in ("scanning", "nodes", "ringCount", "ringColor", "sweepColor", "nodeColor", "sweepDurationMs", "accessibleName"):
+        assert prop in radar
+    assert "signal nodeClicked(int index, var node)" in radar
+    assert "Choreography.ambientIntensity > 0" in radar
+    assert "Choreography.effectiveDuration(root.sweepDurationMs)" in radar
+    assert "width: 24" in radar and "height: 24" in radar
+    assert "activeFocusOnTab:" in radar
+    assert "FocusRing {" in radar
+
+    vinyl = _read("components/widgets/VinylDisc.qml")
+    for prop in ("source", "playing", "spinEnabled", "rpm", "accessibleName", "shouldSpin"):
+        assert prop in vinyl
+    assert "Choreography.ambientIntensity > 0" in vinyl
+
+    extra = _read("components/widgets/ExtraIndicator.qml")
+    assert "required property int extra" in extra
+    assert "FadeAnim {}" in extra
+    assert "enabled: Choreography.spatial" in extra
+    assert "MotionAnim {" in extra
+
+    chart = _read("components/widgets/AnimatedBarChart.qml")
+    assert "Accessible.description:" in chart
+    assert "enabled: root.visible && Choreography.animated" in chart
+    assert "ColorAnimation {" in chart

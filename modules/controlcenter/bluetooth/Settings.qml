@@ -151,6 +151,9 @@ ColumnLayout {
                     implicitWidth: adapterPicker.implicitWidth + Appearance.padding.normal * 2
                     implicitHeight: adapterPicker.implicitHeight + Appearance.padding.smaller * 2
 
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Select Bluetooth adapter (%1)").arg(root.session.bt.currentAdapter?.name ?? qsTr("None"))
+
                     Interactive {
                         radius: Appearance.rounding.small
 
@@ -229,6 +232,9 @@ ColumnLayout {
 
                                     Layout.fillWidth: true
                                     implicitHeight: adapterInner.implicitHeight + Appearance.padding.normal * 2
+
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: adapter.modelData.name
 
                                     Interactive {
                                         disabled: !adapterPickerButton.expanded
@@ -399,12 +405,15 @@ ColumnLayout {
 
                 StyledRect {
                     implicitWidth: implicitHeight
-                    implicitHeight: cancelEditIcon.implicitHeight + Appearance.padding.smaller * 2
+                    implicitHeight: Math.max(24, cancelEditIcon.implicitHeight + Appearance.padding.smaller * 2)
 
                     radius: Appearance.rounding.small
                     color: Signal.palette.signalWell
                     opacity: root.session.bt.editingAdapterName ? 1 : 0
                     scale: root.session.bt.editingAdapterName ? 1 : 0.5
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Cancel adapter rename")
 
                     Interactive {
                         color: Signal.palette.onSignalWell
@@ -439,10 +448,13 @@ ColumnLayout {
 
                 StyledRect {
                     implicitWidth: implicitHeight
-                    implicitHeight: editIcon.implicitHeight + Appearance.padding.smaller * 2
+                    implicitHeight: Math.max(24, editIcon.implicitHeight + Appearance.padding.smaller * 2)
 
                     radius: root.session.bt.editingAdapterName ? Appearance.rounding.small : implicitHeight / 2 * Math.min(1, Appearance.rounding.scale)
                     color: Qt.alpha(Signal.palette.signal, root.session.bt.editingAdapterName ? 1 : 0)
+
+                    Accessible.role: Accessible.Button
+                    Accessible.name: root.session.bt.editingAdapterName ? qsTr("Save adapter name") : qsTr("Rename adapter")
 
                     Interactive {
                         color: root.session.bt.editingAdapterName ? Signal.palette.onSignal : Signal.palette.ink

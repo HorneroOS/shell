@@ -41,6 +41,7 @@ DeviceList {
                 iconSize: Appearance.font.size.normal
                 horizontalPadding: Appearance.padding.normal
                 verticalPadding: Appearance.padding.smaller
+                tooltip: qsTr("Ethernet settings")
 
                 onClicked: {
                     if (root.session.ethernet.active)
@@ -143,7 +144,7 @@ DeviceList {
                     id: connectBtn
 
                     implicitWidth: implicitHeight
-                    implicitHeight: connectIcon.implicitHeight + Appearance.padding.smaller * 2
+                    implicitHeight: Math.max(24, connectIcon.implicitHeight + Appearance.padding.smaller * 2)
 
                     radius: Appearance.rounding.small
                     color: Qt.alpha(Signal.palette.signalWell, modelData.connected ? 1 : 0)

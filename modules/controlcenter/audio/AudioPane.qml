@@ -7,6 +7,7 @@ import qs.components
 import qs.components.controls
 import qs.components.effects
 import qs.components.containers
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell.Io
@@ -14,17 +15,25 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
-// Control Center › Audio. One column, three channels: Output, Input and
-// Applications. Every number is read from the PipeWire service through
-// the Audio singleton; with no default device the level rows say
-// "unavailable". The meters show the set level of each node, not a live
-// signal peak.
+// Control Center › Audio. One column, four channels: Output, Input,
+// Applications & Studio Routing, and PipeWire 10-band Equalizer. Every number
+// is read from the PipeWire / horneroctl services; with no default device or
+// DSP backend the panel readout says "unavailable".
 Item {
     id: root
 
     required property Session session
 
     anchors.fill: parent
+
+    property string activeSection: "all" // all | output | input | apps | eq
+    readonly property var sectionItems: [
+        { id: "all", label: qsTr("All") },
+        { id: "output", label: qsTr("Output") },
+        { id: "input", label: qsTr("Input") },
+        { id: "apps", label: qsTr("Apps") },
+        { id: "eq", label: qsTr("Equalizer") }
+    ]
 
     property bool routingAvailable: false
     property bool routingBusy: false
@@ -35,28 +44,29 @@ Item {
 
     // Audio Equalizer (PipeWire DSP / EasyEffects) state — distinct from Spectrum Visualizer.
     readonly property var eqFrequencies: ["32Hz", "64Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "16kHz"]
-    readonly property var eqPresets: ({
-        "Flat": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        "Warm": [3.0, 2.5, 1.5, 0.5, 0, -0.5, -1.0, -1.5, -2.0, -2.0],
-        "Vocal": [-2.0, -1.5, 0, 1.5, 3.0, 3.5, 2.5, 1.0, 0, -1.0],
-        "Bass Boost": [5.0, 4.5, 3.0, 1.5, 0, 0, 0, 0, 0, 0],
-        "Studio Monitor": [0.5, 0.5, 0, 0, 0, 0, 0.5, 0.5, 0, 0],
-        "Late Night": [-3.0, -1.5, 0.5, 1.5, 2.0, 1.5, 1.0, 0, -1.5, -2.5]
-    })
-    readonly property var eqPresetNames: ["Flat", "Warm", "Vocal", "Bass Boost", "Studio Monitor", "Late Night"]
+    readonly property var eqPresetCatalog: Profiles.AUDIO_EQ_PRESETS
 
-    property string eqBackend: "none" // horneroctl | easyeffects | pipewire-filter-chain | none
+    property string eqBackend: "none" // pipewire-filter-chain | pipewire-filter-chain+easyeffects | none
     readonly property bool eqAvailable: root.eqBackend !== "none"
-    property bool eqBypass: Experience.studio
-    property bool eqStudioGuarded: Experience.studio
-    property string eqActivePreset: "Flat"
+    property bool eqEnabled: false
+    property bool eqActive: false
+    property bool eqDropinPresent: false
+    property bool eqRestartRequired: false
+    property bool eqStudioBypass: false
+    property string eqStudioReason: ""
+    property bool eqForced: false
+    property string eqActivePreset: "flat"
     property var eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     property real eqPreampDb: 0.0
-    property bool eqSafetyCap: true
     property real eqBalance: 0.0 // -1.0 Left .. +1.0 Right
     property bool eqMono: false
+    property bool eqRestartingPipewire: false
     property string eqStatusText: ""
+    property var _eqCommandQueue: []
 
+    readonly property bool eqStudioGuarded: Experience.studio || root.eqStudioBypass || root.eqStudioReason.length > 0
+    readonly property bool eqBypassed: !root.eqEnabled || (root.eqStudioGuarded && !root.eqForced)
+    readonly property real eqAutoPreampDb: root.eqAvailable ? root.eqPreampDb : Profiles.computeAudioEqAutoPreampDb(root.eqBands)
     readonly property real eqMaxBoostDb: {
         let peak = 0;
         for (let i = 0; i < root.eqBands.length; i++) {
@@ -65,37 +75,110 @@ Item {
         }
         return peak;
     }
-    readonly property real eqEffectivePreampDb: root.eqSafetyCap
-        ? Math.min(root.eqPreampDb, -root.eqMaxBoostDb)
-        : root.eqPreampDb
-    readonly property bool eqEffectiveBypass: root.eqBypass || root.eqStudioGuarded
+
+    function eqPresetLabel(presetId: string): string {
+        const key = String(presetId || "").trim().toLowerCase();
+        if (key === "custom")
+            return qsTr("Custom");
+        for (let i = 0; i < root.eqPresetCatalog.length; i++) {
+            if (root.eqPresetCatalog[i].id === key)
+                return root.eqPresetCatalog[i].label;
+        }
+        return presetId || "Flat";
+    }
+
+    function applyEqStatusPayload(parsed: var): void {
+        if (!parsed)
+            return;
+        if (!parsed.available) {
+            root.eqBackend = "none";
+            root.eqEnabled = false;
+            root.eqActive = false;
+            root.eqDropinPresent = false;
+            root.eqRestartRequired = false;
+            root.eqStudioBypass = false;
+            root.eqStudioReason = "";
+            root.eqForced = false;
+            return;
+        }
+        root.eqBackend = parsed.backend || "pipewire-filter-chain";
+        root.eqEnabled = !!parsed.enabled;
+        root.eqActive = !!parsed.active;
+        root.eqDropinPresent = !!parsed.dropinPresent;
+        root.eqRestartRequired = !!parsed.restartRequired;
+        root.eqStudioBypass = !!parsed.studioBypass;
+        root.eqStudioReason = parsed.studioReason || "";
+        root.eqForced = !!parsed.forced;
+        root.eqActivePreset = parsed.preset || "flat";
+        root.eqBands = Array.isArray(parsed.bands) && parsed.bands.length === 10
+            ? parsed.bands.slice()
+            : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        root.eqPreampDb = typeof parsed.preampDb === "number" ? parsed.preampDb : Profiles.computeAudioEqAutoPreampDb(root.eqBands);
+        root.eqBalance = typeof parsed.balance === "number" ? parsed.balance : 0.0;
+        root.eqMono = !!parsed.mono;
+    }
 
     function probeEqBackend(): void {
         if (eqProbeProc.running)
             return;
         eqProbeProc.out = "";
-        eqProbeProc.command = [
-            "sh", "-c",
-            'if command -v horneroctl >/dev/null 2>&1 && horneroctl --json audio eq status >/dev/null 2>&1; then '
-            + '  echo "horneroctl"; horneroctl --json audio eq status 2>/dev/null || true; '
-            + 'elif command -v easyeffects >/dev/null 2>&1; then '
-            + '  echo "easyeffects"; '
-            + 'elif command -v pw-cli >/dev/null 2>&1 && (systemctl --user is-active filter-chain >/dev/null 2>&1 || [ -d "$HOME/.config/pipewire/filter-chain.conf.d" ]); then '
-            + '  echo "pipewire-filter-chain"; '
-            + 'else echo "none"; fi'
-        ];
+        eqProbeProc.command = ["horneroctl", "--json", "audio", "eq", "status"];
         eqProbeProc.running = true;
     }
 
-    function applyEqPreset(name: string): void {
-        const vals = root.eqPresets[name];
-        if (!vals)
+    function _eqArgsWithPolicy(baseArgs: var, allowForce: bool): var {
+        const argv = ["horneroctl", "--json", "audio", "eq"].concat(baseArgs);
+        if (allowForce && root.eqForced)
+            argv.push("--force");
+        argv.push("--yes");
+        return argv;
+    }
+
+    function _enqueueEqCommand(key: string, argv: var): void {
+        if (!root.eqAvailable)
             return;
-        root.eqActivePreset = name;
-        root.eqBands = vals.slice();
-        if (root.eqStudioGuarded)
-            root.eqStatusText = qsTr("Preset %1 staged (Studio Pro-Audio bypass guard active).").arg(name);
-        root.scheduleEqApply();
+        const queue = root._eqCommandQueue.filter(item => item.key !== key);
+        if (key === "preset" || key === "reset" || key === "disable") {
+            // Preset/reset/disable supersedes any queued per-band edits.
+            const pruned = queue.filter(item => !item.key.startsWith("set-band:"));
+            pruned.push({ key: key, argv: argv });
+            root._eqCommandQueue = pruned;
+        } else {
+            queue.push({ key: key, argv: argv });
+            root._eqCommandQueue = queue;
+        }
+        root._flushEqQueue();
+    }
+
+    function _flushEqQueue(): void {
+        if (!root.eqAvailable || eqApplyProc.running || root._eqCommandQueue.length === 0)
+            return;
+        const next = root._eqCommandQueue[0];
+        root._eqCommandQueue = root._eqCommandQueue.slice(1);
+        eqApplyProc.out = "";
+        eqApplyProc.err = "";
+        eqApplyProc.command = next.argv;
+        eqApplyProc.running = true;
+    }
+
+    function applyEqPreset(presetId: string): void {
+        let matched = null;
+        for (let i = 0; i < root.eqPresetCatalog.length; i++) {
+            if (root.eqPresetCatalog[i].id === presetId) {
+                matched = root.eqPresetCatalog[i];
+                break;
+            }
+        }
+        if (!matched)
+            return;
+        root.eqActivePreset = matched.id;
+        root.eqBands = matched.bands.slice();
+        root.eqPreampDb = Profiles.computeAudioEqAutoPreampDb(root.eqBands);
+        root.eqEnabled = true;
+        if (root.eqStudioGuarded && !root.eqForced) {
+            root.eqStatusText = qsTr("Studio Pro-Audio bypass guard active — click Override to apply %1.").arg(matched.label);
+        }
+        root._enqueueEqCommand("preset", root._eqArgsWithPolicy(["preset", matched.id], true));
     }
 
     function setEqBand(index: int, valueDb: real): void {
@@ -105,54 +188,70 @@ Item {
         const next = root.eqBands.slice();
         next[index] = clamped;
         root.eqBands = next;
-        root.eqActivePreset = "Custom";
-        root.scheduleEqApply();
+        root.eqPreampDb = Profiles.computeAudioEqAutoPreampDb(next);
+        root.eqActivePreset = "custom";
+        root.eqEnabled = true;
+        root._enqueueEqCommand(`set-band:${index}`, root._eqArgsWithPolicy(["set-band", String(index), clamped.toFixed(1)], true));
+    }
+
+    function setEqBalance(val: real): void {
+        const clamped = Math.max(-1.0, Math.min(1.0, Math.round(val * 20) / 20));
+        root.eqBalance = clamped;
+        root.eqEnabled = true;
+        root._enqueueEqCommand("balance", root._eqArgsWithPolicy(["balance", clamped.toFixed(2)], true));
+    }
+
+    function setEqMono(enabled: bool): void {
+        root.eqMono = !!enabled;
+        root.eqEnabled = true;
+        root._enqueueEqCommand("mono", root._eqArgsWithPolicy(["mono", root.eqMono ? "on" : "off"], true));
+    }
+
+    function toggleEqBypass(): void {
+        if (!root.eqAvailable)
+            return;
+        if (root.eqEnabled) {
+            root.eqEnabled = false;
+            root._enqueueEqCommand("disable", root._eqArgsWithPolicy(["disable"], false));
+        } else {
+            root.eqEnabled = true;
+            root._enqueueEqCommand("enable", root._eqArgsWithPolicy(["enable"], true));
+        }
+    }
+
+    function toggleStudioOverride(): void {
+        if (!root.eqAvailable)
+            return;
+        if (root.eqForced) {
+            root.eqForced = false;
+            root.eqEnabled = false;
+            root._enqueueEqCommand("disable", root._eqArgsWithPolicy(["disable"], false));
+        } else {
+            root.eqForced = true;
+            root.eqEnabled = true;
+            root._enqueueEqCommand("enable", root._eqArgsWithPolicy(["enable"], true));
+        }
     }
 
     function resetEq(): void {
-        root.eqActivePreset = "Flat";
+        root.eqActivePreset = "flat";
         root.eqBands = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         root.eqPreampDb = 0.0;
-        root.eqSafetyCap = true;
         root.eqBalance = 0.0;
         root.eqMono = false;
-        root.eqBypass = Experience.studio;
-        root.eqStudioGuarded = Experience.studio;
+        root.eqEnabled = false;
+        root.eqForced = false;
         root.eqStatusText = qsTr("Equalizer reset to Flat.");
-        root.scheduleEqApply();
+        root._enqueueEqCommand("reset", root._eqArgsWithPolicy(["reset"], false));
     }
 
-    function scheduleEqApply(): void {
-        if (root.eqAvailable)
-            eqApplyDebounce.restart();
-    }
-
-    function applyEqNow(): void {
-        if (!root.eqAvailable || eqApplyProc.running)
+    function restartPipewireServices(): void {
+        if (pwRestartProc.running)
             return;
-        const bandsStr = root.eqBands.map(v => v.toFixed(1)).join(",");
-        if (root.eqBackend === "horneroctl") {
-            eqApplyProc.command = [
-                "horneroctl", "--json", "audio", "eq", "apply",
-                "--preset", root.eqActivePreset,
-                "--bands", bandsStr,
-                "--preamp", root.eqEffectivePreampDb.toFixed(1),
-                "--balance", root.eqBalance.toFixed(2),
-                "--mono", root.eqMono ? "true" : "false",
-                "--bypass", root.eqEffectiveBypass ? "true" : "false",
-                "--yes"
-            ];
-        } else if (root.eqBackend === "easyeffects") {
-            eqApplyProc.command = [
-                "easyeffects", "-b", root.eqEffectiveBypass ? "1" : "2"
-            ];
-        } else {
-            eqApplyProc.command = [
-                "pw-metadata", "-n", "settings", "0", "hornero.eq.bypass",
-                root.eqEffectiveBypass ? "1" : "0"
-            ];
-        }
-        eqApplyProc.running = true;
+        root.eqRestartingPipewire = true;
+        root.eqStatusText = qsTr("Restarting PipeWire services…");
+        pwRestartProc.command = ["systemctl", "--user", "restart", "pipewire", "pipewire-pulse", "wireplumber"];
+        pwRestartProc.running = true;
     }
 
     function refreshRouting(): void {
@@ -198,10 +297,7 @@ Item {
         target: Experience
 
         function onStudioChanged(): void {
-            root.eqStudioGuarded = Experience.studio;
-            if (Experience.studio)
-                root.eqBypass = true;
-            root.scheduleEqApply();
+            root.probeEqBackend();
         }
     }
 
@@ -221,14 +317,6 @@ Item {
         onTriggered: root.refreshRouting()
     }
 
-    Timer {
-        id: eqApplyDebounce
-
-        interval: 150
-        repeat: false
-        onTriggered: root.applyEqNow()
-    }
-
     Process {
         id: eqProbeProc
 
@@ -237,40 +325,63 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: eqProbeProc.out = text
         }
-        onExited: {
-            const lines = eqProbeProc.out.trim().split(/\r?\n/);
-            const backend = (lines[0] || "none").trim();
-            root.eqBackend = backend;
-            if (backend === "horneroctl" && lines.length > 1) {
-                try {
-                    const payload = JSON.parse(lines.slice(1).join("\n"));
-                    const d = payload.data ?? {};
-                    if (Array.isArray(d.bands) && d.bands.length === 10)
-                        root.eqBands = d.bands.map(Number);
-                    if (typeof d.preset === "string" && d.preset)
-                        root.eqActivePreset = d.preset;
-                    if (typeof d.preamp_db === "number")
-                        root.eqPreampDb = d.preamp_db;
-                    if (typeof d.balance === "number")
-                        root.eqBalance = d.balance;
-                    if (typeof d.mono === "boolean")
-                        root.eqMono = d.mono;
-                    if (typeof d.bypass === "boolean" && !root.eqStudioGuarded)
-                        root.eqBypass = d.bypass;
-                } catch (e) {
-                }
+        onExited: exitCode => {
+            const parsed = Profiles.parseAudioEqStatus(eqProbeProc.out);
+            if (exitCode !== 0 && !parsed.available) {
+                root.eqBackend = "none";
+                root.eqStatusText = "";
+                return;
             }
+            root.applyEqStatusPayload(parsed);
         }
     }
 
     Process {
         id: eqApplyProc
 
+        property string out: ""
+        property string err: ""
+
+        stdout: StdioCollector {
+            onStreamFinished: eqApplyProc.out = text
+        }
+        stderr: StdioCollector {
+            onStreamFinished: eqApplyProc.err = text
+        }
         onExited: exitCode => {
+            const parsed = Profiles.parseAudioEqStatus(eqApplyProc.out);
+            if (parsed.errorCode === "studio-bypass") {
+                root.applyEqStatusPayload(parsed);
+                root.eqStudioBypass = true;
+                root.eqForced = false;
+                root.eqStatusText = parsed.error || qsTr("Studio Pro-Audio bypass guard refused coloration.");
+            } else if (exitCode === 0 && parsed.ok) {
+                root.applyEqStatusPayload(parsed);
+                if (root.eqActive)
+                    root.eqStatusText = qsTr("DSP Equalizer active (%1).").arg(root.eqPresetLabel(root.eqActivePreset));
+                else if (root.eqRestartRequired && root.eqEnabled)
+                    root.eqStatusText = qsTr("DSP configuration saved — restart PipeWire to activate.");
+                else
+                    root.eqStatusText = qsTr("DSP Equalizer bypassed.");
+            } else {
+                const errLine = eqApplyProc.err.trim().split("\n")[0];
+                root.eqStatusText = parsed.error || errLine || qsTr("DSP apply failed (exit %1).").arg(exitCode);
+            }
+            root._flushEqQueue();
+        }
+    }
+
+    Process {
+        id: pwRestartProc
+
+        onExited: exitCode => {
+            root.eqRestartingPipewire = false;
             if (exitCode !== 0)
-                root.eqStatusText = qsTr("DSP apply failed (exit %1).").arg(exitCode);
+                root.eqStatusText = qsTr("PipeWire restart failed (exit %1).").arg(exitCode);
             else
-                root.eqStatusText = root.eqEffectiveBypass ? qsTr("DSP Equalizer bypassed.") : qsTr("DSP Equalizer active (%1).").arg(root.eqActivePreset);
+                root.eqStatusText = qsTr("PipeWire services restarted.");
+            root.probeEqBackend();
+            root.refreshRouting();
         }
     }
 
@@ -358,10 +469,37 @@ Item {
                     paneId: "audio"
                 }
 
+                SegmentedControl {
+                    id: sectionFilter
+
+                    model: root.sectionItems
+                    currentIndex: {
+                        for (let i = 0; i < root.sectionItems.length; i++) {
+                            if (root.sectionItems[i].id === root.activeSection)
+                                return i;
+                        }
+                        return 0;
+                    }
+                    accessibleName: qsTr("Audio sections")
+                    onActivated: index => {
+                        const entry = root.sectionItems[index];
+                        if (entry)
+                            root.activeSection = entry.id;
+                    }
+                }
+
                 ChannelPanel {
+                    readonly property bool sectionShown: root.activeSection === "all" || root.activeSection === "output"
+
+                    visible: opacity > 0.01
+                    opacity: sectionShown ? 1 : 0
                     title: qsTr("Output")
                     readoutAvailable: Audio.sink !== null
                     readout: Audio.sink ? qsTr("%1 devices").arg(Audio.sinks.length) : ""
+
+                    Behavior on opacity {
+                        FadeAnim {}
+                    }
 
                     StreamLevel {
                         name: Audio.sink?.description || qsTr("No output device")
@@ -401,9 +539,17 @@ Item {
                 }
 
                 ChannelPanel {
+                    readonly property bool sectionShown: root.activeSection === "all" || root.activeSection === "input"
+
+                    visible: opacity > 0.01
+                    opacity: sectionShown ? 1 : 0
                     title: qsTr("Input")
                     readoutAvailable: Audio.source !== null
                     readout: Audio.source ? qsTr("%1 devices").arg(Audio.sources.length) : ""
+
+                    Behavior on opacity {
+                        FadeAnim {}
+                    }
 
                     StreamLevel {
                         name: Audio.source?.description || qsTr("No input device")
@@ -443,8 +589,16 @@ Item {
                 }
 
                 ChannelPanel {
+                    readonly property bool sectionShown: root.activeSection === "all" || root.activeSection === "apps"
+
+                    visible: opacity > 0.01
+                    opacity: sectionShown ? 1 : 0
                     title: qsTr("Applications")
                     readout: Audio.streams.length > 0 ? qsTr("%1 playing").arg(Audio.streams.length) : ""
+
+                    Behavior on opacity {
+                        FadeAnim {}
+                    }
 
                     Repeater {
                         model: root.zeroVolumeStreams
@@ -554,38 +708,63 @@ Item {
                 }
 
                 ChannelPanel {
+                    readonly property bool sectionShown: root.activeSection === "all" || root.activeSection === "eq"
+
+                    visible: opacity > 0.01
+                    opacity: sectionShown ? 1 : 0
                     title: qsTr("Audio Equalizer (PipeWire DSP)")
                     readoutAvailable: root.eqAvailable
                     readout: !root.eqAvailable
                         ? ""
-                        : (root.eqEffectiveBypass ? qsTr("BYPASS") : `${root.eqActivePreset} · ${root.eqEffectivePreampDb.toFixed(1)} dB`)
+                        : (root.eqStudioBypass && !root.eqForced
+                            ? qsTr("STUDIO BYPASS")
+                            : (!root.eqEnabled
+                                ? qsTr("BYPASS")
+                                : `${root.eqPresetLabel(root.eqActivePreset)} · ${root.eqAutoPreampDb.toFixed(1)} dB`))
+
+                    Behavior on opacity {
+                        FadeAnim {}
+                    }
 
                     // Explicit Studio Pro-Audio Bypass Guard banner.
                     SettingRow {
-                        visible: Experience.studio
+                        visible: root.eqStudioGuarded || root.eqForced
                         label: qsTr("Studio Pro-Audio Bypass Guard")
-                        description: root.eqStudioGuarded
-                            ? qsTr("Studio low-latency mode is active. DSP equalization is bypassed to keep studio monitors uncolored.")
-                            : qsTr("Studio mode is active with bypass guard overridden — monitor coloration may occur.")
+                        description: root.eqForced
+                            ? qsTr("Studio mode is active with bypass guard overridden (--force) — monitor coloration may occur.")
+                            : (root.eqStudioReason.length > 0
+                                ? root.eqStudioReason
+                                : qsTr("Studio low-latency mode is active. DSP equalization is bypassed to keep studio monitors uncolored."))
 
                         ToggleButton {
-                            toggled: root.eqStudioGuarded
-                            label: root.eqStudioGuarded ? qsTr("Guard active") : qsTr("Override")
+                            toggled: root.eqForced
+                            label: root.eqForced ? qsTr("Override active") : qsTr("Override")
                             accent: "signal"
-                            onClicked: {
-                                root.eqStudioGuarded = !root.eqStudioGuarded;
-                                if (root.eqStudioGuarded)
-                                    root.eqBypass = true;
-                                root.scheduleEqApply();
-                            }
+                            disabled: !root.eqAvailable
+                            onClicked: root.toggleStudioOverride()
                         }
                     }
 
-                    // Honest unavailable banner when neither PipeWire filter-chain, EasyEffects, nor horneroctl eq exists.
+                    // Explicit PipeWire service restart row when 99-hornero-eq.conf needs daemon reload.
+                    SettingRow {
+                        visible: root.eqAvailable && root.eqRestartRequired && !root.eqStudioBypass
+                        label: qsTr("PipeWire restart required")
+                        description: qsTr("99-hornero-eq.conf is staged. Restart PipeWire user services to load the 10-band filter-chain.")
+
+                        TextButton {
+                            text: root.eqRestartingPipewire ? qsTr("Restarting…") : qsTr("Restart PipeWire")
+                            Accessible.name: qsTr("Restart PipeWire audio services")
+                            type: TextButton.Tonal
+                            disabled: root.eqRestartingPipewire
+                            onClicked: root.restartPipewireServices()
+                        }
+                    }
+
+                    // Honest unavailable banner when horneroctl audio eq backend is absent.
                     SettingRow {
                         visible: !root.eqAvailable
                         label: qsTr("DSP backend unavailable")
-                        description: qsTr("No PipeWire filter-chain, EasyEffects, or horneroctl audio eq backend was detected. Install EasyEffects or update horneroctl to enable live EQ processing.")
+                        description: qsTr("No PipeWire filter-chain, EasyEffects, or horneroctl audio eq backend was detected. Update horneroctl to enable live EQ processing.")
 
                         TextButton {
                             text: qsTr("Probe")
@@ -602,44 +781,43 @@ Item {
                             : qsTr("10-band PipeWire DSP / EasyEffects stage (independent of the read-only Spectrum Visualizer).")
 
                         ToggleButton {
-                            toggled: root.eqEffectiveBypass
+                            toggled: root.eqBypassed
                             label: qsTr("Bypass")
                             accent: "alert"
-                            disabled: root.eqStudioGuarded
-                            onClicked: {
-                                root.eqBypass = !root.eqBypass;
-                                root.scheduleEqApply();
-                            }
+                            disabled: !root.eqAvailable || (root.eqStudioGuarded && !root.eqForced)
+                            onClicked: root.toggleEqBypass()
                         }
 
                         TextButton {
                             text: qsTr("Reset")
                             Accessible.name: qsTr("Reset equalizer to Flat")
                             type: TextButton.Tonal
+                            disabled: !root.eqAvailable
                             onClicked: root.resetEq()
                         }
                     }
 
                     SettingRow {
                         label: qsTr("Presets")
-                        description: qsTr("Active curve: %1").arg(root.eqActivePreset)
+                        description: qsTr("Active curve: %1").arg(root.eqPresetLabel(root.eqActivePreset))
 
                         below: Flow {
                             Layout.fillWidth: true
                             spacing: Appearance.spacing.small
 
                             Repeater {
-                                model: root.eqPresetNames
+                                model: root.eqPresetCatalog
 
                                 delegate: ToggleButton {
-                                    required property string modelData
+                                    required property var modelData
 
-                                    toggled: root.eqActivePreset === modelData
-                                    label: modelData
+                                    toggled: root.eqActivePreset === modelData.id
+                                    label: modelData.label
                                     accent: "signal"
                                     horizontalPadding: Appearance.padding.normal
                                     verticalPadding: Appearance.padding.smaller
-                                    onClicked: root.applyEqPreset(modelData)
+                                    disabled: !root.eqAvailable
+                                    onClicked: root.applyEqPreset(modelData.id)
                                 }
                             }
                         }
@@ -664,7 +842,7 @@ Item {
 
                                     Layout.fillWidth: true
                                     spacing: Appearance.spacing.normal
-                                    opacity: root.eqEffectiveBypass ? 0.55 : 1.0
+                                    opacity: root.eqBypassed ? 0.55 : 1.0
 
                                     StyledText {
                                         Layout.preferredWidth: 52
@@ -680,7 +858,7 @@ Item {
                                         to: 12.0
                                         stepSize: 0.5
                                         value: bandRow.gainDb
-                                        enabled: root.eqAvailable && !root.eqEffectiveBypass
+                                        enabled: root.eqAvailable && (!root.eqStudioGuarded || root.eqForced)
                                         accessibleName: qsTr("%1 equalizer band").arg(root.eqFrequencies[bandRow.index])
                                         onMoved: root.setEqBand(bandRow.index, value)
                                     }
@@ -699,52 +877,19 @@ Item {
                     }
 
                     SettingRow {
-                        label: qsTr("Preamp & safety headroom")
-                        description: root.eqSafetyCap
-                            ? qsTr("Safety cap active: preamp clamped to %1 dB to prevent clipping on +%2 dB boost.").arg(root.eqEffectivePreampDb.toFixed(1)).arg(root.eqMaxBoostDb.toFixed(1))
-                            : qsTr("Manual preamp gain: %1 dB (safety headroom cap off).").arg(root.eqEffectivePreampDb.toFixed(1))
+                        label: qsTr("Automatic preamp headroom")
+                        description: root.eqAvailable
+                            ? qsTr("Auto-computed to prevent clipping on +%1 dB peak boost.").arg(root.eqMaxBoostDb.toFixed(1))
+                            : qsTr("Auto-computed by horneroctl from peak positive band gain.")
 
-                        StyledSwitch {
-                            checked: root.eqSafetyCap
-                            Accessible.name: qsTr("Preamp gain safety cap")
-                            onToggled: {
-                                root.eqSafetyCap = checked;
-                                root.scheduleEqApply();
-                            }
-                        }
-
-                        below: RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.spacing.normal
-
-                            StyledText {
-                                mono: true
-                                text: qsTr("Preamp")
-                                font.pointSize: Appearance.font.size.small
-                                color: Signal.palette.inkMuted
-                            }
-
-                            StyledSlider {
-                                Layout.fillWidth: true
-                                from: -12.0
-                                to: 6.0
-                                stepSize: 0.5
-                                value: root.eqPreampDb
-                                enabled: root.eqAvailable && !root.eqEffectiveBypass
-                                accessibleName: qsTr("Equalizer preamp gain")
-                                onMoved: {
-                                    root.eqPreampDb = Math.round(value * 2) / 2;
-                                    root.scheduleEqApply();
-                                }
-                            }
-
-                            StyledText {
-                                Layout.preferredWidth: 58
-                                horizontalAlignment: Text.AlignRight
-                                mono: true
-                                text: (root.eqEffectivePreampDb >= 0 ? "+" : "") + root.eqEffectivePreampDb.toFixed(1) + " dB"
-                                font.pointSize: Appearance.font.size.small
-                            }
+                        StyledText {
+                            mono: true
+                            tabular: true
+                            text: root.eqAvailable
+                                ? ((root.eqAutoPreampDb >= 0 ? "+" : "") + root.eqAutoPreampDb.toFixed(1) + " dB")
+                                : "—"
+                            font.pointSize: Appearance.font.size.small
+                            color: root.eqAvailable ? Signal.palette.ink : Signal.palette.inkMuted
                         }
                     }
 
@@ -762,11 +907,8 @@ Item {
                             toggled: root.eqMono
                             label: qsTr("Mono")
                             accent: "signal"
-                            disabled: !root.eqAvailable
-                            onClicked: {
-                                root.eqMono = !root.eqMono;
-                                root.scheduleEqApply();
-                            }
+                            disabled: !root.eqAvailable || (root.eqStudioGuarded && !root.eqForced)
+                            onClicked: root.setEqMono(!root.eqMono)
                         }
 
                         below: RowLayout {
@@ -786,12 +928,9 @@ Item {
                                 to: 1.0
                                 stepSize: 0.05
                                 value: root.eqBalance
-                                enabled: root.eqAvailable && !root.eqMono
+                                enabled: root.eqAvailable && !root.eqMono && (!root.eqStudioGuarded || root.eqForced)
                                 accessibleName: qsTr("Stereo balance")
-                                onMoved: {
-                                    root.eqBalance = Math.round(value * 20) / 20;
-                                    root.scheduleEqApply();
-                                }
+                                onMoved: root.setEqBalance(value)
                             }
 
                             StyledText {

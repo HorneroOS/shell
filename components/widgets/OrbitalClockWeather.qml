@@ -66,9 +66,9 @@ Item {
 
     readonly property string activeWindText: {
         if (root.activeEntry && root.activeEntry.windSpeed !== undefined && root.activeEntry.windSpeed !== null)
-            return `${Math.round(Number(root.activeEntry.windSpeed))} km/h`;
+            return Weather.formatWind(Number(root.activeEntry.windSpeed));
         if (!root.activeEntry && root.live && Weather.windSpeed > 0)
-            return `${Math.round(Weather.windSpeed)} km/h`;
+            return Weather.formatWind(Weather.windSpeed);
         return "";
     }
 
@@ -94,6 +94,19 @@ Item {
         root.hoveredIndex = -1;
     }
 
+    function stepSelection(delta: int): void {
+        const len = root.hours.length;
+        if (len <= 0)
+            return;
+        const base = root.selectedIndex >= 0 ? root.selectedIndex : 0;
+        const next = (base + delta + len) % len;
+        root.selectedIndex = next;
+        const rep = root.orbitalActive ? orbitRepeater : stripRepeater;
+        const item = rep.itemAt(next);
+        if (item && item.interactiveItem)
+            item.interactiveItem.forceActiveFocus(Qt.TabFocusReason);
+    }
+
     implicitWidth: root.orbitalActive ? Math.max(root.ringDiameter + 36, bodyCol.implicitWidth) : bodyCol.implicitWidth
     implicitHeight: bodyCol.implicitHeight
 
@@ -107,7 +120,7 @@ Item {
         anchors.right: parent.right
         spacing: Appearance.spacing.small
 
-        // Header bar: mode badge + Orbital/Strip toggle + Reset when inspecting
+        // Header bar: mode badge + offline badge + Orbital/Strip toggle + Reset when inspecting
         RowLayout {
             Layout.fillWidth: true
             spacing: Appearance.spacing.small
@@ -121,6 +134,41 @@ Item {
                 color: Signal.palette.inkMuted
                 elide: Text.ElideRight
                 Layout.fillWidth: true
+            }
+
+            StyledRect {
+                visible: Weather.cachedOffline && root.live
+                implicitWidth: offlineBadgeRow.implicitWidth + Appearance.padding.small * 2
+                implicitHeight: offlineBadgeRow.implicitHeight + 4
+                radius: Appearance.rounding.small
+                color: Signal.palette.alertWell
+                border.width: 1
+                border.color: Signal.palette.alert
+
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("Cached · offline")
+
+                Row {
+                    id: offlineBadgeRow
+
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Glyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "cloud-off"
+                        font.pointSize: Math.max(8, Appearance.font.size.small - 1)
+                        color: Signal.palette.onAlertWell
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        mono: true
+                        text: qsTr("Cached · offline")
+                        font.pointSize: Math.max(8, Appearance.font.size.small - 1)
+                        color: Signal.palette.onAlertWell
+                    }
+                }
             }
 
             TextButton {
@@ -336,6 +384,8 @@ Item {
 
             // Orbital hourly weather nodes positioned radially
             Repeater {
+                id: orbitRepeater
+
                 model: root.hours
 
                 Item {
@@ -347,59 +397,88 @@ Item {
                     readonly property real angleRad: ((index / Math.max(1, root.hours.length)) * 360 - 90) * Math.PI / 180
                     readonly property bool selected: root.activeIndex === index
                     readonly property real nodeTemp: Config.services.useFahrenheit ? (modelData.tempF ?? 0) : (modelData.tempC ?? 0)
+                    property alias interactiveItem: orbInteractive
 
                     width: root.compact ? 36 : 42
                     height: root.compact ? 36 : 42
                     x: orbitHost.cx + Math.cos(angleRad) * root.orbitRadius - width / 2
                     y: orbitHost.cy + Math.sin(angleRad) * root.orbitRadius - height / 2
-                    z: selected ? 2 : 1
+                    z: selected || orbInteractive.activeFocus ? 2 : 1
 
-                    TactileLayer {
+                    StyledRect {
                         anchors.fill: parent
-                        interactive: true
-                        pressScale: 0.94
-                        hoverScale: 1.06
-                        accessibleName: `${root.formatHour(orbNode.modelData, orbNode.index)} ${Math.round(orbNode.nodeTemp)}° ${Weather.getWeatherCondition(orbNode.modelData.weatherCode)}`
-                        onClicked: {
-                            root.selectedIndex = (root.selectedIndex === orbNode.index) ? -1 : orbNode.index;
-                        }
+                        radius: Appearance.rounding.small
+                        color: orbNode.selected ? Signal.palette.signalWell : Signal.palette.sunken
+                        border.width: 1
+                        border.color: orbNode.selected ? Signal.palette.signal : Signal.palette.rule
 
-                        HoverHandler {
-                            onHoveredChanged: {
-                                if (hovered)
+                        Interactive {
+                            id: orbInteractive
+
+                            radius: Appearance.rounding.small
+                            color: orbNode.selected ? Signal.palette.onSignalWell : Signal.palette.ink
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: `${root.formatHour(orbNode.modelData, orbNode.index)} ${Math.round(orbNode.nodeTemp)}° ${Weather.getWeatherCondition(orbNode.modelData.weatherCode)}`
+                            Accessible.checkable: true
+                            Accessible.checked: root.selectedIndex === orbNode.index
+
+                            onContainsMouseChanged: {
+                                if (containsMouse)
                                     root.hoveredIndex = orbNode.index;
                                 else if (root.hoveredIndex === orbNode.index)
                                     root.hoveredIndex = -1;
                             }
+
+                            function onClicked(): void {
+                                root.selectedIndex = (root.selectedIndex === orbNode.index) ? -1 : orbNode.index;
+                            }
+
+                            Keys.onLeftPressed: event => {
+                                root.stepSelection(-1);
+                                event.accepted = true;
+                            }
+                            Keys.onRightPressed: event => {
+                                root.stepSelection(1);
+                                event.accepted = true;
+                            }
+                            Keys.onUpPressed: event => {
+                                root.stepSelection(-1);
+                                event.accepted = true;
+                            }
+                            Keys.onDownPressed: event => {
+                                root.stepSelection(1);
+                                event.accepted = true;
+                            }
+                            Keys.onEscapePressed: event => {
+                                if (root.selectedIndex >= 0 || root.hoveredIndex >= 0) {
+                                    root.resetSelection();
+                                    event.accepted = true;
+                                } else {
+                                    event.accepted = false;
+                                }
+                            }
                         }
 
-                        StyledRect {
-                            anchors.fill: parent
-                            radius: Appearance.rounding.small
-                            color: orbNode.selected ? Signal.palette.signalWell : Signal.palette.sunken
-                            border.width: 1
-                            border.color: orbNode.selected ? Signal.palette.signal : Signal.palette.rule
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 0
 
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: 0
+                            Glyph {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                name: orbNode.modelData.icon ?? "cloud"
+                                font.pointSize: root.compact ? Appearance.font.size.small : Appearance.font.size.normal
+                                color: orbNode.selected ? Signal.palette.onSignalWell : Signal.palette.cue
+                            }
 
-                                Glyph {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    name: orbNode.modelData.icon ?? "cloud"
-                                    font.pointSize: root.compact ? Appearance.font.size.small : Appearance.font.size.normal
-                                    color: orbNode.selected ? Signal.palette.onSignalWell : Signal.palette.cue
-                                }
-
-                                StyledText {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    mono: true
-                                    tabular: true
-                                    text: `${Math.round(orbNode.nodeTemp)}°`
-                                    font.pointSize: Math.max(8, Appearance.font.size.small - 1)
-                                    font.weight: orbNode.selected ? Appearance.font.weight.strong : Appearance.font.weight.regular
-                                    color: orbNode.selected ? Signal.palette.onSignalWell : Signal.palette.ink
-                                }
+                            StyledText {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                mono: true
+                                tabular: true
+                                text: `${Math.round(orbNode.nodeTemp)}°`
+                                font.pointSize: Math.max(8, Appearance.font.size.small - 1)
+                                font.weight: orbNode.selected ? Appearance.font.weight.strong : Appearance.font.weight.regular
+                                color: orbNode.selected ? Signal.palette.onSignalWell : Signal.palette.ink
                             }
                         }
                     }
@@ -509,9 +588,11 @@ Item {
                     spacing: Appearance.spacing.small
 
                     Repeater {
+                        id: stripRepeater
+
                         model: root.hours
 
-                        TactileLayer {
+                        StyledRect {
                             id: stripNode
 
                             required property int index
@@ -519,64 +600,92 @@ Item {
 
                             readonly property bool selected: root.activeIndex === index
                             readonly property real nodeTemp: Config.services.useFahrenheit ? (modelData.tempF ?? 0) : (modelData.tempC ?? 0)
+                            property alias interactiveItem: stripInteractive
 
-                            interactive: true
-                            implicitWidth: stripCard.implicitWidth
-                            implicitHeight: stripCard.implicitHeight
-                            accessibleName: `${root.formatHour(stripNode.modelData, stripNode.index)} ${Math.round(stripNode.nodeTemp)}°`
-                            onClicked: {
-                                root.selectedIndex = (root.selectedIndex === stripNode.index) ? -1 : stripNode.index;
-                            }
+                            implicitWidth: Math.max(24, stripInner.implicitWidth + Appearance.padding.small * 2)
+                            implicitHeight: Math.max(24, stripInner.implicitHeight + Appearance.padding.small * 2)
+                            radius: Appearance.rounding.small
+                            color: stripNode.selected ? Signal.palette.signalWell : Signal.palette.sunken
+                            border.width: 1
+                            border.color: stripNode.selected ? Signal.palette.signal : Signal.palette.rule
 
-                            HoverHandler {
-                                onHoveredChanged: {
-                                    if (hovered)
+                            Interactive {
+                                id: stripInteractive
+
+                                radius: Appearance.rounding.small
+                                color: stripNode.selected ? Signal.palette.onSignalWell : Signal.palette.ink
+
+                                Accessible.role: Accessible.Button
+                                Accessible.name: `${root.formatHour(stripNode.modelData, stripNode.index)} ${Math.round(stripNode.nodeTemp)}° ${Weather.getWeatherCondition(stripNode.modelData.weatherCode)}`
+                                Accessible.checkable: true
+                                Accessible.checked: root.selectedIndex === stripNode.index
+
+                                onContainsMouseChanged: {
+                                    if (containsMouse)
                                         root.hoveredIndex = stripNode.index;
                                     else if (root.hoveredIndex === stripNode.index)
                                         root.hoveredIndex = -1;
                                 }
+
+                                function onClicked(): void {
+                                    root.selectedIndex = (root.selectedIndex === stripNode.index) ? -1 : stripNode.index;
+                                }
+
+                                Keys.onLeftPressed: event => {
+                                    root.stepSelection(-1);
+                                    event.accepted = true;
+                                }
+                                Keys.onRightPressed: event => {
+                                    root.stepSelection(1);
+                                    event.accepted = true;
+                                }
+                                Keys.onUpPressed: event => {
+                                    root.stepSelection(-1);
+                                    event.accepted = true;
+                                }
+                                Keys.onDownPressed: event => {
+                                    root.stepSelection(1);
+                                    event.accepted = true;
+                                }
+                                Keys.onEscapePressed: event => {
+                                    if (root.selectedIndex >= 0 || root.hoveredIndex >= 0) {
+                                        root.resetSelection();
+                                        event.accepted = true;
+                                    } else {
+                                        event.accepted = false;
+                                    }
+                                }
                             }
 
-                            StyledRect {
-                                id: stripCard
+                            Column {
+                                id: stripInner
 
-                                implicitWidth: stripInner.implicitWidth + Appearance.padding.small * 2
-                                implicitHeight: stripInner.implicitHeight + Appearance.padding.small * 2
-                                radius: Appearance.rounding.small
-                                color: stripNode.selected ? Signal.palette.signalWell : Signal.palette.sunken
-                                border.width: 1
-                                border.color: stripNode.selected ? Signal.palette.signal : Signal.palette.rule
+                                anchors.centerIn: parent
+                                spacing: 2
 
-                                Column {
-                                    id: stripInner
+                                StyledText {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    mono: true
+                                    text: root.formatHour(stripNode.modelData, stripNode.index)
+                                    font.pointSize: Appearance.font.size.small
+                                    color: stripNode.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                                }
 
-                                    anchors.centerIn: parent
-                                    spacing: 2
+                                Glyph {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    name: stripNode.modelData.icon ?? "cloud"
+                                    font.pointSize: Appearance.font.size.normal
+                                    color: stripNode.selected ? Signal.palette.onSignalWell : Signal.palette.cue
+                                }
 
-                                    StyledText {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        mono: true
-                                        text: root.formatHour(stripNode.modelData, stripNode.index)
-                                        font.pointSize: Appearance.font.size.small
-                                        color: stripNode.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
-                                    }
-
-                                    Glyph {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        name: stripNode.modelData.icon ?? "cloud"
-                                        font.pointSize: Appearance.font.size.normal
-                                        color: stripNode.selected ? Signal.palette.onSignalWell : Signal.palette.cue
-                                    }
-
-                                    StyledText {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        mono: true
-                                        tabular: true
-                                        text: `${Math.round(stripNode.nodeTemp)}°`
-                                        font.pointSize: Appearance.font.size.small
-                                        font.weight: Appearance.font.weight.medium
-                                        color: stripNode.selected ? Signal.palette.onSignalWell : Signal.palette.ink
-                                    }
+                                StyledText {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    mono: true
+                                    tabular: true
+                                    text: `${Math.round(stripNode.nodeTemp)}°`
+                                    font.pointSize: Appearance.font.size.small
+                                    font.weight: Appearance.font.weight.medium
+                                    color: stripNode.selected ? Signal.palette.onSignalWell : Signal.palette.ink
                                 }
                             }
                         }
@@ -601,8 +710,8 @@ Item {
             MetricPill {
                 Layout.fillWidth: true
                 glyph: "wind"
-                text: Weather.windSpeed ? `${Math.round(Weather.windSpeed)} km/h` : "\u2014"
-                accessibleName: qsTr("Wind %1 km/h").arg(Math.round(Weather.windSpeed))
+                text: Weather.windSpeed ? Weather.formatWind(Weather.windSpeed) : "\u2014"
+                accessibleName: Weather.windSpeed ? qsTr("Wind %1").arg(Weather.formatWind(Weather.windSpeed)) : qsTr("Wind unavailable")
             }
 
             MetricPill {

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.controls
 import qs.components.effects
 import qs.services
 import qs.config
@@ -138,10 +139,10 @@ StyledRect {
                     Accessible.role: Accessible.Button
                     Accessible.name: root.expanded ? qsTr("Collapse group") : qsTr("Expand group")
 
-                    implicitWidth: 24
-                    implicitHeight: 20
+                    implicitWidth: Math.max(24, expandGlyph.implicitWidth + Appearance.padding.small)
+                    implicitHeight: Math.max(24, expandGlyph.implicitHeight + Appearance.padding.small)
 
-                    StateLayer {
+                    Interactive {
                         radius: Appearance.rounding.small
                         color: Signal.palette.ink
 
@@ -151,6 +152,8 @@ StyledRect {
                     }
 
                     Glyph {
+                        id: expandGlyph
+
                         anchors.centerIn: parent
                         name: "chevron-down"
                         color: Signal.palette.inkMuted

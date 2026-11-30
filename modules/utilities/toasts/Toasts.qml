@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.motion
 import qs.config
 import Hornero
 import Quickshell
@@ -66,7 +67,7 @@ Item {
         }
 
         opacity: modelData.closed || previewHidden ? 0 : 1
-        scale: modelData.closed || previewHidden ? 0.7 : 1
+        scale: (modelData.closed || previewHidden) && Choreography.morph ? 0.7 : 1
 
         anchors.bottomMargin: {
             root.flag; // Force update
@@ -95,17 +96,24 @@ Item {
 
         Component.onCompleted: modelData.lock(this)
 
-        Anim {
+        ParallelAnimation {
             id: initAnim
 
             Component.onCompleted: running = !toast.previewHidden
 
-            target: toast
-            properties: "opacity,scale"
-            from: 0
-            to: 1
-            duration: Appearance.anim.durations.settle
-            easing.bezierCurve: Appearance.anim.curves.settle
+            FadeAnim {
+                target: toast
+                from: 0
+                to: 1
+            }
+            Anim {
+                target: toast
+                property: "scale"
+                from: Choreography.morph ? 0.7 : 1
+                to: 1
+                duration: Choreography.morph ? Choreography.settle : 0
+                easing.bezierCurve: Choreography.curves.settle
+            }
         }
 
         ParallelAnimation {
@@ -113,15 +121,17 @@ Item {
             onStarted: toast.anchors.bottomMargin = toast.anchors.bottomMargin
             onFinished: toast.modelData.unlock(toast)
 
-            Anim {
+            FadeAnim {
                 target: toast
-                property: "opacity"
+                leaving: true
                 to: 0
             }
             Anim {
                 target: toast
                 property: "scale"
-                to: 0.7
+                to: Choreography.morph ? 0.7 : 1
+                duration: Choreography.morph ? Choreography.quick : 0
+                easing.bezierCurve: Choreography.curves.exit
             }
         }
 
@@ -132,17 +142,20 @@ Item {
         }
 
         Behavior on opacity {
-            Anim {}
+            FadeAnim {}
         }
 
         Behavior on scale {
-            Anim {}
+            enabled: Choreography.morph
+            MotionAnim {
+                kind: "standard"
+            }
         }
 
         Behavior on anchors.bottomMargin {
-            Anim {
-                duration: Appearance.anim.durations.settle
-                easing.bezierCurve: Appearance.anim.curves.settle
+            enabled: Choreography.animated
+            MotionAnim {
+                kind: "settle"
             }
         }
     }

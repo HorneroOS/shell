@@ -56,14 +56,14 @@ Item {
 
             visible: root.notifCount > 0
             implicitWidth: clearLabel.implicitWidth + Appearance.padding.normal * 2
-            implicitHeight: 24
+            implicitHeight: Math.max(24, clearLabel.implicitHeight + Appearance.padding.smaller)
 
             property string accessibleName: qsTr("Clear all notifications")
 
             Accessible.role: Accessible.Button
             Accessible.name: accessibleName
 
-            StateLayer {
+            Interactive {
                 radius: Appearance.rounding.small
 
                 function onClicked(): void {

@@ -20,6 +20,9 @@ Item {
 
     Component.onCompleted: Weather.refreshIfStale()
 
+    Accessible.role: Accessible.Grouping
+    Accessible.name: qsTr("Weather summary")
+
     RowLayout {
         id: stripRow
 
@@ -43,6 +46,8 @@ Item {
             font.family: Appearance.font.family.display
             font.weight: Font.Medium
             font.pointSize: Appearance.font.size.larger
+            Accessible.role: Accessible.StaticText
+            Accessible.name: root.live ? qsTr("Temperature %1").arg(Weather.temp) : qsTr("Temperature unavailable")
         }
 
         StyledText {
@@ -51,6 +56,44 @@ Item {
             text: root.live ? Weather.description : Weather.lastError ? qsTr("Weather unavailable") : qsTr("Set a location in Settings")
             color: Signal.palette.inkMuted
             elide: Text.ElideRight
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+        }
+
+        StyledRect {
+            visible: root.live && Weather.cachedOffline
+            Layout.alignment: Qt.AlignVCenter
+            implicitWidth: stripOfflineRow.implicitWidth + Appearance.padding.small * 2
+            implicitHeight: stripOfflineRow.implicitHeight + 4
+            radius: Appearance.rounding.small
+            color: Signal.palette.alertWell
+            border.width: 1
+            border.color: Signal.palette.alert
+
+            Accessible.role: Accessible.StaticText
+            Accessible.name: qsTr("Cached · offline")
+
+            Row {
+                id: stripOfflineRow
+
+                anchors.centerIn: parent
+                spacing: 4
+
+                Glyph {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "cloud-off"
+                    font.pointSize: Math.max(8, Appearance.font.size.small - 1)
+                    color: Signal.palette.onAlertWell
+                }
+
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    mono: true
+                    text: qsTr("Cached · offline")
+                    font.pointSize: Math.max(8, Appearance.font.size.small - 1)
+                    color: Signal.palette.onAlertWell
+                }
+            }
         }
 
         Row {
@@ -64,15 +107,19 @@ Item {
                 text: `${Weather.humidity}%`
                 color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("Humidity %1 percent").arg(Weather.humidity)
             }
 
             StyledText {
                 visible: Weather.windSpeed > 0
                 mono: true
                 tabular: true
-                text: `${Math.round(Weather.windSpeed)} km/h`
+                text: Weather.formatWind(Weather.windSpeed)
                 color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("Wind %1").arg(Weather.formatWind(Weather.windSpeed))
             }
 
             StyledText {
@@ -81,6 +128,8 @@ Item {
                 text: `${Weather.sunrise}–${Weather.sunset}`
                 color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("Sunrise %1, sunset %2").arg(Weather.sunrise).arg(Weather.sunset)
             }
         }
     }
@@ -136,6 +185,8 @@ Item {
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
         }
     }

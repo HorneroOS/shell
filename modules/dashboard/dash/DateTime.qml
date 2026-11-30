@@ -18,6 +18,7 @@ Item {
 
     property bool graduations: false
     property bool orbitalExpanded: false
+    readonly property var nextEv: CalendarEvents.hasEvents ? CalendarEvents.nextEvent() : null
 
     implicitHeight: root.orbitalExpanded ? orbital.implicitHeight : face.implicitHeight
 
@@ -164,6 +165,74 @@ Item {
                     width: 2
                     height: index % 5 === 0 ? 8 : 4
                     color: index <= Time.seconds ? Signal.palette.signal : Signal.palette.rule
+                }
+            }
+        }
+
+        StyledRect {
+            id: nextUpChip
+
+            readonly property var ev: root.nextEv
+            readonly property string timeLabel: {
+                if (!ev)
+                    return "";
+                if (ev.allDay)
+                    return qsTr("All day");
+                const start = new Date(ev.startMs);
+                const now = new Date();
+                const sameDay = start.getFullYear() === now.getFullYear() && start.getMonth() === now.getMonth() && start.getDate() === now.getDate();
+                const timePart = Qt.formatDateTime(start, Config.services.useTwelveHourClock ? "h:mm A" : "HH:mm");
+                return sameDay ? timePart : `${Time.formatDate(start, "ddd")} ${timePart}`;
+            }
+
+            visible: CalendarEvents.hasEvents && ev !== null
+            width: parent.width
+            implicitHeight: nextUpRow.implicitHeight + 8
+            radius: Appearance.rounding.small
+            color: Signal.palette.sunken
+            border.width: 1
+            border.color: Signal.palette.rule
+
+            Accessible.role: Accessible.StaticText
+            Accessible.name: ev ? qsTr("Next up: %1, %2").arg(timeLabel).arg(ev.title) : ""
+
+            RowLayout {
+                id: nextUpRow
+
+                anchors.fill: parent
+                anchors.leftMargin: Appearance.padding.small
+                anchors.rightMargin: Appearance.padding.small
+                spacing: Appearance.spacing.small
+
+                Rectangle {
+                    width: 3
+                    height: 14
+                    radius: width / 2
+                    color: nextUpChip.ev?.calendarColor || Signal.palette.signal
+                }
+
+                StyledText {
+                    mono: true
+                    text: qsTr("Next up")
+                    font.pointSize: Appearance.font.size.smaller
+                    font.capitalization: Font.AllUppercase
+                    color: Signal.palette.inkMuted
+                }
+
+                StyledText {
+                    mono: true
+                    tabular: true
+                    text: nextUpChip.timeLabel
+                    font.pointSize: Appearance.font.size.smaller
+                    color: Signal.palette.signal
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: nextUpChip.ev?.title ?? ""
+                    font.pointSize: Appearance.font.size.small
+                    color: Signal.palette.ink
+                    elide: Text.ElideRight
                 }
             }
         }

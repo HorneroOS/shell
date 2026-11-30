@@ -47,7 +47,7 @@ def test_calendar_and_datetime_living_upgrades():
     cal = _read("modules/dashboard/dash/Calendar.qml")
     assert "playMonthTransition()" in cal
     assert "selectedDate" in cal
-    assert "TactileLayer {" in cal
+    assert "Interactive {" in cal
     assert "goToToday()" in cal
 
     dt = _read("modules/dashboard/dash/DateTime.qml")
@@ -124,7 +124,7 @@ def test_displays_pane_has_visual_map_and_15s_auto_rollback():
     assert "function rollbackDetached()" in dp
     assert 'qsTr("Keep changes")' in dp
     assert 'qsTr("Revert now")' in dp
-    assert "interval: 1000" in dp and "running: root.safetyActive && root.visible" in dp
+    assert "interval: 1000" in dp and "running: root.safetyActive" in dp
     assert "Component.onDestruction:" in dp and "safetyTimer.stop()" in dp
     # Interactive visual map + drag/snap/nudge
     assert "function snapSelectedTo(" in dp

@@ -36,12 +36,15 @@ Item {
     property bool showNetwork: Config.dashboard.performance.showNetwork ?? true
     property bool useFahrenheit: Config.services.useFahrenheit ?? false
     property bool useFahrenheitPerformance: Config.services.useFahrenheitPerformance ?? false
+    property bool useTwelveHourClock: Config.services.useTwelveHourClock ?? false
+    property bool orbitalWeather: Config.dashboard.orbitalWeather ?? true
 
     anchors.fill: parent
 
     function saveConfig() {
         Config.dashboard.enabled = root.enabled;
         Config.dashboard.showOnHover = root.showOnHover;
+        Config.dashboard.orbitalWeather = root.orbitalWeather;
         Config.dashboard.resourceUpdateInterval = root.updateInterval;
         Config.dashboard.sensorUpdateInterval = root.sensorInterval;
         Config.dashboard.diskUpdateInterval = root.diskInterval;
@@ -54,6 +57,7 @@ Item {
         Config.dashboard.performance.showNetwork = root.showNetwork;
         Config.services.useFahrenheit = root.useFahrenheit;
         Config.services.useFahrenheitPerformance = root.useFahrenheitPerformance;
+        Config.services.useTwelveHourClock = root.useTwelveHourClock;
         // Note: sizes properties are readonly and cannot be modified
         Config.save();
     }

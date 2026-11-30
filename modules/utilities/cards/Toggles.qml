@@ -1,11 +1,15 @@
+pragma ComponentBehavior: Bound
+
 import qs.components
 import qs.components.controls
 import qs.services
 import qs.config
 import qs.modules.controlcenter
 import qs.modules.plugins
+import Hornero
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 
@@ -20,6 +24,20 @@ StyledRect {
         source: Plugins.placedTiles()
     }
 
+    property string _pendingCaptureKind: ""
+
+    function triggerCapture(kind: string): void {
+        root.visibilities.utilities = false;
+        if (kind === "screenshot") {
+            ShellActions.run("screenshot");
+            return;
+        }
+        if (captureProc.running)
+            return;
+        root._pendingCaptureKind = kind;
+        captureDelayTimer.restart();
+    }
+
     Layout.fillWidth: true
     implicitHeight: layout.implicitHeight + Appearance.padding.large * 2
 
@@ -27,6 +45,64 @@ StyledRect {
     color: Signal.palette.panel
     border.width: 1
     border.color: Signal.palette.rule
+
+    Timer {
+        id: captureDelayTimer
+
+        interval: 180
+        repeat: false
+        onTriggered: {
+            if (root._pendingCaptureKind === "ocr") {
+                captureProc.out = "";
+                captureProc.kind = "ocr";
+                captureProc.command = ["horneroctl", "capture", "ocr", "--region", "--yes", "--json"];
+                captureProc.running = true;
+            } else if (root._pendingCaptureKind === "color") {
+                captureProc.out = "";
+                captureProc.kind = "color";
+                captureProc.command = ["horneroctl", "capture", "color", "--yes", "--json"];
+                captureProc.running = true;
+            }
+            root._pendingCaptureKind = "";
+        }
+    }
+
+    Process {
+        id: captureProc
+
+        property string kind: ""
+        property string out: ""
+
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: captureProc.out = text
+        }
+        onExited: exitCode => {
+            let parsed = null;
+            try {
+                parsed = JSON.parse(captureProc.out);
+            } catch (e) {
+                parsed = null;
+            }
+            const ok = exitCode === 0 && parsed && parsed.ok === true;
+            if (captureProc.kind === "ocr") {
+                if (ok) {
+                    const chars = parsed.data?.chars ?? "";
+                    const lang = parsed.data?.lang ?? "eng";
+                    Toaster.toast(qsTr("OCR copied"), qsTr("%1 characters (%2) copied to clipboard.").arg(chars).arg(lang), "typography", Toast.Success);
+                } else {
+                    Toaster.toast(qsTr("OCR capture"), parsed?.message || qsTr("OCR cancelled or unavailable."), "typography", Toast.Warning);
+                }
+            } else if (captureProc.kind === "color") {
+                if (ok) {
+                    const hex = parsed.data?.color ?? "";
+                    Toaster.toast(qsTr("Color copied"), qsTr("%1 copied to clipboard.").arg(hex), "color-picker", Toast.Success);
+                } else {
+                    Toaster.toast(qsTr("Color picker"), parsed?.message || qsTr("Color pick cancelled or unavailable."), "color-picker", Toast.Warning);
+                }
+            }
+        }
+    }
 
     ColumnLayout {
         id: layout
@@ -120,6 +196,66 @@ StyledRect {
                     tile: modelData
                     inactiveColour: Signal.palette.lifted
                 }
+            }
+        }
+
+        Hairline {
+            Layout.fillWidth: true
+        }
+
+        StyledText {
+            text: qsTr("Capture strip")
+            font.family: Appearance.font.family.mono
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: Appearance.font.size.small * 0.08
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.small
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.small
+
+            IconTextButton {
+                Layout.fillWidth: true
+                implicitHeight: Math.max(28, label.implicitHeight + verticalPadding * 2)
+                type: IconTextButton.Tonal
+                inactiveColour: Signal.palette.lifted
+                inactiveOnColour: Signal.palette.ink
+                icon: "camera"
+                text: qsTr("Screenshot")
+                horizontalPadding: Appearance.padding.small
+                verticalPadding: Appearance.padding.smaller
+                font.pointSize: Appearance.font.size.small
+                onClicked: root.triggerCapture("screenshot")
+            }
+
+            IconTextButton {
+                Layout.fillWidth: true
+                implicitHeight: Math.max(28, label.implicitHeight + verticalPadding * 2)
+                type: IconTextButton.Tonal
+                inactiveColour: Signal.palette.lifted
+                inactiveOnColour: Signal.palette.ink
+                icon: "typography"
+                text: qsTr("OCR")
+                horizontalPadding: Appearance.padding.small
+                verticalPadding: Appearance.padding.smaller
+                font.pointSize: Appearance.font.size.small
+                onClicked: root.triggerCapture("ocr")
+            }
+
+            IconTextButton {
+                Layout.fillWidth: true
+                implicitHeight: Math.max(28, label.implicitHeight + verticalPadding * 2)
+                type: IconTextButton.Tonal
+                inactiveColour: Signal.palette.lifted
+                inactiveOnColour: Signal.palette.ink
+                icon: "color-picker"
+                text: qsTr("Color")
+                horizontalPadding: Appearance.padding.small
+                verticalPadding: Appearance.padding.smaller
+                font.pointSize: Appearance.font.size.small
+                onClicked: root.triggerCapture("color")
             }
         }
     }

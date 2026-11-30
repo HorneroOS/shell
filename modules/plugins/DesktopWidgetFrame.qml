@@ -297,6 +297,25 @@ Item {
                 when: pluginLoader.item !== null && "hostScreenName" in pluginLoader.item
                 restoreMode: Binding.RestoreNone
             }
+            Binding {
+                target: pluginLoader.item
+                property: "hostCalendarEvents"
+                value: {
+                    const _events = CalendarEvents.events;
+                    if (!CalendarEvents.hasEvents)
+                        return [];
+                    return CalendarEvents.upcomingEvents(12).map(ev => {
+                        if (ev.allDay || ev.time)
+                            return Object.assign({}, ev);
+                        const d = new Date(ev.startMs);
+                        const hh = d.getHours() < 10 ? "0" + d.getHours() : String(d.getHours());
+                        const mm = d.getMinutes() < 10 ? "0" + d.getMinutes() : String(d.getMinutes());
+                        return Object.assign({}, ev, { time: `${hh}:${mm}` });
+                    });
+                }
+                when: pluginLoader.item !== null && "hostCalendarEvents" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
         }
 
         StyledText {
@@ -418,8 +437,8 @@ Item {
         visible: root.editing && root.resizable
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        width: 20
-        height: 20
+        width: 24
+        height: 24
         cursorShape: Qt.SizeFDiagCursor
         preventStealing: true
 

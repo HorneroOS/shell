@@ -252,3 +252,93 @@ def test_qml_list_likes_are_accepted():
         return [permissionLines(e, false).length, screenshotSources(e, "/p", false).length,
                 changelog(e, 5).length, costSummary(e, {}).providers.length];""")
     assert got == [1, 1, 1, 1]
+
+
+def test_composition_parsing_and_multi_root_store_helpers():
+    payload = json.dumps({
+        "ok": True,
+        "message": "ok",
+        "data": {
+            "edition": "desktop",
+            "edition_source": "default",
+            "graphical": "true",
+            "base_profile": "base-graphical",
+            "edition_profiles": "[]",
+            "optional_capabilities": json.dumps(["developer", "optional"]),
+            "profiles": json.dumps([{"id": "base-graphical", "title": "Base", "entry_count": 25}]),
+            "plugins": json.dumps([{
+                "id": "hornero-calendar",
+                "profile": "base-graphical",
+                "mode_affinity": ["signal"],
+                "hardware_predicate": "",
+                "welcome_bundle": "instrument-deck",
+                "installed": True,
+                "enabled": False,
+                "user_decision": "unset",
+                "scope": "system",
+                "reauth_required": False,
+            }]),
+            "source": "/usr/share/hornero/plugins/extensions-composition.yaml",
+        },
+    })
+    comp = run_js("return parseComposition(D.p, 0);", {"p": payload})
+    assert comp["ok"] is True
+    assert comp["edition"] == "desktop"
+    assert comp["graphical"] is True
+    assert comp["baseProfile"] == "base-graphical"
+    assert comp["optionalCapabilities"] == ["developer", "optional"]
+    assert comp["profiles"][0]["id"] == "base-graphical"
+    assert comp["plugins"][0]["welcome_bundle"] == "instrument-deck"
+    assert comp["plugins"][0]["mode_affinity"] == ["signal"]
+
+    # System-bundled plugin marked user_decision=removed must show as available, not installed.
+    removed = {"id": "hornero-calendar", "state": "installed", "local": {"user_decision": "removed", "scope": "system"}}
+    assert run_js("return rowState(D.r, {id: 'hornero-calendar', installed: true, user_decision: 'removed'});", {"r": removed}) == "available"
+    assert run_js("return entryStatus(D.r, {id: 'hornero-calendar', user_decision: 'removed'});", {"r": removed}) == "removed"
+    assert run_js("return entryStatus({id: 'x', trust: 'official'}, {reauth_required: true});") == "reauth-required"
+    assert run_js("return entryStatus({id: 'x', trust: 'bad-signature'}, {});") == "bad-signature"
+
+    loc = run_js("return localMetadata(D.r);", {"r": {
+        "id": "hornero-calendar",
+        "local": {
+            "installed_version": "1.2.0",
+            "enabled": False,
+            "update_available": True,
+            "source": "bundled",
+            "user_decision": "enabled",
+            "scope": "system",
+            "reauth_required": True,
+        },
+    }})
+    assert loc == {
+        "installedVersion": "1.2.0",
+        "enabled": False,
+        "updateAvailable": True,
+        "source": "bundled",
+        "userDecision": "enabled",
+        "scope": "system",
+        "reauthRequired": True,
+    }
+
+    # Multi-root screenshots: resolver fn, direct payload path, installed.path, and confinement.
+    packaged = {"id": "hornero-calendar", "marketplace": {"screenshots": [{"path": "previews/a.png"}]}}
+    assert run_js("return screenshotSources(D.r, id => '/usr/share/hornero/plugins/store/' + id, {id: 'hornero-calendar'});", {"r": packaged}) == [
+        {"source": "file:///usr/share/hornero/plugins/store/hornero-calendar/previews/a.png", "alt": "hornero-calendar"}
+    ]
+    assert run_js("return screenshotSources(D.r, '/usr/share/hornero/plugins/store/hornero-calendar', true);", {"r": packaged}) == [
+        {"source": "file:///usr/share/hornero/plugins/store/hornero-calendar/previews/a.png", "alt": "hornero-calendar"}
+    ]
+    assert run_js("return screenshotSources(D.r, '/user/plugins', {id: 'hornero-calendar', path: '/usr/share/hornero/plugins/store/hornero-calendar'});", {"r": packaged}) == [
+        {"source": "file:///usr/share/hornero/plugins/store/hornero-calendar/previews/a.png", "alt": "hornero-calendar"}
+    ]
+    assert run_js("return screenshotSources(D.r, '/user/plugins', {id: 'hornero-calendar', path: '/evil/../etc/hornero-calendar'});", {"r": packaged}) == [
+        {"source": "file:///user/plugins/hornero-calendar/previews/a.png", "alt": "hornero-calendar"}
+    ]
+    assert run_js("return screenshotSources(D.r, '/user/plugins', {id: 'hornero-calendar', user_decision: 'removed'});", {"r": packaged}) == []
+
+    # ExtensionStore.qml wires compositionProc + offline catalog fields.
+    assert '"horneroctl", "--json", "plugin", "composition"' in STORE
+    assert "property string catalogueSource:" in STORE
+    assert "property bool catalogueOffline:" in STORE
+    assert "property var compositionProfiles:" in STORE
+    assert "property var compositionPlugins:" in STORE

@@ -31,6 +31,11 @@ Item {
             text: "Enabled"
             accessibleName: "Enabled toggle"
         }
+        UiToggle {
+            id: bareTog
+            text: ""
+            accessibleName: "Bare toggle"
+        }
         UiSlider {
             id: sld
             accessibleName: "Level"
@@ -83,6 +88,9 @@ Item {
             verify(tog.activeFocusOnTab, "UiToggle is a tab stop while enabled")
             verify(sld.activeFocusOnTab, "UiSlider is a tab stop while enabled")
             verify(!disabledBtn.activeFocusOnTab, "disabled control is not a tab stop")
+            verify(tog.height >= 24, "UiToggle meets >=24px WCAG 2.5.8 target floor")
+            verify(bareTog.height >= 24, "Empty-label UiToggle meets >=24px WCAG 2.5.8 target floor")
+            verify(sld.height >= 24, "UiSlider meets >=24px WCAG 2.5.8 target floor")
         }
 
         function test_button_and_toggle_keys() {

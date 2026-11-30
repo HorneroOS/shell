@@ -282,7 +282,7 @@ Popup {
             NumberAnimation {
                 target: root
                 property: "_travel"
-                from: Theme.reducedMotion ? 0 : 6
+                from: Theme.effectiveTravel(6)
                 to: 0
                 duration: Theme.duration("short")
                 easing.type: Easing.BezierSpline
@@ -304,7 +304,7 @@ Popup {
             NumberAnimation {
                 target: root
                 property: "_travel"
-                to: Theme.reducedMotion ? 0 : 4
+                to: Theme.effectiveTravel(4)
                 duration: Theme.duration("quick")
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.anim.curves.exit

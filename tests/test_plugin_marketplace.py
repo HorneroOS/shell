@@ -184,7 +184,7 @@ def test_preview_never_executes_plugin_code():
     # The pane gains no new process/write path for previews.
     store = (ROOT / "services/ExtensionStore.qml").read_text()
     assert "Process {" not in PANE
-    assert store.count("Process {") == 2  # catalogue read + one verb at a time
+    assert store.count("Process {") == 3  # catalogue read + composition read + one verb at a time
 
 
 def test_pane_marketplace_ux_contract():

@@ -73,7 +73,7 @@ Scope {
             id: slot
 
             required property var modelData
-            readonly property string pluginDir: `${Plugins.pluginsDir}/${modelData.id}`
+            readonly property string pluginDir: Plugins.payloadDir(modelData.id)
             property string entrypoint: ""
             property string placement: ""
             // Effective background-surface file ("" when the package
@@ -86,7 +86,7 @@ Scope {
             FileView {
                 id: manifestView
 
-                path: `${slot.pluginDir}/manifest.json`
+                path: slot.pluginDir !== "" ? `${slot.pluginDir}/manifest.json` : ""
                 printErrors: false
 
                 onLoaded: {
@@ -532,7 +532,8 @@ Scope {
             FileView {
                 id: previewManifestView
 
-                path: `${Plugins.pluginsDir}/${previewSlot.modelData.id}/manifest.json`
+                readonly property string pluginDir: Plugins.payloadDir(previewSlot.modelData.id)
+                path: pluginDir !== "" ? `${pluginDir}/manifest.json` : ""
                 printErrors: false
 
                 onLoaded: {

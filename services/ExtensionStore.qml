@@ -21,10 +21,27 @@ Singleton {
 
     property var catalogue: []
     property string catalogueRevision: ""
+    property string catalogueSource: ""
+    property bool catalogueOffline: false
     property string catalogueError: ""
     property string catalogueErrorCode: ""
     property bool catalogueLoaded: false
     readonly property bool catalogueLoading: catalogueProc.running
+
+    // Canonical ExtensionComposition policy (`horneroctl --json plugin composition`).
+    property string compositionEdition: ""
+    property string compositionEditionSource: ""
+    property bool compositionGraphical: true
+    property string compositionBaseProfile: ""
+    property var compositionEditionProfiles: []
+    property var compositionOptionalCapabilities: []
+    property var compositionProfiles: []
+    property var compositionPlugins: []
+    property string compositionSource: ""
+    property string compositionError: ""
+    property string compositionErrorCode: ""
+    property bool compositionLoaded: false
+    readonly property bool compositionLoading: compositionProc.running
 
     // Running verb: {verb, id, name, startedAtMs} or null.
     property var job: null
@@ -48,6 +65,22 @@ Singleton {
         return root.catalogue.find(e => e.id === pluginId) ?? null;
     }
 
+    function compositionEntry(pluginId: string): var {
+        return root.compositionPlugins.find(e => e.id === pluginId) ?? null;
+    }
+
+    function compositionPluginsForProfile(profileId: string): var {
+        return root.compositionPlugins.filter(e => e.profile === profileId);
+    }
+
+    function compositionPluginsForWelcomeBundle(bundle: string): var {
+        return root.compositionPlugins.filter(e => e.welcome_bundle === bundle);
+    }
+
+    function compositionPluginsForMode(mode: string): var {
+        return root.compositionPlugins.filter(e => Array.isArray(e.mode_affinity) && e.mode_affinity.includes(mode));
+    }
+
     function outcome(pluginId: string): var {
         return root.outcomes[pluginId] ?? null;
     }
@@ -61,11 +94,20 @@ Singleton {
     }
 
     function refreshCatalogue(): void {
-        if (catalogueProc.running)
+        if (!catalogueProc.running) {
+            root.catalogueError = "";
+            root.catalogueErrorCode = "";
+            catalogueProc.running = true;
+        }
+        root.refreshComposition();
+    }
+
+    function refreshComposition(): void {
+        if (compositionProc.running)
             return;
-        root.catalogueError = "";
-        root.catalogueErrorCode = "";
-        catalogueProc.running = true;
+        root.compositionError = "";
+        root.compositionErrorCode = "";
+        compositionProc.running = true;
     }
 
     // Run one guarded verb. Returns false (and runs nothing) while another
@@ -126,11 +168,42 @@ Singleton {
                     root.catalogue = [];
                 }
                 root.catalogueRevision = String(env.data.revision || "");
+                root.catalogueSource = String(env.data.source || "");
+                root.catalogueOffline = env.data.offline === true || env.data.offline === "true";
                 root.catalogueLoaded = true;
             } else {
                 root.catalogueRevision = "";
+                root.catalogueSource = "";
+                root.catalogueOffline = false;
                 root.catalogueErrorCode = env.code;
                 root.catalogueError = env.message || qsTr("Catalogue unavailable (network or horneroctl).");
+            }
+        }
+    }
+
+    Process {
+        id: compositionProc
+
+        command: ["horneroctl", "--json", "plugin", "composition"]
+        stdout: StdioCollector {
+            id: compositionOut
+        }
+        onExited: (exitCode, exitStatus) => {
+            const parsed = Store.parseComposition(compositionOut.text, exitCode);
+            if (parsed.ok) {
+                root.compositionEdition = parsed.edition;
+                root.compositionEditionSource = parsed.editionSource;
+                root.compositionGraphical = parsed.graphical;
+                root.compositionBaseProfile = parsed.baseProfile;
+                root.compositionEditionProfiles = parsed.editionProfiles;
+                root.compositionOptionalCapabilities = parsed.optionalCapabilities;
+                root.compositionProfiles = parsed.profiles;
+                root.compositionPlugins = parsed.plugins;
+                root.compositionSource = parsed.source;
+                root.compositionLoaded = true;
+            } else {
+                root.compositionErrorCode = parsed.code;
+                root.compositionError = parsed.message || qsTr("Extension composition unavailable.");
             }
         }
     }
@@ -148,11 +221,13 @@ Singleton {
             if (!job)
                 return;
             root._record(job.verb, job.id, env);
-            // Re-read state from its owners: the shell's plugin host and
-            // the catalogue (which reports installed/update state).
+            // Re-read state from its owners: the shell's plugin host,
+            // composition state, and the catalogue.
             Plugins.reload();
             if (["install", "update", "rollback", "remove"].includes(job.verb))
                 root.refreshCatalogue();
+            else
+                root.refreshComposition();
             root.finished(job.verb, job.id, env.ok);
         }
     }

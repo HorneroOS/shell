@@ -109,16 +109,98 @@ function parseEnvelope(text, exitCode) {
     };
 }
 
+function _parseJsonArray(raw) {
+    if (Array.isArray(raw))
+        return raw;
+    if (typeof raw !== "string" || raw.trim() === "")
+        return [];
+    try {
+        var parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+// Parse a horneroctl --json plugin composition stdout without throwing.
+function parseComposition(text, exitCode) {
+    var env = parseEnvelope(text, exitCode);
+    var d = env.data || {};
+    var profiles = _parseJsonArray(d.profiles);
+    var plugins = _parseJsonArray(d.plugins);
+    var editionProfiles = _parseJsonArray(d.edition_profiles);
+    var optionalCapabilities = _parseJsonArray(d.optional_capabilities);
+    var graphical = d.graphical === true || d.graphical === "true" || (d.graphical !== false && d.graphical !== "false" && profiles.length > 0);
+    return {
+        ok: env.ok,
+        message: env.message,
+        code: env.code,
+        edition: String(d.edition || ""),
+        editionSource: String(d.edition_source || ""),
+        graphical: graphical,
+        baseProfile: String(d.base_profile || ""),
+        editionProfiles: editionProfiles,
+        optionalCapabilities: optionalCapabilities,
+        profiles: profiles,
+        plugins: plugins,
+        source: String(d.source || "")
+    };
+}
+
+function localMetadata(catalogueEntry) {
+    var e = catalogueEntry || {};
+    var loc = e.local && typeof e.local === "object" ? e.local : {};
+    return {
+        installedVersion: String(loc.installed_version || e.installed_version || ""),
+        enabled: loc.enabled === true,
+        updateAvailable: loc.update_available === true || e.update_available === true,
+        source: String(loc.source || ""),
+        userDecision: String(loc.user_decision || e.user_decision || ""),
+        scope: String(loc.scope || e.scope || ""),
+        reauthRequired: loc.reauth_required === true || e.reauth_required === true
+    };
+}
+
 // Local install state of a catalogue row, from the catalogue's own view
-// (installed_version / update_available) cross-checked with the
-// installed list the shell discovered.
+// (installed_version / update_available / local.user_decision)
+// cross-checked with the installed list the shell discovered.
+// Returns "available" | "update" | "installed" for backwards compatibility.
 function rowState(catalogueEntry, installed) {
     var e = catalogueEntry || {};
+    var loc = e.local && typeof e.local === "object" ? e.local : null;
+    var decision = (installed && (installed.user_decision || installed.userDecision))
+        || (loc && loc.user_decision)
+        || e.user_decision || "";
+    if (decision === "removed")
+        return "available";
+    if (installed && installed.installed === false)
+        return "available";
     if (e.state !== "installed" && !installed)
         return "available";
-    if (e.update_available === true)
+    if (e.update_available === true || (loc && loc.update_available === true))
         return "update";
     return "installed";
+}
+
+// Detailed status for M2/M1.5 store surfaces:
+// "removed" | "bad-signature" | "reauth-required" | "available" | "update" | "installed".
+function entryStatus(catalogueEntry, installed) {
+    var e = catalogueEntry || {};
+    var loc = e.local && typeof e.local === "object" ? e.local : null;
+    var decision = (installed && (installed.user_decision || installed.userDecision))
+        || (loc && loc.user_decision)
+        || e.user_decision || "";
+    if (decision === "removed")
+        return "removed";
+    var trust = String((installed && installed.trust) || e.trust || "");
+    if (trust === "bad-signature")
+        return "bad-signature";
+    var reauth = (installed && (installed.reauth_required === true || installed.reauthRequired === true))
+        || (loc && loc.reauth_required === true)
+        || e.reauth_required === true;
+    if (reauth)
+        return "reauth-required";
+    return rowState(catalogueEntry, installed);
 }
 
 function updateText(catalogueEntry, es) {
@@ -260,21 +342,52 @@ function costText(entry, telemetry, es) {
     return parts.join("\n");
 }
 
+function _confinedPayloadPath(candidate, pluginId) {
+    if (typeof candidate !== "string" || !pluginId || candidate.charAt(0) !== "/")
+        return "";
+    if (candidate.indexOf("..") >= 0 || candidate.indexOf("\\") >= 0 || candidate.indexOf("//") >= 0 || /[\u0000-\u001f\u007f]/.test(candidate))
+        return "";
+    if (candidate.slice(-pluginId.length - 1) !== "/" + pluginId)
+        return "";
+    return candidate;
+}
+
 // Screenshots for a catalogue row: local files horneroctl hash-verified
 // and cached (screenshot_files), or packaged previews of an installed
-// copy. Never a remote URL: the pane does not fetch images.
-function screenshotSources(catalogueEntry, pluginsDir, installed) {
+// copy (supporting per-entry payloadDir resolver, path map, direct
+// payload path, or legacy pluginsDir). Never a remote URL.
+function screenshotSources(catalogueEntry, pluginsDirOrResolver, installed) {
     var e = catalogueEntry || {};
     var out = [];
     asArray(e.screenshot_files).forEach(function (s) {
         if (s && typeof s.file === "string" && s.file.charAt(0) === "/" && s.file.indexOf("..") < 0)
             out.push({ source: "file://" + s.file, alt: String(s.alt || e.name || e.id || "") });
     });
-    if (out.length === 0 && installed && e.marketplace && isList(e.marketplace.screenshots)) {
-        asArray(e.marketplace.screenshots).forEach(function (s) {
-            if (s && typeof s.path === "string" && s.path.indexOf("..") < 0 && s.path.charAt(0) !== "/")
-                out.push({ source: "file://" + pluginsDir + "/" + e.id + "/" + s.path, alt: String(s.alt || e.name || e.id || "") });
-        });
+    var decision = (installed && typeof installed === "object" && (installed.user_decision || installed.userDecision))
+        || (e.local && e.local.user_decision) || "";
+    var isInstalled = !!installed && decision !== "removed" && (typeof installed !== "object" || installed.installed !== false);
+    if (out.length === 0 && isInstalled && e.marketplace && isList(e.marketplace.screenshots)) {
+        var baseDir = "";
+        if (typeof pluginsDirOrResolver === "function") {
+            baseDir = String(pluginsDirOrResolver(e.id) || "");
+        } else if (pluginsDirOrResolver && typeof pluginsDirOrResolver === "object") {
+            baseDir = String(pluginsDirOrResolver[e.id] || "");
+        } else if (typeof pluginsDirOrResolver === "string" && pluginsDirOrResolver !== "") {
+            if (_confinedPayloadPath(pluginsDirOrResolver, e.id)) {
+                baseDir = pluginsDirOrResolver;
+            } else {
+                var fromEntry = _confinedPayloadPath(installed && installed.path, e.id)
+                    || _confinedPayloadPath(e.path, e.id)
+                    || _confinedPayloadPath(e.local && e.local.path, e.id);
+                baseDir = fromEntry || (pluginsDirOrResolver + "/" + e.id);
+            }
+        }
+        if (baseDir !== "") {
+            asArray(e.marketplace.screenshots).forEach(function (s) {
+                if (s && typeof s.path === "string" && s.path.indexOf("..") < 0 && s.path.charAt(0) !== "/")
+                    out.push({ source: "file://" + baseDir + "/" + s.path, alt: String(s.alt || e.name || e.id || "") });
+            });
+        }
     }
     return out;
 }

@@ -292,7 +292,7 @@ Singleton {
     function _paint(scheme: var, animate: bool): void {
         _baseScheme = scheme;
         const target = Chromatic.withAccent(Chromatic.flatten(scheme), accentOverride);
-        const steps = (animate && transitionAllowed) ? Chromatic.stepsFor(240) : 0;
+        const steps = (animate && transitionAllowed) ? Chromatic.stepsFor(Appearance.anim.themeTransitionMs) : 0;
         _tween.stop();
         const from = _currentFlat();
         let differs = false;
@@ -469,7 +469,7 @@ Singleton {
         if (layer === 0)
             return Qt.alpha(c, Math.max(transparency.base, alphaFloor(role ? String(role) : "base")));
         const depth = layer ?? 1;
-        const lift = (light ? -0.04 : 0.05) * depth;
+        const lift = (light ? 0.035 : 0.05) * depth;
         return Qt.rgba(Math.max(0, Math.min(1, c.r + lift)), Math.max(0, Math.min(1, c.g + lift)), Math.max(0, Math.min(1, c.b + lift)), Math.max(transparency.layers, alphaFloor(role ? String(role) : "panel")));
     }
 
@@ -579,7 +579,7 @@ Singleton {
     Timer {
         id: tweenTimer
 
-        interval: Chromatic.STEP_MS
+        interval: tweenState.steps > 0 ? Math.max(Chromatic.STEP_MS, Math.round(Appearance.anim.themeTransitionMs / tweenState.steps)) : Chromatic.STEP_MS
         repeat: true
         onTriggered: {
             tweenState.step++;

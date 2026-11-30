@@ -22,13 +22,18 @@ Singleton {
     id: root
 
     readonly property string level: Appearance.anim.effectiveLevel
+    readonly property string motionProfile: Appearance.anim.motionProfile
 
     // Feature switches.
-    readonly property bool morph: level === "full" || level === "standard"
+    readonly property bool spatial: Appearance.anim.spatial
+    readonly property bool morph: (level === "full" || level === "standard") && motionProfile !== "performance" && motionProfile !== "reduced"
     readonly property bool stagger: morph
     readonly property bool travel: level !== "off"
     readonly property bool animated: level !== "off"
     readonly property bool reducedMotion: Appearance.anim.reduced
+    readonly property real ambientIntensity: Appearance.anim.ambientIntensity
+    readonly property int themeTransitionMs: Appearance.anim.themeTransitionMs
+    readonly property int wallpaperRevealMs: Appearance.anim.wallpaperRevealMs
 
     // User duration scale (appearance.anim.durations.scale).
     readonly property real _scale: Math.max(0, Appearance.anim.durations.scale)
@@ -66,6 +71,7 @@ Singleton {
     readonly property int quick: _ms(90)
     readonly property int brief: _ms(160)
     readonly property int medium: _ms(240)
+    readonly property int dataMs: _ms(260)
     readonly property int extended: _ms(360)
     readonly property int scan: _ms(480)
     readonly property int settle: morph ? _ms(320) : 0

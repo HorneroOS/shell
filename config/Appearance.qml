@@ -49,18 +49,28 @@ Singleton {
         // services/Experience.qml. appearance.reducedMotion or the system
         // preference force `off` regardless of the mode.
         property string level: "standard"
-        readonly property string effectiveLevel: (Config.appearance.reducedMotion || SystemMotion.reduced) ? "off" : (["full", "standard", "reduced", "off"].includes(level) ? level : "standard")
+        readonly property string motionProfile: {
+            if (Config.appearance.reducedMotion || SystemMotion.reduced)
+                return "reduced";
+            const p = Config.appearance.motionProfile;
+            return ["expressive", "balanced", "performance", "reduced"].includes(p) ? p : "balanced";
+        }
+        readonly property string effectiveLevel: (Config.appearance.reducedMotion || SystemMotion.reduced) ? "off" : motionProfile === "reduced" ? "off" : (["full", "standard", "reduced", "off"].includes(level) ? level : "standard")
         // True when every duration is zero (only capped fades remain).
         readonly property bool reduced: effectiveLevel === "off"
         // Spatial motion (morph, stagger, settle overshoot) only at the
         // full and standard levels; at `reduced` components keep a short
         // 4 px move + fade and pick `standard` over the settle curves.
         readonly property bool spatial: effectiveLevel === "full" || effectiveLevel === "standard"
+        readonly property real profileScale: motionProfile === "expressive" ? 1.15 : motionProfile === "performance" ? 0.6 : motionProfile === "reduced" ? 0 : 1.0
+        readonly property real ambientIntensity: reduced ? 0.0 : motionProfile === "expressive" ? 1.0 : motionProfile === "balanced" ? 0.6 : 0.0
+        readonly property int themeTransitionMs: reduced ? 0 : Math.round((motionProfile === "expressive" ? 420 : motionProfile === "balanced" ? 320 : 160) * Config.appearance.anim.durations.scale)
+        readonly property int wallpaperRevealMs: reduced ? 0 : Math.round((motionProfile === "expressive" ? 700 : motionProfile === "balanced" ? 600 : 280) * Config.appearance.anim.durations.scale)
         readonly property real mediaGifSpeedAdjustment: Config.appearance.anim.mediaGifSpeedAdjustment
         readonly property real sessionGifSpeed: Config.appearance.anim.sessionGifSpeed
         readonly property Curves curves: Curves {}
         readonly property real trailRatio: Config.appearance.anim.trailRatio
-        readonly property real _scale: Config.appearance.anim.durations.scale
+        readonly property real _scale: Config.appearance.anim.durations.scale * profileScale
         // `full` and `standard` share timings (§11.3); `reduced` halves
         // them; `off` zeroes them.
         readonly property real _k: reduced ? 0 : effectiveLevel === "reduced" ? _scale * 0.5 : _scale

@@ -10,6 +10,9 @@ JsonObject {
     property bool highContrast: false
     // Shell-wide reduced motion (also follows the system preference).
     property bool reducedMotion: false
+    // Global Hornero Motion Profile: "expressive" | "balanced" | "performance" | "reduced".
+    // `reducedMotion` (or SystemMotion.reduced) always overrides to "reduced".
+    property string motionProfile: "balanced"
     // Soft, rounder palette chips and tiles with a heart for the selected
     // one (the cozy touch). Off keeps the sharp Bezel chips.
     property bool cozyChips: true

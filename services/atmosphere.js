@@ -138,7 +138,7 @@ function levels(cfg, light, lowPower) {
     var lp = lowPower === true;
     return {
         enabled: on,
-        lamp: on && !lp ? a("lamp") * (light ? 0.5 : 1) : 0,
+        lamp: on && !lp ? a("lamp") * (light ? 0.18 : 1) : 0,
         innerLight: on ? a("innerLight") * (light ? 0.6 : 1) : 0,
         vignette: on && !light && !lp ? a("vignette") : 0,
         grain: on && !lp ? a("grain") : 0,

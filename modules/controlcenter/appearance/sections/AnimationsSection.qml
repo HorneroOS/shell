@@ -18,6 +18,160 @@ CollapsibleSection {
     title: qsTr("Animations")
     showBackground: true
 
+    readonly property bool systemOrGlobalReduced: Config.appearance.reducedMotion || SystemMotion.reduced
+
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
+
+        StyledText {
+            text: qsTr("Motion profile")
+            font.pointSize: Appearance.font.size.normal
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: [
+                    {
+                        id: "expressive",
+                        label: qsTr("Expressive")
+                    },
+                    {
+                        id: "balanced",
+                        label: qsTr("Balanced")
+                    },
+                    {
+                        id: "performance",
+                        label: qsTr("Performance")
+                    },
+                    {
+                        id: "reduced",
+                        label: qsTr("Reduced Motion")
+                    }
+                ]
+
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    toggle: true
+                    checked: Appearance.anim.motionProfile === modelData.id
+                    disabled: root.systemOrGlobalReduced && modelData.id !== "reduced"
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Motion profile: %1").arg(modelData.label)
+                    onClicked: {
+                        Config.appearance.motionProfile = modelData.id;
+                        Config.save();
+                    }
+                }
+            }
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            text: root.systemOrGlobalReduced ? qsTr("System or accessibility reduced motion is active and overrides the motion profile.") : qsTr("Controls choreography pacing, ambient effects, and transition richness across the shell and plugins.")
+            font.pointSize: Appearance.font.size.small
+            color: Signal.palette.inkMuted
+            wrapMode: Text.WordWrap
+        }
+    }
+
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
+
+        StyledText {
+            text: qsTr("Wallpaper transition")
+            font.pointSize: Appearance.font.size.normal
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: [
+                    {
+                        id: "circular",
+                        label: qsTr("Circular")
+                    },
+                    {
+                        id: "diagonal",
+                        label: qsTr("Diagonal")
+                    },
+                    {
+                        id: "aperture",
+                        label: qsTr("Aperture")
+                    },
+                    {
+                        id: "crossfade",
+                        label: qsTr("Crossfade")
+                    },
+                    {
+                        id: "scanline",
+                        label: qsTr("Scanline")
+                    }
+                ]
+
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    toggle: true
+                    checked: Config.background.wallpaperTransition === modelData.id
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Wallpaper transition: %1").arg(modelData.label)
+                    onClicked: {
+                        Config.background.wallpaperTransition = modelData.id;
+                        Config.save();
+                    }
+                }
+            }
+        }
+
+        StyledText {
+            text: qsTr("Reveal origin")
+            font.pointSize: Appearance.font.size.normal
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: [
+                    {
+                        id: "cursor",
+                        label: qsTr("Cursor")
+                    },
+                    {
+                        id: "center",
+                        label: qsTr("Center")
+                    },
+                    {
+                        id: "thumbnail",
+                        label: qsTr("Thumbnail")
+                    }
+                ]
+
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    toggle: true
+                    checked: Config.background.wallpaperTransitionOrigin === modelData.id
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Wallpaper reveal origin: %1").arg(modelData.label)
+                    onClicked: {
+                        Config.background.wallpaperTransitionOrigin = modelData.id;
+                        Config.save();
+                    }
+                }
+            }
+        }
+    }
+
     // Accessibility toggles: semantic shortcuts for the animation scale slider
     SwitchRow {
         label: qsTr("Disable animations")
@@ -99,9 +253,10 @@ CollapsibleSection {
         TextButton {
             text: qsTr("Reset motion feel")
             type: TextButton.Tonal
-            enabled: Config.appearance.anim.curveStyle !== "smooth" || Math.abs(Config.appearance.anim.trailRatio - 1.6) > 0.005
+            enabled: Config.appearance.motionProfile !== "balanced" || Config.appearance.anim.curveStyle !== "smooth" || Math.abs(Config.appearance.anim.trailRatio - 1.6) > 0.005
             Accessible.name: qsTr("Reset motion style to Smooth and trailing edge stretch to 1.6")
             onClicked: {
+                Config.appearance.motionProfile = "balanced";
                 Config.appearance.anim.curveStyle = "smooth";
                 Config.appearance.anim.trailRatio = 1.6;
                 Config.save();

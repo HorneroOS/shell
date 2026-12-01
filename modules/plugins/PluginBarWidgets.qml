@@ -236,12 +236,17 @@ Repeater {
         // Main-axis size last reported by the loaded entrypoint, kept while
         // an overflowed indicator is unloaded so the plan stays stable.
         property real measuredMain: 0
-        // Natural size of the entrypoint: its implicit size, else the size it
-        // was given. The Loader is clamped to itemMaxWidth along the main axis
+        // Natural size of the entrypoint: its implicit size only. The
+        // Loader is clamped to itemMaxWidth along the main axis
         // (Row and Column parents ignore Layout.maximum*), and the loaded
         // item is resized to it, so a long label elides instead of spilling.
-        readonly property real natWidth: pluginLoader.item ? (pluginLoader.item.implicitWidth > 0 ? pluginLoader.item.implicitWidth : pluginLoader.item.width) : 0
-        readonly property real natHeight: pluginLoader.item ? (pluginLoader.item.implicitHeight > 0 ? pluginLoader.item.implicitHeight : pluginLoader.item.height) : 0
+        // Falling back to item.width/height would read back the size this
+        // Loader itself assigned (width/height bind to natWidth/natHeight),
+        // which is a binding loop whenever the implicit size is not ready
+        // yet; 0 keeps the indicator collapsed until a real implicit size
+        // is reported, and measuredMain planning already ignores 0.
+        readonly property real natWidth: pluginLoader.item ? pluginLoader.item.implicitWidth : 0
+        readonly property real natHeight: pluginLoader.item ? pluginLoader.item.implicitHeight : 0
         readonly property real liveMain: root.vertical ? pluginLoader.natHeight : pluginLoader.natWidth
         // Opt-in: an entrypoint with nothing to show (no player, no device)
         // declares `available: false` and leaves the bar entirely.

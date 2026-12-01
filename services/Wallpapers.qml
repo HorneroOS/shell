@@ -532,6 +532,8 @@ Searcher {
     FileView {
         id: favoritesView
 
+        // Optional state file: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.favoritesPath
         onLoaded: {
             try {
@@ -551,6 +553,7 @@ Searcher {
     FileView {
         id: slideshowView
 
+        printErrors: false
         path: root.slideshowPath
         onLoaded: {
             root._applyDefaultSlideshowConfig();
@@ -589,6 +592,7 @@ Searcher {
     FileView {
         id: monitorsView
 
+        printErrors: false
         path: root.monitorsPath
         onLoaded: {
             try {
@@ -743,6 +747,7 @@ Searcher {
     }
 
     FileView {
+        printErrors: false
         path: root.wallpaperPointerPath
         watchChanges: true
         onFileChanged: {

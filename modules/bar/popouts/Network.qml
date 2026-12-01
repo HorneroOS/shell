@@ -519,6 +519,11 @@ ColumnLayout {
                 strokeWidth: Appearance.padding.small / 2
                 bgColour: "transparent"
                 implicitSize: parent.implicitHeight - Appearance.padding.smaller * 2
+                // The rescan spinner only ever paints while a scan is
+                // really running, and only here inside the Rescan
+                // button: a completing arc must not linger in the
+                // popout after Nmcli.scanning drops.
+                visible: Nmcli.scanning
                 running: Nmcli.scanning
             }
         }

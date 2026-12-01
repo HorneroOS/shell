@@ -1,0 +1,160 @@
+"""Live shell 1.13.0-2 journal regressions (hornero, 2026-12-01):
+
+1. Network popout: an orange CircularIndicator arc lingered in the
+   popout after scanning ended. The Completing animation must always
+   reach Stopped (explicit start, never a 0 duration), and the rescan
+   spinner only paints while Nmcli.scanning, inside the Rescan button.
+2. VinylDisc: 'Delegate must be of Item type' x9+ per session — a
+   Repeater lived inside a Shape with a ShapePath delegate (same
+   pattern fixed for RadarOrbit in #779). Grooves are Shape Items.
+3. dashboard/Tabs: 'Cannot read property currentItem of null' at
+   startup — TabBar.tabBar is null until a tab is attached.
+4. PluginBarWidgets: natWidth/natHeight binding loops — the Loader
+   read back item.width/height, the size it assigns itself.
+5. Wallpapers: missing optional state files (monitors.json & friends)
+   logged FileView warnings on every start; they are handled via
+   onLoadFailed and must not print errors.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+QS = shutil.which("qs")
+
+
+def read(rel):
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def _shape_blocks(src):
+    for m in re.finditer(r"\bShape\s*\{", src):
+        depth, i = 1, m.end()
+        while depth and i < len(src):
+            depth += (src[i] == "{") - (src[i] == "}")
+            i += 1
+        yield src[m.end():i - 1]
+
+
+# ---------- 1. CircularIndicator / Network ----------
+
+def test_completing_animation_is_explicitly_started_and_never_zero_duration():
+    src = read("components/controls/CircularIndicator.qml")
+    assert "id: completeAnim" in src
+    assert "completeAnim.restart()" in src
+    # No `running:` binding self-terminated by its own onFinished.
+    assert "running: root.animState === CircularIndicator.Completing" not in src
+    assert "duration: Math.max(1, Choreography.effectiveDuration(manager.completeEndDuration))" in src
+    assert "duration: Math.max(1, Choreography.effectiveDuration(manager.duration))" in src
+    assert "root.animState = CircularIndicator.Stopped" in src
+
+
+def test_rescan_spinner_only_paints_while_scanning():
+    src = read("modules/bar/popouts/Network.qml")
+    rescan = src[src.index("CircularIndicator {", src.index("id: rescanSurface")):]
+    rescan = rescan[:rescan.index("}")]
+    assert "visible: Nmcli.scanning" in rescan
+    assert "running: Nmcli.scanning" in rescan
+
+
+# ---------- 2. VinylDisc ----------
+
+def test_vinyl_grooves_are_item_delegates_not_shapepath_delegates():
+    src = read("components/widgets/VinylDisc.qml")
+    m = re.search(r"Repeater\s*\{\s*model:\s*\[0\.45, 0\.39, 0\.33\](.*?)ShapePath\s*\{", src, re.S)
+    assert m, "groove Repeater with ShapePath not found"
+    assert re.search(r"\bShape\s*\{", m.group(1)), "groove delegate must be a Shape (Item)"
+    for block in _shape_blocks(src):
+        assert "Repeater" not in block, "Repeater inside Shape warns: Delegate must be of Item type"
+
+
+# ---------- 3. Tabs ----------
+
+def test_tabs_current_guards_unattached_tabbar():
+    src = read("modules/dashboard/Tabs.qml")
+    assert "TabBar.tabBar?.currentItem" in src
+    assert "TabBar.tabBar.currentItem ===" not in src.replace("TabBar.tabBar?.currentItem", "")
+
+
+# ---------- 4. PluginBarWidgets ----------
+
+def test_plugin_nat_size_never_reads_back_loader_assigned_size():
+    src = read("modules/plugins/PluginBarWidgets.qml")
+    assert "readonly property real natWidth: pluginLoader.item ? pluginLoader.item.implicitWidth : 0" in src
+    assert "readonly property real natHeight: pluginLoader.item ? pluginLoader.item.implicitHeight : 0" in src
+    assert "pluginLoader.item.width" not in src
+    assert "pluginLoader.item.height" not in src
+    # Overflow contract untouched: clamping still uses nat + availableMain.
+    assert "Math.min(pluginLoader.natWidth, root.availableMain)" in src
+    assert "Math.min(pluginLoader.natHeight, root.availableMain)" in src
+
+
+# ---------- 5. Wallpapers ----------
+
+def test_optional_wallpaper_state_files_do_not_print_errors():
+    src = read("services/Wallpapers.qml")
+    for view in ("favoritesView", "slideshowView", "monitorsView"):
+        block = src[src.index(f"id: {view}"):src.index(f"id: {view}") + 200]
+        assert "printErrors: false" in block, view
+    assert src.count("printErrors: false") >= 4  # + the pointer FileView
+
+
+def test_wallpaper_set_path_still_reaches_theme_pipeline():
+    svc = read("services/Wallpapers.qml")
+    assert "ThemePipeline.setWallpaper(path)" in svc
+    pipe = read("services/ThemePipeline.qml")
+    assert "writeWallpaperPointer.running = true" in pipe
+
+
+# ---------- Offscreen scene: zero warnings, indicator settles ----------
+
+def _run_scene(tmp_path: Path, reduced: bool) -> str:
+    from chromatic_ui_harness import _strip_panel_windows  # noqa: PLC0415
+
+    root = tmp_path / "root"
+
+    def ignore(_dir, names):
+        return [n for n in names if n in {".git", "tests", "docs", "build", "__pycache__", "assets", ".tmp"}]
+
+    shutil.copytree(ROOT, root, ignore=ignore, symlinks=True, ignore_dangling_symlinks=True)
+    if (ROOT / "assets").exists():
+        os.symlink(ROOT / "assets", root / "assets")
+    _strip_panel_windows(root)
+    shutil.copy(ROOT / "tests" / "qml" / "circular" / "harness.qml", root / "shell.qml")
+    xdg = tmp_path / "xdg"
+    for sub in ("config/hornero", "state/hornero", "data/hornero", "cache", "home", "rt"):
+        (xdg / sub).mkdir(parents=True)
+    (xdg / "rt").chmod(0o700)
+    cfg = json.loads((ROOT / "config" / "shell.default.json").read_text())
+    if reduced:
+        cfg["appearance"]["reducedMotion"] = True
+    (xdg / "config" / "hornero" / "shell.json").write_text(json.dumps(cfg))
+    env = {
+        "PATH": os.environ["PATH"],
+        "XDG_CONFIG_HOME": str(xdg / "config"), "XDG_STATE_HOME": str(xdg / "state"),
+        "XDG_DATA_HOME": str(xdg / "data"), "XDG_CACHE_HOME": str(xdg / "cache"),
+        "XDG_RUNTIME_DIR": str(xdg / "rt"), "HOME": str(xdg / "home"),
+        "QML2_IMPORT_PATH": os.pathsep.join(
+            filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])),
+        "QT_QPA_PLATFORM": "offscreen", "LIBGL_ALWAYS_SOFTWARE": "1",
+    }
+    proc = subprocess.run(
+        ["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
+        capture_output=True, text=True, timeout=90, env=env, cwd=tmp_path)
+    return re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+
+
+@pytest.mark.skipif(not QS, reason="NOT RUN: quickshell (qs) is not installed")
+@pytest.mark.parametrize("reduced", [False, True], ids=["balanced", "reduced"])
+def test_circular_and_vinyl_scene_is_warning_free(tmp_path, reduced):
+    log = _run_scene(tmp_path, reduced)
+    assert "CIRCOK ind=0 ind2=0" in log, f"indicator never settled:\n{log[-2000:]}"
+    assert "Delegate must be of Item type" not in log
+    assert "VinylDisc" not in log, f"VinylDisc warning in scene log:\n{log[-2000:]}"
+    assert "CircularIndicator" not in log, f"CircularIndicator warning in scene log:\n{log[-2000:]}"
+    assert "Binding loop" not in log, f"binding loop in scene log:\n{log[-2000:]}"

@@ -44,11 +44,23 @@ BusyIndicator {
 
     onRunningChanged: {
         if (running) {
+            completeAnim.stop();
             manager.completeEndProgress = 0;
             animState = CircularIndicator.Running;
         } else {
-            if (animState == CircularIndicator.Running)
+            if (animState == CircularIndicator.Running) {
                 animState = CircularIndicator.Completing;
+                // Started explicitly, not via a `running:` binding on
+                // animState: onFinished flips animState to Stopped, and
+                // a binding that starts the animation from the very
+                // property its own finish handler mutates is reported
+                // as a binding loop (seen with a 0 effective duration).
+                // An explicitly started animation also keeps running
+                // while the indicator is invisible, so Completing
+                // always reaches Stopped instead of leaving a frozen
+                // arc painted when the indicator becomes visible again.
+                completeAnim.restart();
+            }
         }
     }
 
@@ -91,16 +103,23 @@ BusyIndicator {
         property: "progress"
         from: 0
         to: 1
-        duration: Choreography.effectiveDuration(manager.duration)
+        // Never a 0 duration: an infinite animation at 0 freezes on
+        // its first frame instead of spinning (duration scale 0).
+        duration: Math.max(1, Choreography.effectiveDuration(manager.duration))
     }
 
     NumberAnimation {
-        running: root.animState === CircularIndicator.Completing
+        id: completeAnim
+
         target: manager
         property: "completeEndProgress"
         from: 0
         to: 1
-        duration: Choreography.effectiveDuration(manager.completeEndDuration)
+        // Never a 0 duration (reduced/off levels): a 0-duration
+        // animation finishes synchronously inside the state change
+        // that started it, which Qt reports as a binding loop and
+        // can leave the arc frozen at its completing fraction.
+        duration: Math.max(1, Choreography.effectiveDuration(manager.completeEndDuration))
         onFinished: {
             if (root.animState === CircularIndicator.Completing)
                 root.animState = CircularIndicator.Stopped;

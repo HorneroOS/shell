@@ -1,6 +1,6 @@
 # TEST_READY — M4 Opaque-Box E2E (shell)
 
-**Status: NOT READY (gate red against current `main`). Do not merge in red.**
+**Status: READY (gate green against current `main`).**
 
 ## Scope
 
@@ -12,9 +12,8 @@ Tier1/Tier2 >= 80, Tier3 >= 16, Tier4 >= 8 targeting the 20 flows).
 
 ## Evidence (2026-12-01, this worktree)
 
-Branch `feat/m4-opaque-box-e2e` rebased cleanly onto current
-`origin/main` `8a3491f` (#771) — was `e1afe1b` (#774) at rebase start;
-3 local commits replayed with no conflicts.
+Branch `feat/m4-opaque-box-e2e` on current `origin/main` `8a3491f`
+(#771; includes #774 `e1afe1b`).
 
 Command (mandated local gate):
 
@@ -23,60 +22,56 @@ systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 \
   env TMPDIR=/home/ulisesjcf/.cache/m4-tmp QT_QPA_PLATFORM=offscreen \
   LIBGL_ALWAYS_SOFTWARE=1 PYTHONPATH=. \
   python3 -m pytest tests/e2e/ tests/test_qa_matrix_gate.py \
-    -q -p no:cacheprovider --basetemp=/home/ulisesjcf/.cache/m4-tmp/basetemp
+    tests/test_displays_profiles_panel_registration.py \
+    -q -p no:cacheprovider --basetemp=/home/ulisesjcf/.cache/m4-tmp/basetemp-full
 ```
 
-Result (full run, 3495.11s): **19 failed, 220 passed**.
+Result (full run): **242 passed in 542.54s** (previously 19 failed,
+220 passed).
 
 Neighbouring suites (same invocation style):
 
 ```bash
-python3 -m pytest tests/test_pluginkit_ui.py tests/test_qa_matrix_gate.py -q
-# 50 passed in 67.00s
+python3 -m pytest tests/test_m2_temporal_displays_qck.py \
+  tests/test_pluginkit_ui.py tests/test_qa_matrix_gate.py \
+  tests/test_full_shell_loads.py -q
+# 60 passed, 1 skipped in 66.35s
 ```
 
-`bash scripts/lint_qml.sh` on the touched runtime-adjacent files:
-`lint-qml: PASS (645 files, no errors)`.
+`bash scripts/lint_qml.sh`: `lint-qml: PASS (645 files, no errors)`.
 
-## Failure taxonomy (all reproduced deterministically, isolated reruns included)
+## Root cause of the previous 19 failures (single cause, fixed here)
 
-1. **Runtime type error in merged shell code (4 tests)**
-   `DisplaysPane.qml[2135:17]: DisplayProfilesPanel is not a type`
-   (`test_t1_f09_displays_pane_discovers_outputs`,
-   `test_t2_f08_liquid_gauge_clamps_above_1_and_below_0`,
-   `test_t2_f08_audio_eq_studio_bypass_refuses_without_force`,
-   `test_t4_flow_15_areapicker_ocr_and_color_picker_roundtrip`).
-   `DisplayProfilesPanel.qml` exists in
-   `modules/controlcenter/displays/` (added by #774, `e1afe1b`) and
-   passes `qmllint`, yet Quickshell reports it as not a type at the
-   `DisplaysPane.qml:2135` use site. The scene still emits its payload
-   with `displaysCount: 0`. Root cause inside the merged runtime file
-   was not isolated within this test-only worktree; no runtime source
-   was edited here (M4 shell scope is test files only).
+`DisplayProfilesPanel is not a type` at `DisplaysPane.qml:2135` was
+not a missing file: `DisplayProfilesPanel.qml` (#774) sat next to
+`DisplaysPane.qml`, which only carries `import "."`. A minimal scene
+proved that under Quickshell a bare `import "."` does not enumerate
+sibling files (the qualified directory import loads the panel; the
+self-import reports "is not a type"). `DisplaysPane` therefore failed
+to create: isolated `panel_*` scenes emitted with the fatal log line
+(4 tests), and every `living_panels` scene dereferenced the null
+`displaysPane` loader item in the harness driver, never emitted
+`E2E_JSON`, and died as a deterministic `subprocess.TimeoutExpired`
+(15 tests across Tier2/Tier3/Tier4 — no timeout was raised and no
+assertion was weakened).
 
-2. **Deterministic scene timeouts (15 tests, 180s `qs` timeout each)**
-   Tier2: `test_t2_f09_displays_unconfirmed_15s_auto_rollback_reverts`,
-   `test_t2_f09_orbital_clock_weather_forced_linear_under_reduced_motion`,
-   `test_t2_f11_liquid_gauge_stops_wave_in_performance_profile`.
-   Tier3: all 4 `test_t3_pairwise_motion_profile_by_living_surfaces`.
-   Tier4: flows 07, 09, 10, 11, 12, 13, 16, 17.
-   Reproduced in isolation (2 tests, `HORNERO_E2E_TIMEOUT=60`):
-   `2 failed in 120.72s`, both `subprocess.TimeoutExpired` on
-   `dbus-run-session -- qs -p <tree> --no-duplicate`.
-   These scenes/actions predate the #767/#771/#774 API and behaviour
-   changes now on `main`; the harness action waits never emit
-   `E2E_JSON`. Not a live-session problem: everything ran offscreen
-   with `QT_QPA_PLATFORM=offscreen`, no VM, no live Wayland session.
+Fixes in this PR:
+
+1. `modules/controlcenter/displays/qmldir` (new) explicitly registers
+   `DisplayProfilesPanel 1.0` and `DisplaysPane 1.0` for the directory
+   import, with the maintained regression contract in
+   `tests/test_displays_profiles_panel_registration.py`.
+2. Flow 12 refuse-last re-adaptation: since #774 `visualOutputs` also
+   joins backend-reported outputs, the single-active-display
+   precondition now needs the backend to report no extra output
+   beyond the screen. `run_qs_scene`/`prepare_e2e_env` thread an
+   explicit `niri_outputs` override to the Niri shim (whose
+   `outputs or default` also swallowed an explicit empty dict), and
+   the refuse sub-case passes `niri_outputs={}`. The assertion
+   (`"last active display"` refusal, `safetyActive is False`) is
+   unchanged.
 
 ## Gate decision
 
-- No test contract was weakened to force green.
-- No merge: CI/local gate is red (see above).
-- Next fix, in order: (a) isolate why Quickshell does not register
-  `DisplayProfilesPanel` from `modules/controlcenter/displays/`
-  (runtime fix in `HorneroOS/shell`, outside this suite's file scope);
-  (b) re-adapt the harness action waits in `tests/e2e/harness_shell.qml`
-  to the post-#767/#771/#774 pane APIs, one scene at a time, rerunning
-  only the failing tests under the same `systemd-run` gate;
-  (c) rerun the full suite above and update this file with the new
-  textual result before any merge.
+- Full local gate green (242 passed) plus neighbouring suites green.
+- Ready to merge once CI is fully green on the pushed head.

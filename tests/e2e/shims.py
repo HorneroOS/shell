@@ -422,7 +422,7 @@ def write_niri_shim(
     casts: list[dict] | None = None,
 ) -> Path:
     """Write a deterministic `niri` CLI shim supporting `msg --json event-stream` and `outputs`."""
-    out_data = outputs or {
+    out_data = outputs if outputs is not None else {
         "DP-1": {
             "name": "DP-1",
             "modes": [{"width": 1920, "height": 1080, "refresh_rate": 60000}],

@@ -249,6 +249,7 @@ def prepare_e2e_env(
     scale_factor: float = 1.0,
     compositor: str = "wayland",
     niri_socket: Path | None = None,
+    niri_outputs: dict | None = None,
     discover_mode: str = "ok",
     download_mode: str = "ok",
     plugin_entries: list[dict] | None = None,
@@ -305,7 +306,7 @@ def prepare_e2e_env(
         eq_status=eq_status,
     )
     write_hyprctl_shim(bindir)
-    write_niri_shim(bindir)
+    write_niri_shim(bindir, outputs=niri_outputs)
     write_tesseract_and_pactl_shims(bindir)
 
     shim_log = work_dir / "shim_calls.jsonl"
@@ -378,6 +379,7 @@ def run_qs_scene(
     scale_factor: float = 1.0,
     compositor: str = "wayland",
     niri_socket: Path | None = None,
+    niri_outputs: dict | None = None,
     discover_mode: str = "ok",
     download_mode: str = "ok",
     plugin_entries: list[dict] | None = None,
@@ -406,6 +408,7 @@ def run_qs_scene(
         scale_factor=scale_factor,
         compositor=compositor,
         niri_socket=niri_socket,
+        niri_outputs=niri_outputs,
         discover_mode=discover_mode,
         download_mode=download_mode,
         plugin_entries=plugin_entries,

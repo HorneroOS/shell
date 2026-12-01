@@ -221,7 +221,16 @@ def test_t4_flow_12_displays_visual_map_confirm_and_15s_rollback(e2e_shell_tree,
         sock = sub / "niri.sock"
         with MockNiriSocketServer(sock) as srv:
             res, _, paths = run_qs_scene(
-                e2e_shell_tree, sub, "living_panels", compositor="niri", niri_socket=srv.socket_path, extra_env={"E2E_ACTION": action}
+                e2e_shell_tree,
+                sub,
+                "living_panels",
+                compositor="niri",
+                niri_socket=srv.socket_path,
+                # Refuse-last precondition is a single active display: since
+                # #774 visualOutputs also joins backend-reported outputs, the
+                # backend must not report an extra output beyond the screen.
+                niri_outputs={} if action == "displays_refuse_last" else None,
+                extra_env={"E2E_ACTION": action},
             )
         if action == "displays_confirm":
             assert res["startedCountdown"] == 15

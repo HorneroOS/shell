@@ -9,9 +9,10 @@ import QtQuick
 // unrecognised lines are dropped, so tags/clients stay empty and every
 // capability stays false until a real snapshot arrives. Zero idle cost: no
 // process runs when Mango is not the live session.
-QtObject {
+Item {
     id: root
 
+    visible: false
     property bool live: false
     property var tags: []
     property var clients: []

@@ -59,7 +59,7 @@ Singleton {
             "miracle": i3Backend,
             "labwc": labwcBackend
         })
-    readonly property bool connected: isNiri ? Niri.connected : isHyprland
+    readonly property bool connected: isNiri ? Niri.connected : isHyprland ? true : (activeBackend ? activeBackend.connected === true : false)
     readonly property string focusedOutputName: isNiri
         ? Niri.focusedOutputName
         : isHyprland ? Hypr.focusedMonitor?.name ?? "" : ""
@@ -133,7 +133,9 @@ Singleton {
     function workspacesForScreen(screen: var): var {
         if (isNiri)
             return Niri.workspacesForOutput(screen.name);
-        return isHyprland ? Hypr.workspaces.values : [];
+        if (isHyprland)
+            return Hypr.workspaces.values;
+        return activeBackend ? activeBackend.workspacesForScreen(screen) : [];
     }
 
     function activeWorkspaceIdForScreen(screen: var, perMonitor: var): var {
@@ -219,6 +221,8 @@ Singleton {
                         "wayland": w.wayland ?? null
                     }));
         }
+        if (activeBackend && backendId !== "labwc")
+            return activeBackend.allWindowSummaries();
         const tl = Wayland.ToplevelManager?.toplevels?.values ?? [];
         return tl.map((w, idx) => ({
                     "id": w,
@@ -294,7 +298,7 @@ Singleton {
         if (isNiri)
             return Niri.focusWorkspace(workspace.id);
         if (!isHyprland)
-            return false;
+            return activeBackend ? activeBackend.focusWorkspace(workspace) : false;
         Hypr.dispatch(`workspace ${workspace.id}`);
         return true;
     }
@@ -667,16 +671,21 @@ Singleton {
 
     MangoBackend {
         id: mangoBackend
+
+        live: root.backendId === "mango" && root.mangoLive
     }
 
     I3Backend {
         id: i3Backend
 
         variant: (root.backendId === "scroll" || root.backendId === "miracle") ? root.backendId : "sway"
+        live: root.backendId === "scroll" ? root.scrollLive : root.backendId === "miracle" ? root.miracleLive : root.backendId === "sway" ? root.swayLive : false
     }
 
     LabwcBackend {
         id: labwcBackend
+
+        live: root.backendId === "labwc" && root.labwcLive
     }
 
     // Socket-owner probe: read the kernel Unix socket table once at startup

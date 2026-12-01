@@ -58,10 +58,14 @@ def test_backends_exist_with_canonical_caps_and_honest_unavailable():
         for cap in CANONICAL_CAPS:
             assert f"{cap}:" in src, f"{name} missing canonical cap {cap}"
         assert "dux" not in src.lower() and "dank" not in src.lower()
-    for name in ("MangoBackend", "I3Backend", "LabwcBackend"):
+    # Labwc stays honestly unavailable (no ext-workspace in Quickshell 0.3.2);
+    # Mango/I3 availability is dynamic behind the facade liveness probe.
+    labwc = (ROOT / "services/compositor/LabwcBackend.qml").read_text(encoding="utf-8")
+    assert "available: false" in labwc and "ext-workspace" in labwc
+    for name in ("MangoBackend", "I3Backend"):
         src = (ROOT / f"services/compositor/{name}.qml").read_text(encoding="utf-8")
-        assert "available: false" in src
-        assert "workspacesForScreen" in src and "return [];" in src
+        assert "property bool live" in src and "available:" in src
+        assert "workspacesForScreen" in src
 
 
 def test_facade_delegates_to_modular_backends():

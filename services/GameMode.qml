@@ -26,6 +26,8 @@ Singleton {
     readonly property string luaTuning: "hl.config({ animations = { enabled = false }, decoration = { shadow = { enabled = false }, blur = { enabled = false }, rounding = 0 }, general = { gaps_in = 0, gaps_out = 0, border_size = 1, allow_tearing = true } })"
 
     function setDynamicConfs(): void {
+        if (!Compositor.supports("compositorTuning"))
+            return;
         Hypr.extras.message("eval " + luaTuning);
         Hypr.extras.applyOptions({
             "animations:enabled": 0,
@@ -42,7 +44,7 @@ Singleton {
     onEnabledChanged: {
         if (enabled)
             setDynamicConfs();
-        else
+        else if (Compositor.supports("compositorTuning"))
             Hypr.extras.message("reload");
     }
 
@@ -63,7 +65,7 @@ Singleton {
         target: Hypr
 
         function onConfigReloaded(): void {
-            if (root.enabled)
+            if (root.enabled && Compositor.supports("compositorTuning"))
                 root.setDynamicConfs();
         }
     }

@@ -1768,7 +1768,7 @@ Item {
                             }
 
                             TextButton {
-                                visible: !outputRow.modelData.disabled && (Compositor.isHyprland || Compositor.isNiri)
+                                visible: !outputRow.modelData.disabled && (Compositor.isHyprland || Compositor.isNiri || Compositor.supports("outputManagement"))
                                 text: outputRow.isPrimary ? qsTr("Primary") : qsTr("Set primary")
                                 type: outputRow.isPrimary ? TextButton.Filled : TextButton.Tonal
                                 disabled: outputRow.isPrimary && outputRow.modelData.x === 0 && outputRow.modelData.y === 0
@@ -1830,7 +1830,7 @@ Item {
 
                     // Per-output Safe Apply controls for the selected monitor
                     SettingRow {
-                        visible: root.selectedOutput !== null && (Compositor.isHyprland || Compositor.isNiri)
+                        visible: root.selectedOutput !== null && (Compositor.isHyprland || Compositor.isNiri || Compositor.supports("outputManagement"))
                         label: root.selectedOutput ? qsTr("Scale & Orientation · %1").arg(root.selectedOutput.name) : qsTr("Scale & Orientation")
                         description: qsTr("Changes enter a 15-second Safe Apply window with automatic rollback.")
 
@@ -1965,7 +1965,7 @@ Item {
 
                     // DSP-01: Capability-gated Variable Refresh Rate (VRR)
                     SettingRow {
-                        visible: root.selectedOutput !== null && !root.selectedOutput.disabled && (Compositor.isHyprland || Compositor.isNiri)
+                        visible: root.selectedOutput !== null && !root.selectedOutput.disabled && (Compositor.isHyprland || Compositor.isNiri || Compositor.supports("outputManagement"))
                         label: qsTr("Variable refresh rate (VRR) · %1").arg(root.selectedOutput?.name ?? "")
                         description: root.selectedOutput?.vrrSupported
                             ? qsTr("Adaptive sync mode routed through 15 s Safe Apply.")
@@ -2010,7 +2010,7 @@ Item {
 
                     // DSP-01: Capability-gated HDR / 10-bit & SDR tuning
                     SettingRow {
-                        visible: root.selectedOutput !== null && !root.selectedOutput.disabled && (Compositor.isHyprland || Compositor.isNiri)
+                        visible: root.selectedOutput !== null && !root.selectedOutput.disabled && (Compositor.isHyprland || Compositor.isNiri || Compositor.supports("outputManagement"))
                         label: qsTr("HDR & 10-bit color · %1").arg(root.selectedOutput?.name ?? "")
                         description: {
                             if (root.selectedOutput?.hdrSupported)

@@ -43,7 +43,7 @@ Item {
         }
         return null;
     }
-    readonly property bool canEdit: Keybinds.managed
+    readonly property bool canEdit: Keybinds.managed && Compositor.supports("windowRules")
 
     function editable(entry: var): bool {
         return root.canEdit && entry && entry.submap === "" && entry.source !== "live";

@@ -18,6 +18,7 @@ Scope {
 
     property bool open: false
     property string initialSearchQuery: ""
+    readonly property var activeGalleryWindow: galleryLoader.item?.galleryWindow ?? null
 
     function _hasFullscreenOnTarget(): bool {
         if (Compositor.hasFullscreenOnFocusedOutput())
@@ -27,15 +28,20 @@ Scope {
     }
 
     function show(): void {
-        if (_hasFullscreenOnTarget() || Experience.gaming)
+        if (_hasFullscreenOnTarget() || Experience.gaming) {
+            Wallpapers.pendingGalleryQuery = "";
             return;
+        }
         root.showWithQuery("");
     }
 
     function showWithQuery(query: string): void {
-        if (_hasFullscreenOnTarget() || Experience.gaming)
+        if (_hasFullscreenOnTarget() || Experience.gaming) {
+            Wallpapers.pendingGalleryQuery = "";
             return;
+        }
         const q = (query ?? "").toString().trim();
+        Wallpapers.pendingGalleryQuery = "";
         root.initialSearchQuery = q;
         if (root.open && galleryLoader.item?.galleryWindow)
             galleryLoader.item.galleryWindow.applySearchQuery(q);

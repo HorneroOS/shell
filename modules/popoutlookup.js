@@ -51,14 +51,14 @@ function findPopoutAnchor(barSet, name) {
                         if (trigger && trigger.name === name && trigger.visible)
                             return { anchor: trigger, owner: barItem.surfaceOwner };
                     }
-                    if (loader.visible) {
+                    if (bw.visible && loader.visible) {
                         fallbackAnchor = loader.item;
                         fallbackOwner = barItem.surfaceOwner;
                     }
                 } else if (targetId !== "" && loader.id === targetId && loader.item) {
                     if (loader.visible)
                         return { anchor: loader.item, owner: barItem.surfaceOwner };
-                    if (!fallbackAnchor) {
+                    if (bw.visible && !fallbackAnchor) {
                         fallbackAnchor = loader.item;
                         fallbackOwner = barItem.surfaceOwner;
                     }

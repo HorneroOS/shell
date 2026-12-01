@@ -355,12 +355,6 @@ ShellRoot {
         width: 1440
         height: 900
         WallpaperMod.WallpaperGalleryWindow {
-            id: wg
-            anchors.fill: parent
-            hostScreenName: Quickshell.screens[0]?.name ?? ""
-            initialSearchQuery: "hornerouniquedusk99"
-        }
-        WallpaperMod.WallpaperGalleryWindow {
             id: wgAll
             anchors.fill: parent
             hostScreenName: Quickshell.screens[0]?.name ?? ""
@@ -385,7 +379,12 @@ ShellRoot {
         running: false
         repeat: false
         onTriggered: {
-            // 2. Inspect balanced PathView cards at index 0 on wgAll
+            // 2. Inspect host-created WallpaperGalleryWindow handoff
+            const hostWin = host.activeGalleryWindow;
+            const hostPrefilledSearch = hostWin ? hostWin.searchQuery : null;
+            const hostFilteredCount = hostWin ? hostWin.displayModel.length : -1;
+
+            // 3. Inspect settled balanced PathView cards at index 0 on wgAll BEFORE filtering
             function collectCards(it, out) {
                 if (!it) return;
                 if (it.toString().indexOf("CarouselCard") >= 0) {
@@ -402,15 +401,38 @@ ShellRoot {
             }
             const cards = [];
             collectCards(wgAll, cards);
+            const allSelected = wgAll.selectedIndex;
+
+            // 4. Verify clear -> re-apply query synchronization on FloatingToolbar
+            function findChild(it, pred) {
+                if (!it) return null;
+                if (pred(it)) return it;
+                for (let i = 0; i < it.children.length; i++) {
+                    const found = findChild(it.children[i], pred);
+                    if (found) return found;
+                }
+                return null;
+            }
+            const tb = findChild(wgAll, it => typeof it.collapseSearch === "function");
+            const tf = tb ? findChild(tb, it => it.placeholderText !== undefined && it.text !== undefined) : null;
+            wgAll.applySearchQuery("glacier");
+            const afterFirstQuery = tf ? tf.text : null;
+            if (tb) tb.collapseSearch();
+            const afterCollapse = tf ? tf.text : null;
+            wgAll.applySearchQuery("andes");
+            const afterSecondQuery = tf ? tf.text : null;
 
             console.log("UNIFIED_WP_RES " + JSON.stringify({
                 launcherAfterActivate: vis.launcher,
                 hostOpen: host.open,
                 hostQuery: host.initialSearchQuery,
                 providerSection: rows[0]?.section,
-                prefilledSearch: wg.searchQuery,
-                filteredCount: wg.displayModel.length,
-                allSelectedIndex: wgAll.selectedIndex,
+                prefilledSearch: hostPrefilledSearch,
+                filteredCount: hostFilteredCount,
+                afterFirstQuery: afterFirstQuery,
+                afterCollapse: afterCollapse,
+                afterSecondQuery: afterSecondQuery,
+                allSelectedIndex: allSelected,
                 cards: cards
             }));
             Qt.quit();
@@ -428,6 +450,9 @@ ShellRoot {
     assert res["providerSection"] == "Wallpaper"
     assert res["prefilledSearch"] == "hornerouniquedusk99"
     assert res["filteredCount"] == 1
+    assert res["afterFirstQuery"] == "glacier"
+    assert res["afterCollapse"] == ""
+    assert res["afterSecondQuery"] == "andes"
     assert res["allSelectedIndex"] == 0
     dists = [c["dist"] for c in res["cards"]]
     assert any(d < -0.5 for d in dists), f"Left wing missing at index 0: {dists}"

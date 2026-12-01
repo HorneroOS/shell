@@ -43,6 +43,11 @@ Item {
     signal retryDiscoverRequested()
     signal cancelDiscoverRequested()
 
+    onSearchQueryChanged: {
+        if (searchInput.text !== searchQuery)
+            searchInput.text = searchQuery;
+    }
+
     function focusSearchInput(): void {
         toolbar.searchExpanded = true;
         Qt.callLater(() => {
@@ -54,7 +59,6 @@ Item {
     function collapseSearch(): void {
         toolbar.searchExpanded = false;
         toolbar.searchQuery = "";
-        searchInput.text = "";
     }
 
     readonly property var colorSwatches: [

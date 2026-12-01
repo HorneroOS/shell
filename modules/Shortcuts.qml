@@ -143,11 +143,11 @@ Scope {
         function dashboardTab(key: string): string {
             if (root.hasFullscreen)
                 return "blocked by fullscreen";
-            if (!Plugins.requestDashboardTab(key))
-                return "unknown dashboard tab";
             const visibilities = Visibilities.getForActive();
             if (!visibilities)
                 return "no active screen";
+            if (!Plugins.requestDashboardTab(key))
+                return "unknown dashboard tab";
             visibilities.dashboard = true;
             return `opening: ${Plugins.pendingDashboardTabKey || key}`;
         }

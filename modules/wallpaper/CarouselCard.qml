@@ -46,7 +46,8 @@ Item {
     }
     readonly property real dpr: Math.max(1.0, QsWindow.window?.devicePixelRatio ?? 1.0)
     readonly property real focusProximity: Math.max(0.0, 1.0 - Math.min(1.0, Math.abs(distanceFromFocus)))
-    readonly property bool useParallelogramShader: card.carouselMode && Choreography.morph
+    readonly property bool canUseShader: GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Null
+    readonly property bool useParallelogramShader: card.carouselMode && Choreography.morph && card.canUseShader
     readonly property real skewFactor: 0.20
     readonly property real skewSlope: useParallelogramShader ? Math.max(-0.8, Math.min(0.8, skewFactor)) : 0.0
     readonly property real _cardBorderPx: isSelected ? 2.0 : 1.0
@@ -280,12 +281,13 @@ Item {
                 RowLayout {
                     width: parent.width
                     spacing: Appearance.spacing.small
-                    visible: subtitleText.text.length > 0
+                    visible: subtitleText.text.length > 0 || resolutionText.text.length > 0
 
                     StyledText {
                         id: subtitleText
 
                         Layout.fillWidth: true
+                        visible: text.length > 0
                         text: {
                             if (card.isRemote) {
                                 const bits = [];
@@ -295,8 +297,6 @@ Item {
                                     bits.push(card.modelData.author);
                                 if (card.modelData?.license)
                                     bits.push(card.modelData.license);
-                                if (card.modelData?.width && card.modelData?.height)
-                                    bits.push(`${card.modelData.width}×${card.modelData.height}`);
                                 return bits.join(" · ");
                             }
                             const res = Wallpapers.resolutionFor(card.entryPath);
@@ -307,6 +307,20 @@ Item {
                         color: Signal.palette.inkMuted
                         font.pointSize: Appearance.font.size.small
                         elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
+
+                    StyledText {
+                        id: resolutionText
+
+                        visible: text.length > 0
+                        text: (card.isRemote && card.modelData?.width && card.modelData?.height)
+                            ? `${card.modelData.width}×${card.modelData.height}`
+                            : ""
+                        mono: true
+                        tabular: true
+                        color: Signal.palette.inkMuted
+                        font.pointSize: Appearance.font.size.small
                         maximumLineCount: 1
                     }
                 }
@@ -326,7 +340,7 @@ Item {
 
             property var source: ShaderEffectSource {
                 sourceItem: mediaFrame
-                hideSource: true
+                hideSource: card.useParallelogramShader && shaderLoader.status === Loader.Ready && parallelogramFx.status !== ShaderEffect.Error
                 live: !card._shaderSettled || thumb.status === Image.Loading || Signal.transitionActive || ChromaticPreview.applying
                 smooth: true
             }
@@ -392,8 +406,8 @@ Item {
 
         StyledRect {
             visible: card.isVideoEntry
-            width: Math.max(24, videoBadgeGlyph.implicitWidth + Appearance.padding.small * 2)
-            height: Math.max(24, videoBadgeGlyph.implicitHeight + Appearance.padding.smaller * 2)
+            width: 28
+            height: 28
             radius: Appearance.rounding.small
             color: Qt.alpha(Signal.palette.panel, 0.90)
             border.width: 1
@@ -411,8 +425,8 @@ Item {
 
         StyledRect {
             visible: card.isCurrent
-            width: Math.max(24, currentGlyph.implicitWidth + Appearance.padding.small * 2)
-            height: Math.max(24, currentGlyph.implicitHeight + Appearance.padding.smaller * 2)
+            width: 28
+            height: 28
             radius: Appearance.rounding.small
             color: Signal.palette.signal
 
@@ -428,8 +442,8 @@ Item {
 
         StyledRect {
             visible: card.isRemote
-            width: Math.max(24, dlGlyph.implicitWidth + Appearance.padding.small * 2)
-            height: Math.max(24, dlGlyph.implicitHeight + Appearance.padding.smaller * 2)
+            width: 28
+            height: 28
             radius: Appearance.rounding.small
             color: card.isDownloading ? Signal.palette.cueWell : Qt.alpha(Signal.palette.panel, 0.90)
             border.width: 1
@@ -450,8 +464,14 @@ Item {
             disabled: !card.hasSafeSourceUrl
             icon: "external-link"
             type: IconButton.Tonal
-            implicitWidth: Math.max(26, label.implicitHeight + padding * 2)
-            implicitHeight: Math.max(26, label.implicitHeight + padding * 2)
+            implicitWidth: 28
+            implicitHeight: 28
+            padding: Appearance.padding.small
+            font.pointSize: Appearance.font.size.small
+            inactiveColour: Qt.alpha(Signal.palette.panel, 0.90)
+            inactiveOnColour: Signal.palette.ink
+            border.width: 1
+            border.color: Signal.palette.rule
             accessibleName: qsTr("Open source page")
             stateLayer.focus: false
             stateLayer.activeFocusOnTab: card.isSelected && card.hasSafeSourceUrl
@@ -464,8 +484,8 @@ Item {
 
         StyledRect {
             visible: !card.isRemote
-            width: Math.max(24, favGlyph.implicitWidth + Appearance.padding.small * 2)
-            height: Math.max(24, favGlyph.implicitHeight + Appearance.padding.smaller * 2)
+            width: Math.max(28, Math.max(24, favGlyph.implicitWidth + Appearance.padding.small * 2))
+            height: Math.max(28, Math.max(24, favGlyph.implicitHeight + Appearance.padding.smaller * 2))
             radius: Appearance.rounding.small
             color: card.isFavorite ? Signal.palette.signalWell : Qt.alpha(Signal.palette.panel, 0.90)
             border.width: 1

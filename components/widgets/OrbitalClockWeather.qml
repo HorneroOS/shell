@@ -21,6 +21,7 @@ Item {
     property bool compact: false
     property bool showClock: true
     property bool showMetrics: true
+    property bool showCityHeader: true
     property bool userLinearOverride: false
     property int selectedIndex: -1
     property int hoveredIndex: -1
@@ -33,8 +34,8 @@ Item {
     readonly property bool canOrbit: Config.dashboard.orbitalWeather && !Choreography.reducedMotion
     readonly property bool orbitalActive: root.canOrbit && !root.userLinearOverride && root.hours.length > 0
 
-    readonly property real ringDiameter: root.compact ? 196 : 268
-    readonly property real orbitRadius: root.compact ? 74 : 102
+    readonly property real ringDiameter: root.compact ? 228 : 268
+    readonly property real orbitRadius: root.compact ? 96 : 102
 
     readonly property string activeTempText: {
         if (root.activeEntry) {
@@ -126,6 +127,7 @@ Item {
             spacing: Appearance.spacing.small
 
             StyledText {
+                visible: root.showCityHeader
                 mono: true
                 text: root.live ? (Weather.city || qsTr("Forecast")) : qsTr("Local Time")
                 font.pointSize: Appearance.font.size.small
@@ -133,6 +135,11 @@ Item {
                 font.letterSpacing: Appearance.font.size.small * 0.08
                 color: Signal.palette.inkMuted
                 elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+
+            Item {
+                visible: !root.showCityHeader
                 Layout.fillWidth: true
             }
 
@@ -265,7 +272,7 @@ Item {
                 id: centerReadout
 
                 anchors.centerIn: parent
-                width: root.orbitRadius * 1.12
+                width: root.compact ? root.orbitRadius * 1.16 : root.orbitRadius * 1.12
                 spacing: 2
 
                 Row {
@@ -276,7 +283,7 @@ Item {
                     StyledText {
                         mono: true
                         text: `${Time.hourStr}:${Time.minuteStr}`
-                        font.pointSize: root.compact ? Appearance.font.size.large : Appearance.font.size.extraLarge
+                        font.pointSize: root.compact ? Appearance.font.size.larger : Appearance.font.size.extraLarge
                         font.weight: Appearance.font.weight.strong
                         tabular: true
                         color: Signal.palette.ink
@@ -360,7 +367,7 @@ Item {
                 }
 
                 Row {
-                    visible: root.activeWindText !== "" || root.activePrecipText !== ""
+                    visible: (root.showMetrics || root.inspectingHour) && (root.activeWindText !== "" || root.activePrecipText !== "")
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: Appearance.spacing.small
 
@@ -399,8 +406,8 @@ Item {
                     readonly property real nodeTemp: Config.services.useFahrenheit ? (modelData.tempF ?? 0) : (modelData.tempC ?? 0)
                     property alias interactiveItem: orbInteractive
 
-                    width: root.compact ? 36 : 42
-                    height: root.compact ? 36 : 42
+                    width: root.compact ? 34 : 42
+                    height: root.compact ? 34 : 42
                     x: orbitHost.cx + Math.cos(angleRad) * root.orbitRadius - width / 2
                     y: orbitHost.cy + Math.sin(angleRad) * root.orbitRadius - height / 2
                     z: selected || orbInteractive.activeFocus ? 2 : 1

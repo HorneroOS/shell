@@ -218,7 +218,10 @@ def test_disabled_states_use_token_dimming():
         assert "property bool disabled" in text, f"{name} needs a disabled prop"
         assert "disabled: root.disabled" in text, (
             f"{name} must wire disabled into its StateLayer (no hover when off)")
-        assert "opacity: root.disabled ? 0.5 : 1" in text
+        if name == "ButtonBase.qml":
+            assert "opacity: root.disabled ? 0.5 : 1" in text
+        else:
+            assert "Signal.palette.sunken" in text and "Signal.palette.inkMuted" in text
 
 
 def test_state_colours_stay_on_tokens():

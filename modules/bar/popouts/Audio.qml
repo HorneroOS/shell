@@ -166,15 +166,27 @@ Item {
                                 Audio.sink.audio.muted = !Audio.sink.audio.muted;
                         }
 
-                        StyledText {
+                        StyledRect {
                             anchors.centerIn: parent
                             visible: root.amplified && !Audio.muted
-                            text: `${Math.round(Audio.volume * 100)}%`
-                            tabular: true
-                            mono: true
-                            font.pointSize: Appearance.font.size.small
-                            font.weight: Appearance.font.weight.strong
-                            color: Signal.palette.onAlert
+                            implicitWidth: ampReadoutText.implicitWidth + Appearance.padding.small * 2
+                            implicitHeight: ampReadoutText.implicitHeight + 4
+                            radius: Appearance.rounding.small
+                            color: Signal.palette.alert
+                            border.width: 1
+                            border.color: Signal.palette.ruleStrong
+
+                            StyledText {
+                                id: ampReadoutText
+
+                                anchors.centerIn: parent
+                                text: `${Math.round(Audio.volume * 100)}%`
+                                tabular: true
+                                mono: true
+                                font.pointSize: Appearance.font.size.small
+                                font.weight: Appearance.font.weight.strong
+                                color: Signal.palette.onAlert
+                            }
                         }
                     }
 
@@ -316,7 +328,7 @@ Item {
                             }
 
                             AnimatedNumber {
-                                visible: !Audio.muted
+                                visible: !Audio.muted && root.sliderMode
                                 value: Math.round(Audio.volume * 100)
                                 suffix: "%"
                                 tabular: true
@@ -328,7 +340,7 @@ Item {
                             }
 
                             StyledText {
-                                visible: Audio.muted
+                                visible: Audio.muted && root.sliderMode
                                 mono: true
                                 font.pointSize: Appearance.font.size.normal
                                 font.weight: Appearance.font.weight.strong

@@ -88,11 +88,14 @@ Item {
         const modelStr = screenObj?.model || [no?.make ?? "", no?.model ?? ""].filter(s => s.length > 0).join(" ");
         const x = screenObj ? screenObj.x : Number(no?.logical?.x ?? 0);
         const y = screenObj ? screenObj.y : Number(no?.logical?.y ?? 0);
+        const logical = DisplaysHelpers.logicalDimensions(rawW, rawH, scale, transform);
         return {
             "name": name,
             "model": modelStr,
             "width": Number(rawW),
             "height": Number(rawH),
+            "logicalWidth": logical.width,
+            "logicalHeight": logical.height,
             "x": Number(x),
             "y": Number(y),
             "hz": hz,
@@ -135,17 +138,24 @@ Item {
         const x = screenObj ? screenObj.x : Number(hm?.x ?? 0);
         const y = screenObj ? screenObj.y : Number(hm?.y ?? 0);
         const disabled = hm ? !!hm.disabled : false;
+        const rawW = (hm && Number(hm.width) > 0) ? Number(hm.width) : (screenObj ? screenObj.width : 1920);
+        const rawH = (hm && Number(hm.height) > 0) ? Number(hm.height) : (screenObj ? screenObj.height : 1080);
+        const scale = !isNaN(resolvedMeta.scale) && Number(resolvedMeta.scale) > 0 ? Number(resolvedMeta.scale) : 1;
+        const transform = hm ? Number(hm.transform ?? 0) : 0;
+        const logical = DisplaysHelpers.logicalDimensions(rawW, rawH, scale, transform);
         return {
             "name": name,
             "model": (screenObj?.model ?? "") || (hm?.description ?? ""),
-            "width": screenObj ? screenObj.width : Number(hm?.width ?? 1920),
-            "height": screenObj ? screenObj.height : Number(hm?.height ?? 1080),
+            "width": Number(rawW),
+            "height": Number(rawH),
+            "logicalWidth": logical.width,
+            "logicalHeight": logical.height,
             "x": x,
             "y": y,
             "hz": resolvedMeta.hz,
             "exactMode": "",
-            "scale": resolvedMeta.scale,
-            "transform": hm ? Number(hm.transform ?? 0) : 0,
+            "scale": scale,
+            "transform": transform,
             "disabled": disabled,
             "focused": hm ? !!hm.focused : (idx === 0),
             "primary": root.primaryOutputName !== "" ? (name === root.primaryOutputName) : (!disabled && x === 0 && y === 0),
@@ -682,18 +692,22 @@ Item {
         }
         let nx = o.x;
         let ny = o.y;
+        const oW = o.logicalWidth ?? o.width;
+        const oH = o.logicalHeight ?? o.height;
+        const otherW = other.logicalWidth ?? other.width;
+        const otherH = other.logicalHeight ?? other.height;
         if (direction === "left") {
-            nx = other.x - o.width;
+            nx = other.x - oW;
             ny = other.y;
         } else if (direction === "right") {
-            nx = other.x + other.width;
+            nx = other.x + otherW;
             ny = other.y;
         } else if (direction === "above") {
             nx = other.x;
-            ny = other.y - o.height;
+            ny = other.y - oH;
         } else if (direction === "below") {
             nx = other.x;
-            ny = other.y + other.height;
+            ny = other.y + otherH;
         }
         root.applyOutputConfig(o.name, { x: nx, y: ny }, qsTr("Snap %1 %2").arg(o.name).arg(direction));
     }
@@ -1418,8 +1432,8 @@ Item {
                         readonly property real pad: Appearance.padding.large + 8
                         readonly property real minX: root.visualOutputs.length > 0 ? Math.min(...root.visualOutputs.map(o => o.x)) : 0
                         readonly property real minY: root.visualOutputs.length > 0 ? Math.min(...root.visualOutputs.map(o => o.y)) : 0
-                        readonly property real spanX: root.visualOutputs.length > 0 ? Math.max(1, Math.max(...root.visualOutputs.map(o => o.x + o.width)) - minX) : 1
-                        readonly property real spanY: root.visualOutputs.length > 0 ? Math.max(1, Math.max(...root.visualOutputs.map(o => o.y + o.height)) - minY) : 1
+                        readonly property real spanX: root.visualOutputs.length > 0 ? Math.max(1, Math.max(...root.visualOutputs.map(o => o.x + (o.logicalWidth ?? o.width))) - minX) : 1
+                        readonly property real spanY: root.visualOutputs.length > 0 ? Math.max(1, Math.max(...root.visualOutputs.map(o => o.y + (o.logicalHeight ?? o.height))) - minY) : 1
                         readonly property real k: Math.min((width - pad * 2) / spanX, (height - pad * 2) / spanY)
 
                         Layout.fillWidth: true
@@ -1445,6 +1459,8 @@ Item {
 
                                 readonly property bool selected: modelData.name === (root.selectedOutput?.name ?? "")
                                 readonly property bool isPrimary: !!modelData.primary || modelData.focused || (modelData.x === 0 && modelData.y === 0)
+                                readonly property real logicalW: modelData.logicalWidth ?? modelData.width
+                                readonly property real logicalH: modelData.logicalHeight ?? modelData.height
                                 readonly property real baseX: map.pad + (modelData.x - map.minX) * map.k + (map.width - map.pad * 2 - map.spanX * map.k) / 2
                                 readonly property real baseY: map.pad + (modelData.y - map.minY) * map.k + (map.height - map.pad * 2 - map.spanY * map.k) / 2
                                 readonly property int previewX: Math.round(modelData.x + (tileDrag.drag.active ? (x - baseX) / Math.max(0.001, map.k) : 0))
@@ -1452,8 +1468,8 @@ Item {
 
                                 x: baseX
                                 y: baseY
-                                width: Math.max(76, modelData.width * map.k - 2)
-                                height: Math.max(54, modelData.height * map.k - 2)
+                                width: Math.max(76, tile.logicalW * map.k - 2)
+                                height: Math.max(54, tile.logicalH * map.k - 2)
                                 z: selected || activeFocus ? 3 : 1
                                 radius: Appearance.rounding.small
                                 color: modelData.disabled ? Signal.palette.panel : (selected ? Signal.palette.signalWell : Signal.palette.raised)

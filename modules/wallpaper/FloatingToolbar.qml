@@ -541,6 +541,8 @@ Item {
                 spacing: Appearance.spacing.small
 
                 TextButton {
+                    id: discoverSourceBtn
+
                     text: qsTr("Source: %1").arg(toolbar.discoverSourceLabel)
                     type: TextButton.Tonal
                     horizontalPadding: Appearance.padding.normal
@@ -549,12 +551,21 @@ Item {
                     onClicked: toolbar.cycleDiscoverSourceRequested()
                 }
 
-                StyledText {
+                Item {
                     visible: toolbar.discoverSourceLicense !== ""
-                    text: toolbar.discoverSourceLicense
-                    color: Signal.palette.inkMuted
-                    font.pointSize: Appearance.font.size.small
-                    Accessible.name: qsTr("Discovery source license: %1").arg(toolbar.discoverSourceLicense)
+                    implicitWidth: discoverLicenseText.implicitWidth
+                    implicitHeight: Math.max(discoverSourceBtn.implicitHeight, discoverLicenseText.implicitHeight)
+
+                    StyledText {
+                        id: discoverLicenseText
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: toolbar.discoverSourceLicense
+                        color: Signal.palette.inkMuted
+                        font.pointSize: Appearance.font.size.small
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: qsTr("Discovery source license: %1").arg(toolbar.discoverSourceLicense)
+                    }
                 }
 
                 IconTextButton {

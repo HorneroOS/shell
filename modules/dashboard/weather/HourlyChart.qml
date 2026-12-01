@@ -5,6 +5,7 @@ import qs.services
 import qs.config
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Templates as T
 
 // Hourly temperature chart for the dashboard Weather tab (Signal Bezel):
 // a `sunken` well holding one straight 1.5 px trace between the forecast's
@@ -22,7 +23,8 @@ StyledRect {
     required property var entries
 
     readonly property bool fahrenheit: Config.services.useFahrenheit
-    readonly property real colW: 60
+    readonly property int visibleCols: flick.width > 0 ? Math.min(Math.max(1, root.entries.length), Math.max(1, Math.floor(flick.width / 58))) : 1
+    readonly property real colW: flick.width > 0 ? Math.max(56, flick.width / visibleCols) : 60
     readonly property real chartH: 112
     readonly property real padTop: 28
     readonly property real padBottom: 14
@@ -65,7 +67,7 @@ StyledRect {
     color: Signal.palette.sunken
     border.width: 1
     border.color: Signal.palette.rule
-    implicitHeight: content.height + Appearance.padding.normal * 2
+    implicitHeight: content.height + Appearance.padding.normal * 2 + (flick.contentWidth > flick.width ? 8 : 0)
 
     Accessible.role: Accessible.Chart
     Accessible.name: qsTr("Hourly temperature forecast")
@@ -75,11 +77,37 @@ StyledRect {
 
         anchors.fill: parent
         anchors.margins: Appearance.padding.normal
+        anchors.bottomMargin: Appearance.padding.normal + (contentWidth > width ? 8 : 0)
         contentWidth: content.width
         contentHeight: content.height
         flickableDirection: Flickable.HorizontalFlick
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+
+        T.ScrollBar.horizontal: T.ScrollBar {
+            id: hBar
+
+            parent: root
+            anchors.left: root.left
+            anchors.right: root.right
+            anchors.bottom: root.bottom
+            anchors.leftMargin: Appearance.padding.normal
+            anchors.rightMargin: Appearance.padding.normal
+            anchors.bottomMargin: 4
+            visible: flick.contentWidth > flick.width
+            implicitHeight: 4
+
+            background: Rectangle {
+                radius: 2
+                color: Qt.alpha(Signal.palette.rule, 0.45)
+            }
+
+            contentItem: Rectangle {
+                radius: 2
+                color: Signal.palette.cue
+                opacity: hBar.pressed ? 1.0 : (hBar.hovered || flick.moving ? 0.85 : 0.6)
+            }
+        }
 
         Item {
             id: content
@@ -176,6 +204,33 @@ StyledRect {
                     }
                 }
             }
+        }
+    }
+
+    // Subtle edge-fade cues when hourly columns extend beyond the viewport.
+    Rectangle {
+        anchors.top: flick.top
+        anchors.bottom: flick.bottom
+        anchors.left: flick.left
+        width: 24
+        visible: flick.contentWidth > flick.width && !flick.atXBeginning
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Signal.palette.sunken }
+            GradientStop { position: 1.0; color: "transparent" }
+        }
+    }
+
+    Rectangle {
+        anchors.top: flick.top
+        anchors.bottom: flick.bottom
+        anchors.right: flick.right
+        width: 24
+        visible: flick.contentWidth > flick.width && !flick.atXEnd
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 1.0; color: Signal.palette.sunken }
         }
     }
 }

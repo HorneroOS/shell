@@ -87,7 +87,7 @@ ColumnLayout {
 
     // Rack rhythm: rows inside one popout module sit 8 apart.
     spacing: Appearance.spacing.smaller
-    width: Config.bar.sizes.networkWidth
+    implicitWidth: Math.max(296, Config.bar.sizes.networkWidth)
 
     // Wireless section
     StyledText {
@@ -135,6 +135,8 @@ ColumnLayout {
 
                 // Real signal strength radial arc around the center badge.
                 Shape {
+                    id: signalShape
+
                     anchors.fill: parent
                     visible: Nmcli.wifiEnabled && Nmcli.active !== null
                     preferredRendererType: Shape.CurveRenderer
@@ -147,8 +149,8 @@ ColumnLayout {
                         capStyle: ShapePath.RoundCap
 
                         PathAngleArc {
-                            centerX: width / 2
-                            centerY: height / 2
+                            centerX: signalShape.width / 2
+                            centerY: signalShape.height / 2
                             radiusX: 22
                             radiusY: 22
                             startAngle: -90
@@ -489,11 +491,25 @@ ColumnLayout {
 
                 anchors.centerIn: parent
                 spacing: Appearance.spacing.small
-                opacity: Nmcli.scanning ? 0 : 1
+
+                CircularIndicator {
+                    Layout.preferredWidth: 14
+                    Layout.preferredHeight: 14
+                    strokeWidth: Appearance.padding.small / 2
+                    bgColour: "transparent"
+                    implicitSize: 14
+                    // The rescan spinner only ever paints while a scan is
+                    // really running, and only here inside the Rescan
+                    // button: a completing arc must not linger in the
+                    // popout after Nmcli.scanning drops.
+                    visible: Nmcli.scanning
+                    running: Nmcli.scanning
+                }
 
                 Glyph {
                     id: scanIcon
 
+                    visible: !Nmcli.scanning
                     Layout.topMargin: Math.round(fontInfo.pointSize * 0.0575)
                     animate: true
                     name: "wifi"
@@ -502,29 +518,9 @@ ColumnLayout {
 
                 StyledText {
                     Layout.topMargin: -Math.round(scanIcon.fontInfo.pointSize * 0.0575)
-                    text: qsTr("Rescan networks")
+                    text: Nmcli.scanning ? qsTr("Scanning networks…") : qsTr("Rescan networks")
                     color: Signal.palette.onSignalWell
                 }
-
-                Behavior on opacity {
-                    MotionAnim {
-                        kind: "enter"
-                        speed: "quick"
-                    }
-                }
-            }
-
-            CircularIndicator {
-                anchors.centerIn: parent
-                strokeWidth: Appearance.padding.small / 2
-                bgColour: "transparent"
-                implicitSize: parent.implicitHeight - Appearance.padding.smaller * 2
-                // The rescan spinner only ever paints while a scan is
-                // really running, and only here inside the Rescan
-                // button: a completing arc must not linger in the
-                // popout after Nmcli.scanning drops.
-                visible: Nmcli.scanning
-                running: Nmcli.scanning
             }
         }
 
@@ -751,11 +747,6 @@ ColumnLayout {
                     }
                 }
             }
-        }
-
-        function onScanningChanged(): void {
-            if (!Nmcli.scanning)
-                scanIcon.rotation = 0;
         }
     }
 

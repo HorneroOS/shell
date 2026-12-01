@@ -31,6 +31,8 @@ Slider {
     // The part of the track beyond the handle.
     property color trackColour: Signal.palette.lifted
 
+    implicitWidth: 160
+    implicitHeight: Appearance.padding.normal * 3
     opacity: root.enabled ? 1 : 0.5
 
     background: Item {

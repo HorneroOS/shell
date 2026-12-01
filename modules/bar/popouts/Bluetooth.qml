@@ -191,7 +191,7 @@ ColumnLayout {
 
     // Rack rhythm: rows inside one popout module sit 8 apart.
     spacing: Appearance.spacing.smaller
-    implicitWidth: Math.max(296, Config.bar.sizes.networkWidth)
+    implicitWidth: Math.max(352, Config.bar.sizes.networkWidth)
 
     StyledText {
         Layout.topMargin: Appearance.padding.normal
@@ -259,18 +259,23 @@ ColumnLayout {
 
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: Appearance.spacing.small / 2
 
                 StyledText {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: root.primaryDevice ? (root.primaryDevice.name || root.primaryDevice.address || qsTr("Unknown")) : (root.discovering ? qsTr("Scanning spectrum…") : qsTr("Ready to pair"))
                     font.weight: Appearance.font.weight.medium
                     color: root.primaryDevice ? Signal.palette.ink : Signal.palette.inkMuted
                     wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: Appearance.spacing.small
 
                     StyledText {

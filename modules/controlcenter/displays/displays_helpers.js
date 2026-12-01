@@ -214,6 +214,20 @@ function isInternalOutputName(name) {
     return /^(eDP|LVDS|DSI)/i.test(String(name ?? ""));
 }
 
+function logicalDimensions(width, height, scale, transform) {
+    const safeScale = Math.max(0.25, isFinite(Number(scale)) && Number(scale) > 0 ? Number(scale) : 1);
+    const t = Math.round(Number(transform ?? 0));
+    const rotated = (t % 2) === 1;
+    const physW = Math.max(1, Number(width ?? 1920));
+    const physH = Math.max(1, Number(height ?? 1080));
+    const rawW = rotated ? physH : physW;
+    const rawH = rotated ? physW : physH;
+    return {
+        "width": Math.round(rawW / safeScale),
+        "height": Math.round(rawH / safeScale)
+    };
+}
+
 function buildNiriArrangeCommands(outputs, mode) {
     const list = Array.isArray(outputs) ? outputs : [];
     if (mode === "mirror")
@@ -241,9 +255,10 @@ function buildNiriArrangeCommands(outputs, mode) {
         let curX = 0;
         for (let i = 0; i < externals.length; i++) {
             const ext = externals[i];
+            const extLog = logicalDimensions(ext.width, ext.height, ext.scale, ext.transform);
             cmds.push(`niri msg output ${shellQuote(ext.name)} on`);
             cmds.push(`niri msg output ${shellQuote(ext.name)} position set ${Math.round(curX)} 0`);
-            curX += Math.max(1, Math.round(Number(ext.width ?? 1920)));
+            curX += Math.max(1, extLog.width);
         }
         cmds.push(`niri msg output ${shellQuote(internal.name)} off`);
         return { "ok": true, "commands": cmds };
@@ -260,8 +275,9 @@ function buildNiriArrangeCommands(outputs, mode) {
     let curY = 0;
     for (let i = 0; i < ordered.length; i++) {
         const o = ordered[i];
-        const w = Math.max(1, Math.round(Number(o.width ?? 1920)));
-        const h = Math.max(1, Math.round(Number(o.height ?? 1080)));
+        const logDims = logicalDimensions(o.width, o.height, o.scale, o.transform);
+        const w = Math.max(1, logDims.width);
+        const h = Math.max(1, logDims.height);
         if (i === 0) {
             cmds.push(`niri msg output ${shellQuote(o.name)} position set 0 0`);
             if (mode === "extend-right")

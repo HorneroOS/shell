@@ -34,6 +34,7 @@ Item {
     property bool _dragging: false
     property real _dragStartY: 0
     property bool _dragMoved: false
+    readonly property bool useShader: GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Null && shader.status !== ShaderEffect.Error
 
     implicitWidth: 64
     implicitHeight: 64
@@ -178,6 +179,7 @@ Item {
         id: shader
 
         anchors.fill: parent
+        visible: root.useShader
         fragmentShader: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/shaders/liquidwave.frag.qsb`)
 
         property color fillColor: root.fillColor
@@ -191,15 +193,62 @@ Item {
         property real muted: root.muted ? 1.0 : 0.0
     }
 
-    StyledText {
+    // Software/non-shader fallback vessel so offscreen and VM rendering stay crisp.
+    Rectangle {
+        id: softwareFallback
+
+        anchors.fill: parent
+        visible: !root.useShader
+        radius: Appearance.rounding.normal
+        color: root.bgColor
+        border.width: 1.5
+        border.color: root.borderColor
+        clip: true
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 1.5
+            anchors.rightMargin: 1.5
+            anchors.bottomMargin: 1.5
+            height: Math.max(0, Math.round((parent.height - 3) * root._animatedLevel))
+            color: root.fillColor
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 2
+                visible: root._animatedLevel > 0.02
+                color: root.crestColor
+            }
+        }
+    }
+
+    StyledRect {
+        id: readoutPlate
+
         anchors.centerIn: parent
         visible: root.showReadout
-        text: root.muted ? qsTr("Mute") : `${Math.round(root.value * 100)}%`
-        tabular: true
-        mono: true
-        font.pointSize: Appearance.font.size.small
-        font.weight: Appearance.font.weight.strong
-        color: Signal.palette.ink
+        implicitWidth: readoutText.implicitWidth + Appearance.padding.small * 2
+        implicitHeight: readoutText.implicitHeight + 4
+        radius: Appearance.rounding.small
+        color: Qt.alpha(Signal.palette.panel, 0.94)
+        border.width: 1
+        border.color: Signal.palette.ruleStrong
+
+        StyledText {
+            id: readoutText
+
+            anchors.centerIn: parent
+            text: root.muted ? qsTr("Mute") : `${Math.round(root.value * 100)}%`
+            tabular: true
+            mono: true
+            font.pointSize: Appearance.font.size.small
+            font.weight: Appearance.font.weight.strong
+            color: Signal.palette.ink
+        }
     }
 
     FocusRing {

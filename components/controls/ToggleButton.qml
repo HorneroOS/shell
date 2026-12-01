@@ -71,13 +71,14 @@ StyledRect {
 
     // Signal Bezel: rectangular channel cells, radius `small` in every state.
     radius: Appearance.rounding.small
-    color: root.resolvedBg
-    opacity: root.disabled ? 0.5 : 1
+    color: root.disabled ? Signal.palette.sunken : root.resolvedBg
+    border.width: root.disabled ? 1 : 0
+    border.color: root.toggled ? Signal.palette.ruleStrong : Signal.palette.rule
 
     Interactive {
         id: toggleStateLayer
 
-        color: root.resolvedFg
+        color: root.disabled ? Signal.palette.inkMuted : root.resolvedFg
         disabled: root.disabled
 
         function onClicked(): void {
@@ -96,7 +97,7 @@ StyledRect {
 
             visible: !!text
             name: root.icon
-            color: root.resolvedFg
+            color: root.disabled ? Signal.palette.inkMuted : root.resolvedFg
             font.pointSize: root.iconSize
         }
 
@@ -106,7 +107,7 @@ StyledRect {
 
             sourceComponent: StyledText {
                 text: root.label
-                color: root.resolvedFg
+                color: root.disabled ? Signal.palette.inkMuted : root.resolvedFg
             }
         }
     }

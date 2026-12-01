@@ -406,6 +406,32 @@ Singleton {
                     list.visibilities.launcher = false;
             }
         });
+        registerProvider({
+            "id": "wallpaper",
+            "prefix": "wallpaper",
+            "aliases": ["Wallpaper", "wall"],
+            "icon": "wallpaper",
+            "section": qsTr("Wallpaper"),
+            "query": text => {
+                const q = (text ?? "").trim();
+                return [{
+                        "providerId": "wallpaper",
+                        "section": qsTr("Wallpaper"),
+                        "icon": "wallpaper",
+                        "title": q ? qsTr("Open Wallpaper Gallery: \"%1\"").arg(q) : qsTr("Open Cinematic Wallpaper Gallery"),
+                        "subtitle": q ? qsTr("Filter wallpapers in the Cinematic Gallery") : qsTr("Browse, favorite, and discover wallpapers"),
+                        "payload": {
+                            "query": q
+                        }
+                    }];
+            },
+            "activate": (result, list) => {
+                const q = (result?.payload?.query ?? "").toString().trim();
+                if (list && list.visibilities)
+                    list.visibilities.launcher = false;
+                Qt.callLater(() => Wallpapers.openGallery(q));
+            }
+        });
         root.builtinsRegistered = true;
     }
 }

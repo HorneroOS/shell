@@ -1,3 +1,4 @@
+import "popoutlookup.js" as PopoutLookup
 import qs.components.misc
 import qs.modules.apps
 import qs.modules.controlcenter
@@ -135,20 +136,20 @@ Scope {
             return Object.keys(visibilities).filter(k => typeof visibilities[k] === "boolean").join("\n");
         }
 
-        // Deep link to a contributed Dashboard page (shell#709):
-        // `qs ipc call drawers dashboardTab <pluginId>:<tabId>` records
-        // the request and opens the dashboard on the active screen;
-        // the dashboard content consumes the pending key when it loads.
+        // Deep link to any native or contributed Dashboard page:
+        // `qs ipc call drawers dashboardTab <key>` records the request
+        // and opens the dashboard on the active screen; the dashboard
+        // content consumes the pending key when it loads.
         function dashboardTab(key: string): string {
             if (root.hasFullscreen)
                 return "blocked by fullscreen";
-            if (!Plugins.requestDashboardTab(key))
-                return "unknown dashboard tab";
             const visibilities = Visibilities.getForActive();
             if (!visibilities)
                 return "no active screen";
+            if (!Plugins.requestDashboardTab(key))
+                return "unknown dashboard tab";
             visibilities.dashboard = true;
-            return "opening";
+            return `opening: ${Plugins.pendingDashboardTabKey || key}`;
         }
 
         // Read-only: "true"/"false" for a known drawer, "" otherwise.
@@ -249,6 +250,84 @@ Scope {
 
         function error(title: string, message: string, icon: string): void {
             Toaster.toast(title, message, icon, Toast.Error);
+        }
+    }
+
+    readonly property var _knownPopouts: ["network", "ethernet", "bluetooth", "audio", "battery", "clock", "weather", "activewindow", "kblayout", "lockstatus"]
+
+    function _activePopoutHost(): var {
+        const focusedName = Compositor.focusedOutputName || Quickshell.screens[0]?.name || "";
+        const targetScreen = Quickshell.screens.find(s => s.name === focusedName) ?? Quickshell.screens[0] ?? null;
+        if (!targetScreen)
+            return null;
+        const barSet = Visibilities.bars.get(targetScreen);
+        if (!barSet)
+            return null;
+        return {
+            screen: targetScreen,
+            barSet: barSet,
+            popouts: barSet.popouts
+        };
+    }
+
+    function _findPopoutAnchor(barSet: var, name: string): var {
+        return PopoutLookup.findPopoutAnchor(barSet, name);
+    }
+
+    IpcHandler {
+        target: "popouts"
+
+        function list(): string {
+            return root._knownPopouts.join("\n");
+        }
+
+        function open(name: string): string {
+            const id = (name ?? "").toString().trim().toLowerCase();
+            if (!root._knownPopouts.includes(id))
+                return `error: unknown popout ${id}`;
+            if (root.hasFullscreen)
+                return "blocked by fullscreen";
+            const host = root._activePopoutHost();
+            if (!host || !host.popouts)
+                return "no active screen";
+            const target = root._findPopoutAnchor(host.barSet, id);
+            if (!target)
+                return "no active bar";
+            host.popouts.openFor(id, target.anchor, target.owner, "keyboard");
+            return `opened: ${id}`;
+        }
+
+        function close(): string {
+            const host = root._activePopoutHost();
+            if (!host || !host.popouts)
+                return "no active screen";
+            host.popouts.close();
+            return "closed";
+        }
+
+        function toggle(name: string): string {
+            const id = (name ?? "").toString().trim().toLowerCase();
+            if (!root._knownPopouts.includes(id))
+                return `error: unknown popout ${id}`;
+            const host = root._activePopoutHost();
+            if (!host || !host.popouts)
+                return "no active screen";
+            if (host.popouts.hasCurrent && host.popouts.currentName === id && !host.popouts.isDetached) {
+                host.popouts.close();
+                return `closed: ${id}`;
+            }
+            return open(id);
+        }
+
+        function status(): string {
+            const host = root._activePopoutHost();
+            if (!host || !host.popouts)
+                return JSON.stringify({ open: false, name: "", detached: "" });
+            return JSON.stringify({
+                open: host.popouts.hasCurrent,
+                name: host.popouts.currentName,
+                detached: host.popouts.detachedMode
+            });
         }
     }
 }

@@ -121,7 +121,8 @@ cockpit preset and Signal Night theme itself).
 
 | Target | Defined in | Functions |
 |---|---|---|
-| `drawers` | `modules/Shortcuts.qml` | `toggle(drawer)`, `list()`, `state(drawer)` |
+| `drawers` | `modules/Shortcuts.qml` | `toggle(drawer)`, `list()`, `state(drawer)`, `dashboardTab(key)` |
+| `popouts` | `modules/Shortcuts.qml` | `open(name)`, `close()`, `toggle(name)`, `list()`, `status()` — deterministic bar popout control (`network`, `ethernet`, `bluetooth`, `audio`, `battery`, `clock`, `weather`, `activewindow`, `kblayout`, `lockstatus`) |
 | `controlCenter` | `modules/Shortcuts.qml` | `open([pane])`, `close()` |
 | `apps` | `modules/Shortcuts.qml` (controller `modules/apps/AppsStore.qml`) | `open([appIdOrView])`, `close()`, `toggle([appIdOrView])`, `status()` |
 | `welcome` | `modules/Shortcuts.qml` (controller `modules/welcome/Welcome.qml`) | `open([page])`, `close()`, `status()` |

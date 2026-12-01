@@ -23,8 +23,13 @@ Item {
     readonly property bool available: total > 0
     readonly property real usedFrac: available ? Math.max(0, Math.min(1, used / total)) : 0
     readonly property real cacheFrac: available && cache > 0 ? Math.max(0, Math.min(1 - usedFrac, cache / total)) : 0
+    readonly property real _usedSpanPx: Math.round(usedFrac * dim.width)
+    readonly property real _filledEndPx: Math.round((usedFrac + cacheFrac) * dim.width)
+    readonly property bool _usedFitsInSpan: usedLabel !== "" && _usedSpanPx > 0 && (usedFallbackMeasure.implicitWidth + 12 < _usedSpanPx)
+    readonly property bool _usedNeedsFallback: usedLabel !== "" && !_usedFitsInSpan
+    readonly property bool _usedFitsInUnfilledTrack: _usedNeedsFallback && (dim.width - _filledEndPx >= usedFallbackMeasure.implicitWidth + 6)
 
-    implicitHeight: bar.height + 6 + dim.height
+    implicitHeight: bar.height + 6 + dim.height + (usedOverflowLabel.visible ? usedOverflowLabel.implicitHeight + 2 : 0)
     implicitWidth: 240
 
     Rectangle {
@@ -126,5 +131,50 @@ Item {
             to: root.usedFrac + root.cacheFrac
             label: root.cacheLabel
         }
+
+        // Hidden metric for consistent width calculation regardless of span width.
+        StyledText {
+            id: usedFallbackMeasure
+
+            visible: false
+            mono: true
+            text: root.usedLabel
+            font.pointSize: Appearance.font.size.small
+        }
+
+        // Right-aligned readout in the unfilled track when the used span is too narrow.
+        Rectangle {
+            visible: root._usedNeedsFallback && root._usedFitsInUnfilledTrack
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: usedTrackLabel.implicitWidth + 4
+            height: usedTrackLabel.implicitHeight
+            color: root.knockout
+
+            StyledText {
+                id: usedTrackLabel
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                mono: true
+                text: root.usedLabel
+                color: Signal.palette.inkMuted
+                font.pointSize: Appearance.font.size.small
+            }
+        }
+    }
+
+    // Secondary fallback row only when both the used span and unfilled track are too narrow.
+    StyledText {
+        id: usedOverflowLabel
+
+        visible: root._usedNeedsFallback && !root._usedFitsInUnfilledTrack
+        anchors.top: dim.bottom
+        anchors.topMargin: 2
+        anchors.right: parent.right
+        mono: true
+        text: root.usedLabel
+        color: Signal.palette.inkMuted
+        font.pointSize: Appearance.font.size.small
     }
 }

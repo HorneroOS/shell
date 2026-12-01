@@ -212,6 +212,10 @@ Item {
                         Apps.launch(currentItem.modelData);
                         root.visibilities.launcher = false;
                     }
+                } else if (Providers.stateFor(text) === "wallpaper") {
+                    const q = Providers.queryText(text).trim();
+                    root.visibilities.launcher = false;
+                    Qt.callLater(() => Wallpapers.openGallery(q));
                 }
             }
 
@@ -270,6 +274,9 @@ Item {
                         // central Escape cascade) cancels any
                         // in-flight inline ask.
                         InlineAsk.cancel("launcher");
+                    } else {
+                        search.forceActiveFocus();
+                        Qt.callLater(() => search.forceActiveFocus());
                     }
                 }
 
@@ -310,6 +317,11 @@ Item {
                 id: mouse
 
                 radius: Appearance.rounding.small
+                // Never bind `focus` to `!disabled`: when the first character is
+                // typed (`"" -> "x"`), flipping `focus` from false to true steals
+                // activeFocus away from `search` and drops subsequent keystrokes.
+                focus: false
+                activeFocusOnTab: search.text !== ""
                 disabled: !search.text
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear search")

@@ -792,10 +792,24 @@ Singleton {
     property string pendingDashboardTabKey: ""
 
     function requestDashboardTab(key: string): bool {
-        if (!root.dashboardTabList().some(t => t.key === key))
+        const targetKey = (key ?? "").toString().trim();
+        if (!targetKey)
             return false;
-        root.pendingDashboardTabKey = key;
-        return true;
+        const nativeKeys = ["dash", "media", "performance", "weather", "workspaces", "extensions"];
+        if (nativeKeys.includes(targetKey)) {
+            root.pendingDashboardTabKey = targetKey;
+            return true;
+        }
+        if (root.dashboardTabList().some(t => t.key === targetKey)) {
+            root.pendingDashboardTabKey = targetKey;
+            return true;
+        }
+        if (targetKey === "agents") {
+            const agentTab = root.dashboardTabList().find(t => t.id === "agents" || t.key.endsWith(":agents"));
+            root.pendingDashboardTabKey = agentTab ? agentTab.key : "extensions";
+            return true;
+        }
+        return false;
     }
 
     function dashboardTabList(): var {

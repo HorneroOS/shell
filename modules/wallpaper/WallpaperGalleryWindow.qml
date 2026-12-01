@@ -19,6 +19,7 @@ FocusScope {
     id: gallery
 
     property string hostScreenName: ""
+    property string initialSearchQuery: ""
 
     signal closeRequested()
 
@@ -158,9 +159,24 @@ FocusScope {
             discoverService.cancelSearch();
     }
 
+    function applySearchQuery(query: string): void {
+        const q = (query ?? "").toString().trim();
+        gallery.searchQuery = q;
+        floatingToolbar.searchQuery = q;
+        floatingToolbar.searchExpanded = q !== "";
+        if (q !== "")
+            gallery.selectedIndex = 0;
+    }
+
     Component.onCompleted: {
         gallery.forceActiveFocus();
         Wallpapers.probeResolutions();
+        const seedQuery = (gallery.initialSearchQuery || Wallpapers.pendingGalleryQuery || "").trim();
+        Wallpapers.pendingGalleryQuery = "";
+        if (seedQuery !== "") {
+            applySearchQuery(seedQuery);
+            return;
+        }
         const curIdx = displayModel.findIndex(e => e.path === activeAppliedPath);
         if (curIdx >= 0)
             selectedIndex = curIdx;
@@ -210,7 +226,10 @@ FocusScope {
         const len = displayModel.length;
         if (len === 0)
             return;
-        selectedIndex = Math.max(0, Math.min(len - 1, selectedIndex + delta));
+        if (viewMode === "carousel" && len >= 3)
+            selectedIndex = ((selectedIndex + delta) % len + len) % len;
+        else
+            selectedIndex = Math.max(0, Math.min(len - 1, selectedIndex + delta));
     }
 
     function toggleSelectedFavorite(): void {
@@ -404,7 +423,7 @@ FocusScope {
         radius: Appearance.rounding.normal
         color: Qt.alpha(Signal.palette.panel, 0.96)
         border.width: 1
-        border.color: Signal.palette.rule
+        border.color: Signal.light ? Signal.palette.ruleStrong : Signal.palette.rule
 
         RowLayout {
             id: headerRow
@@ -504,24 +523,39 @@ FocusScope {
                     }
                 }
 
-                ListView {
+                PathView {
                     id: ribbon
 
+                    readonly property int itemCount: gallery.displayModel.length
+                    readonly property real cardSpacing: Math.round(gallery.cardWidth * 0.08)
+                    readonly property real slotStride: Math.max(1, gallery.cardWidth + cardSpacing)
+                    readonly property int desiredOddSlots: {
+                        const needed = Math.max(3, Math.ceil(Math.max(1, width) / slotStride) + 2);
+                        return (needed % 2 === 0) ? (needed + 1) : needed;
+                    }
+                    readonly property int visibleSlots: {
+                        if (itemCount <= 1)
+                            return 1;
+                        if (itemCount === 2)
+                            return 2;
+                        const maxOdd = (itemCount % 2 === 1) ? itemCount : (itemCount - 1);
+                        return Math.min(desiredOddSlots, maxOdd);
+                    }
+                    readonly property real pathSpan: visibleSlots * slotStride
+
                     anchors.fill: parent
-                    orientation: ListView.Horizontal
-                    spacing: Math.round(gallery.cardWidth * 0.08)
                     model: gallery.displayModel
                     currentIndex: gallery.selectedIndex
+                    pathItemCount: visibleSlots
+                    cacheItemCount: 2
                     clip: false
-                    keyNavigationEnabled: false
+                    interactive: itemCount > 1
 
-                    preferredHighlightBegin: (width - gallery.cardWidth) / 2
-                    preferredHighlightEnd: (width + gallery.cardWidth) / 2
-                    highlightRangeMode: ListView.StrictlyEnforceRange
+                    preferredHighlightBegin: 0.5
+                    preferredHighlightEnd: 0.5
+                    highlightRangeMode: PathView.StrictlyEnforceRange
                     highlightMoveDuration: Choreography.reducedMotion ? 0 : Choreography.medium
-                    highlightMoveVelocity: -1
-                    snapMode: ListView.SnapToItem
-                    cacheBuffer: gallery.cardWidth * 3
+                    snapMode: PathView.SnapToItem
 
                     onCurrentIndexChanged: {
                         if (gallery.selectedIndex !== currentIndex && currentIndex >= 0)
@@ -544,6 +578,40 @@ FocusScope {
                         }
                     }
 
+                    path: Path {
+                        startX: ribbon.width * 0.5 - ribbon.pathSpan * 0.5
+                        startY: ribbon.height * 0.5
+
+                        PathAttribute {
+                            name: "edgeOpacity"
+                            value: ribbon.visibleSlots >= 3 ? 0.0 : 1.0
+                        }
+                        PathLine {
+                            x: ribbon.width * 0.5 - ribbon.pathSpan * 0.45
+                            y: ribbon.height * 0.5
+                        }
+                        PathAttribute {
+                            name: "edgeOpacity"
+                            value: 1.0
+                        }
+                        PathLine {
+                            x: ribbon.width * 0.5 + ribbon.pathSpan * 0.45
+                            y: ribbon.height * 0.5
+                        }
+                        PathAttribute {
+                            name: "edgeOpacity"
+                            value: 1.0
+                        }
+                        PathLine {
+                            x: ribbon.width * 0.5 + ribbon.pathSpan * 0.5
+                            y: ribbon.height * 0.5
+                        }
+                        PathAttribute {
+                            name: "edgeOpacity"
+                            value: ribbon.visibleSlots >= 3 ? 0.0 : 1.0
+                        }
+                    }
+
                     delegate: FocusScope {
                         id: ribbonSlot
 
@@ -552,7 +620,9 @@ FocusScope {
                         readonly property Item cardItem: slotCard
 
                         width: gallery.cardWidth
-                        height: ribbon.height
+                        height: gallery.cardHeight
+                        z: ribbonSlot.index === gallery.selectedIndex ? 3 : 1
+                        opacity: PathView.edgeOpacity ?? 1.0
 
                         CarouselCard {
                             id: slotCard
@@ -570,7 +640,7 @@ FocusScope {
                             cardWidth: gallery.cardWidth
                             cardHeight: gallery.cardHeight
                             distanceFromFocus: ribbon.width > 0
-                                ? ((ribbonSlot.x + ribbonSlot.width * 0.5) - (ribbon.contentX + ribbon.width * 0.5)) / Math.max(1, gallery.cardWidth + ribbon.spacing)
+                                ? ((ribbonSlot.x + ribbonSlot.width * 0.5) - (ribbon.width * 0.5)) / ribbon.slotStride
                                 : (ribbonSlot.index - gallery.selectedIndex)
 
                             onSelectedRequested: {
@@ -970,7 +1040,7 @@ FocusScope {
             radius: Appearance.rounding.normal
             color: Qt.alpha(Signal.palette.panel, 0.94)
             border.width: 1
-            border.color: Signal.palette.rule
+            border.color: Signal.light ? Signal.palette.ruleStrong : Signal.palette.rule
 
             Column {
                 id: emptyStageCol

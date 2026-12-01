@@ -270,13 +270,16 @@ Item {
     property Item openPluginLoader: null
 
     function syncPluginPopoutState(): void {
-        const next = popouts.hasCurrent && String(popouts.currentName).startsWith("plugin:") ? popouts.currentAnchor : null;
+        const candidate = popouts.hasCurrent && String(popouts.currentName).startsWith("plugin:") ? popouts.currentAnchor : null;
+        // Only native-popout host Loaders declare the bridge property
+        // (PluginBarWidgets); any other anchor must never be assigned it.
+        const next = candidate && "hostPopoutOpen" in candidate ? candidate : null;
         if (root.openPluginLoader === next)
             return;
-        if (root.openPluginLoader)
+        if (root.openPluginLoader && "hostPopoutOpen" in root.openPluginLoader)
             root.openPluginLoader.hostPopoutOpen = false;
         root.openPluginLoader = next;
-        if (next)
+        if (next && "hostPopoutOpen" in next)
             next.hostPopoutOpen = true;
     }
 

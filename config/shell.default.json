@@ -290,6 +290,7 @@
       "statusIcons": true
     },
     "workspaces": {
+      "face": "plate",
       "shown": 5,
       "maxWindowIcons": 3,
       "glyphScale": 85,

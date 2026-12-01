@@ -480,6 +480,45 @@ Item {
                                 }
                             }
 
+                            // Workspace face (bar.workspaces.face): default
+                            // plate, or Morph (pill springs to a capsule).
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: Appearance.spacing.small
+
+                                StyledText {
+                                    text: qsTr("Workspace indicator")
+                                    font.pointSize: Appearance.font.size.normal
+                                }
+
+                                Repeater {
+                                    model: [
+                                        {
+                                            id: "plate",
+                                            label: qsTr("Plate")
+                                        },
+                                        {
+                                            id: "morph",
+                                            label: qsTr("Morph")
+                                        }
+                                    ]
+
+                                    TextButton {
+                                        required property var modelData
+
+                                        text: modelData.label
+                                        toggle: true
+                                        checked: Config.bar.workspaces.face === modelData.id
+                                        type: TextButton.Tonal
+                                        Accessible.name: qsTr("Workspace indicator: %1").arg(modelData.label)
+                                        onClicked: {
+                                            Config.bar.workspaces.face = modelData.id;
+                                            Config.save();
+                                        }
+                                    }
+                                }
+                            }
+
                             // Needle travel (bar.workspaces.activeTrail): the
                             // active plate stretches toward the target, then
                             // lands as one cell. Instant under reduced motion.

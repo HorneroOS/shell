@@ -17977,6 +17977,22 @@ Snapshot del plugin: %3</translation>
         <translation>Espacios de trabajo por monitor</translation>
     </message>
     <message>
+        <source>Workspace indicator</source>
+        <translation>Indicador de espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Plate</source>
+        <translation>Placa</translation>
+    </message>
+    <message>
+        <source>Morph</source>
+        <translation>Morph</translation>
+    </message>
+    <message>
+        <source>Workspace indicator: %1</source>
+        <translation>Indicador de espacios de trabajo: %1</translation>
+    </message>
+    <message>
         <source>Needle travel</source>
         <translation>Recorrido de la aguja</translation>
     </message>

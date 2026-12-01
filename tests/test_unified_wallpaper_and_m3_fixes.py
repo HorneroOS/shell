@@ -1,5 +1,6 @@
 """Wave 8F tests: Unified Wallpaper UX, Launcher search focus P0, Gallery polish, and M3 fixes."""
 
+import base64
 import json
 import os
 import re
@@ -8,10 +9,13 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from PIL import Image
 
 from chromatic_ui_harness import QS, ROOT, _strip_panel_windows, requires_qs
 from signal_tokens import built_in_themes
+
+_PNG_1X1 = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
 
 
 def _read(rel: str) -> str:
@@ -326,7 +330,7 @@ def test_qs_launcher_wallpaper_routes_to_gallery_with_query_and_carousel_is_bala
 
     walls_dir = xdg / "home/Pictures/Wallpapers"
     for name in ("01_hornerouniquedusk99_patagonia.png", "02_night_city.png", "03_glacier_blue.png", "04_andes_dawn.png", "05_aurora_peak.png"):
-        Image.new("RGB", (640, 360), (120, 140, 180)).save(walls_dir / name)
+        (walls_dir / name).write_bytes(_PNG_1X1)
 
     harness = """import QtQuick
 import Quickshell

@@ -576,8 +576,8 @@ def test_t2_f08_audio_eq_studio_bypass_refuses_without_force(e2e_shell_tree, tmp
         extra_env={"E2E_ACTION": "eq_apply_studio"},
     )
     assert res["eqStudioGuarded"] is True
-    assert res["eqEffectiveBypass"] is True
-    assert "DSP apply failed" in res["eqStatusText"] or "bypassed" in res["eqStatusText"]
+    assert res["eqBypassed"] is True
+    assert "bypass" in res["eqStatusText"] and "force" in res["eqStatusText"]
 
 
 @requires_node

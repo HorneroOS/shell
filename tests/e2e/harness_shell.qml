@@ -830,11 +830,9 @@ ShellRoot {
                 return;
             }
             if (root.actionMode === "eq_apply_studio") {
-                lp.audioPane.eqStudioGuarded = true;
-                lp.audioPane.eqBypass = true;
-                lp.audioPane.eqBackend = "horneroctl";
-                lp.audioPane.applyEqPreset("Bass Boost");
-                lp.audioPane.applyEqNow();
+                lp.audioPane.eqStudioBypass = true;
+                lp.audioPane.eqBackend = "pipewire-filter-chain";
+                lp.audioPane.applyEqPreset("bass-boost");
                 eqWait.start();
                 return;
             }
@@ -883,7 +881,7 @@ ShellRoot {
                 orbitalAfterLinear: afterLinear,
                 perfViewMode: lp.perf.viewMode,
                 perfWindow: lp.perf.sampleWindow,
-                eqPresets: lp.audioPane.eqPresetNames.length,
+                eqPresets: lp.audioPane.eqPresetCatalog.length,
                 eqFreqs: lp.audioPane.eqFrequencies.length,
                 eqStudioGuard: lp.audioPane.eqStudioGuarded,
                 userTessdata: lp.capturePane.userTessdataDir,
@@ -998,7 +996,7 @@ ShellRoot {
             const ap = panelMainLoader.item;
             root.emitAndQuit({
                 scene: s,
-                eqPresets: ap ? ap.eqPresetNames.length : 0,
+                eqPresets: ap ? ap.eqPresetCatalog.length : 0,
                 eqFreqs: ap ? ap.eqFrequencies.length : 0,
                 eqStudioGuard: ap ? ap.eqStudioGuarded : false
             });
@@ -1367,7 +1365,7 @@ ShellRoot {
                     action: root.actionMode,
                     eqActivePreset: ap.eqActivePreset,
                     eqStudioGuarded: ap.eqStudioGuarded,
-                    eqEffectiveBypass: ap.eqEffectiveBypass,
+                    eqBypassed: ap.eqBypassed,
                     eqStatusText: ap.eqStatusText
                 });
             }

@@ -195,11 +195,6 @@ def test_optional_fileviews_disable_error_printing(rel, view_ids):
 # ---------- 8. Invalid-context & memory/GPU leak guards ----------
 
 def test_invalid_context_and_leak_guards():
-    notif = read("services/Notifs.qml")
-    assert "if (status === Image.Error)" in notif
-    assert "notif.dummyImageLoader.active = false;" in notif
-    assert "items.slice(0, root.maxListSize)" in notif
-
     tray_menu = read("modules/bar/popouts/TrayMenu.qml")
     assert "root.push(subMenuComp," in tray_menu
     assert "subMenuComp.createObject(null" not in tray_menu
@@ -224,7 +219,7 @@ def test_invalid_context_and_leak_guards():
     assert "comp.destroy();" in chromatic
 
 
-def _run_custom_scene(tmp_path: Path, shell_qml: str) -> str:
+def _run_custom_scene(tmp_path: Path, shell_qml: str, seed_notifs: list | None = None) -> str:
     from chromatic_ui_harness import _strip_panel_windows  # noqa: PLC0415
 
     root = tmp_path / "root"
@@ -241,6 +236,8 @@ def _run_custom_scene(tmp_path: Path, shell_qml: str) -> str:
     for sub in ("config/hornero", "state/hornero", "data/hornero", "cache", "home", "rt"):
         (xdg / sub).mkdir(parents=True)
     (xdg / "rt").chmod(0o700)
+    if seed_notifs is not None:
+        (xdg / "state" / "hornero" / "notifs.json").write_text(json.dumps(seed_notifs), encoding="utf-8")
     env = {
         "PATH": os.environ["PATH"],
         "XDG_CONFIG_HOME": str(xdg / "config"), "XDG_STATE_HOME": str(xdg / "state"),
@@ -253,7 +250,9 @@ def _run_custom_scene(tmp_path: Path, shell_qml: str) -> str:
     proc = subprocess.run(
         ["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
         capture_output=True, text=True, timeout=90, env=env, cwd=tmp_path)
-    return re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    combined = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    assert proc.returncode == 0, f"qs exited with {proc.returncode}:\n{combined[-2500:]}"
+    return combined
 
 
 @pytest.mark.skipif(not QS, reason="NOT RUN: quickshell (qs) is not installed")
@@ -316,3 +315,55 @@ ShellRoot {
         "Cannot set context object on invalid context",
     ):
         assert needle not in log, f"unexpected warning '{needle}' in log:\n{log[-2000:]}"
+
+
+@pytest.mark.skipif(not QS, reason="NOT RUN: quickshell (qs) is not installed")
+def test_notifs_caps_oversized_history_and_deactivates_failed_image_loader(tmp_path):
+    oversized = [
+        {
+            "id": str(i),
+            "summary": f"Item {i}",
+            "body": "",
+            "appIcon": "",
+            "appName": "test",
+            "image": "",
+            "time": f"2026-12-01T12:{i // 60:02d}:{i % 60:02d}.000Z",
+            "expireTimeout": 5000,
+            "urgency": 1,
+            "resident": False,
+            "hasActionIcons": False,
+            "actions": [],
+        }
+        for i in range(115)
+    ]
+    scene = """import QtQuick
+import Quickshell
+import qs.services
+
+ShellRoot {
+    property var _n: Notifs
+    property var probeNotif: null
+
+    Component.onCompleted: {
+        Notifs.promoteCritical("Live alert", "Must survive merge", "");
+        if (Notifs.list.length > 0) {
+            probeNotif = Notifs.list[0];
+            probeNotif.image = "/tmp/nonexistent-notif-image-check.png";
+            probeNotif.dummyImageLoader.active = true;
+        }
+    }
+
+    Timer {
+        interval: 900
+        running: true
+        onTriggered: {
+            const hasLive = Notifs.list.some(n => n.summary === "Live alert");
+            const loaderActive = probeNotif ? probeNotif.dummyImageLoader.active : true;
+            console.info("NOTIFSOK len=" + Notifs.list.length + " max=" + Notifs.maxListSize + " live=" + hasLive + " loader=" + loaderActive);
+            Qt.quit();
+        }
+    }
+}
+"""
+    log = _run_custom_scene(tmp_path, scene, seed_notifs=oversized)
+    assert "NOTIFSOK len=100 max=100 live=true loader=false" in log, f"unexpected Notifs behavior:\n{log[-2000:]}"

@@ -91,12 +91,16 @@ Singleton {
             const data = JSON.parse(rawText);
             if (Array.isArray(data)) {
                 const items = [];
-                for (const notif of data)
-                    items.push(notifComp.createObject(root, notif));
-                items.sort((a, b) => b.time - a.time);
-                for (const extra of items.slice(root.maxListSize))
+                for (const notif of data) {
+                    const obj = notifComp.createObject(root, notif);
+                    if (obj)
+                        items.push(obj);
+                }
+                const merged = root.list.concat(items);
+                merged.sort((a, b) => b.time - a.time);
+                for (const extra of merged.slice(root.maxListSize))
                     extra.destroy();
-                root.list = items.slice(0, root.maxListSize);
+                root.list = merged.slice(0, root.maxListSize);
             }
         } catch (e) {
             console.warn("Notifications: ignoring unreadable history:", e);

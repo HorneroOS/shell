@@ -141,7 +141,9 @@ Singleton {
             root._configDone = true;
             root._maybeAutoRefresh();
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[calc] could not read ${root.configPath}: ${FileViewError.toString(err)}`);
             root._configDone = true;
             root._maybeAutoRefresh();
         }
@@ -166,7 +168,9 @@ Singleton {
             root._cacheDone = true;
             root._maybeAutoRefresh();
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[calc] could not read ${root.cachePath}: ${FileViewError.toString(err)}`);
             root._cacheDone = true;
             root._maybeAutoRefresh();
         }

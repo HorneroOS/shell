@@ -898,6 +898,10 @@ Scope {
                 root.history = [];
             }
         }
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[assistant] could not read ${root.historyPath}: ${FileViewError.toString(err)}`);
+        }
     }
 
     Process {

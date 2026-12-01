@@ -261,7 +261,9 @@ Singleton {
             root._tx = TxModel.parse(text());
             root.ready = true;
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read ${root.txFilePath}: ${FileViewError.toString(err)}`);
             root._tx = TxModel.createInitialTx();
             root.ready = true;
         }
@@ -276,6 +278,10 @@ Singleton {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: root.currentLayoutPreset = text().trim()
-        onLoadFailed: root.currentLayoutPreset = ""
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read preset pointer: ${FileViewError.toString(err)}`);
+            root.currentLayoutPreset = "";
+        }
     }
 }

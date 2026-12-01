@@ -230,7 +230,9 @@ Singleton {
             } catch (e) {
             }
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[lyrics] could not read ${root.configPath}: ${FileViewError.toString(err)}`);
         }
     }
 
@@ -255,7 +257,9 @@ Singleton {
                 root._tryCacheOrOnline(gen);
             }
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[lyrics] could not read ${root.sidecarPath}: ${FileViewError.toString(err)}`);
             root._sidecarChecked = true;
             root._tryCacheOrOnline(root._gen);
         }
@@ -277,7 +281,9 @@ Singleton {
             else
                 root._tryOnline(gen);
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[lyrics] could not read ${root.cachePath}: ${FileViewError.toString(err)}`);
             root._cacheChecked = true;
             root._tryOnline(root._gen);
         }

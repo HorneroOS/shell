@@ -104,40 +104,61 @@ ShellRoot {
         }
     }
 
-    property int step: 0
+    property string phase: "waitA"
+    property int ticksInPhase: 0
     property bool sawSettledFirst: false
-    property bool sawTransitionToB: false
-    property bool sawMidInterruptToC: false
+    property bool sawActiveFxB: false
+    property bool sawInterruptToC: false
+    property bool sawRejectedBroken: false
 
     Timer {
         id: driver
-        interval: 250
+        interval: 40
         repeat: true
         running: true
         onTriggered: {
-            step += 1;
-            if (step === 2) {
-                if (wp.current && wp.current.path === "__IMG_A__" && wp.activeTransition === null)
+            ticksInPhase += 1;
+            if (phase === "waitA") {
+                if (wp.current && wp.current.path === "__IMG_A__" && wp.activeTransition === null && wp.pending === null) {
                     sawSettledFirst = true;
-                wp.source = "__IMG_B__";
-            } else if (step === 3) {
-                if (wp.current && (wp.current.path === "__IMG_B__" || wp.pending !== null))
-                    sawTransitionToB = true;
-                // Trigger broken media mid-flight, then immediately interrupt with C.
-                wp.source = "__IMG_BAD__";
-                wp.source = "__IMG_C__";
-                sawMidInterruptToC = true;
-            } else if (step >= 10) {
+                    phase = "waitFxB";
+                    ticksInPhase = 0;
+                    wp.source = "__IMG_B__";
+                }
+            } else if (phase === "waitFxB") {
+                if (wp.activeTransition !== null && wp.current && wp.current.path === "__IMG_B__") {
+                    sawActiveFxB = true;
+                    wp.source = "__IMG_C__";
+                    sawInterruptToC = true;
+                    phase = "waitC";
+                    ticksInPhase = 0;
+                }
+            } else if (phase === "waitC") {
+                if (wp.current && wp.current.path === "__IMG_C__" && wp.activeTransition === null && wp.pending === null && wp.outgoingItem === null) {
+                    phase = "testBroken";
+                    ticksInPhase = 0;
+                    wp.source = "__IMG_BAD__";
+                }
+            } else if (phase === "testBroken") {
+                if (ticksInPhase >= 4 && wp.pending === null && wp.current && wp.current.path === "__IMG_C__" && wp.activeTransition === null && wp.outgoingItem === null) {
+                    sawRejectedBroken = true;
+                    driver.stop();
+                    console.info(
+                        "FREEZEOK first=" + sawSettledFirst
+                        + " fxB=" + sawActiveFxB
+                        + " intC=" + sawInterruptToC
+                        + " rejBad=" + sawRejectedBroken
+                        + " cur=" + wp.current.path
+                        + " pending=" + (wp.pending !== null)
+                        + " activeFx=" + (wp.activeTransition !== null)
+                        + " outgoing=" + (wp.outgoingItem !== null)
+                    );
+                    Qt.quit();
+                }
+            }
+            if (ticksInPhase > 150) {
                 driver.stop();
-                console.info(
-                    "FREEZEOK first=" + sawSettledFirst
-                    + " toB=" + sawTransitionToB
-                    + " intC=" + sawMidInterruptToC
-                    + " cur=" + (wp.current ? wp.current.path : "null")
-                    + " pending=" + (wp.pending !== null)
-                    + " activeFx=" + (wp.activeTransition !== null)
-                    + " outgoing=" + (wp.outgoingItem !== null)
-                );
+                console.error("TIMEOUT phase=" + phase + " cur=" + (wp.current ? wp.current.path : "null") + " pending=" + (wp.pending ? wp.pending.path : "null") + " fx=" + (wp.activeTransition !== null));
                 Qt.quit();
             }
         }
@@ -157,7 +178,7 @@ ShellRoot {
         (xdg / sub).mkdir(parents=True)
     (xdg / "rt").chmod(0o700)
     cfg = json.loads((ROOT / "config" / "shell.default.json").read_text())
-    cfg["background"]["wallpaperTransitionMs"] = 200
+    cfg["background"]["wallpaperTransitionMs"] = 500
     if reduced:
         cfg["appearance"]["reducedMotion"] = True
     (xdg / "config" / "hornero" / "shell.json").write_text(json.dumps(cfg))
@@ -175,8 +196,9 @@ ShellRoot {
         ["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
         capture_output=True, text=True, timeout=90, env=env, cwd=tmp_path)
     log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    assert proc.returncode == 0, f"qs exited with {proc.returncode}:\n{log[-2500:]}"
     expected = (
-        f"FREEZEOK first=true toB=true intC=true cur={img_c} pending=false activeFx=false outgoing=false"
+        f"FREEZEOK first=true fxB=true intC=true rejBad=true cur={img_c} pending=false activeFx=false outgoing=false"
     )
     assert expected in log, f"unexpected wallpaper freeze-frame trace:\n{log[-2500:]}"
     assert "Cannot create a component in an invalid context" not in log

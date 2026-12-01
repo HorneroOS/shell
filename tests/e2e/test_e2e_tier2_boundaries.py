@@ -11,7 +11,15 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageFilter
+
+try:
+    from PIL import Image, ImageFilter
+
+    _HAS_PIL = True
+except ImportError:  # ubuntu `tests` CI job has no Pillow
+    _HAS_PIL = False
+
+requires_pil = pytest.mark.skipif(not _HAS_PIL, reason="NOT RUN: Pillow (PIL) required")
 
 from qa_helpers import CTL, isolated_env
 from tests.e2e.conftest import (
@@ -1112,6 +1120,7 @@ def test_t2_f14_missing_scheme_json_falls_back_to_signal_night(e2e_shell_tree, t
 # ===========================================================================
 
 
+@requires_pil
 def test_t2_f15_pillow_non_blank_verifier_rejects_flat_image(tmp_path):
     flat = tmp_path / "flat.png"
     Image.new("RGB", (64, 64), (16, 20, 28)).save(flat)
@@ -1119,6 +1128,7 @@ def test_t2_f15_pillow_non_blank_verifier_rejects_flat_image(tmp_path):
         assert_image_non_blank(flat)
 
 
+@requires_pil
 def test_t2_f15_pillow_frame_delta_rejects_identical_frames(tmp_path):
     p1 = tmp_path / "a.png"
     p2 = tmp_path / "b.png"
@@ -1129,6 +1139,7 @@ def test_t2_f15_pillow_frame_delta_rejects_identical_frames(tmp_path):
         assert_frame_delta(p1, p2)
 
 
+@requires_pil
 def test_t2_f15_pillow_pixel_art_verifier_rejects_blurred_bilinear_image(tmp_path):
     sharp = tmp_path / "sharp.png"
     generate_pixel_art_sprite(sharp, grid_w=8, grid_h=8, scale=8)

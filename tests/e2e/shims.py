@@ -11,7 +11,10 @@ import stat
 import threading
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+# Pillow is imported lazily inside the image helpers below so that
+# pytest can collect this module on runners without Pillow installed
+# (the ubuntu `tests` CI job); image assertions then fail loudly at
+# call time instead of breaking collection for every E2E test.
 
 
 # ---------------------------------------------------------------------------
@@ -28,6 +31,8 @@ def generate_wallpaper_png(
     accent_rgb: tuple[int, int, int] = (242, 172, 82),
 ) -> Path:
     """Generate a valid deterministic PNG wallpaper with distinct gradient + accent bar."""
+    from PIL import Image, ImageDraw
+
     path.parent.mkdir(parents=True, exist_ok=True)
     im = Image.new("RGB", (width, height), top_rgb)
     draw = ImageDraw.Draw(im)
@@ -54,6 +59,8 @@ def generate_pixel_art_sprite(
     bg: tuple[int, int, int, int] = (27, 36, 48, 255),
 ) -> Path:
     """Generate a sharp checkerboard/step sprite PNG for pixelArt crispness tests."""
+    from PIL import Image, ImageDraw
+
     path.parent.mkdir(parents=True, exist_ok=True)
     im = Image.new("RGBA", (grid_w * scale, grid_h * scale), bg)
     draw = ImageDraw.Draw(im)
@@ -96,8 +103,10 @@ def write_wallpaper_corpus(walls_dir: Path) -> dict[str, Path]:
 # ---------------------------------------------------------------------------
 
 
-def assert_image_non_blank(png_path: Path, min_stddev: float = 2.0) -> Image.Image:
+def assert_image_non_blank(png_path: Path, min_stddev: float = 2.0):
     """Verify PNG exists, has non-zero dimensions, and is not a solid blank frame."""
+    from PIL import Image, ImageStat
+
     assert png_path.is_file() and png_path.stat().st_size > 0, f"missing/empty PNG: {png_path}"
     im = Image.open(png_path).convert("RGB")
     assert im.width >= 32 and im.height >= 32, f"unexpectedly tiny PNG {im.size}"
@@ -109,6 +118,8 @@ def assert_image_non_blank(png_path: Path, min_stddev: float = 2.0) -> Image.Ima
 
 def measure_luminance_stats(png_path: Path) -> dict[str, float]:
     """Compute mean/min/max/stddev relative luminance (0..255) on an offscreen PNG."""
+    from PIL import Image, ImageStat
+
     im = Image.open(png_path).convert("L")
     st = ImageStat.Stat(im)
     return {
@@ -121,6 +132,8 @@ def measure_luminance_stats(png_path: Path) -> dict[str, float]:
 
 def assert_frame_delta(png_a: Path, png_b: Path, min_diff_ratio: float = 0.002) -> float:
     """Assert two rendered PNG frames differ meaningfully (proves visual state update)."""
+    from PIL import Image, ImageChops
+
     im_a = Image.open(png_a).convert("RGB")
     im_b = Image.open(png_b).convert("RGB")
     assert im_a.size == im_b.size, f"frame size mismatch: {im_a.size} vs {im_b.size}"
@@ -137,6 +150,8 @@ def assert_frame_delta(png_a: Path, png_b: Path, min_diff_ratio: float = 0.002) 
 
 def assert_pixel_art_crisp(png_path: Path, bg_rgb: tuple[int, int, int], fg_rgb: tuple[int, int, int]) -> None:
     """Assert an upscaled pixel-art render stays crisp without intermediate blurred transition bands."""
+    from PIL import Image
+
     im = Image.open(png_path).convert("RGB")
     pixels = list(im.get_flattened_data()) if hasattr(im, "get_flattened_data") else list(im.getdata())
     # Count pixels that match either pure background, pure foreground, or a tight +/-12 quantization

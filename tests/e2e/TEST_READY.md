@@ -61,7 +61,15 @@ Fixes in this PR:
    `DisplayProfilesPanel 1.0` and `DisplaysPane 1.0` for the directory
    import, with the maintained regression contract in
    `tests/test_displays_profiles_panel_registration.py`.
-2. Flow 12 refuse-last re-adaptation: since #774 `visualOutputs` also
+2. CI collection: the ubuntu `tests` job installs no Pillow, so a
+   top-level `from PIL import ...` in `tests/e2e/shims.py` and
+   `test_e2e_tier2_boundaries.py` broke collection for the whole
+   suite (2 collection errors in CI). Pillow is now imported lazily
+   inside the image helpers, and the three Pillow-only tests skip
+   with `requires_pil` when it is absent (verified locally with a
+   simulated no-Pillow interpreter: 239 tests collected, 3 skipped;
+   the Arch `shell-load` job installs `python-pillow` and runs them).
+3. Flow 12 refuse-last re-adaptation: since #774 `visualOutputs` also
    joins backend-reported outputs, the single-active-display
    precondition now needs the backend to report no extra output
    beyond the screen. `run_qs_scene`/`prepare_e2e_env` thread an

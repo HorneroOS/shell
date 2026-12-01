@@ -7530,8 +7530,56 @@ Huella de la clave del autor: %3</translation>
         <translation>Wikimedia</translation>
     </message>
     <message>
+        <source>Open licenses</source>
+        <translation>Licencias abiertas</translation>
+    </message>
+    <message>
         <source>Wallhaven</source>
         <translation>Wallhaven</translation>
+    </message>
+    <message>
+        <source>Uploader terms</source>
+        <translation>Términos del autor</translation>
+    </message>
+    <message>
+        <source>Art Institute of Chicago</source>
+        <translation>Instituto de Arte de Chicago</translation>
+    </message>
+    <message>
+        <source>AIC</source>
+        <translation>AIC</translation>
+    </message>
+    <message>
+        <source>NASA</source>
+        <translation>NASA</translation>
+    </message>
+    <message>
+        <source>Public Domain</source>
+        <translation>Dominio público</translation>
+    </message>
+    <message>
+        <source>The Met</source>
+        <translation>The Met</translation>
+    </message>
+    <message>
+        <source>Met</source>
+        <translation>Met</translation>
+    </message>
+    <message>
+        <source>All CC0 / open</source>
+        <translation>Todo CC0 / abierto</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Todo</translation>
+    </message>
+    <message>
+        <source>CC0 / open</source>
+        <translation>CC0 / abierto</translation>
+    </message>
+    <message>
+        <source>Thumbnail cache failed.</source>
+        <translation>Falló la caché de miniaturas.</translation>
     </message>
     <message>
         <source>Remote discovery failed.</source>
@@ -10269,6 +10317,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Cycle remote discovery source</source>
         <translation>Cambiar fuente de búsqueda remota</translation>
+    </message>
+    <message>
+        <source>Discovery source license: %1</source>
+        <translation>Licencia de la fuente de descubrimiento: %1</translation>
     </message>
     <message>
         <source>Searching…</source>

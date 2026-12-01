@@ -34,9 +34,10 @@ Item {
     readonly property string lowerPath: entryPath.toLowerCase()
     readonly property bool isVideoEntry: !isRemote && Images.isVideo(lowerPath)
     readonly property string videoPosterPath: isVideoEntry ? (Wallpapers.videoPosterMap[entryPath] ?? "") : ""
+    property string proxiedThumbSource: ""
     readonly property string thumbSource: {
         if (isRemote)
-            return modelData?.thumbUrl || modelData?.url || "";
+            return proxiedThumbSource.startsWith("file://") ? proxiedThumbSource : "";
         if (!entryPath)
             return "";
         if (isVideoEntry)

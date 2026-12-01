@@ -33,6 +33,30 @@ function isSafeSourceUrl(rawUrl) {
     return hostRe.test(host);
 }
 
+var thumbAllowedHosts = [
+    "upload.wikimedia.org",
+    "w.wallhaven.cc",
+    "th.wallhaven.cc",
+    "www.artic.edu",
+    "images-assets.nasa.gov",
+    "images.metmuseum.org"
+];
+
+function urlHost(rawUrl) {
+    if (!isSafeSourceUrl(rawUrl))
+        return "";
+    var rest = rawUrl.slice(8);
+    var sepIdx = rest.search(/[/?#]/);
+    var authority = sepIdx >= 0 ? rest.slice(0, sepIdx) : rest;
+    var colonIdx = authority.indexOf(":");
+    return (colonIdx >= 0 ? authority.slice(0, colonIdx) : authority).toLowerCase();
+}
+
+function isAllowlistedThumbUrl(rawUrl) {
+    var host = urlHost(rawUrl);
+    return host !== "" && thumbAllowedHosts.indexOf(host) >= 0;
+}
+
 function accumulateWheelStep(accum, resetPhase, angleX, angleY, pixelX, pixelY) {
     let nextAccum = resetPhase ? 0 : Number(accum || 0);
     const raw = angleY !== 0

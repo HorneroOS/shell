@@ -358,7 +358,7 @@ Item {
         if (!dir)
             return [];
         return marketplace.screenshots.map(shot => ({
-            source: `file://${dir}/${shot.path}`,
+            source: typeof Plugins.fileUrl === "function" ? Plugins.fileUrl(`${dir}/${shot.path}`) : `file://${dir}/${shot.path}`,
             alt: shot.alt || qsTr("Screenshot of %1").arg(entry.name || entry.id)
         }));
     }
@@ -1738,10 +1738,10 @@ Item {
                             Flow {
                                 Layout.fillWidth: true
                                 spacing: Appearance.spacing.small
-                                visible: Store.screenshotSources(catRow.modelData, root.pluginParentDir(catRow.modelData.id), catRow.installed && root.pluginRootDir(catRow.modelData.id) !== "").length > 0
+                                visible: Store.screenshotSources(catRow.modelData, id => Plugins.payloadDir(id), catRow.installed && root.pluginRootDir(catRow.modelData.id) !== "", { systemRoots: Plugins.allowedSystemPluginRoots(), userRoot: Plugins.pluginsDir }).length > 0
 
                                 Repeater {
-                                    model: Store.screenshotSources(catRow.modelData, root.pluginParentDir(catRow.modelData.id), catRow.installed && root.pluginRootDir(catRow.modelData.id) !== "").slice(0, catRow.expanded ? 6 : 1)
+                                    model: Store.screenshotSources(catRow.modelData, id => Plugins.payloadDir(id), catRow.installed && root.pluginRootDir(catRow.modelData.id) !== "", { systemRoots: Plugins.allowedSystemPluginRoots(), userRoot: Plugins.pluginsDir }).slice(0, catRow.expanded ? 6 : 1)
 
                                     delegate: Image {
                                         required property var modelData

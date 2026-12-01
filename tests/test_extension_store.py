@@ -464,7 +464,6 @@ def test_screenshot_sources_strict_confinement_and_path_validation():
         "assets/..%2f..%2foutside.png",
         "assets/evil.svg#.png",
         "assets/evil.svg?.png",
-        "assets/my shot.png",
         "assets/shot.png#frag",
         "assets/shot.png?q=1",
     ]
@@ -483,7 +482,6 @@ def test_screenshot_sources_strict_confinement_and_path_validation():
         f"{plugins_dir}/foo/assets/evil.svg?.png",
         "/tmp/cache/evil.png#frag",
         "/tmp/cache/evil.png?v=1",
-        "/tmp/cache/my evil.png",
     ]
     assert run_js(
         "return screenshotSources(D.e, D.dir, false);",
@@ -498,7 +496,7 @@ def test_screenshot_sources_strict_confinement_and_path_validation():
     assert run_js(
         "return screenshotSources(D.e, D.dir, {installed: true});",
         {"e": entry, "dir": "/tmp/my plugins"},
-    ) == []
+    ) == [{"source": "file:///tmp/my%20plugins/foo/assets/shot.png", "alt": "Shot"}]
     assert run_js(
         "return screenshotSources(D.e, D.dir, {installed: true, path: '/usr/share/hornero/plugins/store/foo#bar'});",
         {"e": entry, "dir": plugins_dir},

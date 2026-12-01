@@ -126,6 +126,14 @@ Singleton {
     }
 
     readonly property string pluginsDir: `${Paths.data}/plugins`
+
+    function fileUrl(path: string): string {
+        return "file://" + String(path).split("/").map(seg => encodeURIComponent(seg)).join("/");
+    }
+
+    function allowedSystemPluginRoots(): var {
+        return root._allowedSystemPluginRoots();
+    }
     readonly property string systemPluginsDir: "/usr/share/hornero/plugins"
 
     function _validPluginId(id: var): bool {
@@ -137,7 +145,7 @@ Singleton {
     function _isCanonicalAbsPath(path: var): bool {
         if (typeof path !== "string" || path.length <= 1 || !path.startsWith("/") || path.endsWith("/"))
             return false;
-        if (path.includes("\\") || path.includes("//") || /[%#?\s\u0000-\u001f\u007f]/.test(path))
+        if (path.includes("\\") || path.includes("//") || /[%#?\t\n\r\f\v\u0000-\u001f\u007f]/.test(path))
             return false;
         const segments = path.split("/");
         for (let i = 1; i < segments.length; i++) {
@@ -152,7 +160,7 @@ Singleton {
             return false;
         if (path.startsWith("/") || path.endsWith("/"))
             return false;
-        if (!/^[A-Za-z0-9._\/-]+$/.test(path) || path.includes("//"))
+        if (!/^[A-Za-z0-9._\/ -]+$/.test(path) || path.includes("//"))
             return false;
         const segments = path.split("/");
         for (let i = 0; i < segments.length; i++) {
@@ -609,7 +617,7 @@ Singleton {
             return "";
         const entry = root.entryFor(id);
         const version = entry && typeof entry.version === "string" ? entry.version : "";
-        return `file://${dir}/${entrypoint}` + (version !== "" ? `?v=${encodeURIComponent(version)}` : "");
+        return root.fileUrl(`${dir}/${entrypoint}`) + (version !== "" ? `?v=${encodeURIComponent(version)}` : "");
     }
 
     // Live entry for one id (state, detail, trust, ...). Delegates built
@@ -1358,8 +1366,10 @@ Singleton {
         }
         for (const e of root.entries) {
             const pdir = root.payloadDir(e.id);
-            if (pdir !== "")
+            if (pdir !== "") {
                 text = text.split(`file://${pdir}/`).join("");
+                text = text.split(`${root.fileUrl(pdir)}/`).join("");
+            }
         }
         text = text.split(`file://${root.pluginsDir}/`).join("").split(`file://${root.systemPluginsDir}/store/`).join("");
         return text.replace(/\?v=[^:\s]*/g, "").replace(/\s+/g, " ").trim();

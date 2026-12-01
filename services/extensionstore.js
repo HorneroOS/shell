@@ -345,6 +345,10 @@ function costText(entry, telemetry, es) {
 var DEFAULT_SYSTEM_PLUGIN_ROOTS = ["/usr/share/hornero/plugins", "/usr/local/share/hornero/plugins"];
 var SCREENSHOT_IMAGE_EXT = /\.(?:png|jpg|jpeg|webp)$/i;
 
+function _fileUrl(path) {
+    return "file://" + String(path).split("/").map(function (seg) { return encodeURIComponent(seg); }).join("/");
+}
+
 function _validPluginId(id) {
     return typeof id === "string" && id.length > 0 && id !== "." && id !== ".."
         && id.indexOf("/") < 0 && id.indexOf("\\") < 0 && id.indexOf("..") < 0
@@ -354,7 +358,7 @@ function _validPluginId(id) {
 function _isCanonicalAbsPath(path) {
     if (typeof path !== "string" || path.length <= 1 || path.charAt(0) !== "/" || path.charAt(path.length - 1) === "/")
         return false;
-    if (path.indexOf("\\") >= 0 || path.indexOf("//") >= 0 || /[%#?\s\u0000-\u001f\u007f]/.test(path))
+    if (path.indexOf("\\") >= 0 || path.indexOf("//") >= 0 || /[%#?\t\n\r\f\v\u0000-\u001f\u007f]/.test(path))
         return false;
     var segments = path.split("/");
     for (var i = 1; i < segments.length; i++) {
@@ -377,7 +381,7 @@ function _isSafeScreenshotRelPath(path) {
         return false;
     if (path.charAt(0) === "/" || path.charAt(path.length - 1) === "/")
         return false;
-    if (!/^[A-Za-z0-9._\/-]+$/.test(path) || path.indexOf("//") >= 0)
+    if (!/^[A-Za-z0-9._ \/-]+$/.test(path) || path.indexOf("//") >= 0)
         return false;
     var segments = path.split("/");
     for (var i = 0; i < segments.length; i++) {
@@ -435,7 +439,7 @@ function screenshotSources(catalogueEntry, pluginsDirOrResolver, installed, allo
     var out = [];
     asArray(e.screenshot_files).forEach(function (s) {
         if (s && _isSafeScreenshotFile(s.file))
-            out.push({ source: "file://" + s.file, alt: String(s.alt || e.name || e.id || "") });
+            out.push({ source: _fileUrl(s.file), alt: String(s.alt || e.name || e.id || "") });
     });
     var allowedSystemRoots = undefined;
     var explicitUserRoot = "";
@@ -480,7 +484,7 @@ function screenshotSources(catalogueEntry, pluginsDirOrResolver, installed, allo
         if (baseDir !== "") {
             asArray(e.marketplace.screenshots).forEach(function (s) {
                 if (s && _isSafeScreenshotRelPath(s.path))
-                    out.push({ source: "file://" + baseDir + "/" + s.path, alt: String(s.alt || e.name || e.id || "") });
+                    out.push({ source: _fileUrl(baseDir + "/" + s.path), alt: String(s.alt || e.name || e.id || "") });
             });
         }
     }

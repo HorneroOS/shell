@@ -65,14 +65,6 @@ FATAL_QML_RE = re.compile(
     r"Failed to load configuration|Cannot assign to non-existent|"
     r"Type \S+ unavailable|is not a type)"
 )
-# Escalated upstream shell bug in modules/plugins/PluginBarWidgets.qml:133
-# (Qt.callLater(root.replan) invoked with null Overflow JS library when an
-# ExtensionsIsland registers an overflow sink on multi-island presets).
-# Qt builds word the same TypeError two ways ("Cannot call method" vs
-# "Cannot read property"); both spellings denote this exact known bug.
-KNOWN_BAR_OVERFLOW_CALL_LATER_RE = re.compile(
-    r"@modules/plugins/PluginBarWidgets\.qml\[133:-1\]: TypeError: Cannot (?:call method|read property) 'plan' of null"
-)
 # Escalated upstream shell bug in components/placement/AnchoredSurface.qml:84/305
 # (onPlacementChanged mutates root._lastSide synchronously while placement binds
 # to previousSide: root._lastSide when WeatherPopout resizes asynchronously).
@@ -459,7 +451,6 @@ def run_qs_scene(
         bad = [
             ln for idx, ln in enumerate(log_lines)
             if FATAL_QML_RE.search(ln)
-            and not KNOWN_BAR_OVERFLOW_CALL_LATER_RE.search(ln)
             and not KNOWN_ANCHORED_PLACEMENT_LOOP_RE.search(
                 ln + ("\n" + log_lines[idx + 1] if idx + 1 < len(log_lines) else "")
             )

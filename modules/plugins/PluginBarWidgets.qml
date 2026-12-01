@@ -101,7 +101,7 @@ Repeater {
     // overflows (it collapses behind its chevron instead).
     readonly property bool canOverflow: root.section !== "end" && Plugins.hasOverflowSink(root.barKey)
     readonly property real barMain: root.vertical ? (Window.window?.height ?? 0) : (Window.window?.width ?? 0)
-    readonly property real budget: root.canOverflow ? Overflow.budgetFor(root.barMain, Config.bar.extensions.sectionBudget) : 0
+    readonly property real budget: root.canOverflow && Overflow && typeof Overflow.budgetFor === "function" ? Overflow.budgetFor(root.barMain, Config.bar.extensions.sectionBudget) : 0
     readonly property int itemGap: 6
     // Extra room an overflowed indicator needs before it moves back, so a
     // bar resized around a threshold does not destroy and recreate plugin
@@ -110,6 +110,8 @@ Repeater {
     property var overflowIds: []
 
     function replan(): void {
+        if (!Overflow || typeof Overflow.plan !== "function")
+            return;
         const items = [];
         for (let i = 0; i < root.count; i++) {
             const d = root.itemAt(i);

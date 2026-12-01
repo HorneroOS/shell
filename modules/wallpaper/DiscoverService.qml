@@ -13,8 +13,12 @@ Item {
     id: service
 
     readonly property var sources: [
-        { id: "wikimedia", label: qsTr("Wikimedia"), shortLabel: qsTr("Wikimedia") },
-        { id: "wallhaven", label: qsTr("Wallhaven"), shortLabel: qsTr("Wallhaven") }
+        { id: "wikimedia", label: qsTr("Wikimedia"), shortLabel: qsTr("Wikimedia"), license: qsTr("Open licenses") },
+        { id: "wallhaven", label: qsTr("Wallhaven"), shortLabel: qsTr("Wallhaven"), license: qsTr("Uploader terms") },
+        { id: "aic", label: qsTr("Art Institute of Chicago"), shortLabel: qsTr("AIC"), license: "CC0 1.0" },
+        { id: "nasa", label: qsTr("NASA"), shortLabel: qsTr("NASA"), license: qsTr("Public Domain") },
+        { id: "met", label: qsTr("The Met"), shortLabel: qsTr("Met"), license: "CC0 1.0" },
+        { id: "all", label: qsTr("All CC0 / open"), shortLabel: qsTr("All"), license: qsTr("CC0 / open") }
     ]
 
     property string activeSource: "wikimedia"
@@ -27,9 +31,13 @@ Item {
     property real pendingOriginY: 0.5
     property int _discoverSeq: 0
     property int _downloadSeq: 0
+    property var thumbCache: ({})
+    property var thumbPending: ({})
+    property var _thumbQueue: []
 
     signal downloadCompleted(string localPath, real originX, real originY)
     signal resultsUpdated()
+    signal thumbReady(string url, string localPath)
 
     visible: false
     width: 0
@@ -37,6 +45,62 @@ Item {
 
     function isSafeSourceUrl(url: string): bool {
         return DiscoverHelpers.isSafeSourceUrl(url);
+    }
+
+    function sourceLicense(sourceId: string): string {
+        for (let i = 0; i < sources.length; i++) {
+            if (sources[i].id === sourceId)
+                return sources[i].license || "";
+        }
+        return "";
+    }
+
+    function isAllowlistedThumbUrl(url: string): bool {
+        return DiscoverHelpers.isAllowlistedThumbUrl(url);
+    }
+
+    function thumbLocalSource(url: string): string {
+        const p = thumbCache[url] || "";
+        return p ? `file://${p}` : "";
+    }
+
+    function parseThumbEnvelope(rawStdout: string): var {
+        const raw = String(rawStdout || "").trim();
+        if (!raw)
+            return { ok: false, error: qsTr("Thumbnail cache failed."), path: "" };
+        try {
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || parsed.ok === false)
+                return { ok: false, error: qsTr("Thumbnail cache failed."), path: "" };
+            const candidate = parsed?.data?.path ?? parsed?.path ?? "";
+            const p = typeof candidate === "string" ? candidate.trim() : "";
+            if (!p.startsWith("/") || p.includes("\n") || p.includes("\r"))
+                return { ok: false, error: qsTr("Thumbnail cache failed."), path: "" };
+            return { ok: true, error: "", path: p };
+        } catch (e) {
+            return { ok: false, error: qsTr("Thumbnail cache failed."), path: "" };
+        }
+    }
+
+    function ensureThumb(url: string): void {
+        if (!DiscoverHelpers.isAllowlistedThumbUrl(url))
+            return;
+        if (thumbCache[url] || thumbPending[url] || _thumbQueue.indexOf(url) >= 0)
+            return;
+        _thumbQueue = _thumbQueue.concat([url]);
+        _pumpThumb();
+    }
+
+    function _pumpThumb(): void {
+        if (thumbProc.running || _thumbQueue.length === 0)
+            return;
+        const next = _thumbQueue[0];
+        _thumbQueue = _thumbQueue.slice(1);
+        const pending = Object.assign({}, thumbPending);
+        pending[next] = true;
+        thumbPending = pending;
+        thumbProc.targetUrl = next;
+        thumbProc.running = true;
     }
 
     function sourceLabel(sourceId: string): string {
@@ -234,6 +298,9 @@ Item {
     function cancelAll(): void {
         cancelSearch();
         cancelDownload();
+        _thumbQueue = [];
+        thumbPending = ({});
+        thumbProc.running = false;
     }
 
     function download(entry: var, nx: real, ny: real): void {
@@ -313,6 +380,35 @@ Item {
             }
             service.results = res.items;
             service.resultsUpdated();
+            for (let i = 0; i < res.items.length; i++)
+                service.ensureThumb(res.items[i].thumbUrl || res.items[i].url || "");
+        }
+    }
+
+    Process {
+        id: thumbProc
+
+        property string targetUrl: ""
+
+        command: ["horneroctl", "--json", "wallpaper", "thumb", thumbProc.targetUrl]
+        running: false
+        stdout: StdioCollector { id: thumbStdout }
+        stderr: StdioCollector { id: thumbStderr }
+        onExited: (exitCode, exitStatus) => {
+            const url = thumbProc.targetUrl;
+            const pending = Object.assign({}, service.thumbPending);
+            delete pending[url];
+            service.thumbPending = pending;
+            if (exitCode === 0) {
+                const res = service.parseThumbEnvelope(thumbStdout.text);
+                if (res.ok && res.path) {
+                    const cache = Object.assign({}, service.thumbCache);
+                    cache[url] = res.path;
+                    service.thumbCache = cache;
+                    service.thumbReady(url, res.path);
+                }
+            }
+            service._pumpThumb();
         }
     }
 

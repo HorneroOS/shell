@@ -263,7 +263,27 @@ FocusScope {
     }
 
     function submitDiscover(query: string): void {
+        discoverDebounce.stop();
         discoverService.search(query, discoverService.activeSource);
+    }
+
+    Timer {
+        id: discoverDebounce
+
+        interval: 400
+        repeat: false
+        onTriggered: {
+            const q = gallery.searchQuery.trim();
+            if (gallery.sourceTab === "discover" && q.length >= 2 && q !== discoverService.lastQuery)
+                discoverService.search(q, discoverService.activeSource);
+        }
+    }
+
+    onSearchQueryChanged: {
+        if (sourceTab === "discover" && searchQuery.trim().length >= 2)
+            discoverDebounce.restart();
+        else
+            discoverDebounce.stop();
     }
 
     function startRemoteDownload(entry: var, nx: real, ny: real): void {
@@ -544,6 +564,7 @@ FocusScope {
                             isCurrent: !ribbonSlot.modelData.isRemote && ribbonSlot.modelData.path === gallery.activeAppliedPath
                             isFavorite: !ribbonSlot.modelData.isRemote && Wallpapers.isFavorite(ribbonSlot.modelData.path)
                             isDownloading: ribbonSlot.modelData.isRemote && discoverService.downloadingUrl === (ribbonSlot.modelData.url || ribbonSlot.modelData.thumbUrl)
+                            proxiedThumbSource: ribbonSlot.modelData.isRemote ? discoverService.thumbLocalSource(ribbonSlot.modelData.thumbUrl || ribbonSlot.modelData.url || "") : ""
                             carouselMode: true
                             suppressFocusReport: gallery._preservePointerMode
                             cardWidth: gallery.cardWidth
@@ -648,6 +669,7 @@ FocusScope {
                         isCurrent: !gridSlot.modelData.isRemote && gridSlot.modelData.path === gallery.activeAppliedPath
                         isFavorite: !gridSlot.modelData.isRemote && Wallpapers.isFavorite(gridSlot.modelData.path)
                         isDownloading: gridSlot.modelData.isRemote && discoverService.downloadingUrl === (gridSlot.modelData.url || gridSlot.modelData.thumbUrl)
+                        proxiedThumbSource: gridSlot.modelData.isRemote ? discoverService.thumbLocalSource(gridSlot.modelData.thumbUrl || gridSlot.modelData.url || "") : ""
                         carouselMode: false
                         suppressFocusReport: gallery._preservePointerMode
                         cardWidth: Math.max(160, Math.min(gallery.cardWidth, gridView.cellWidth - Appearance.spacing.normal))
@@ -732,7 +754,7 @@ FocusScope {
                     readonly property bool isFavorite: !isRemote && Wallpapers.isFavorite(entryPath)
                     readonly property string thumbSrc: {
                         if (isRemote)
-                            return modelData?.thumbUrl || modelData?.url || "";
+                            return discoverService.thumbLocalSource(modelData?.thumbUrl || modelData?.url || "");
                         if (!entryPath)
                             return "";
                         if (isVideoEntry)
@@ -1023,6 +1045,7 @@ FocusScope {
         targetMonitor: gallery.targetMonitor
         discoverSource: discoverService.activeSource
         discoverSourceLabel: discoverService.sourceLabel(discoverService.activeSource)
+        discoverSourceLicense: discoverService.sourceLicense(discoverService.activeSource)
         discoverLoading: discoverService.loading
         downloadingUrl: discoverService.downloadingUrl
         discoverError: discoverService.error

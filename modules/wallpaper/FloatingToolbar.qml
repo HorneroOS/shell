@@ -22,6 +22,7 @@ Item {
     property string targetMonitor: "" // "" = all monitors, else screen.name
     property string discoverSource: "wikimedia" // "wikimedia" | "wallhaven" | ...
     property string discoverSourceLabel: qsTr("Wikimedia")
+    property string discoverSourceLicense: ""
     property bool discoverLoading: false
     property string downloadingUrl: ""
     property string discoverError: ""
@@ -542,6 +543,14 @@ Item {
                     verticalPadding: Appearance.padding.small
                     Accessible.name: qsTr("Cycle remote discovery source")
                     onClicked: toolbar.cycleDiscoverSourceRequested()
+                }
+
+                StyledText {
+                    visible: toolbar.discoverSourceLicense !== ""
+                    text: toolbar.discoverSourceLicense
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.small
+                    Accessible.name: qsTr("Discovery source license: %1").arg(toolbar.discoverSourceLicense)
                 }
 
                 IconTextButton {

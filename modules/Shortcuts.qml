@@ -1,3 +1,4 @@
+import "popoutlookup.js" as PopoutLookup
 import qs.components.misc
 import qs.modules.apps
 import qs.modules.controlcenter
@@ -270,66 +271,7 @@ Scope {
     }
 
     function _findPopoutAnchor(barSet: var, name: string): var {
-        const bars = barSet?.bars ?? [];
-        const targetMap = ({
-                "activewindow": "activeWindow",
-                "clock": "clock",
-                "weather": "weather"
-            });
-        const statusNames = ["network", "ethernet", "bluetooth", "audio", "battery", "kblayout", "lockstatus"];
-        let fallbackOwner = null;
-        let fallbackAnchor = null;
-
-        for (const bw of bars) {
-            let barItem = null;
-            for (const ch of (bw?.children ?? [])) {
-                if (ch && "item" in ch && ch.item && "surfaceOwner" in ch.item && typeof ch.item.allGroups === "function") {
-                    barItem = ch.item;
-                    break;
-                }
-            }
-            if (!barItem)
-                continue;
-            if (!fallbackOwner && bw.visible) {
-                fallbackOwner = barItem.surfaceOwner;
-                fallbackAnchor = barItem.visualItem ?? bw;
-            }
-            const groups = barItem.allGroups();
-            for (const g of groups) {
-                const children = g?.layout?.children ?? [];
-                for (const loader of children) {
-                    if (!loader)
-                        continue;
-                    if (statusNames.includes(name) && loader.id === "statusIcons" && loader.item) {
-                        const grid = loader.item.items;
-                        if (grid) {
-                            for (const trigger of grid.children) {
-                                if (trigger && trigger.name === name && trigger.visible)
-                                    return { anchor: trigger, owner: barItem.surfaceOwner };
-                            }
-                        }
-                        if (loader.visible && loader.item) {
-                            fallbackAnchor = loader.item;
-                            fallbackOwner = barItem.surfaceOwner;
-                        }
-                    } else if (targetMap[name] && loader.id === targetMap[name] && loader.item) {
-                        if (loader.visible)
-                            return { anchor: loader.item, owner: barItem.surfaceOwner };
-                        if (!fallbackAnchor) {
-                            fallbackAnchor = loader.item;
-                            fallbackOwner = barItem.surfaceOwner;
-                        }
-                    } else if (name === "battery" && loader.id === "battery" && loader.item && loader.visible) {
-                        return { anchor: loader.item, owner: barItem.surfaceOwner };
-                    } else if (name === "kblayout" && loader.id === "kbLayout" && loader.item && loader.visible) {
-                        return { anchor: loader.item, owner: barItem.surfaceOwner };
-                    }
-                }
-            }
-        }
-        if (fallbackAnchor && fallbackOwner)
-            return { anchor: fallbackAnchor, owner: fallbackOwner };
-        return null;
+        return PopoutLookup.findPopoutAnchor(barSet, name);
     }
 
     IpcHandler {

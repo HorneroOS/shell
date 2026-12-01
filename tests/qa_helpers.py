@@ -32,6 +32,29 @@ SAFE_READ_LEAVES = [
     ["system", "info"],
 ]
 
+# Living Desktop read leaves introduced in hornero#519 (newer than 0.2.1).
+# Checked dynamically via ctl_supports_subcommand() so 0.2.1 hosts do not fail.
+LIVING_READ_LEAVES = [
+    ["audio", "eq", "status"],
+    ["capture", "ocr-langs"],
+    ["plugin", "composition"],
+    ["wallpaper", "discover", "--dry-run", "mountain"],
+]
+
+
+def ctl_supports_subcommand(subcmd: str, env: dict | None = None) -> bool:
+    """Return True if the installed horneroctl binary advertises `subcmd`."""
+    if not CTL:
+        return False
+    proc = subprocess.run(
+        [CTL, subcmd, "--help"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env or dict(os.environ),
+    )
+    return proc.returncode == 0
+
 ENVELOPE_KEYS = {"command", "ok", "message", "data"}
 
 

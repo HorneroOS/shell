@@ -49,9 +49,12 @@ Popup {
     // and closes exactly like native popouts. Elsewhere (dashboard, desktop)
     // it stays a regular anchored popover.
     property var hostPopout: null
+    property bool _destroyed: false
     readonly property bool hosted: root.hostPopout !== null
     // True while the native popout shows this content (bar hosts only).
     readonly property bool hostOpen: root.hosted && root.hostPopout.hostPopoutOpen === true
+
+    Component.onDestruction: root._destroyed = true
 
     function _findHostPopout(): var {
         let p = root.target;
@@ -64,6 +67,8 @@ Popup {
     }
 
     function _attachHost(): void {
+        if (root._destroyed)
+            return;
         const host = root._findHostPopout();
         if (!host || host === root.hostPopout)
             return;

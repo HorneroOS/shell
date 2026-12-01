@@ -360,6 +360,8 @@ Singleton {
     FileView {
         id: ledgerFile
 
+        // Optional ledger: missing on fresh profile is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.statePath
         watchChanges: false
         onLoaded: {

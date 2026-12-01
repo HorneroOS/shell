@@ -97,6 +97,8 @@ StyledRect {
     FileView {
         id: notesFile
 
+        // Optional state file: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.notesPath
         watchChanges: false
         onLoaded: {

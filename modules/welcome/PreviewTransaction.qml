@@ -254,12 +254,16 @@ Singleton {
     FileView {
         id: txFile
 
+        // Optional crash-recovery state: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.txFilePath
         onLoaded: {
             root._tx = TxModel.parse(text());
             root.ready = true;
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read ${root.txFilePath}: ${FileViewError.toString(err)}`);
             root._tx = TxModel.createInitialTx();
             root.ready = true;
         }
@@ -268,10 +272,16 @@ Singleton {
     FileView {
         id: presetPointerFile
 
+        // Optional preset pointer: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: `${Paths.state}/current-shell-preset`
         watchChanges: true
         onFileChanged: reload()
         onLoaded: root.currentLayoutPreset = text().trim()
-        onLoadFailed: root.currentLayoutPreset = ""
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read preset pointer: ${FileViewError.toString(err)}`);
+            root.currentLayoutPreset = "";
+        }
     }
 }

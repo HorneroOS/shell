@@ -87,10 +87,24 @@ Singleton {
 
 
     function _loadNotifs(rawText: string): void {
-        const data = JSON.parse(rawText);
-        for (const notif of data)
-            root.list.push(notifComp.createObject(root, notif));
-        root.list.sort((a, b) => b.time - a.time);
+        try {
+            const data = JSON.parse(rawText);
+            if (Array.isArray(data)) {
+                const items = [];
+                for (const notif of data) {
+                    const obj = notifComp.createObject(root, notif);
+                    if (obj)
+                        items.push(obj);
+                }
+                const merged = root.list.concat(items);
+                merged.sort((a, b) => b.time - a.time);
+                for (const extra of merged.slice(root.maxListSize))
+                    extra.destroy();
+                root.list = merged.slice(0, root.maxListSize);
+            }
+        } catch (e) {
+            console.warn("Notifications: ignoring unreadable history:", e);
+        }
         root.loaded = true;
     }
 
@@ -332,6 +346,10 @@ Singleton {
 
                 Image {
                     function tryCache(): void {
+                        if (status === Image.Error) {
+                            notif.dummyImageLoader.active = false;
+                            return;
+                        }
                         if (status !== Image.Ready || width != Config.notifs.sizes.image || height != Config.notifs.sizes.image)
                             return;
 

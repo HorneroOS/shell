@@ -115,7 +115,13 @@ ClippingRectangle {
         // otherwise paint over the next pane's header (shell#650).
         clip: true
 
+        property bool _destroyed: false
+
+        Component.onDestruction: _destroyed = true
+
         function updateActive(): void {
+            if (pane._destroyed)
+                return;
             const diff = Math.abs(root.session.activeIndex - pane.paneIndex);
             const isActivePane = diff === 0;
             const warmIndex = PaneRegistry.getIndexByLabel(root.session.warmLabel || "");

@@ -23,6 +23,7 @@ Item {
     property string _loadedSource: ""
     property string _pendingSource: ""
     property bool completed: false
+    property bool _destroyed: false
 
     // User choice (Appearance > Background): crop (factory), fit, stretch, center.
     readonly property string fit: ["crop", "fit", "stretch", "center"].includes(Config.background.wallpaperFit) ? Config.background.wallpaperFit : "crop"
@@ -69,7 +70,7 @@ Item {
     }
 
     function _createLayerItem(path: string): var {
-        if (!path)
+        if (root._destroyed || !path)
             return null;
         if (Images.isVideo(String(path).toLowerCase()))
             return videoComp.createObject(root, { path: path });
@@ -92,7 +93,10 @@ Item {
             root.pending = null;
             root._pendingSource = "";
         }
-        Qt.callLater(() => root._destroyLayerItem(item));
+        Qt.callLater(() => {
+            if (root && !root._destroyed)
+                root._destroyLayerItem(item);
+        });
     }
 
     function _finishTransition(expectedFx = undefined): void {
@@ -129,7 +133,7 @@ Item {
     }
 
     function _beginTransition(nextItem: var): void {
-        if (!nextItem)
+        if (root._destroyed || !nextItem)
             return;
         // First wallpaper load on startup: settle directly with no transition shader.
         if (!current) {
@@ -174,8 +178,11 @@ Item {
         // Keep static source textures frozen during Signal palette tweens so
         // dynamic theming and GPU reveal never contend for FBO updates.
         const themeTweening = Signal.transitionActive || ChromaticPreview.applying;
+        // Freeze-frame anti-flicker: hold oldItem frozen & visible on top (z: 1)
+        // while nextItem sits ready behind (z: 0, opacity: 1) so ShaderEffectSource
+        // captures both FBOs cleanly before revealing the shader transition.
         outgoingItem = oldItem;
-        oldItem.z = 0;
+        oldItem.z = 1;
         oldItem.opacity = 1;
         nextItem.z = 0;
         nextItem.opacity = 1;
@@ -194,6 +201,8 @@ Item {
     }
 
     function _loadSource(nextSource: string): void {
+        if (root._destroyed)
+            return;
         if (!nextSource) {
             _finishTransition();
             if (pending) {
@@ -221,6 +230,8 @@ Item {
 
         _pendingSource = nextSource;
         const item = _createLayerItem(nextSource);
+        if (item)
+            item.z = -1;
         pending = item;
         if (item && item.isReady)
             _beginTransition(item);
@@ -229,7 +240,7 @@ Item {
     }
 
     onSourceChanged: {
-        if (completed)
+        if (completed && !root._destroyed)
             _loadSource(source);
     }
 
@@ -237,13 +248,14 @@ Item {
         completed = true;
         if (source) {
             Qt.callLater(() => {
-                if (source && !current && !pending)
+                if (root && !root._destroyed && source && !current && !pending)
                     _loadSource(source);
             });
         }
     }
 
     Component.onDestruction: {
+        _destroyed = true;
         _finishTransition();
         if (pending) {
             _destroyLayerItem(pending);
@@ -350,6 +362,9 @@ Item {
     }
 
     // ── Single-pass GPU wallpaper transition overlay (destroyed on finish) ──
+    // Freeze-frame anti-flicker: keeps outgoing frame visible while both
+    // ShaderEffectSource textures settle for up to 2 rendered frames, then
+    // locks static textures (`live: false`) and runs the GPU reveal.
     Component {
         id: shaderTransitionComp
 
@@ -366,31 +381,71 @@ Item {
             property int revealMs: 600
             property bool useEnterCurve: false
 
+            property bool _stopped: false
+            property bool _settling: true
+            property bool frameReady: false
+            property int _settleFrames: 0
+
             property real progress: 0.0
             readonly property real aspect: width > 0 && height > 0 ? width / height : 1.0
             readonly property real feather: transitionMode === 3 ? 0.0 : transitionMode === 4 ? 0.04 : 0.08
             readonly property real mode: transitionMode
 
             property var fromTex: ShaderEffectSource {
-                sourceItem: fx.fromItem
-                hideSource: true
-                live: fx.liveFrom
+                sourceItem: fx._stopped ? null : fx.fromItem
+                hideSource: fx.frameReady
+                live: !fx._stopped && (!fx.frameReady || fx.liveFrom)
                 smooth: true
             }
 
             property var toTex: ShaderEffectSource {
-                sourceItem: fx.toItem
-                hideSource: true
-                live: fx.liveTo
+                sourceItem: fx._stopped ? null : fx.toItem
+                hideSource: fx.frameReady
+                live: !fx._stopped && (!fx.frameReady || fx.liveTo)
                 smooth: true
             }
 
             anchors.fill: parent
             z: 5
+            opacity: fx.frameReady ? 1 : 0
             fragmentShader: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/shaders/wallpapertransition.frag.qsb`)
 
             function stopTransition(): void {
+                fx._stopped = true;
+                fx._settling = false;
+                settleSafety.stop();
                 revealAnim.stop();
+                fromTex.live = false;
+                toTex.live = false;
+                fromTex.sourceItem = null;
+                toTex.sourceItem = null;
+            }
+
+            FrameAnimation {
+                id: settleFrames
+
+                running: fx._settling && !fx._stopped && !Appearance.anim.reduced
+                onTriggered: {
+                    fx._settleFrames += 1;
+                    if (fx._settleFrames >= 2) {
+                        fx._settling = false;
+                        fx.frameReady = true;
+                    }
+                }
+            }
+
+            Timer {
+                id: settleSafety
+
+                interval: 80
+                repeat: false
+                running: fx._settling && !fx._stopped
+                onTriggered: {
+                    if (!fx._stopped && !fx.frameReady) {
+                        fx._settling = false;
+                        fx.frameReady = true;
+                    }
+                }
             }
 
             NumberAnimation {
@@ -403,7 +458,7 @@ Item {
                 duration: Math.max(1, fx.revealMs)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: fx.useEnterCurve ? Appearance.anim.curves.enter : Appearance.anim.curves.sweep
-                running: true
+                running: fx.frameReady && !fx._stopped
                 onFinished: root._finishTransition(fx)
             }
         }
@@ -520,7 +575,7 @@ Item {
                             const p = vidRoot.path;
                             vidRoot.path = "";
                             Qt.callLater(() => {
-                                if (!vidRoot.codecFailed) {
+                                if (root && !root._destroyed && vidRoot && !vidRoot.codecFailed) {
                                     vidRoot.path = p;
                                     if (!player.isCovered)
                                         player.play();
@@ -536,7 +591,10 @@ Item {
                         if (root.pending === vidRoot) {
                             root.pending = null;
                             root._pendingSource = "";
-                            Qt.callLater(() => root._destroyLayerItem(vidRoot));
+                            Qt.callLater(() => {
+                                if (root && !root._destroyed)
+                                    root._destroyLayerItem(vidRoot);
+                            });
                         }
                     }
                 }
@@ -545,7 +603,7 @@ Item {
                     play();
                     if (isCovered) {
                         Qt.callLater(() => {
-                            if (isCovered)
+                            if (vidRoot && isCovered)
                                 pause();
                         });
                     }
@@ -608,11 +666,20 @@ Item {
 
             anchors.fill: parent
             asynchronous: true
+            cache: false
             fillMode: root.imageFill
             source: path ? path : ""
             playing: true
             opacity: 0
 
+            onIsReadyChanged: {
+                if (isReady && root.pending === animImg)
+                    root._beginTransition(animImg);
+            }
+            onIsFailedChanged: {
+                if (isFailed && root.pending === animImg)
+                    root._rejectPendingItem(animImg, "Wallpaper: failed to load animated image");
+            }
             onStatusChanged: {
                 if (root.pending !== animImg)
                     return;
@@ -636,13 +703,23 @@ Item {
             readonly property bool isFailed: status === Image.Error || (status === Image.Ready && (implicitWidth <= 0 || implicitHeight <= 0))
 
             function releaseMedia(): void {
+                img.path = "";
                 img.source = "";
             }
 
             anchors.fill: parent
+            cache: false
             fillMode: root.imageFill
             opacity: 0
 
+            onIsReadyChanged: {
+                if (isReady && root.pending === img)
+                    root._beginTransition(img);
+            }
+            onIsFailedChanged: {
+                if (isFailed && root.pending === img)
+                    root._rejectPendingItem(img, "Wallpaper: failed to load image");
+            }
             onStatusChanged: {
                 if (root.pending !== img)
                     return;

@@ -215,6 +215,8 @@ Singleton {
     FileView {
         id: configFile
 
+        // Optional state file: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.configPath
         watchChanges: false
         onLoaded: {
@@ -228,13 +230,17 @@ Singleton {
             } catch (e) {
             }
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[lyrics] could not read ${root.configPath}: ${FileViewError.toString(err)}`);
         }
     }
 
     FileView {
         id: sidecarFile
 
+        // Optional sidecar .lrc: missing falls back to cache / online.
+        printErrors: false
         path: root.sidecarPath
         watchChanges: false
         onLoaded: {
@@ -251,7 +257,9 @@ Singleton {
                 root._tryCacheOrOnline(gen);
             }
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[lyrics] could not read ${root.sidecarPath}: ${FileViewError.toString(err)}`);
             root._sidecarChecked = true;
             root._tryCacheOrOnline(root._gen);
         }
@@ -260,6 +268,8 @@ Singleton {
     FileView {
         id: cacheFile
 
+        // Optional cache entry: missing falls back to online / unavailable.
+        printErrors: false
         path: root.cachePath
         watchChanges: false
         onLoaded: {
@@ -271,7 +281,9 @@ Singleton {
             else
                 root._tryOnline(gen);
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[lyrics] could not read ${root.cachePath}: ${FileViewError.toString(err)}`);
             root._cacheChecked = true;
             root._tryOnline(root._gen);
         }

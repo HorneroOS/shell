@@ -80,6 +80,25 @@ to cover:
 | Outputs | enumerate, focused output, screen mapping | Hotplug and scaling behavior must be stated. |
 | Session | launch, lock, idle, screenshot, screencast | Niri alone reports open screencast sessions to the bar; never claim capture-state support for an adapter that does not expose it. |
 
+## Modular facade (M7.2)
+
+`services/Compositor.qml` is a facade delegating to
+`services/compositor/{HyprBackend,NiriBackend,MangoBackend,I3Backend,LabwcBackend}.qml`
+with canonical `backendId`
+(`hyprland|niri|mango|sway|scroll|miracle|labwc|unknown`) and a canonical
+`supports(cap)` map (`workspaces`, `tags`, `specialWorkspaces`, `scratchpad`,
+`overview`, `windowGeometry`, `focusedWindowRect`, `keyboardLayoutRead`,
+`keyboardLayoutSwitch`, `dpms`, `gamma`, `outputManagement`, `windowRules`,
+`compositorTuning`, `extWorkspace`). Detection reads `/proc/net/unix` once at
+startup (socket hint, never overriding a live Niri/Hyprland session) and then
+falls back to liveness-verified env vars (`test -S` / `ps` comm, one-shot, no
+polling). Hyprland and Niri keep full parity through their existing services.
+Mango, Sway, Scroll, Miracle and labwc currently report structured
+`unavailable(cap)` states and fabricate no workspaces or windows until their
+IPC streams are wired. Follow-ups: wire Mango dwl-ipc and Quickshell.I3
+streams, then gate `DisplaysPane`/`KeybindsPane`/`GameMode`/`AreaPicker` on
+the new canonical caps.
+
 Labwc is a future backend candidate. Its `wlr-layer-shell` and
 `wlr-foreign-toplevel-management` integration is distinct from Niri's IPC; it
 must be implemented and tested against Labwc rather than treated as another

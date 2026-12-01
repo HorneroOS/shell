@@ -173,7 +173,10 @@ Item {
         id: tab
 
         required property string iconName
-        readonly property bool current: TabBar.tabBar.currentItem === this
+        // TabBar.tabBar is null until the button is attached to its
+        // bar; reading currentItem then warns at startup. Guard it
+        // without hiding state: unattached tabs are simply not current.
+        readonly property bool current: (TabBar.tabBar?.currentItem ?? null) === this
 
         // Keyboard model (docs/FOCUS.md, #401): roving tab stop —
         // only the selected tab is in the Tab chain, so FocusMode.enter

@@ -89,20 +89,25 @@ Item {
                 border.color: Signal.palette.ruleStrong
             }
 
-            // Vinyl grooves rendered via CurveRenderer.
-            Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-                asynchronous: true
+            // Vinyl grooves rendered via CurveRenderer. Each groove is
+            // its own Shape (an Item): a Shape only accepts ShapePath
+            // children, so a Repeater cannot live inside one — its
+            // delegate must be an Item (same pattern as RadarOrbit).
+            Repeater {
+                model: [0.45, 0.39, 0.33]
 
-                Repeater {
-                    model: [0.45, 0.39, 0.33]
+                Shape {
+                    id: grooveShape
+
+                    required property real modelData
+
+                    readonly property real r: Math.min(root.width, root.height) * modelData
+
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+                    asynchronous: true
 
                     ShapePath {
-                        required property real modelData
-
-                        readonly property real r: Math.min(root.width, root.height) * modelData
-
                         strokeWidth: 1
                         strokeColor: Qt.alpha(Signal.palette.ruleStrong, 0.45)
                         fillColor: "transparent"
@@ -110,8 +115,8 @@ Item {
                         PathAngleArc {
                             centerX: root.width / 2
                             centerY: root.height / 2
-                            radiusX: r
-                            radiusY: r
+                            radiusX: grooveShape.r
+                            radiusY: grooveShape.r
                             startAngle: 0
                             sweepAngle: 360
                         }

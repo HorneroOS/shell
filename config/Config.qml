@@ -481,6 +481,7 @@ Singleton {
                 statusIcons: bar.popouts.statusIcons
             },
             workspaces: {
+                face: bar.workspaces.face,
                 shown: bar.workspaces.shown,
                 maxWindowIcons: bar.workspaces.maxWindowIcons,
                 glyphScale: bar.workspaces.glyphScale,

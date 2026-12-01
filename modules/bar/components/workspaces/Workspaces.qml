@@ -92,6 +92,8 @@ StyledClippingRect {
     // Clear's strip) it stays invisible and only lends its travelling
     // geometry to the active underline: foreground only.
     readonly property bool needleActive: Config.bar.workspaces.activeIndicator
+    // Optional Morph face; any unknown value keeps the default plate.
+    readonly property bool morphFace: Config.bar.workspaces.face === "morph"
 
     // Track cross-axis size (Density.chip, set by Bar.qml) and the cell
     // inside it: the active highlight keeps `activeInset` from the track
@@ -148,7 +150,32 @@ StyledClippingRect {
             anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
             active: root.needleActive
 
-            sourceComponent: ActiveIndicator {
+            sourceComponent: root.morphFace ? morphComponent : plateComponent
+        }
+
+        Component {
+            id: plateComponent
+
+            ActiveIndicator {
+                screen: root.screen
+                vertical: root.vertical
+                edge: root.edge
+                tone: root.tone
+                clear: root.clear
+                receded: root.receded
+                visible: !root.labels
+                inset: root.activeInset
+                crossSize: root.cross
+                activeWsId: root.activeWsId
+                workspaces: workspaces
+                cells: layout
+            }
+        }
+
+        Component {
+            id: morphComponent
+
+            MorphIndicator {
                 screen: root.screen
                 vertical: root.vertical
                 edge: root.edge

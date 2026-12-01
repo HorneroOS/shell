@@ -66,22 +66,130 @@ AnchoredSurface {
     // Alert-coloured text on this `lifted` fill must use this pairing: some
     // palettes (Dusk) put plain `alert` under 4.5:1 here.
     readonly property color alertColor: Atmosphere.alertText
+    readonly property bool resizeGraceActive: resizeGraceTimer.running
+    readonly property bool leaveDebounceActive: leaveTimer.running
 
     Accessible.role: Accessible.ToolTip
     Accessible.name: text
 
+    function _stopAllTimers(): void {
+        showTimer.stop();
+        hideTimer.stop();
+        leaveTimer.stop();
+        resizeGraceTimer.stop();
+    }
+
+    function handleHoverChanged(isHovered: bool): void {
+        if (isHovered) {
+            leaveTimer.stop();
+            if (!root.tooltipVisible)
+                showTimer.restart();
+            if (root.timeout > 0)
+                hideTimer.restart();
+        } else if (resizeGraceTimer.running) {
+            // Target is resizing: wait for resize grace before dismissing.
+        } else if (root.tooltipVisible) {
+            showTimer.stop();
+            leaveTimer.restart();
+        } else {
+            showTimer.stop();
+            hideTimer.stop();
+        }
+    }
+
+    onTargetChanged: {
+        _stopAllTimers();
+        tooltipVisible = false;
+    }
+    onTextChanged: {
+        if (text.length === 0) {
+            _stopAllTimers();
+            tooltipVisible = false;
+        }
+    }
+    Component.onDestruction: _stopAllTimers()
+
     Timer {
         id: showTimer
 
+        repeat: false
+        running: false
         interval: root.delay
-        onTriggered: root.tooltipVisible = true
+        onTriggered: {
+            if (hover.hovered || resizeGraceTimer.running)
+                root.tooltipVisible = true;
+        }
     }
 
     Timer {
         id: hideTimer
 
+        repeat: false
+        running: false
         interval: root.timeout
-        onTriggered: root.tooltipVisible = false
+        onTriggered: {
+            root._stopAllTimers();
+            root.tooltipVisible = false;
+        }
+    }
+
+    // Debounce transient hover exits (e.g. 1-frame geometry/layout updates)
+    // so resizing targets do not immediately drop or reset the tooltip.
+    Timer {
+        id: leaveTimer
+
+        repeat: false
+        running: false
+        interval: 180
+        onTriggered: {
+            if (!hover.hovered && !resizeGraceTimer.running) {
+                showTimer.stop();
+                hideTimer.stop();
+                root.tooltipVisible = false;
+            }
+        }
+    }
+
+    // Hold tooltip state while target item is actively resizing/re-laying out.
+    Timer {
+        id: resizeGraceTimer
+
+        repeat: false
+        running: false
+        interval: 450
+        onTriggered: {
+            if (!root.target || !root.target.visible) {
+                root._stopAllTimers();
+                root.tooltipVisible = false;
+                return;
+            }
+            if (!hover.hovered) {
+                if (root.tooltipVisible)
+                    leaveTimer.restart();
+                else
+                    showTimer.stop();
+            }
+        }
+    }
+
+    Connections {
+        target: root.target
+        ignoreUnknownSignals: true
+
+        function onVisibleChanged(): void {
+            if (!root.target?.visible) {
+                root._stopAllTimers();
+                root.tooltipVisible = false;
+            }
+        }
+        function onWidthChanged(): void {
+            if (root.target?.visible && (hover.hovered || root.tooltipVisible || showTimer.running))
+                resizeGraceTimer.restart();
+        }
+        function onHeightChanged(): void {
+            if (root.target?.visible && (hover.hovered || root.tooltipVisible || showTimer.running))
+                resizeGraceTimer.restart();
+        }
     }
 
     // Hover of the trigger itself, whatever kind of item it is (buttons,
@@ -90,17 +198,7 @@ AnchoredSurface {
         id: hover
 
         parent: root.target
-        onHoveredChanged: {
-            if (hovered) {
-                showTimer.restart();
-                if (root.timeout > 0)
-                    hideTimer.restart();
-            } else {
-                showTimer.stop();
-                hideTimer.stop();
-                root.tooltipVisible = false;
-            }
-        }
+        onHoveredChanged: root.handleHoverChanged(hovered)
     }
 
     StyledText {

@@ -68,8 +68,10 @@ FATAL_QML_RE = re.compile(
 # Escalated upstream shell bug in modules/plugins/PluginBarWidgets.qml:133
 # (Qt.callLater(root.replan) invoked with null Overflow JS library when an
 # ExtensionsIsland registers an overflow sink on multi-island presets).
+# Qt builds word the same TypeError two ways ("Cannot call method" vs
+# "Cannot read property"); both spellings denote this exact known bug.
 KNOWN_BAR_OVERFLOW_CALL_LATER_RE = re.compile(
-    r"@modules/plugins/PluginBarWidgets\.qml\[133:-1\]: TypeError: Cannot call method 'plan' of null"
+    r"@modules/plugins/PluginBarWidgets\.qml\[133:-1\]: TypeError: Cannot (?:call method|read property) 'plan' of null"
 )
 # Escalated upstream shell bug in components/placement/AnchoredSurface.qml:84/305
 # (onPlacementChanged mutates root._lastSide synchronously while placement binds

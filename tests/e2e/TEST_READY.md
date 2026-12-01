@@ -12,8 +12,9 @@ Tier1/Tier2 >= 80, Tier3 >= 16, Tier4 >= 8 targeting the 20 flows).
 
 ## Evidence (2026-12-01, this worktree)
 
-Branch `feat/m4-opaque-box-e2e` on current `origin/main` `8a3491f`
-(#771; includes #774 `e1afe1b`).
+Branch `feat/m4-opaque-box-e2e` rebased on current `origin/main`
+`643f809` (#777; includes #774 `e1afe1b` and #771 `8a3491f`).
+Full suite re-run after that rebase: **242 passed in 492.93s**.
 
 Command (mandated local gate):
 
@@ -69,7 +70,14 @@ Fixes in this PR:
    with `requires_pil` when it is absent (verified locally with a
    simulated no-Pillow interpreter: 239 tests collected, 3 skipped;
    the Arch `shell-load` job installs `python-pillow` and runs them).
-3. Flow 12 refuse-last re-adaptation: since #774 `visualOutputs` also
+3. Arch `shell-load` CI: all 49 of its failures were the already
+   escalated `PluginBarWidgets.qml:133` null-`Overflow` `Qt.callLater`
+   bug, which the harness exempts as a known upstream bug — but Arch's
+   Qt words the TypeError "Cannot read property 'plan' of null" where
+   this host's Qt says "Cannot call method 'plan' of null". The
+   exemption regex now accepts both spellings of that exact
+   file/line/message; no other QML error is exempted by it.
+4. Flow 12 refuse-last re-adaptation: since #774 `visualOutputs` also
    joins backend-reported outputs, the single-active-display
    precondition now needs the backend to report no extra output
    beyond the screen. `run_qs_scene`/`prepare_e2e_env` thread an

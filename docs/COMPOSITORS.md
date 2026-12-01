@@ -119,3 +119,19 @@ website and edition metadata must use the same maturity label as that evidence.
 - [Niri workspaces](https://niri-wm.github.io/niri/Workspaces.html)
 - [Niri screencasting](https://niri-wm.github.io/niri/Screencasting.html)
 - [Labwc integration](https://labwc.github.io/integration.html)
+
+## Streams wired (M7.5 follow-up)
+
+`Quickshell.I3` supplies workspace/monitor models for Sway, Scroll and
+MiracleWM through `I3Backend`; it exposes no window list, so window summaries
+stay empty rather than fabricated. MangoWC streams run through
+`mmsg watch all-clients`/`all-monitors` in `MangoBackend`, started only after
+the facade's one-shot socket liveness probe (`live`), with JSON lines
+normalised by `services/compositor/streams.js`; unrecognised lines are dropped
+and capabilities stay false until a real snapshot arrives, so idle cost is
+zero on every other compositor. labwc remains honestly unavailable:
+Quickshell 0.3.2 has no `ext-workspace-v1` module, so `LabwcBackend` reports
+`ext-workspace-unsupported-by-quickshell` and empty lists while the generic
+Wayland toplevel list still supplies window titles. `DisplaysPane`,
+`KeybindsPane`, `GameMode`, `AreaPicker` and `IdleMonitors` gate their
+compositor-specific paths on the canonical `Compositor.supports(cap)` map.

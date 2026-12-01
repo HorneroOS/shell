@@ -26,7 +26,13 @@ Scope {
         return targetScreen ? Compositor.hasFullscreenOnScreen(targetScreen) : false;
     }
 
-    function show(query = ""): void {
+    function show(): void {
+        if (_hasFullscreenOnTarget() || Experience.gaming)
+            return;
+        root.showWithQuery("");
+    }
+
+    function showWithQuery(query: string): void {
         if (_hasFullscreenOnTarget() || Experience.gaming)
             return;
         const q = (query ?? "").toString().trim();
@@ -46,14 +52,14 @@ Scope {
         if (root.open)
             root.hide();
         else
-            root.show("");
+            root.show();
     }
 
     Connections {
         target: Wallpapers
 
         function onGalleryRequested(): void {
-            root.show(Wallpapers.pendingGalleryQuery);
+            root.showWithQuery(Wallpapers.pendingGalleryQuery);
         }
     }
 

@@ -55,13 +55,14 @@ Singleton {
         return Model.eventsForDate(root.events, date);
     }
 
-    function upcomingEvents(limit: var): var {
+    function upcomingEvents(limit: var, atMs: var): var {
         const n = typeof limit === "number" && limit > 0 ? limit : 10;
-        return Model.upcomingEvents(root.events, Date.now(), n);
+        const at = typeof atMs === "number" ? atMs : Date.now();
+        return Model.upcomingEvents(root.events, at, n);
     }
 
-    function nextEvent(): var {
-        const list = upcomingEvents(1);
+    function nextEvent(atMs: var): var {
+        const list = upcomingEvents(1, atMs);
         return list.length > 0 ? list[0] : null;
     }
 

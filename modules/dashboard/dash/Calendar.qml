@@ -26,7 +26,7 @@ CustomMouseArea {
         return root.currMonth === now.getMonth() && root.currYear === now.getFullYear();
     }
 
-    property date selectedDate: new Date()
+    property date selectedDate: root.state && root.state.currentDate ? root.state.currentDate : new Date()
     property bool showAgenda: false
     property bool quickAddOpen: false
     property string quickAddError: ""

@@ -35,7 +35,7 @@ Item {
     Accessible.name: root.accessibleName
 
     Shape {
-        id: ringsShape
+        id: crosshairShape
 
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
@@ -65,15 +65,26 @@ Item {
             }
         }
 
-        // Concentric Signal rings.
-        Repeater {
-            model: Math.max(1, root.ringCount)
+    }
+
+    // Concentric Signal rings. Each ring is its own Shape (an Item): a
+    // Shape only accepts ShapePath children, so a Repeater cannot live
+    // inside one — its delegate must be an Item.
+    Repeater {
+        model: Math.max(1, root.ringCount)
+
+        Shape {
+            id: ringShape
+
+            required property int index
+
+            readonly property real r: root._maxRadius * ((index + 1) / Math.max(1, root.ringCount))
+
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            asynchronous: true
 
             ShapePath {
-                required property int index
-
-                readonly property real r: root._maxRadius * ((index + 1) / Math.max(1, root.ringCount))
-
                 strokeWidth: 1
                 strokeColor: root.ringColor
                 fillColor: "transparent"
@@ -81,8 +92,8 @@ Item {
                 PathAngleArc {
                     centerX: root._cx
                     centerY: root._cy
-                    radiusX: r
-                    radiusY: r
+                    radiusX: ringShape.r
+                    radiusY: ringShape.r
                     startAngle: 0
                     sweepAngle: 360
                 }

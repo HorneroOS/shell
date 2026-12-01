@@ -300,6 +300,16 @@ Searcher {
         slideshowSaveTimer.restart();
     }
 
+    // Catalogue entries are wallpapers only: image or video files.
+    // Anything else shipped next to them (collection/provenance JSON,
+    // docs) must never reach an image consumer such as CachingImage.
+    function _isCatalogueEntry(entry: var): bool {
+        if (!entry || entry.isDir || !entry.path)
+            return false;
+        const name = String(entry.name || entry.path).toLowerCase();
+        return Images.isValidImageByName(name) || Images.isAnimatedImage(name);
+    }
+
     function _playableWallpapers(): var {
         const out = [];
         const seen = ({});
@@ -470,7 +480,7 @@ Searcher {
     // User wallpapers remain writable and separate from the package; factory
     // art is read from its system-owned path; discovered remote downloads live
     // under ${Paths.data}/wallpapers/discovered. Present all in one catalogue.
-    list: wallpapers.entries.concat(factoryWallpapers.entries).concat(discoveredWallpapers.entries)
+    list: wallpapers.entries.concat(factoryWallpapers.entries).concat(discoveredWallpapers.entries).filter(e => root._isCatalogueEntry(e))
     key: "relativePath"
     useFuzzy: Config.launcher.useFuzzy.wallpapers
     extraOpts: useFuzzy ? ({}) : ({

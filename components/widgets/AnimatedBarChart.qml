@@ -79,7 +79,16 @@ StyledRect {
 
         RowLayout {
             Layout.fillWidth: true
-            visible: root.hoveredIndex >= 0 && root.hoveredIndex < root.values.length
+            // Reserve readout space via opacity instead of toggling visibility
+            // so hovering near the top of a bar never shrinks barsRow under
+            // the pointer and causes hover-oscillation.
+            opacity: (root.hoveredIndex >= 0 && root.hoveredIndex < root.values.length) ? 1 : 0
+
+            Behavior on opacity {
+                FadeAnim {
+                    leaving: root.hoveredIndex < 0
+                }
+            }
 
             StyledText {
                 text: root.hoveredIndex >= 0 && root.hoveredIndex < root.values.length ? root.labelAt(root.values[root.hoveredIndex], root.hoveredIndex) : ""

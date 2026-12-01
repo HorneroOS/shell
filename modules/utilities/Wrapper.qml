@@ -21,6 +21,8 @@ Item {
     property bool _stateLoaded: false
     property bool _persistDirty: false
 
+    signal interacted()
+
     readonly property PersistentProperties props: PersistentProperties {
         property bool recordingListExpanded: false
         property string recordingConfirmDelete
@@ -54,6 +56,7 @@ Item {
         if (props.pinned === next)
             return;
         props.pinned = next;
+        root.interacted();
         _schedulePersist();
     }
 
@@ -62,6 +65,7 @@ Item {
         if (props.collapsed === next)
             return;
         props.collapsed = next;
+        root.interacted();
         _schedulePersist();
     }
 
@@ -70,6 +74,7 @@ Item {
         if (props.activeTab === next)
             return;
         props.activeTab = next;
+        root.interacted();
         _schedulePersist();
     }
 

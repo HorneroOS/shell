@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import "cards"
 import qs.components
 import qs.components.controls
+import qs.components.motion
 import qs.services
 import qs.config
 import QtQuick
@@ -19,6 +20,12 @@ Item {
     readonly property bool isPinned: root.props?.pinned === true
     readonly property bool isCollapsed: root.props?.collapsed === true
     readonly property string activeTab: root.props?.activeTab || "controls"
+    property bool _tabMotionReady: false
+
+    Component.onCompleted: Qt.callLater(() => {
+        if (root)
+            root._tabMotionReady = true;
+    })
 
     function _selectTab(tab: string): void {
         if (root.wrapper && typeof root.wrapper.setActiveTab === "function")
@@ -43,132 +50,162 @@ Item {
             root.props.pinned = next;
     }
 
-    implicitWidth: layout.implicitWidth
-    implicitHeight: layout.implicitHeight
+    implicitWidth: Math.max(deckHeader.implicitWidth, controlsTab.implicitWidth, toolsTab.implicitWidth, windowTab.implicitWidth)
+    implicitHeight: deckHeader.implicitHeight + (tabBody.implicitHeight > 0 ? Math.min(Appearance.spacing.normal, tabBody.implicitHeight) + tabBody.implicitHeight : 0)
 
     // Focusable root for S4 keyboard navigation. Escape delivery
     // comes from the HyprlandFocusGrab, not Qt item focus (INTERACTION.md).
     focus: true
 
-    ColumnLayout {
-        id: layout
+    // Signal Bezel Deck Header: channel tabs + collapse + pin.
+    // Anchored stably to the top of Content so switching tabs never
+    // reflows or jumps the header out from under the pointer.
+    StyledRect {
+        id: deckHeader
 
-        anchors.fill: parent
-        spacing: Appearance.spacing.normal
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        implicitHeight: headerRow.implicitHeight + Appearance.padding.smaller * 2
 
-        // Signal Bezel Deck Header: channel tabs + collapse + pin.
-        StyledRect {
-            id: deckHeader
+        radius: Appearance.rounding.small
+        color: Signal.palette.sunken
+        border.width: 1
+        border.color: Signal.palette.rule
 
-            Layout.fillWidth: true
-            implicitHeight: headerRow.implicitHeight + Appearance.padding.smaller * 2
+        RowLayout {
+            id: headerRow
 
-            radius: Appearance.rounding.small
-            color: Signal.palette.sunken
-            border.width: 1
-            border.color: Signal.palette.rule
+            anchors.fill: parent
+            anchors.margins: Appearance.padding.smaller
+            spacing: Appearance.spacing.smaller
 
             RowLayout {
-                id: headerRow
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small / 2
 
-                anchors.fill: parent
-                anchors.margins: Appearance.padding.smaller
-                spacing: Appearance.spacing.smaller
+                Accessible.role: Accessible.PageTabList
+                Accessible.name: qsTr("Quick actions sections")
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Appearance.spacing.small / 2
+                Repeater {
+                    model: [
+                        { id: "controls", label: qsTr("Controls") },
+                        { id: "tools", label: qsTr("Tools") },
+                        { id: "window", label: qsTr("Window") }
+                    ]
 
-                    Accessible.role: Accessible.PageTabList
-                    Accessible.name: qsTr("Quick actions sections")
+                    delegate: StyledRect {
+                        id: tabBtn
 
-                    Repeater {
-                        model: [
-                            { id: "controls", label: qsTr("Controls") },
-                            { id: "tools", label: qsTr("Tools") },
-                            { id: "window", label: qsTr("Window") }
-                        ]
+                        required property var modelData
+                        readonly property bool selected: root.activeTab === modelData.id
 
-                        delegate: StyledRect {
-                            id: tabBtn
+                        Layout.fillWidth: true
+                        implicitWidth: tabLabel.implicitWidth + Appearance.padding.normal * 2
+                        implicitHeight: Math.max(28, tabLabel.implicitHeight + Appearance.padding.smaller * 2)
 
-                            required property var modelData
-                            readonly property bool selected: root.activeTab === modelData.id
+                        radius: Appearance.rounding.small
+                        color: selected ? Signal.palette.signalWell : "transparent"
 
-                            Layout.fillWidth: true
-                            implicitWidth: tabLabel.implicitWidth + Appearance.padding.normal * 2
-                            implicitHeight: Math.max(28, tabLabel.implicitHeight + Appearance.padding.smaller * 2)
+                        Accessible.role: Accessible.PageTab
+                        Accessible.name: modelData.label
+                        Accessible.selected: tabBtn.selected
 
+                        Interactive {
                             radius: Appearance.rounding.small
-                            color: selected ? Signal.palette.signalWell : "transparent"
+                            color: tabBtn.selected ? Signal.palette.onSignalWell : Signal.palette.ink
 
-                            Accessible.role: Accessible.PageTab
-                            Accessible.name: modelData.label
-                            Accessible.selected: tabBtn.selected
-
-                            Interactive {
-                                radius: Appearance.rounding.small
-                                color: tabBtn.selected ? Signal.palette.onSignalWell : Signal.palette.ink
-
-                                function onClicked(): void {
-                                    root._selectTab(tabBtn.modelData.id);
-                                }
+                            function onClicked(): void {
+                                root._selectTab(tabBtn.modelData.id);
                             }
+                        }
 
-                            StyledText {
-                                id: tabLabel
+                        StyledText {
+                            id: tabLabel
 
-                                anchors.centerIn: parent
-                                mono: true
-                                text: tabBtn.modelData.label
-                                color: tabBtn.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
-                                font.pointSize: Appearance.font.size.small
-                                font.capitalization: Font.AllUppercase
-                                font.letterSpacing: Appearance.font.size.small * 0.08
-                            }
+                            anchors.centerIn: parent
+                            mono: true
+                            text: tabBtn.modelData.label
+                            color: tabBtn.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                            font.capitalization: Font.AllUppercase
+                            font.letterSpacing: Appearance.font.size.small * 0.08
+                        }
 
-                            OnAirBar {
-                                edge: "bottom"
-                                active: tabBtn.selected
-                            }
+                        OnAirBar {
+                            edge: "bottom"
+                            active: tabBtn.selected
                         }
                     }
                 }
+            }
 
-                IconButton {
-                    id: collapseBtn
+            IconButton {
+                id: collapseBtn
 
-                    icon: root.isCollapsed ? "chevron-up" : "chevron-down"
-                    accessibleName: root.isCollapsed ? qsTr("Expand quick actions deck") : qsTr("Collapse quick actions deck")
-                    type: IconButton.Text
-                    implicitWidth: Math.max(28, implicitHeight)
-                    implicitHeight: Math.max(28, label.implicitHeight + padding * 2)
-                    font.pointSize: Appearance.font.size.normal
-                    onClicked: root._toggleCollapsed(!root.isCollapsed)
-                }
+                icon: root.isCollapsed ? "chevron-up" : "chevron-down"
+                accessibleName: root.isCollapsed ? qsTr("Expand quick actions deck") : qsTr("Collapse quick actions deck")
+                type: IconButton.Text
+                implicitWidth: Math.max(28, implicitHeight)
+                implicitHeight: Math.max(28, label.implicitHeight + padding * 2)
+                font.pointSize: Appearance.font.size.normal
+                onClicked: root._toggleCollapsed(!root.isCollapsed)
+            }
 
-                IconButton {
-                    id: pinBtn
+            IconButton {
+                id: pinBtn
 
-                    icon: root.isPinned ? "pinned" : "pin"
-                    accessibleName: root.isPinned ? qsTr("Unpin quick actions deck") : qsTr("Pin quick actions deck")
-                    toggle: true
-                    checked: root.isPinned
-                    inactiveColour: Signal.palette.panel
-                    implicitWidth: Math.max(28, implicitHeight)
-                    implicitHeight: Math.max(28, label.implicitHeight + padding * 2)
-                    font.pointSize: Appearance.font.size.normal
-                    onClicked: root._togglePinned(!root.isPinned)
-                }
+                icon: root.isPinned ? "pinned" : "pin"
+                accessibleName: root.isPinned ? qsTr("Unpin quick actions deck") : qsTr("Pin quick actions deck")
+                toggle: true
+                checked: root.isPinned
+                inactiveColour: Signal.palette.panel
+                implicitWidth: Math.max(28, implicitHeight)
+                implicitHeight: Math.max(28, label.implicitHeight + padding * 2)
+                font.pointSize: Appearance.font.size.normal
+                onClicked: root._togglePinned(!root.isPinned)
+            }
+        }
+    }
+
+    Item {
+        id: tabBody
+
+        readonly property Item activePage: root.activeTab === "tools" ? toolsTab : root.activeTab === "window" ? windowTab : controlsTab
+        readonly property real targetHeight: root.isCollapsed ? 0 : (activePage ? activePage.implicitHeight : 0)
+
+        anchors.top: deckHeader.bottom
+        anchors.topMargin: tabBody.implicitHeight > 0 ? Math.min(Appearance.spacing.normal, tabBody.implicitHeight) : 0
+        anchors.left: parent.left
+        anchors.right: parent.right
+        clip: true
+        implicitHeight: targetHeight
+
+        Behavior on implicitHeight {
+            enabled: root._tabMotionReady && Choreography.animated && (!root.wrapper || root.wrapper.state === "visible")
+            MotionAnim {
+                kind: "settle"
             }
         }
 
         ColumnLayout {
             id: controlsTab
 
-            Layout.fillWidth: true
-            visible: !root.isCollapsed && root.activeTab === "controls"
+            readonly property bool active: !root.isCollapsed && root.activeTab === "controls"
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
             spacing: Appearance.spacing.normal
+            opacity: active ? 1 : 0
+            visible: opacity > 0
+            enabled: active
+
+            Behavior on opacity {
+                FadeAnim {
+                    leaving: !controlsTab.active
+                }
+            }
 
             IdleInhibit {
                 props: root.props
@@ -191,9 +228,21 @@ Item {
         ColumnLayout {
             id: toolsTab
 
-            Layout.fillWidth: true
-            visible: !root.isCollapsed && root.activeTab === "tools"
+            readonly property bool active: !root.isCollapsed && root.activeTab === "tools"
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
             spacing: Appearance.spacing.normal
+            opacity: active ? 1 : 0
+            visible: opacity > 0
+            enabled: active
+
+            Behavior on opacity {
+                FadeAnim {
+                    leaving: !toolsTab.active
+                }
+            }
 
             QuickCalcCard {}
 
@@ -205,9 +254,21 @@ Item {
         ColumnLayout {
             id: windowTab
 
-            Layout.fillWidth: true
-            visible: !root.isCollapsed && root.activeTab === "window"
+            readonly property bool active: !root.isCollapsed && root.activeTab === "window"
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
             spacing: Appearance.spacing.normal
+            opacity: active ? 1 : 0
+            visible: opacity > 0
+            enabled: active
+
+            Behavior on opacity {
+                FadeAnim {
+                    leaving: !windowTab.active
+                }
+            }
 
             QuickWindowCard {}
         }

@@ -1,5 +1,6 @@
 import qs.components.controls
 import qs.config
+import qs.services
 import qs.modules.bar.popouts as BarPopouts
 import Quickshell
 import QtQuick
@@ -28,6 +29,250 @@ CustomMouseArea {
     // area; only fresh hover intent reopens (docs/INTERACTION.md).
     property bool dashboardHoverInside
     property bool utilitiesHoverInside
+    // Resize-hold & click-latch state: prevents hover-opened panels and
+    // popouts from closing when a tab switch, click, or layout animation
+    // resizes the surface out from under the pointer.
+    property bool dashboardClickLatched: false
+    property bool dashboardPointerVisitedAfterGrace: false
+    property bool utilitiesClickLatched: false
+    property bool utilitiesPointerVisitedAfterGrace: false
+    property bool popoutsHoverInside: false
+    property bool popoutsClickLatched: false
+    property bool popoutsPointerVisitedAfterGrace: false
+    property real _dashboardLastW: 0
+    property real _dashboardLastH: 0
+    property real _utilitiesLastW: 0
+    property real _utilitiesLastH: 0
+    property real _popoutsLastW: 0
+    property real _popoutsLastH: 0
+    property real _popoutsLastPrefW: 0
+    property real _popoutsLastPrefH: 0
+    property real _osdLastW: 0
+    property real _osdLastH: 0
+
+    function isTextInputFocused(container: Item): bool {
+        const active = root.Window.activeFocusItem;
+        if (!active || !container || !FocusMode.contains(container, active))
+            return false;
+        return "readOnly" in active && "text" in active && active.readOnly === false;
+    }
+
+    function _pointerInsideDashboard(): bool {
+        return root.containsMouse && Config.dashboard.showOnHover && !root.inBarArea(root.mouseX, root.mouseY) && root.inTopPanel(root.panels.dashboard, root.mouseX, root.mouseY);
+    }
+
+    function _pointerInsideUtilities(): bool {
+        return root.containsMouse && !root.inBarArea(root.mouseX, root.mouseY) && root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY);
+    }
+
+    function _pointerInsideOsd(): bool {
+        if (!root.containsMouse || root.inBarArea(root.mouseX, root.mouseY))
+            return false;
+        if (root.panels.sidebar.width > 0 && root.mouseX >= root.width - root.panels.sidebar.width)
+            return false;
+        return root.inRightPanel(root.panels.osd, root.mouseX, root.mouseY);
+    }
+
+    function noteDashboardInteraction(): void {
+        if (!root.visibilities.dashboard)
+            return;
+        root.dashboardKeyboardIntent = true;
+        root.dashboardClickLatched = true;
+        root.dashboardPointerVisitedAfterGrace = false;
+        root.dashboardShortcutActive = false;
+        dashboardLeaveTimer.stop();
+        dashboardResizeGraceTimer.restart();
+    }
+
+    function noteDashboardResize(): void {
+        if (!root.visibilities.dashboard)
+            return;
+        dashboardLeaveTimer.stop();
+        if (root.dashboardClickLatched)
+            root.dashboardPointerVisitedAfterGrace = false;
+        dashboardResizeGraceTimer.restart();
+    }
+
+    function noteUtilitiesInteraction(): void {
+        if (!root.visibilities.utilities)
+            return;
+        root.utilitiesKeyboardIntent = true;
+        root.utilitiesClickLatched = true;
+        root.utilitiesPointerVisitedAfterGrace = false;
+        root.utilitiesShortcutActive = false;
+        utilitiesLeaveTimer.stop();
+        utilitiesResizeGraceTimer.restart();
+    }
+
+    function noteUtilitiesResize(): void {
+        if (!root.visibilities.utilities)
+            return;
+        utilitiesLeaveTimer.stop();
+        if (root.utilitiesClickLatched)
+            root.utilitiesPointerVisitedAfterGrace = false;
+        utilitiesResizeGraceTimer.restart();
+    }
+
+    function notePopoutInteraction(): void {
+        if (!root.popouts.hasCurrent || root.popouts.isDetached)
+            return;
+        if (root.popouts.intent === "hover") {
+            root.popouts.keyboardIntent = true;
+            root.popoutsClickLatched = true;
+        }
+        root.popoutsPointerVisitedAfterGrace = false;
+        popoutsResizeGraceTimer.restart();
+        root.popouts.holdOpen();
+    }
+
+    function notePopoutResize(): void {
+        if (!root.popouts.hasCurrent || root.popouts.isDetached)
+            return;
+        if (root.popoutsClickLatched)
+            root.popoutsPointerVisitedAfterGrace = false;
+        popoutsResizeGraceTimer.restart();
+        root.popouts.holdOpen();
+    }
+
+    function _onDashboardGraceExpired(): void {
+        if (!root.visibilities.dashboard || root.dashboardShortcutActive)
+            return;
+        if (root._pointerInsideDashboard()) {
+            if (root.dashboardClickLatched)
+                root.dashboardPointerVisitedAfterGrace = true;
+            dashboardLeaveTimer.stop();
+            return;
+        }
+        if (root.dashboardClickLatched && !root.dashboardPointerVisitedAfterGrace)
+            return;
+        if (root.isTextInputFocused(root.panels.dashboard))
+            return;
+        dashboardLeaveTimer.restart();
+    }
+
+    function _commitDashboardHoverLeave(): void {
+        if (!root.visibilities.dashboard || root.dashboardShortcutActive || dashboardResizeGraceTimer.running)
+            return;
+        if (root.dashboardClickLatched && !root.dashboardPointerVisitedAfterGrace)
+            return;
+        if (root.isTextInputFocused(root.panels.dashboard))
+            return;
+        if (root._pointerInsideDashboard())
+            return;
+        root.visibilities.dashboard = false;
+    }
+
+    function _onUtilitiesGraceExpired(): void {
+        if (!root.visibilities.utilities || root.utilitiesShortcutActive)
+            return;
+        if (root._pointerInsideUtilities()) {
+            if (root.utilitiesClickLatched)
+                root.utilitiesPointerVisitedAfterGrace = true;
+            utilitiesLeaveTimer.stop();
+            return;
+        }
+        if (root.utilitiesClickLatched && !root.utilitiesPointerVisitedAfterGrace)
+            return;
+        if (root.isTextInputFocused(root.panels.utilities))
+            return;
+        utilitiesLeaveTimer.restart();
+    }
+
+    function _commitUtilitiesHoverLeave(): void {
+        if (!root.visibilities.utilities || root.utilitiesShortcutActive || utilitiesResizeGraceTimer.running)
+            return;
+        if (root.utilitiesClickLatched && !root.utilitiesPointerVisitedAfterGrace)
+            return;
+        if (root.isTextInputFocused(root.panels.utilities))
+            return;
+        if (root._pointerInsideUtilities())
+            return;
+        root.visibilities.utilities = false;
+    }
+
+    function _onPopoutGraceExpired(): void {
+        if (!root.popouts.hasCurrent || root.popouts.isDetached)
+            return;
+        if (root.popouts.animating) {
+            popoutsResizeGraceTimer.restart();
+            root.popouts.holdOpen();
+            return;
+        }
+        if (root.containsMouse && !root.inBarArea(root.mouseX, root.mouseY) && root.inPopoutPanel(root.mouseX, root.mouseY)) {
+            if (root.popoutsClickLatched)
+                root.popoutsPointerVisitedAfterGrace = true;
+            root.popouts.holdOpen();
+            return;
+        }
+        if (root.containsMouse && root.inBarArea(root.mouseX, root.mouseY)) {
+            root.popouts.holdOpen();
+            return;
+        }
+        if (root.popoutsClickLatched && !root.popoutsPointerVisitedAfterGrace)
+            return;
+        if (root.isTextInputFocused(root.panels.popouts))
+            return;
+        if (!root.popouts.currentName.startsWith("traymenu") || (root.popouts.current?.depth ?? 0) <= 1) {
+            if (root.popoutsClickLatched && root.popoutsPointerVisitedAfterGrace && root.popouts.intent === "hover") {
+                root.popoutsClickLatched = false;
+                root.popoutsPointerVisitedAfterGrace = false;
+                root.popouts.keyboardIntent = false;
+            }
+            root.popouts.hoverLeave();
+        }
+    }
+
+    function _onOsdGraceExpired(): void {
+        if (!root.visibilities.osd || root.osdShortcutActive)
+            return;
+        if (root._pointerInsideOsd()) {
+            osdLeaveTimer.stop();
+            root.panels.osd.hovered = true;
+            return;
+        }
+        osdLeaveTimer.restart();
+    }
+
+    function _commitOsdHoverLeave(): void {
+        if (!root.visibilities.osd || root.osdShortcutActive || osdResizeGraceTimer.running)
+            return;
+        if (root._pointerInsideOsd())
+            return;
+        root.visibilities.osd = false;
+        root.panels.osd.hovered = false;
+    }
+
+    function _updateOsdHover(showOsd: bool): void {
+        if (!osdShortcutActive) {
+            if (showOsd) {
+                osdLeaveTimer.stop();
+                visibilities.osd = true;
+                root.panels.osd.hovered = true;
+            } else if (visibilities.osd) {
+                if (!osdResizeGraceTimer.running)
+                    osdLeaveTimer.restart();
+            } else {
+                root.panels.osd.hovered = false;
+            }
+        } else if (showOsd) {
+            // If hovering over OSD area while in shortcut mode, transition to hover control
+            osdShortcutActive = false;
+            osdLeaveTimer.stop();
+            root.panels.osd.hovered = true;
+        }
+    }
+
+    function _stopAllHoverTimers(): void {
+        dashboardResizeGraceTimer.stop();
+        dashboardLeaveTimer.stop();
+        utilitiesResizeGraceTimer.stop();
+        utilitiesLeaveTimer.stop();
+        popoutsResizeGraceTimer.stop();
+        osdResizeGraceTimer.stop();
+        osdLeaveTimer.stop();
+    }
+
+    Component.onDestruction: _stopAllHoverTimers()
 
     // Whether a point is over the visible bar surface.
     function inBarArea(x: real, y: real): bool {
@@ -114,40 +359,61 @@ CustomMouseArea {
         dragStart = Qt.point(event.x, event.y);
         // Clicking into a hover-opened drawer signals keyboard intent
         // (e.g. the workspace rename field) and engages the grab.
-        if (visibilities.dashboard && inTopPanel(panels.dashboard, event.x, event.y))
-            dashboardKeyboardIntent = true;
-        if (visibilities.utilities && inBottomPanel(panels.utilities, event.x, event.y))
-            utilitiesKeyboardIntent = true;
+        if (!inBarArea(event.x, event.y)) {
+            if (visibilities.dashboard && inTopPanel(panels.dashboard, event.x, event.y))
+                root.noteDashboardInteraction();
+            if (visibilities.utilities && inBottomPanel(panels.utilities, event.x, event.y))
+                root.noteUtilitiesInteraction();
+            if (popouts.hasCurrent && !popouts.isDetached && inPopoutPanel(event.x, event.y))
+                root.notePopoutInteraction();
+        }
         // Clicking outside a detached popout (and outside the bar) closes it
         if (popouts.isDetached && !inPopoutPanel(event.x, event.y) && !inBarArea(event.x, event.y))
             popouts.close();
     }
-    onContainsMouseChanged: {
-        if (!containsMouse) {
-            // Only hide if not activated by shortcut
-            if (!osdShortcutActive) {
-                visibilities.osd = false;
-                root.panels.osd.hovered = false;
-            }
+    function handlePointerLeave(): void {
+        if (!osdShortcutActive) {
+            root.panels.osd.hovered = false;
+            if (visibilities.osd && !osdResizeGraceTimer.running)
+                osdLeaveTimer.restart();
+        }
 
-            if (!dashboardShortcutActive)
-                visibilities.dashboard = false;
-            dashboardHoverInside = false;
+        dashboardHoverInside = false;
+        if (!dashboardShortcutActive && visibilities.dashboard) {
+            if (!dashboardResizeGraceTimer.running && (!dashboardClickLatched || dashboardPointerVisitedAfterGrace) && !root.isTextInputFocused(panels.dashboard))
+                dashboardLeaveTimer.restart();
+        }
 
-            if (!utilitiesShortcutActive)
-                visibilities.utilities = false;
-            utilitiesHoverInside = false;
+        utilitiesHoverInside = false;
+        if (!utilitiesShortcutActive && visibilities.utilities) {
+            if (!utilitiesResizeGraceTimer.running && (!utilitiesClickLatched || utilitiesPointerVisitedAfterGrace) && !root.isTextInputFocused(panels.utilities))
+                utilitiesLeaveTimer.restart();
+        }
 
-            // Leaving the surface starts the close grace (RFC §4 rule 6);
-            // an open tray submenu holds the popout.
-            if (!popouts.currentName.startsWith("traymenu") || (popouts.current?.depth ?? 0) <= 1) {
+        popoutsHoverInside = false;
+        // Leaving the surface starts the close grace (RFC §4 rule 6);
+        // an open tray submenu, active resize, or unvisited click-latch holds the popout.
+        if (!popouts.currentName.startsWith("traymenu") || (popouts.current?.depth ?? 0) <= 1) {
+            if (popoutsResizeGraceTimer.running || popouts.animating || (popoutsClickLatched && !popoutsPointerVisitedAfterGrace) || root.isTextInputFocused(panels.popouts)) {
+                popouts.holdOpen();
+            } else {
+                if (popoutsClickLatched && popoutsPointerVisitedAfterGrace && popouts.intent === "hover") {
+                    popoutsClickLatched = false;
+                    popoutsPointerVisitedAfterGrace = false;
+                    popouts.keyboardIntent = false;
+                }
                 popouts.hoverLeave();
                 bar.closeTray();
             }
-
-            if (Config.bar.showOnHover)
-                bar.isHovered = false;
         }
+
+        if (Config.bar.showOnHover && (!popouts.hasCurrent || (!popoutsResizeGraceTimer.running && !popouts.animating && !popoutsClickLatched)))
+            bar.isHovered = false;
+    }
+
+    onContainsMouseChanged: {
+        if (!containsMouse)
+            root.handlePointerLeave();
     }
 
     onPositionChanged: event => {
@@ -180,16 +446,7 @@ CustomMouseArea {
         if (panels.sidebar.width === 0) {
             // Show osd on hover (bar area takes priority over edge panels)
             const showOsd = !inBar && inRightPanel(panels.osd, x, y);
-
-            // Always update visibility based on hover if not in shortcut mode
-            if (!osdShortcutActive) {
-                visibilities.osd = showOsd;
-                root.panels.osd.hovered = showOsd;
-            } else if (showOsd) {
-                // If hovering over OSD area while in shortcut mode, transition to hover control
-                osdShortcutActive = false;
-                root.panels.osd.hovered = true;
-            }
+            _updateOsdHover(showOsd);
 
             const showSidebar = pressed && dragStart.x > panels.x + panels.sidebar.x;
 
@@ -211,16 +468,7 @@ CustomMouseArea {
             const outOfSidebar = x < width - panels.sidebar.width;
             // Show osd on hover (bar area takes priority over edge panels)
             const showOsd = !inBar && outOfSidebar && inRightPanel(panels.osd, x, y);
-
-            // Always update visibility based on hover if not in shortcut mode
-            if (!osdShortcutActive) {
-                visibilities.osd = showOsd;
-                root.panels.osd.hovered = showOsd;
-            } else if (showOsd) {
-                // If hovering over OSD area while in shortcut mode, transition to hover control
-                osdShortcutActive = false;
-                root.panels.osd.hovered = true;
-            }
+            _updateOsdHover(showOsd);
 
             // Show/hide session on drag
             if (pressed && outOfSidebar && inRightPanel(panels.session, dragStart.x, dragStart.y) && withinPanelHeight(panels.session, x, y)) {
@@ -252,10 +500,18 @@ CustomMouseArea {
         const inDashboardArea = Config.dashboard.showOnHover && !inBar && inTopPanel(panels.dashboard, x, y);
 
         if (!dashboardShortcutActive) {
-            if (inDashboardArea && !dashboardHoverInside)
-                visibilities.dashboard = true;
-            else if (!inDashboardArea && dashboardHoverInside)
-                visibilities.dashboard = false;
+            if (inDashboardArea) {
+                dashboardLeaveTimer.stop();
+                if (dashboardClickLatched && !dashboardResizeGraceTimer.running)
+                    dashboardPointerVisitedAfterGrace = true;
+                if (!dashboardHoverInside)
+                    visibilities.dashboard = true;
+            } else if (visibilities.dashboard && (dashboardHoverInside || (dashboardClickLatched && dashboardPointerVisitedAfterGrace))) {
+                if (!dashboardResizeGraceTimer.running && !root.isTextInputFocused(panels.dashboard)) {
+                    if (!dashboardClickLatched || dashboardPointerVisitedAfterGrace)
+                        dashboardLeaveTimer.restart();
+                }
+            }
         } else if (inDashboardArea) {
             // If hovering over dashboard area while in shortcut mode, transition to hover control
             dashboardShortcutActive = false;
@@ -276,10 +532,18 @@ CustomMouseArea {
         const inUtilitiesArea = !inBar && inBottomPanel(panels.utilities, x, y);
 
         if (!utilitiesShortcutActive) {
-            if (inUtilitiesArea && !utilitiesHoverInside)
-                visibilities.utilities = true;
-            else if (!inUtilitiesArea && utilitiesHoverInside)
-                visibilities.utilities = false;
+            if (inUtilitiesArea) {
+                utilitiesLeaveTimer.stop();
+                if (utilitiesClickLatched && !utilitiesResizeGraceTimer.running)
+                    utilitiesPointerVisitedAfterGrace = true;
+                if (!utilitiesHoverInside)
+                    visibilities.utilities = true;
+            } else if (visibilities.utilities && (utilitiesHoverInside || (utilitiesClickLatched && utilitiesPointerVisitedAfterGrace))) {
+                if (!utilitiesResizeGraceTimer.running && !root.isTextInputFocused(panels.utilities)) {
+                    if (!utilitiesClickLatched || utilitiesPointerVisitedAfterGrace)
+                        utilitiesLeaveTimer.restart();
+                }
+            }
         } else if (inUtilitiesArea) {
             // If hovering over utilities area while in shortcut mode, transition to hover control
             utilitiesShortcutActive = false;
@@ -288,14 +552,264 @@ CustomMouseArea {
 
         // Popouts on hover: the bar resolves the trigger (with the 120 ms
         // intent delay); inside the surface or the bridged gap the popout
-        // holds; anywhere else the 240 ms close grace runs.
+        // holds; anywhere else the 240 ms close grace runs (unless actively
+        // resizing or click-latched).
         if (inBarArea(x, y)) {
+            if (popoutsClickLatched && popouts.intent === "hover" && !popoutsResizeGraceTimer.running && !popouts.animating) {
+                popoutsClickLatched = false;
+                popoutsPointerVisitedAfterGrace = false;
+            }
             bar.checkPopout(x, y);
         } else if (inPopoutPanel(x, y)) {
+            popoutsHoverInside = true;
+            if (popoutsClickLatched && !popoutsResizeGraceTimer.running && !popouts.animating)
+                popoutsPointerVisitedAfterGrace = true;
             popouts.holdOpen();
         } else if (!popouts.currentName.startsWith("traymenu") || (popouts.current?.depth ?? 0) <= 1) {
-            popouts.hoverLeave();
-            bar.closeTray();
+            popoutsHoverInside = false;
+            if (popoutsResizeGraceTimer.running || popouts.animating || (popoutsClickLatched && !popoutsPointerVisitedAfterGrace) || root.isTextInputFocused(panels.popouts)) {
+                popouts.holdOpen();
+            } else {
+                if (popoutsClickLatched && popoutsPointerVisitedAfterGrace && popouts.intent === "hover") {
+                    popoutsClickLatched = false;
+                    popoutsPointerVisitedAfterGrace = false;
+                    popouts.keyboardIntent = false;
+                }
+                popouts.hoverLeave();
+                bar.closeTray();
+            }
+        }
+    }
+
+    // Passive pointer observer above panel controls: records clicks inside
+    // hover-opened drawers/popouts even when child MouseAreas consume them.
+    Item {
+        anchors.fill: parent
+        z: 999
+
+        PointHandler {
+            acceptedButtons: Qt.AllButtons
+            onActiveChanged: {
+                if (!active)
+                    return;
+                const p = parent.mapToItem(root, point.position.x, point.position.y);
+                if (!root.inBarArea(p.x, p.y)) {
+                    if (root.visibilities.dashboard && root.inTopPanel(root.panels.dashboard, p.x, p.y))
+                        root.noteDashboardInteraction();
+                    if (root.visibilities.utilities && root.inBottomPanel(root.panels.utilities, p.x, p.y))
+                        root.noteUtilitiesInteraction();
+                    if (root.popouts.hasCurrent && !root.popouts.isDetached && root.inPopoutPanel(p.x, p.y))
+                        root.notePopoutInteraction();
+                }
+            }
+        }
+    }
+
+    // One-shot non-repeating timers (zero idle cost when closed).
+    Timer {
+        id: dashboardResizeGraceTimer
+
+        repeat: false
+        running: false
+        interval: 500
+        onTriggered: root._onDashboardGraceExpired()
+    }
+
+    Timer {
+        id: dashboardLeaveTimer
+
+        repeat: false
+        running: false
+        interval: 220
+        onTriggered: root._commitDashboardHoverLeave()
+    }
+
+    Timer {
+        id: utilitiesResizeGraceTimer
+
+        repeat: false
+        running: false
+        interval: 500
+        onTriggered: root._onUtilitiesGraceExpired()
+    }
+
+    Timer {
+        id: utilitiesLeaveTimer
+
+        repeat: false
+        running: false
+        interval: 220
+        onTriggered: root._commitUtilitiesHoverLeave()
+    }
+
+    Timer {
+        id: popoutsResizeGraceTimer
+
+        repeat: false
+        running: false
+        interval: 500
+        onTriggered: root._onPopoutGraceExpired()
+    }
+
+    Timer {
+        id: osdResizeGraceTimer
+
+        repeat: false
+        running: false
+        interval: 450
+        onTriggered: root._onOsdGraceExpired()
+    }
+
+    Timer {
+        id: osdLeaveTimer
+
+        repeat: false
+        running: false
+        interval: 220
+        onTriggered: root._commitOsdHoverLeave()
+    }
+
+    Connections {
+        target: root.panels.utilities
+        ignoreUnknownSignals: true
+
+        function onWidthChanged(): void {
+            const w = root.panels.utilities.width;
+            if (Math.abs(w - root._utilitiesLastW) >= 1) {
+                root._utilitiesLastW = w;
+                root.noteUtilitiesResize();
+            }
+        }
+        function onHeightChanged(): void {
+            const h = root.panels.utilities.height;
+            if (Math.abs(h - root._utilitiesLastH) >= 1) {
+                root._utilitiesLastH = h;
+                root.noteUtilitiesResize();
+            }
+        }
+        function onImplicitHeightChanged(): void {
+            root.noteUtilitiesResize();
+        }
+        function onInteracted(): void {
+            root.noteUtilitiesInteraction();
+        }
+    }
+
+    Connections {
+        target: root.panels.dashboard
+        ignoreUnknownSignals: true
+
+        function onWidthChanged(): void {
+            const w = root.panels.dashboard.width;
+            if (Math.abs(w - root._dashboardLastW) >= 1) {
+                root._dashboardLastW = w;
+                root.noteDashboardResize();
+            }
+        }
+        function onHeightChanged(): void {
+            const h = root.panels.dashboard.height;
+            if (Math.abs(h - root._dashboardLastH) >= 1) {
+                root._dashboardLastH = h;
+                root.noteDashboardResize();
+            }
+        }
+        function onImplicitWidthChanged(): void {
+            root.noteDashboardResize();
+        }
+        function onImplicitHeightChanged(): void {
+            root.noteDashboardResize();
+        }
+    }
+
+    Connections {
+        target: root.panels.dashboard?.dashState ?? null
+        ignoreUnknownSignals: true
+
+        function onCurrentTabChanged(): void {
+            root.noteDashboardInteraction();
+        }
+        function onCurrentTabKeyChanged(): void {
+            root.noteDashboardInteraction();
+        }
+    }
+
+    Connections {
+        target: root.panels.osd
+        ignoreUnknownSignals: true
+
+        function onWidthChanged(): void {
+            const w = root.panels.osd.width;
+            if (Math.abs(w - root._osdLastW) >= 1) {
+                root._osdLastW = w;
+                if (root.visibilities.osd) {
+                    osdLeaveTimer.stop();
+                    osdResizeGraceTimer.restart();
+                }
+            }
+        }
+        function onHeightChanged(): void {
+            const h = root.panels.osd.height;
+            if (Math.abs(h - root._osdLastH) >= 1) {
+                root._osdLastH = h;
+                if (root.visibilities.osd) {
+                    osdLeaveTimer.stop();
+                    osdResizeGraceTimer.restart();
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: root.popouts
+        ignoreUnknownSignals: true
+
+        function onHasCurrentChanged(): void {
+            if (root.popouts.hasCurrent) {
+                root._popoutsLastW = root.popouts.width;
+                root._popoutsLastH = root.popouts.height;
+                root._popoutsLastPrefW = root.popouts.preferredWidth;
+                root._popoutsLastPrefH = root.popouts.preferredHeight;
+                root.notePopoutResize();
+            } else {
+                root.popoutsHoverInside = false;
+                root.popoutsClickLatched = false;
+                root.popoutsPointerVisitedAfterGrace = false;
+                popoutsResizeGraceTimer.stop();
+                if (!root.containsMouse && Config.bar.showOnHover)
+                    root.bar.isHovered = false;
+            }
+        }
+        function onCurrentNameChanged(): void {
+            if (root.popouts.hasCurrent)
+                root.notePopoutResize();
+        }
+        function onWidthChanged(): void {
+            const w = root.popouts.width;
+            if (Math.abs(w - root._popoutsLastW) >= 1) {
+                root._popoutsLastW = w;
+                root.notePopoutResize();
+            }
+        }
+        function onHeightChanged(): void {
+            const h = root.popouts.height;
+            if (Math.abs(h - root._popoutsLastH) >= 1) {
+                root._popoutsLastH = h;
+                root.notePopoutResize();
+            }
+        }
+        function onPreferredWidthChanged(): void {
+            const w = root.popouts.preferredWidth;
+            if (Math.abs(w - root._popoutsLastPrefW) >= 1) {
+                root._popoutsLastPrefW = w;
+                root.notePopoutResize();
+            }
+        }
+        function onPreferredHeightChanged(): void {
+            const h = root.popouts.preferredHeight;
+            if (Math.abs(h - root._popoutsLastPrefH) >= 1) {
+                root._popoutsLastPrefH = h;
+                root.notePopoutResize();
+            }
         }
     }
 
@@ -316,10 +830,10 @@ CustomMouseArea {
                 const inDashboardArea = root.containsMouse && root.inTopPanel(root.panels.dashboard, root.mouseX, root.mouseY);
                 const inOsdArea = root.containsMouse && root.inRightPanel(root.panels.osd, root.mouseX, root.mouseY);
 
-                if (!inDashboardArea) {
+                if (!inDashboardArea && !root.dashboardClickLatched && !dashboardResizeGraceTimer.running) {
                     root.visibilities.dashboard = false;
                 }
-                if (!inOsdArea) {
+                if (!inOsdArea && !osdResizeGraceTimer.running) {
                     root.visibilities.osd = false;
                     root.panels.osd.hovered = false;
                 }
@@ -328,6 +842,12 @@ CustomMouseArea {
 
         function onDashboardChanged() {
             if (root.visibilities.dashboard) {
+                root.dashboardClickLatched = false;
+                root.dashboardPointerVisitedAfterGrace = false;
+                dashboardLeaveTimer.stop();
+                root._dashboardLastW = root.panels.dashboard.width;
+                root._dashboardLastH = root.panels.dashboard.height;
+                dashboardResizeGraceTimer.restart();
                 // Dashboard became visible, immediately check if this should be shortcut mode
                 const inDashboardArea = root.containsMouse && root.inTopPanel(root.panels.dashboard, root.mouseX, root.mouseY);
                 if (!inDashboardArea) {
@@ -335,27 +855,43 @@ CustomMouseArea {
                     root.dashboardKeyboardIntent = true;
                 }
             } else {
-                // Dashboard hidden, clear shortcut and intent flags
+                // Dashboard hidden, clear shortcut, latch, and intent flags
                 root.dashboardShortcutActive = false;
                 root.dashboardKeyboardIntent = false;
+                root.dashboardClickLatched = false;
+                root.dashboardPointerVisitedAfterGrace = false;
+                dashboardResizeGraceTimer.stop();
+                dashboardLeaveTimer.stop();
             }
         }
 
         function onOsdChanged() {
             if (root.visibilities.osd) {
+                osdLeaveTimer.stop();
+                root._osdLastW = root.panels.osd.width;
+                root._osdLastH = root.panels.osd.height;
+                osdResizeGraceTimer.restart();
                 // OSD became visible, immediately check if this should be shortcut mode
                 const inOsdArea = root.containsMouse && root.inRightPanel(root.panels.osd, root.mouseX, root.mouseY);
                 if (!inOsdArea) {
                     root.osdShortcutActive = true;
                 }
             } else {
-                // OSD hidden, clear shortcut flag
+                // OSD hidden, clear shortcut flag and timers
                 root.osdShortcutActive = false;
+                osdResizeGraceTimer.stop();
+                osdLeaveTimer.stop();
             }
         }
 
         function onUtilitiesChanged() {
             if (root.visibilities.utilities) {
+                root.utilitiesClickLatched = false;
+                root.utilitiesPointerVisitedAfterGrace = false;
+                utilitiesLeaveTimer.stop();
+                root._utilitiesLastW = root.panels.utilities.width;
+                root._utilitiesLastH = root.panels.utilities.height;
+                utilitiesResizeGraceTimer.restart();
                 // Utilities became visible, immediately check if this should be shortcut mode
                 const inUtilitiesArea = root.containsMouse && root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY);
                 if (!inUtilitiesArea) {
@@ -363,9 +899,13 @@ CustomMouseArea {
                     root.utilitiesKeyboardIntent = true;
                 }
             } else {
-                // Utilities hidden, clear shortcut and intent flags
+                // Utilities hidden, clear shortcut, latch, and intent flags
                 root.utilitiesShortcutActive = false;
                 root.utilitiesKeyboardIntent = false;
+                root.utilitiesClickLatched = false;
+                root.utilitiesPointerVisitedAfterGrace = false;
+                utilitiesResizeGraceTimer.stop();
+                utilitiesLeaveTimer.stop();
             }
         }
     }

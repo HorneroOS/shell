@@ -48,6 +48,33 @@ Item {
     readonly property real focusProximity: Math.max(0.0, 1.0 - Math.min(1.0, Math.abs(distanceFromFocus)))
     readonly property bool useParallelogramShader: card.carouselMode && Choreography.morph
     readonly property real skewFactor: 0.20
+    readonly property real skewSlope: useParallelogramShader ? Math.max(-0.8, Math.min(0.8, skewFactor)) : 0.0
+    readonly property real _cardBorderPx: isSelected ? 2.0 : 1.0
+    readonly property real _slantEdgeClearance: useParallelogramShader
+        ? (_cardBorderPx * Math.sqrt(1 + skewSlope * skewSlope) + Appearance.rounding.small * 0.5)
+        : 0.0
+
+    function safeLeftInsetForSpan(yTop: real, yBottom: real): real {
+        if (!card.useParallelogramShader)
+            return Appearance.padding.normal;
+        const k = card.skewSlope;
+        const yt = Math.max(0, Math.min(card.cardHeight, yTop));
+        const yb = Math.max(0, Math.min(card.cardHeight, yBottom));
+        const leftTop = k >= 0 ? k * (card.cardHeight - yt) : (-k) * yt;
+        const leftBot = k >= 0 ? k * (card.cardHeight - yb) : (-k) * yb;
+        return Math.ceil(Math.max(leftTop, leftBot) + card._slantEdgeClearance + Appearance.padding.normal);
+    }
+
+    function safeRightInsetForSpan(yTop: real, yBottom: real): real {
+        if (!card.useParallelogramShader)
+            return Appearance.padding.normal;
+        const k = card.skewSlope;
+        const yt = Math.max(0, Math.min(card.cardHeight, yTop));
+        const yb = Math.max(0, Math.min(card.cardHeight, yBottom));
+        const rightTop = k >= 0 ? k * yt : (-k) * (card.cardHeight - yt);
+        const rightBot = k >= 0 ? k * yb : (-k) * (card.cardHeight - yb);
+        return Math.ceil(Math.max(rightTop, rightBot) + card._slantEdgeClearance + Appearance.padding.normal);
+    }
 
     property bool suppressFocusReport: false
     property bool _shaderSettled: false
@@ -147,7 +174,7 @@ Item {
         color: Signal.palette.panel
         radius: Appearance.rounding.small
         border.width: card.useParallelogramShader ? 0 : (card.isSelected ? 2 : 1)
-        border.color: card.isSelected ? Signal.palette.signal : (card.isCurrent ? Signal.palette.cue : Signal.palette.rule)
+        border.color: card.isSelected ? Signal.palette.signal : (card.isCurrent ? Signal.palette.cue : (Signal.light ? Signal.palette.ruleStrong : Signal.palette.rule))
 
         // Fixed-size inner Image: width/height/sourceSize never animate during scroll,
         // preventing full-res decoding and SHA-256 disk churn.
@@ -207,10 +234,12 @@ Item {
 
         // Bottom metadata bar (title + resolution / attribution).
         Rectangle {
+            id: metaBar
+
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: metaCol.implicitHeight + Appearance.padding.normal * 1.4
+            height: metaCol.implicitHeight + Appearance.padding.normal * 1.6
 
             gradient: Gradient {
                 GradientStop {
@@ -218,12 +247,12 @@ Item {
                     color: "transparent"
                 }
                 GradientStop {
-                    position: 0.45
-                    color: Qt.alpha(Signal.palette.ground, 0.72)
+                    position: 0.42
+                    color: Qt.alpha(Signal.palette.ground, Signal.light ? 0.86 : 0.74)
                 }
                 GradientStop {
                     position: 1.0
-                    color: Qt.alpha(Signal.palette.ground, 0.92)
+                    color: Qt.alpha(Signal.palette.ground, Signal.light ? 0.97 : 0.93)
                 }
             }
 
@@ -233,9 +262,9 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                anchors.leftMargin: card.useParallelogramShader ? Appearance.padding.large * 2 : Appearance.padding.normal
-                anchors.rightMargin: card.useParallelogramShader ? Appearance.padding.large : Appearance.padding.normal
-                anchors.bottomMargin: Appearance.padding.small
+                anchors.leftMargin: card.safeLeftInsetForSpan(card.cardHeight - metaBar.height, card.cardHeight)
+                anchors.rightMargin: card.safeRightInsetForSpan(card.cardHeight - metaBar.height, card.cardHeight)
+                anchors.bottomMargin: Appearance.padding.normal
                 spacing: 2
 
                 StyledText {
@@ -303,7 +332,7 @@ Item {
             }
             property color borderColor: card.isSelected
                 ? Signal.palette.signal
-                : (card.isCurrent ? Signal.palette.cue : Qt.alpha(Signal.palette.ruleStrong, 0.78))
+                : (card.isCurrent ? Signal.palette.cue : Qt.alpha(Signal.palette.ruleStrong, Signal.light ? 0.92 : 0.78))
             property size size: Qt.size(mediaFrame.width, mediaFrame.height)
             property real skew: card.skewFactor
             property real cornerRadius: Appearance.rounding.small
@@ -352,10 +381,12 @@ Item {
 
     // Top-right corner badges: video marker, current indicator, remote download, attribution link, favorite heart.
     Row {
+        id: badgeRow
+
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: Appearance.padding.small
-        anchors.rightMargin: card.useParallelogramShader ? Appearance.padding.large * 1.4 : Appearance.padding.small
+        anchors.topMargin: Appearance.padding.normal
+        anchors.rightMargin: card.safeRightInsetForSpan(Appearance.padding.normal, Appearance.padding.normal + Math.max(26, height))
         spacing: Appearance.spacing.smaller
         z: 4
 

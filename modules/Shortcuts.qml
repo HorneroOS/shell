@@ -135,10 +135,10 @@ Scope {
             return Object.keys(visibilities).filter(k => typeof visibilities[k] === "boolean").join("\n");
         }
 
-        // Deep link to a contributed Dashboard page (shell#709):
-        // `qs ipc call drawers dashboardTab <pluginId>:<tabId>` records
-        // the request and opens the dashboard on the active screen;
-        // the dashboard content consumes the pending key when it loads.
+        // Deep link to any native or contributed Dashboard page:
+        // `qs ipc call drawers dashboardTab <key>` records the request
+        // and opens the dashboard on the active screen; the dashboard
+        // content consumes the pending key when it loads.
         function dashboardTab(key: string): string {
             if (root.hasFullscreen)
                 return "blocked by fullscreen";
@@ -148,7 +148,7 @@ Scope {
             if (!visibilities)
                 return "no active screen";
             visibilities.dashboard = true;
-            return "opening";
+            return `opening: ${Plugins.pendingDashboardTabKey || key}`;
         }
 
         // Read-only: "true"/"false" for a known drawer, "" otherwise.
@@ -249,6 +249,143 @@ Scope {
 
         function error(title: string, message: string, icon: string): void {
             Toaster.toast(title, message, icon, Toast.Error);
+        }
+    }
+
+    readonly property var _knownPopouts: ["network", "ethernet", "bluetooth", "audio", "battery", "clock", "weather", "activewindow", "kblayout", "lockstatus"]
+
+    function _activePopoutHost(): var {
+        const focusedName = Compositor.focusedOutputName || Quickshell.screens[0]?.name || "";
+        const targetScreen = Quickshell.screens.find(s => s.name === focusedName) ?? Quickshell.screens[0] ?? null;
+        if (!targetScreen)
+            return null;
+        const barSet = Visibilities.bars.get(targetScreen);
+        if (!barSet)
+            return null;
+        return {
+            screen: targetScreen,
+            barSet: barSet,
+            popouts: barSet.popouts
+        };
+    }
+
+    function _findPopoutAnchor(barSet: var, name: string): var {
+        const bars = barSet?.bars ?? [];
+        const targetMap = ({
+                "activewindow": "activeWindow",
+                "clock": "clock",
+                "weather": "weather"
+            });
+        const statusNames = ["network", "ethernet", "bluetooth", "audio", "battery", "kblayout", "lockstatus"];
+        let fallbackOwner = null;
+        let fallbackAnchor = null;
+
+        for (const bw of bars) {
+            let barItem = null;
+            for (const ch of (bw?.children ?? [])) {
+                if (ch && "item" in ch && ch.item && "surfaceOwner" in ch.item && typeof ch.item.allGroups === "function") {
+                    barItem = ch.item;
+                    break;
+                }
+            }
+            if (!barItem)
+                continue;
+            if (!fallbackOwner && bw.visible) {
+                fallbackOwner = barItem.surfaceOwner;
+                fallbackAnchor = barItem.visualItem ?? bw;
+            }
+            const groups = barItem.allGroups();
+            for (const g of groups) {
+                const children = g?.layout?.children ?? [];
+                for (const loader of children) {
+                    if (!loader)
+                        continue;
+                    if (statusNames.includes(name) && loader.id === "statusIcons" && loader.item) {
+                        const grid = loader.item.items;
+                        if (grid) {
+                            for (const trigger of grid.children) {
+                                if (trigger && trigger.name === name && trigger.visible)
+                                    return { anchor: trigger, owner: barItem.surfaceOwner };
+                            }
+                        }
+                        if (loader.visible && loader.item) {
+                            fallbackAnchor = loader.item;
+                            fallbackOwner = barItem.surfaceOwner;
+                        }
+                    } else if (targetMap[name] && loader.id === targetMap[name] && loader.item) {
+                        if (loader.visible)
+                            return { anchor: loader.item, owner: barItem.surfaceOwner };
+                        if (!fallbackAnchor) {
+                            fallbackAnchor = loader.item;
+                            fallbackOwner = barItem.surfaceOwner;
+                        }
+                    } else if (name === "battery" && loader.id === "battery" && loader.item && loader.visible) {
+                        return { anchor: loader.item, owner: barItem.surfaceOwner };
+                    } else if (name === "kblayout" && loader.id === "kbLayout" && loader.item && loader.visible) {
+                        return { anchor: loader.item, owner: barItem.surfaceOwner };
+                    }
+                }
+            }
+        }
+        if (fallbackAnchor && fallbackOwner)
+            return { anchor: fallbackAnchor, owner: fallbackOwner };
+        return null;
+    }
+
+    IpcHandler {
+        target: "popouts"
+
+        function list(): string {
+            return root._knownPopouts.join("\n");
+        }
+
+        function open(name: string): string {
+            const id = (name ?? "").toString().trim().toLowerCase();
+            if (!root._knownPopouts.includes(id))
+                return `error: unknown popout ${id}`;
+            if (root.hasFullscreen)
+                return "blocked by fullscreen";
+            const host = root._activePopoutHost();
+            if (!host || !host.popouts)
+                return "no active screen";
+            const target = root._findPopoutAnchor(host.barSet, id);
+            if (!target)
+                return "no active bar";
+            host.popouts.openFor(id, target.anchor, target.owner, "keyboard");
+            return `opened: ${id}`;
+        }
+
+        function close(): string {
+            const host = root._activePopoutHost();
+            if (!host || !host.popouts)
+                return "no active screen";
+            host.popouts.close();
+            return "closed";
+        }
+
+        function toggle(name: string): string {
+            const id = (name ?? "").toString().trim().toLowerCase();
+            if (!root._knownPopouts.includes(id))
+                return `error: unknown popout ${id}`;
+            const host = root._activePopoutHost();
+            if (!host || !host.popouts)
+                return "no active screen";
+            if (host.popouts.hasCurrent && host.popouts.currentName === id && !host.popouts.isDetached) {
+                host.popouts.close();
+                return `closed: ${id}`;
+            }
+            return open(id);
+        }
+
+        function status(): string {
+            const host = root._activePopoutHost();
+            if (!host || !host.popouts)
+                return JSON.stringify({ open: false, name: "", detached: "" });
+            return JSON.stringify({
+                open: host.popouts.hasCurrent,
+                name: host.popouts.currentName,
+                detached: host.popouts.detachedMode
+            });
         }
     }
 }

@@ -27,7 +27,9 @@ Item {
     }
 
     readonly property bool showThemesList: matchesAction("theme") || matchesAction("appearance")
-    readonly property bool showWallpapers: matchesAction("wallpaper")
+    // Unified Wallpaper UX: `>wallpaper` routes via Providers to the single
+    // flagship WallpaperGalleryWindow rather than the legacy inline ribbon.
+    readonly property bool showWallpapers: false
     readonly property Item currentList: showWallpapers ? wallpaperList.item : appList.item
 
     anchors.horizontalCenter: parent.horizontalCenter

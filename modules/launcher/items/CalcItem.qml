@@ -21,9 +21,9 @@ Item {
         if (text.startsWith(calcPrefix))
             return text.slice(calcPrefix.length);
         if (text.startsWith(actionEqPrefix))
-            return text.slice(actionEqPrefix.length).trimStart();
+            return text.slice(actionEqPrefix.length).replace(/^\s+/, "");
         if (text.startsWith("="))
-            return text.slice(1).trimStart();
+            return text.slice(1).replace(/^\s+/, "");
         if (text.startsWith(Config.launcher.actionPrefix))
             return "";
         return text;

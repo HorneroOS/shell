@@ -17,6 +17,7 @@ Scope {
     id: root
 
     property bool open: false
+    property string initialSearchQuery: ""
 
     function _hasFullscreenOnTarget(): bool {
         if (Compositor.hasFullscreenOnFocusedOutput())
@@ -25,28 +26,34 @@ Scope {
         return targetScreen ? Compositor.hasFullscreenOnScreen(targetScreen) : false;
     }
 
-    function show(): void {
+    function show(query = ""): void {
         if (_hasFullscreenOnTarget() || Experience.gaming)
             return;
+        const q = (query ?? "").toString().trim();
+        root.initialSearchQuery = q;
+        if (root.open && galleryLoader.item?.galleryWindow)
+            galleryLoader.item.galleryWindow.applySearchQuery(q);
         root.open = true;
     }
 
     function hide(): void {
         root.open = false;
+        root.initialSearchQuery = "";
+        Wallpapers.pendingGalleryQuery = "";
     }
 
     function toggle(): void {
         if (root.open)
             root.hide();
         else
-            root.show();
+            root.show("");
     }
 
     Connections {
         target: Wallpapers
 
         function onGalleryRequested(): void {
-            root.show();
+            root.show(Wallpapers.pendingGalleryQuery);
         }
     }
 
@@ -118,11 +125,14 @@ Scope {
     }
 
     LazyLoader {
+        id: galleryLoader
+
         active: root.open
 
         StyledWindow {
             id: win
 
+            readonly property alias galleryWindow: galleryWindow
             readonly property bool hasFullscreen: Compositor.hasFullscreenOnScreen(win.screen) || Compositor.hasFullscreenOnFocusedOutput()
 
             onHasFullscreenChanged: {
@@ -165,8 +175,11 @@ Scope {
             }
 
             WallpaperGalleryWindow {
+                id: galleryWindow
+
                 anchors.fill: parent
                 hostScreenName: win.screen?.name ?? ""
+                initialSearchQuery: root.initialSearchQuery
                 onCloseRequested: root.hide()
             }
         }

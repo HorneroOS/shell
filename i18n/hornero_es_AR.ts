@@ -15814,6 +15814,26 @@ Snapshot del plugin: %3</translation>
         <source>Javi is thinking…</source>
         <translation>Javi está pensando…</translation>
     </message>
+    <message>
+        <source>Wallpaper</source>
+        <translation>Fondo de pantalla</translation>
+    </message>
+    <message>
+        <source>Open Wallpaper Gallery: &quot;%1&quot;</source>
+        <translation>Abrir galería de fondos: &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Open Cinematic Wallpaper Gallery</source>
+        <translation>Abrir galería cinemática de fondos</translation>
+    </message>
+    <message>
+        <source>Filter wallpapers in the Cinematic Gallery</source>
+        <translation>Filtrar fondos en la galería cinemática</translation>
+    </message>
+    <message>
+        <source>Browse, favorite, and discover wallpapers</source>
+        <translation>Explorá, guardá en favoritos y descubrí fondos</translation>
+    </message>
 </context>
 <context>
     <name>QuickCalcCard</name>

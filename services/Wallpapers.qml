@@ -109,9 +109,11 @@ Searcher {
     }
     readonly property bool slideshowPaused: slideshowPausedReason !== ""
 
+    property string pendingGalleryQuery: ""
     signal galleryRequested()
 
-    function openGallery(): void {
+    function openGallery(query = ""): void {
+        root.pendingGalleryQuery = (query ?? "").toString().trim();
         root.galleryRequested();
     }
 

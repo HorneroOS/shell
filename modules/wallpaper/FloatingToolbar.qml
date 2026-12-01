@@ -511,7 +511,7 @@ Item {
             radius: Appearance.rounding.normal
             color: Qt.alpha(Signal.palette.panel, 0.94)
             border.width: 1
-            border.color: Signal.palette.rule
+            border.color: Signal.light ? Signal.palette.ruleStrong : Signal.palette.rule
             clip: false
 
             Flow {

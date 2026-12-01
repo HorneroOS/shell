@@ -98,12 +98,12 @@ StyledRect {
             implicitHeight: 4
 
             background: Rectangle {
-                radius: 2
+                radius: Appearance.rounding.small
                 color: Qt.alpha(Signal.palette.rule, 0.45)
             }
 
             contentItem: Rectangle {
-                radius: 2
+                radius: Appearance.rounding.small
                 color: Signal.palette.cue
                 opacity: hBar.pressed ? 1.0 : (hBar.hovered || flick.moving ? 0.85 : 0.6)
             }

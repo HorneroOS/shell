@@ -162,7 +162,7 @@ def test_screencast_status_is_capability_gated_and_does_not_expose_capture_metad
 
 
 def test_workspace_bar_uses_native_niri_workspaces_and_capability_gates():
-    assert 'readonly property string backendId: Niri.available ? "niri" : isHyprland ? "hyprland" : "unknown"' in COMPOSITOR_FACADE
+    assert 'readonly property string backendId: Niri.available ? "niri" : isHyprland ? "hyprland" : socketBackendId !== "unknown" ? socketBackendId : detectedBackendId' in COMPOSITOR_FACADE
     assert 'readonly property string hyprlandInstanceSignature: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""' in COMPOSITOR_FACADE
     assert "!Niri.available && hyprlandInstanceSignature !== \"\"" in COMPOSITOR_FACADE
     assert "Niri.workspacesForOutput(screen.name)" in COMPOSITOR_FACADE

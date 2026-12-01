@@ -1,10 +1,13 @@
 pragma Singleton
 
+import "compositor/detection.js" as Detection
 import "experience.js" as ExperienceModel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland as Wayland
+import QtQuick
 import qs.services
+import qs.services.compositor
 
 /**
  * Small, capability-aware facade for compositor state used by shared Shell
@@ -20,8 +23,42 @@ Singleton {
     // inherits its parent's signature from the environment.
     readonly property string hyprlandInstanceSignature: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""
     readonly property bool isHyprland: !Niri.available && hyprlandInstanceSignature !== ""
-    readonly property string backendId: Niri.available ? "niri" : isHyprland ? "hyprland" : "unknown"
+    // One-shot liveness flags for the env fallback (test -S / ps, no polling).
+    property bool mangoLive: false
+    property bool scrollLive: false
+    property bool miracleLive: false
+    property bool swayLive: false
+    property bool labwcLive: false
+    property string socketBackendId: "unknown"
+    readonly property string detectedBackendId: Detection.envFallback({
+            "MANGO_INSTANCE_SIGNATURE": Quickshell.env("MANGO_INSTANCE_SIGNATURE") ?? "",
+            "NIRI_SOCKET": Quickshell.env("NIRI_SOCKET") ?? "",
+            "SCROLLSOCK": Quickshell.env("SCROLLSOCK") ?? "",
+            "MIRACLESOCK": Quickshell.env("MIRACLESOCK") ?? "",
+            "SWAYSOCK": Quickshell.env("SWAYSOCK") ?? "",
+            "LABWC_PID": Quickshell.env("LABWC_PID") ?? "",
+            "HYPRLAND_INSTANCE_SIGNATURE": hyprlandInstanceSignature
+        }, {
+            "MANGO_INSTANCE_SIGNATURE": mangoLive,
+            "NIRI_SOCKET": Niri.available,
+            "SCROLLSOCK": scrollLive,
+            "MIRACLESOCK": miracleLive,
+            "SWAYSOCK": swayLive,
+            "LABWC_PID": labwcLive,
+            "HYPRLAND_INSTANCE_SIGNATURE": isHyprland
+        }, Quickshell.env("XDG_CURRENT_DESKTOP") ?? "")
+    readonly property string backendId: Niri.available ? "niri" : isHyprland ? "hyprland" : socketBackendId !== "unknown" ? socketBackendId : detectedBackendId
     readonly property bool isNiri: backendId === "niri"
+    readonly property var activeBackend: backendId === "hyprland" ? hyprBackend : backendId === "niri" ? niriBackend : backendId === "mango" ? mangoBackend : backendId === "labwc" ? labwcBackend : (backendId === "sway" || backendId === "scroll" || backendId === "miracle") ? i3Backend : null
+    readonly property var backends: ({
+            "hyprland": hyprBackend,
+            "niri": niriBackend,
+            "mango": mangoBackend,
+            "sway": i3Backend,
+            "scroll": i3Backend,
+            "miracle": i3Backend,
+            "labwc": labwcBackend
+        })
     readonly property bool connected: isNiri ? Niri.connected : isHyprland
     readonly property string focusedOutputName: isNiri
         ? Niri.focusedOutputName
@@ -74,10 +111,23 @@ Singleton {
         customScreenshotRegion: true,
         screencastState: false,
         hyprlandTuning: true
-    }) : ({})
+    }) : (activeBackend ? activeBackend.capabilities : ({}))
 
     function supports(capability: string): bool {
+        if (activeBackend && capability in activeBackend.capabilities)
+            return activeBackend.capabilities[capability] === true;
         return capabilities[capability] === true;
+    }
+
+    function unavailable(capability: string): var {
+        if (activeBackend)
+            return activeBackend.unavailable(capability);
+        return {
+            "available": false,
+            "backendId": backendId,
+            "capability": capability,
+            "reason": "no-compositor-detected"
+        };
     }
 
     function workspacesForScreen(screen: var): var {
@@ -605,6 +655,91 @@ Singleton {
             "fullscreen": ipc.fullscreen ?? -1,
             "wayland": window.wayland ?? null
         };
+    }
+
+    HyprBackend {
+        id: hyprBackend
+    }
+
+    NiriBackend {
+        id: niriBackend
+    }
+
+    MangoBackend {
+        id: mangoBackend
+    }
+
+    I3Backend {
+        id: i3Backend
+
+        variant: (root.backendId === "scroll" || root.backendId === "miracle") ? root.backendId : "sway"
+    }
+
+    LabwcBackend {
+        id: labwcBackend
+    }
+
+    // Socket-owner probe: read the kernel Unix socket table once at startup
+    // (no polling, zero idle cost). Full inode->pid->comm resolution lives in
+    // horneroctl (M7.1); here the socket path gives the same honest hint and
+    // never overrides a live Niri/Hyprland session.
+    FileView {
+        id: procNetUnix
+
+        path: "/proc/net/unix"
+        onLoaded: {
+            const runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") ?? "";
+            const display = Quickshell.env("WAYLAND_DISPLAY") ?? "wayland-0";
+            const socketPath = display.startsWith("/") ? display : runtimeDir + "/" + display;
+            root.socketBackendId = Detection.socketOwnerBackend(text(), socketPath, {});
+        }
+    }
+
+    Component.onCompleted: {
+        const probes = [
+            [Quickshell.env("MANGO_INSTANCE_SIGNATURE") ?? "", "mangoLive"],
+            [Quickshell.env("SCROLLSOCK") ?? "", "scrollLive"],
+            [Quickshell.env("MIRACLESOCK") ?? "", "miracleLive"],
+            [Quickshell.env("SWAYSOCK") ?? "", "swayLive"]
+        ];
+        for (const [path, flag] of probes) {
+            if (!path)
+                continue;
+            const proc = probeFactory.createObject(root, {
+                "targetFlag": flag
+            });
+            proc.command = ["test", "-S", path];
+            proc.running = true;
+        }
+        const labwcPid = Quickshell.env("LABWC_PID") ?? "";
+        if (labwcPid) {
+            labwcProbe.command = ["ps", "-p", labwcPid, "-o", "comm="];
+            labwcProbe.running = true;
+        }
+    }
+
+    Process {
+        id: labwcProbe
+
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: root.labwcLive = text.trim() === "labwc"
+        }
+    }
+
+    Component {
+        id: probeFactory
+
+        Process {
+            property string targetFlag: ""
+
+            running: false
+            onExited: exitCode => {
+                if (exitCode === 0 && targetFlag)
+                    root[targetFlag] = true;
+                destroy();
+            }
+        }
     }
 
     Process {

@@ -215,6 +215,8 @@ Singleton {
     FileView {
         id: configFile
 
+        // Optional state file: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.configPath
         watchChanges: false
         onLoaded: {
@@ -235,6 +237,8 @@ Singleton {
     FileView {
         id: sidecarFile
 
+        // Optional sidecar .lrc: missing falls back to cache / online.
+        printErrors: false
         path: root.sidecarPath
         watchChanges: false
         onLoaded: {
@@ -260,6 +264,8 @@ Singleton {
     FileView {
         id: cacheFile
 
+        // Optional cache entry: missing falls back to online / unavailable.
+        printErrors: false
         path: root.cachePath
         watchChanges: false
         onLoaded: {

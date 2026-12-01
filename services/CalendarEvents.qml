@@ -389,6 +389,8 @@ Singleton {
     FileView {
         id: configFile
 
+        // Optional state file: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.configPath
         watchChanges: false
         onLoaded: {
@@ -419,6 +421,8 @@ Singleton {
     FileView {
         id: localFile
 
+        // Optional local .ics: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.localIcsPath
         watchChanges: true
         onFileChanged: reload()

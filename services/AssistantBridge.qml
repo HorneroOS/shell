@@ -887,6 +887,8 @@ Scope {
     FileView {
         id: historyReader
 
+        // Optional chat history: missing on fresh profile is normal.
+        printErrors: false
         onLoaded: {
             try {
                 const parsed = JSON.parse(text());

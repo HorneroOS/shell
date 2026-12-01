@@ -49,6 +49,7 @@ Singleton {
         }, Quickshell.env("XDG_CURRENT_DESKTOP") ?? "")
     readonly property string backendId: Niri.available ? "niri" : isHyprland ? "hyprland" : socketBackendId !== "unknown" ? socketBackendId : detectedBackendId
     readonly property bool isNiri: backendId === "niri"
+    readonly property var i3Backend: i3BackendLoader.item
     readonly property var activeBackend: backendId === "hyprland" ? hyprBackend : backendId === "niri" ? niriBackend : backendId === "mango" ? mangoBackend : backendId === "labwc" ? labwcBackend : (backendId === "sway" || backendId === "scroll" || backendId === "miracle") ? i3Backend : null
     readonly property var backends: ({
             "hyprland": hyprBackend,
@@ -675,11 +676,27 @@ Singleton {
         live: root.backendId === "mango" && root.mangoLive
     }
 
-    I3Backend {
-        id: i3Backend
+    // Lazy-loaded only on Sway / Scroll / MiracleWM so Hyprland, Niri, Mango,
+    // and Labwc sessions never import Quickshell.I3 or emit $I3SOCK/$SWAYSOCK warnings.
+    Loader {
+        id: i3BackendLoader
 
-        variant: (root.backendId === "scroll" || root.backendId === "miracle") ? root.backendId : "sway"
-        live: root.backendId === "scroll" ? root.scrollLive : root.backendId === "miracle" ? root.miracleLive : root.backendId === "sway" ? root.swayLive : false
+        active: root.backendId === "sway" || root.backendId === "scroll" || root.backendId === "miracle"
+        source: active ? Qt.resolvedUrl("compositor/I3Backend.qml") : ""
+    }
+
+    Binding {
+        target: i3BackendLoader.item
+        when: i3BackendLoader.item !== null
+        property: "variant"
+        value: (root.backendId === "scroll" || root.backendId === "miracle") ? root.backendId : "sway"
+    }
+
+    Binding {
+        target: i3BackendLoader.item
+        when: i3BackendLoader.item !== null
+        property: "live"
+        value: root.backendId === "scroll" ? root.scrollLive : root.backendId === "miracle" ? root.miracleLive : root.backendId === "sway" ? root.swayLive : false
     }
 
     LabwcBackend {

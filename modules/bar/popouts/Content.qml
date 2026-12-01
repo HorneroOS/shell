@@ -213,10 +213,8 @@ Item {
                     // A fresh open starts at the menu root, not at the
                     // submenu the user left last time.
                     function onHasCurrentChanged(): void {
-                        if (root.wrapper.hasCurrent && trayMenu.current) {
-                            trayMenu.sourceComponent = null;
-                            trayMenu.sourceComponent = trayMenuComp;
-                        }
+                        if (root.wrapper.hasCurrent && trayMenu.current && trayMenu.item && typeof trayMenu.item.pop === "function")
+                            trayMenu.item.pop(null);
                     }
                 }
 

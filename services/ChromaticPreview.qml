@@ -99,8 +99,12 @@ Singleton {
             return;
         }
         const obj = comp.createObject(root);
-        if (!obj || !obj.available)
+        comp.destroy();
+        if (!obj || !obj.available) {
+            if (obj)
+                obj.destroy();
             return;
+        }
         obj.finished.connect(result => root._onEngineResult(result));
         obj.failed.connect((code, message) => root._onEngineFailed(code, message));
         root._engine = obj;
@@ -210,8 +214,12 @@ Singleton {
             if (!_variantEngine) {
                 const comp = Qt.createComponent(Qt.resolvedUrl("ChromaticInProcess.qml"));
                 const obj = comp.status === Component.Ready ? comp.createObject(root) : null;
-                if (!obj || !obj.available)
+                comp.destroy();
+                if (!obj || !obj.available) {
+                    if (obj)
+                        obj.destroy();
                     return false;
+                }
                 obj.finished.connect(doc => root._variantDone(Cli.parseDocument(doc)));
                 obj.failed.connect(() => root._variantDone({
                         "ok": false

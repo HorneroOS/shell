@@ -109,10 +109,10 @@ StackView {
                                     return;
                                 const entry = item.modelData;
                                 if (item.hasChildren)
-                                    root.push(subMenuComp.createObject(null, {
+                                    root.push(subMenuComp, {
                                         handle: entry,
                                         isSubMenu: true
-                                    }));
+                                    });
                                 else {
                                     item.modelData.triggered();
                                     root.popouts.hasCurrent = false;

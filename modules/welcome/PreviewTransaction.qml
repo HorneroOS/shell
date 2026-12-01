@@ -254,6 +254,8 @@ Singleton {
     FileView {
         id: txFile
 
+        // Optional crash-recovery state: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.txFilePath
         onLoaded: {
             root._tx = TxModel.parse(text());
@@ -268,6 +270,8 @@ Singleton {
     FileView {
         id: presetPointerFile
 
+        // Optional preset pointer: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: `${Paths.state}/current-shell-preset`
         watchChanges: true
         onFileChanged: reload()

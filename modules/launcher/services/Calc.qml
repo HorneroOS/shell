@@ -127,6 +127,8 @@ Singleton {
     FileView {
         id: configFile
 
+        // Optional state file: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.configPath
         watchChanges: false
         onLoaded: {
@@ -148,6 +150,8 @@ Singleton {
     FileView {
         id: cacheFile
 
+        // Optional FX cache: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.cachePath
         watchChanges: false
         onLoaded: {

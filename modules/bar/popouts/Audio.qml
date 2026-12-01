@@ -8,6 +8,7 @@ import qs.services
 import qs.config
 import qs.utils
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import QtQuick
 import QtQuick.Layouts
@@ -24,8 +25,72 @@ Item {
     readonly property bool sliderMode: root.autoSliderFallback || root.manualSliderMode
     readonly property bool amplified: Audio.volume > 1.005
 
+    property bool eqProbed: false
+    property bool eqAvailable: false
+    property bool eqActive: false
+    property bool eqBypassed: false
+    property string eqPreset: ""
+
     implicitWidth: Math.max(320, layout.implicitWidth + Appearance.padding.normal * 2)
     implicitHeight: layout.implicitHeight + Appearance.padding.normal * 2
+
+    function _parseBool(value: var): bool {
+        return value === true || String(value).toLowerCase() === "true";
+    }
+
+    function probeEqStatus(): void {
+        if (eqProbeProc.running)
+            return;
+        eqProbeProc.running = true;
+    }
+
+    Component.onCompleted: {
+        root.probeEqStatus();
+        if (!Experience.studioAudioProbed)
+            Experience.probeStudioAudio();
+    }
+
+    onVisibleChanged: {
+        if (root.visible)
+            root.probeEqStatus();
+    }
+
+    Process {
+        id: eqProbeProc
+
+        command: ["horneroctl", "--json", "audio", "eq", "status"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.eqProbed = true;
+                try {
+                    const res = JSON.parse(text);
+                    if (res && res.ok === true && res.data) {
+                        const d = res.data;
+                        const active = root._parseBool(d.active) || root._parseBool(d.enabled);
+                        const studioBypass = Experience.studio || root._parseBool(d.studio_bypass);
+                        root.eqAvailable = true;
+                        root.eqActive = active;
+                        root.eqBypassed = studioBypass || !active;
+                        root.eqPreset = String(d.preset ?? "");
+                        return;
+                    }
+                } catch (e) {}
+                root.eqAvailable = false;
+                root.eqActive = false;
+                root.eqBypassed = Experience.studio;
+                root.eqPreset = "";
+            }
+        }
+        onExited: exitCode => {
+            if (exitCode !== 0 && !root.eqProbed) {
+                root.eqProbed = true;
+                root.eqAvailable = false;
+                root.eqActive = false;
+                root.eqBypassed = Experience.studio;
+                root.eqPreset = "";
+            }
+        }
+    }
 
     // A device's own name: PipeWire nodes sometimes carry no description.
     function deviceName(node: PwNode): string {
@@ -91,14 +156,25 @@ Item {
                         value: Math.max(0, Math.min(1, Audio.volume))
                         muted: Audio.muted
                         stepSize: Config.services.audioIncrement
-                        showReadout: true
+                        showReadout: !root.amplified || Audio.muted
                         fillColor: Audio.muted ? Signal.palette.inkFaint : (root.amplified ? Signal.palette.alert : Signal.palette.signal)
                         crestColor: Audio.muted ? Signal.palette.inkMuted : Signal.palette.glow
-                        accessibleName: qsTr("Master volume")
+                        accessibleName: root.amplified && !Audio.muted ? qsTr("Master volume (%1%, amplified)").arg(Math.round(Audio.volume * 100)) : qsTr("Master volume")
                         onValueModified: newValue => Audio.setVolume(newValue)
                         onMuteToggled: {
                             if (Audio.sink?.audio)
                                 Audio.sink.audio.muted = !Audio.sink.audio.muted;
+                        }
+
+                        StyledText {
+                            anchors.centerIn: parent
+                            visible: root.amplified && !Audio.muted
+                            text: `${Math.round(Audio.volume * 100)}%`
+                            tabular: true
+                            mono: true
+                            font.pointSize: Appearance.font.size.small
+                            font.weight: Appearance.font.weight.strong
+                            color: Signal.palette.onAlert
                         }
                     }
 
@@ -123,7 +199,7 @@ Item {
                                 id: modeToggleBtn
 
                                 visible: !root.autoSliderFallback
-                                implicitWidth: modeGlyph.implicitHeight + Appearance.padding.small * 2
+                                implicitWidth: Math.max(24, modeGlyph.implicitHeight + Appearance.padding.small * 2)
                                 implicitHeight: implicitWidth
                                 pressed: modeStateLayer.pressed
                                 hovered: modeStateLayer.containsMouse
@@ -185,7 +261,7 @@ Item {
                             TactileLayer {
                                 id: masterMuteBtn
 
-                                implicitWidth: muteGlyph.implicitHeight + Appearance.padding.small * 2
+                                implicitWidth: Math.max(24, muteGlyph.implicitHeight + Appearance.padding.small * 2)
                                 implicitHeight: implicitWidth
                                 pressed: muteStateLayer.pressed
                                 hovered: muteStateLayer.containsMouse
@@ -317,6 +393,88 @@ Item {
                         }
                     }
                 }
+
+                // Live Studio / PipeWire EQ status pill (opens Control Center Audio/EQ).
+                TactileLayer {
+                    id: dspStatusPill
+
+                    Layout.fillWidth: true
+                    implicitWidth: 0
+                    implicitHeight: Math.max(24, dspStatusRow.implicitHeight + Appearance.padding.small)
+                    pressed: dspStateLayer.pressed
+                    hovered: dspStateLayer.containsMouse
+                    activeFocusOnTab: true
+                    accessibleName: qsTr("Open audio and equalizer settings")
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            FocusMode.reportFocus(false);
+                    }
+                    Keys.onTabPressed: event => FocusMode.handleTab(dspStatusPill, event, false)
+                    Keys.onBacktabPressed: event => FocusMode.handleTab(dspStatusPill, event, true)
+                    Keys.onReturnPressed: event => {
+                        root.wrapper.detach("audio");
+                        event.accepted = true;
+                    }
+                    Keys.onSpacePressed: event => {
+                        root.wrapper.detach("audio");
+                        event.accepted = true;
+                    }
+
+                    StyledRect {
+                        anchors.fill: parent
+                        radius: Appearance.rounding.small
+                        color: Experience.studio ? Signal.palette.signalWell : (root.eqAvailable && !root.eqBypassed ? Signal.palette.phosphorWell : Signal.palette.panel)
+                        border.width: 1
+                        border.color: Experience.studio ? Signal.palette.signal : (root.eqAvailable && !root.eqBypassed ? Signal.palette.phosphor : Signal.palette.rule)
+
+                        StateLayer {
+                            id: dspStateLayer
+
+                            radius: Appearance.rounding.small
+                            color: Experience.studio ? Signal.palette.onSignalWell : (root.eqAvailable && !root.eqBypassed ? Signal.palette.onPhosphorWell : Signal.palette.ink)
+
+                            function onClicked(): void {
+                                root.wrapper.detach("audio");
+                            }
+                        }
+
+                        RowLayout {
+                            id: dspStatusRow
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: Appearance.padding.small
+                            anchors.rightMargin: Appearance.padding.small
+                            spacing: Appearance.spacing.small
+
+                            Glyph {
+                                name: Experience.studio ? "wave-square" : "adjustments-horizontal"
+                                size: Appearance.font.size.small
+                                color: Experience.studio ? Signal.palette.onSignalWell : (root.eqAvailable && !root.eqBypassed ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted)
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                mono: true
+                                font.pointSize: Appearance.font.size.small
+                                wrapMode: Text.Wrap
+                                color: Experience.studio ? Signal.palette.onSignalWell : (root.eqAvailable && !root.eqBypassed ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted)
+                                text: {
+                                    if (Experience.studio)
+                                        return qsTr("Studio · EQ bypassed");
+                                    if (root.eqAvailable)
+                                        return root.eqBypassed ? qsTr("EQ: Bypassed") : qsTr("EQ: %1").arg(root.eqPreset || qsTr("Active"));
+                                    return qsTr("Standard · Direct PipeWire");
+                                }
+                            }
+                        }
+                    }
+
+                    FocusRing {
+                        radius: Appearance.rounding.small
+                    }
+                }
             }
         }
 
@@ -333,126 +491,186 @@ Item {
             onActivated: index => root.activeTab = index
         }
 
-        // Tab 0: Outputs (sinks + default selector + per-sink volume/mute).
-        ColumnLayout {
-            visible: root.activeTab === 0
+        Item {
+            id: tabStack
+
+            readonly property Item activePage: root.activeTab === 0 ? outputsTab : root.activeTab === 1 ? inputsTab : appsTab
+
             Layout.fillWidth: true
-            spacing: Appearance.spacing.small
+            implicitHeight: activePage ? activePage.implicitHeight : 0
+            clip: true
 
-            Repeater {
-                model: Audio.sinks
-
-                MixerNodeRow {
-                    required property PwNode modelData
-
-                    node: modelData
-                    group: sinks
-                    selected: Audio.sink?.id === modelData.id
-                    label: root.deviceName(modelData)
-                    glyph: Icons.getVolumeIcon(modelData?.audio?.volume ?? 0, !!modelData?.audio?.muted)
-                    sliderAccessibleName: qsTr("Volume for %1").arg(root.deviceName(modelData))
-                    muteAccessibleName: qsTr("Mute %1").arg(root.deviceName(modelData))
-                    onSelectDefault: Audio.setAudioSink(modelData)
-                    onVolumeMoved: v => root.setNodeVolume(modelData, v)
-                    onMuteClicked: root.toggleNodeMute(modelData)
+            Behavior on implicitHeight {
+                enabled: Choreography.animated
+                MotionAnim {
+                    kind: "standard"
+                    speed: "quick"
                 }
             }
 
-            // Empty state (shell#582): a heading is never followed by nothing.
-            StyledText {
-                visible: Audio.sinks.length === 0
-                Layout.fillWidth: true
-                text: qsTr("No output device")
-                color: Signal.palette.inkMuted
-                wrapMode: Text.Wrap
-            }
-        }
+            // Tab 0: Outputs (sinks + default selector + per-sink volume/mute).
+            ColumnLayout {
+                id: outputsTab
 
-        // Tab 1: Inputs (sources + default selector + mic volume/mute).
-        ColumnLayout {
-            visible: root.activeTab === 1
-            Layout.fillWidth: true
-            spacing: Appearance.spacing.small
+                readonly property bool active: root.activeTab === 0
 
-            Repeater {
-                model: Audio.sources
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                spacing: Appearance.spacing.small
+                opacity: active ? 1 : 0
+                visible: opacity > 0
+                enabled: active
 
-                MixerNodeRow {
-                    required property PwNode modelData
-
-                    node: modelData
-                    group: sources
-                    selected: Audio.source?.id === modelData.id
-                    label: root.deviceName(modelData)
-                    glyph: modelData?.audio?.muted ? "microphone-off" : "microphone"
-                    sliderAccessibleName: qsTr("Volume for %1").arg(root.deviceName(modelData))
-                    muteAccessibleName: qsTr("Mute %1").arg(root.deviceName(modelData))
-                    onSelectDefault: Audio.setAudioSource(modelData)
-                    onVolumeMoved: v => root.setNodeVolume(modelData, v)
-                    onMuteClicked: root.toggleNodeMute(modelData)
-                }
-            }
-
-            StyledText {
-                visible: Audio.sources.length === 0
-                Layout.fillWidth: true
-                text: qsTr("No input device")
-                color: Signal.palette.inkMuted
-                wrapMode: Text.Wrap
-            }
-        }
-
-        // Tab 2: Applications (real PipeWire streams).
-        ColumnLayout {
-            visible: root.activeTab === 2
-            Layout.fillWidth: true
-            spacing: Appearance.spacing.small
-
-            Repeater {
-                model: Audio.streams
-
-                MixerNodeRow {
-                    required property PwNode modelData
-
-                    node: modelData
-                    selectable: false
-                    selected: false
-                    label: Audio.getStreamName(modelData)
-                    glyph: Audio.getStreamMuted(modelData) ? "volume-off" : "apps"
-                    sliderAccessibleName: qsTr("Volume for %1").arg(Audio.getStreamName(modelData))
-                    muteAccessibleName: qsTr("Mute %1").arg(Audio.getStreamName(modelData))
-                    onVolumeMoved: v => Audio.setStreamVolume(modelData, v)
-                    onMuteClicked: Audio.setStreamMuted(modelData, !Audio.getStreamMuted(modelData))
-                }
-            }
-
-            StyledRect {
-                visible: Audio.streams.length === 0
-                Layout.fillWidth: true
-                implicitHeight: emptyAppsRow.implicitHeight + Appearance.padding.normal * 2
-                radius: Appearance.rounding.small
-                color: Signal.palette.sunken
-                border.width: 1
-                border.color: Signal.palette.rule
-
-                RowLayout {
-                    id: emptyAppsRow
-
-                    anchors.fill: parent
-                    anchors.margins: Appearance.padding.normal
-                    spacing: Appearance.spacing.small
-
-                    Glyph {
-                        name: "music-off"
-                        color: Signal.palette.inkMuted
+                Behavior on opacity {
+                    FadeAnim {
+                        leaving: !outputsTab.active
                     }
+                }
 
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: qsTr("No applications playing audio")
-                        color: Signal.palette.inkMuted
-                        font.pointSize: Appearance.font.size.small
-                        wrapMode: Text.Wrap
+                Repeater {
+                    model: Audio.sinks
+
+                    MixerNodeRow {
+                        required property PwNode modelData
+
+                        node: modelData
+                        group: sinks
+                        selected: Audio.sink?.id === modelData.id
+                        label: root.deviceName(modelData)
+                        glyph: Icons.getVolumeIcon(modelData?.audio?.volume ?? 0, !!modelData?.audio?.muted)
+                        sliderAccessibleName: qsTr("Volume for %1").arg(root.deviceName(modelData))
+                        muteAccessibleName: qsTr("Mute %1").arg(root.deviceName(modelData))
+                        onSelectDefault: Audio.setAudioSink(modelData)
+                        onVolumeMoved: v => root.setNodeVolume(modelData, v)
+                        onMuteClicked: root.toggleNodeMute(modelData)
+                    }
+                }
+
+                // Empty state (shell#582): a heading is never followed by nothing.
+                StyledText {
+                    visible: Audio.sinks.length === 0
+                    Layout.fillWidth: true
+                    text: qsTr("No output device")
+                    color: Signal.palette.inkMuted
+                    wrapMode: Text.Wrap
+                }
+            }
+
+            // Tab 1: Inputs (sources + default selector + mic volume/mute).
+            ColumnLayout {
+                id: inputsTab
+
+                readonly property bool active: root.activeTab === 1
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                spacing: Appearance.spacing.small
+                opacity: active ? 1 : 0
+                visible: opacity > 0
+                enabled: active
+
+                Behavior on opacity {
+                    FadeAnim {
+                        leaving: !inputsTab.active
+                    }
+                }
+
+                Repeater {
+                    model: Audio.sources
+
+                    MixerNodeRow {
+                        required property PwNode modelData
+
+                        node: modelData
+                        group: sources
+                        selected: Audio.source?.id === modelData.id
+                        label: root.deviceName(modelData)
+                        glyph: modelData?.audio?.muted ? "microphone-off" : "microphone"
+                        sliderAccessibleName: qsTr("Volume for %1").arg(root.deviceName(modelData))
+                        muteAccessibleName: qsTr("Mute %1").arg(root.deviceName(modelData))
+                        onSelectDefault: Audio.setAudioSource(modelData)
+                        onVolumeMoved: v => root.setNodeVolume(modelData, v)
+                        onMuteClicked: root.toggleNodeMute(modelData)
+                    }
+                }
+
+                StyledText {
+                    visible: Audio.sources.length === 0
+                    Layout.fillWidth: true
+                    text: qsTr("No input device")
+                    color: Signal.palette.inkMuted
+                    wrapMode: Text.Wrap
+                }
+            }
+
+            // Tab 2: Applications (real PipeWire streams).
+            ColumnLayout {
+                id: appsTab
+
+                readonly property bool active: root.activeTab === 2
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                spacing: Appearance.spacing.small
+                opacity: active ? 1 : 0
+                visible: opacity > 0
+                enabled: active
+
+                Behavior on opacity {
+                    FadeAnim {
+                        leaving: !appsTab.active
+                    }
+                }
+
+                Repeater {
+                    model: Audio.streams
+
+                    MixerNodeRow {
+                        required property PwNode modelData
+
+                        node: modelData
+                        selectable: false
+                        selected: false
+                        label: Audio.getStreamName(modelData)
+                        glyph: Audio.getStreamMuted(modelData) ? "volume-off" : "apps"
+                        sliderAccessibleName: qsTr("Volume for %1").arg(Audio.getStreamName(modelData))
+                        muteAccessibleName: qsTr("Mute %1").arg(Audio.getStreamName(modelData))
+                        onVolumeMoved: v => Audio.setStreamVolume(modelData, v)
+                        onMuteClicked: Audio.setStreamMuted(modelData, !Audio.getStreamMuted(modelData))
+                    }
+                }
+
+                StyledRect {
+                    visible: Audio.streams.length === 0
+                    Layout.fillWidth: true
+                    implicitHeight: emptyAppsRow.implicitHeight + Appearance.padding.normal * 2
+                    radius: Appearance.rounding.small
+                    color: Signal.palette.sunken
+                    border.width: 1
+                    border.color: Signal.palette.rule
+
+                    RowLayout {
+                        id: emptyAppsRow
+
+                        anchors.fill: parent
+                        anchors.margins: Appearance.padding.normal
+                        spacing: Appearance.spacing.small
+
+                        Glyph {
+                            name: "music-off"
+                            color: Signal.palette.inkMuted
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("No applications playing audio")
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                            wrapMode: Text.Wrap
+                        }
                     }
                 }
             }
@@ -537,11 +755,11 @@ Item {
                 TactileLayer {
                     id: rowMuteTactile
 
-                    implicitWidth: rowMuteIcon.implicitHeight + Appearance.padding.small * 2
+                    implicitWidth: Math.max(24, rowMuteIcon.implicitHeight + Appearance.padding.small * 2)
                     implicitHeight: implicitWidth
                     pressed: rowMuteState.pressed
                     hovered: rowMuteState.containsMouse
-                    activeFocusOnTab: nodeRow.visible
+                    activeFocusOnTab: nodeRow.enabled
                     accessibleName: nodeRow.muteAccessibleName
                     onActiveFocusChanged: {
                         if (activeFocus)

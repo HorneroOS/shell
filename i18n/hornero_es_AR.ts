@@ -200,6 +200,10 @@
         <source>Current window</source>
         <translation>Ventana actual</translation>
     </message>
+    <message>
+        <source>Window details</source>
+        <translation>Detalles de la ventana</translation>
+    </message>
 </context>
 <context>
     <name>AgentCenterPane</name>
@@ -2217,6 +2221,10 @@
         <translation>Volumen principal</translation>
     </message>
     <message>
+        <source>Master volume (%1%, amplified)</source>
+        <translation>Volumen principal (%1%, amplificado)</translation>
+    </message>
+    <message>
         <source>Use liquid volume gauge</source>
         <translation>Usar medidor de volumen líquido</translation>
     </message>
@@ -2243,6 +2251,30 @@
     <message>
         <source>Volume</source>
         <translation>Volumen</translation>
+    </message>
+    <message>
+        <source>Open audio and equalizer settings</source>
+        <translation>Abrir ajustes de audio y ecualizador</translation>
+    </message>
+    <message>
+        <source>Studio · EQ bypassed</source>
+        <translation>Studio · EQ en bypass</translation>
+    </message>
+    <message>
+        <source>EQ: Bypassed</source>
+        <translation>EQ: En bypass</translation>
+    </message>
+    <message>
+        <source>EQ: %1</source>
+        <translation>EQ: %1</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Activo</translation>
+    </message>
+    <message>
+        <source>Standard · Direct PipeWire</source>
+        <translation>Estándar · PipeWire directo</translation>
     </message>
     <message>
         <source>Audio mixer tabs</source>
@@ -3526,6 +3558,10 @@
         <translation>En espera</translation>
     </message>
     <message>
+        <source>Scanning…</source>
+        <translation>Buscando…</translation>
+    </message>
+    <message>
         <source>Disconnect %1</source>
         <translation>Desconectar %1</translation>
     </message>
@@ -3538,6 +3574,10 @@
         <translation>Desconectar</translation>
     </message>
     <message>
+        <source>Switch audio profile to %1</source>
+        <translation>Cambiar perfil de audio a %1</translation>
+    </message>
+    <message>
         <source>Enabled</source>
         <translation>Activado</translation>
     </message>
@@ -3548,6 +3588,14 @@
     <message>
         <source>Unknown</source>
         <translation>Desconocido</translation>
+    </message>
+    <message>
+        <source>PAIRED (%1)</source>
+        <translation>EMPAREJADOS (%1)</translation>
+    </message>
+    <message>
+        <source>AVAILABLE (%1)</source>
+        <translation>DISPONIBLES (%1)</translation>
     </message>
     <message>
         <source>Connect %1</source>
@@ -11276,6 +11324,10 @@ Snapshot del plugin: %3</translation>
         <translation>Distribuciones de teclado</translation>
     </message>
     <message>
+        <source>%1 (unavailable)</source>
+        <translation>%1 (no disponible)</translation>
+    </message>
+    <message>
         <source>This layout is beyond the four-layout limit of this compositor</source>
         <translation>Esta distribución supera el límite de cuatro que tiene este compositor</translation>
     </message>
@@ -12500,6 +12552,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Unknown</source>
         <translation>Desconocido</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>Desconectar %1</translation>
+    </message>
+    <message>
+        <source>Connect %1</source>
+        <translation>Conectar %1</translation>
     </message>
 </context>
 <context>

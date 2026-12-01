@@ -312,7 +312,7 @@ ColumnLayout {
             Rectangle {
                 id: sheen
 
-                visible: root.charging && !root.reducedMotion
+                visible: root.charging && !root.reducedMotion && root.visible && Choreography.ambientIntensity > 0
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: Math.max(24, fill.width * 0.35)
@@ -336,7 +336,7 @@ ColumnLayout {
                 }
 
                 SequentialAnimation {
-                    running: sheen.visible
+                    running: root.visible && root.charging && !root.reducedMotion && Choreography.ambientIntensity > 0
                     loops: Animation.Infinite
 
                     NumberAnimation {
@@ -345,7 +345,8 @@ ColumnLayout {
                         from: -sheen.width
                         to: fill.width
                         duration: Appearance.anim.durations.scan * 2
-                        easing.type: Easing.InOutQuad
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Choreography.curves.standard
                     }
                     PauseAnimation {
                         duration: Appearance.anim.durations.scan

@@ -195,23 +195,23 @@ FloatingWindow {
             }
         }
 
-        // Hosted in WelcomeChrome's trailing slot so Close Welcome stays owned by Window.qml.
-        IconButton {
-            parent: chrome.trailingSlotTarget ?? windowRoot
-            anchors.centerIn: parent
-            implicitWidth: 32
-            implicitHeight: 32
-            width: 32
-            height: 32
-            type: IconButton.Text
-            icon: "x"
-            accessibleName: qsTr("Close Welcome")
-            onClicked: Welcome.close()
-        }
-
         AtmosphereLayer {
             lampOrigin: "topRight"
             lampReach: 1.0
         }
+    }
+
+    // Hosted in WelcomeChrome's trailing slot so Close Welcome stays owned by Window.qml.
+    IconButton {
+        parent: chrome.trailingSlotTarget ?? windowRoot
+        anchors.centerIn: parent
+        implicitWidth: 32
+        implicitHeight: 32
+        width: 32
+        height: 32
+        type: IconButton.Text
+        icon: "x"
+        accessibleName: qsTr("Close Welcome")
+        onClicked: Welcome.close()
     }
 }

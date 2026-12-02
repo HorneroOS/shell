@@ -9,7 +9,6 @@ the factory value and a **Reset** button when the value differs from it.
 | Size | Config key | Pane | Range | Default |
 |------|-----------|------|-------|---------|
 | Launcher item width / height | `launcher.sizes.itemWidth` / `itemHeight` | Launcher | 400-1000 / 32-80 | 640 / 44 |
-| Launcher wallpaper tile | `launcher.sizes.wallpaperWidth` / `wallpaperHeight` | Launcher | 160-480 / 120-360 | 280 / 200 |
 | Notification width / image | `notifs.sizes.width` / `image` | Notifications | 280-640 / 24-96 | 400 / 41 |
 | Notification centre width | `sidebar.sizes.width` | Notifications | 320-720 | 430 |
 | Toast width | `utilities.sizes.toastWidth` | Notifications | 280-640 | 430 |
@@ -52,7 +51,7 @@ service and a pane-by-pane table are in `docs/CONTROL-CENTER-APPLY.md`.
 
 | Setting | Config key | Where | Range | Default |
 |---------|-----------|-------|-------|---------|
-| Launcher max items / wallpapers / drag | `launcher.maxShown` / `maxWallpapers` / `dragThreshold` | Launcher | 3-16 / 3-15 / 10-200 | 8 / 9 / 50 |
+| Launcher max items / drag | `launcher.maxShown` / `dragThreshold` | Launcher | 3-16 / 10-200 | 8 / 50 |
 | Notifications per group, expand threshold | `notifs.groupPreviewNum` / `expandThreshold` | Notifications | 1-8 / 5-80 | 3 / 20 |
 | Timeout line on expiring popups | `notifs.timeoutTick` | Notifications > Behavior | on / off | on |
 | Toasts on screen | `utilities.maxToasts` | Notifications | 1-8 | 4 |
@@ -65,7 +64,9 @@ service and a pane-by-pane table are in `docs/CONTROL-CENTER-APPLY.md`.
 | Preview on hover/focus in Appearance | `controlCenter.appearanceHoverPreview` | Appearance > Look | on / off | on |
 
 Note: `dashboard.sizes.*` are not listed because nothing in the shell reads them today; exposing dead settings would
-mislead, so they are left out until the dashboard consumes them.
+mislead, so they are left out until the dashboard consumes them. Likewise, legacy inline wallpaper-strip keys
+(`launcher.maxWallpapers`, `launcher.useFuzzy.wallpapers`, `launcher.sizes.wallpaperWidth` / `wallpaperHeight`)
+remain in `shell.default.json` for compatibility only since `>wallpaper` now opens the unified Wallpaper Gallery.
 
 ## Text weight and motion style (Appearance > Look)
 

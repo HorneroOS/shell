@@ -174,6 +174,10 @@ def test_p2_05_launcher_settings_removes_dead_wallpaper_strip_controls_compatibl
     for prop in ("property int maxWallpapers:", "property bool wallpapers:", "property int wallpaperWidth:", "property int wallpaperHeight:"):
         assert prop in cfg
 
+    custom_js = _read("services/customisation.js")
+    for excluded_key in ('"launcher.maxWallpapers"', '"launcher.sizes.wallpaperWidth"', '"launcher.sizes.wallpaperHeight"'):
+        assert excluded_key in custom_js
+
 
 # ── Live Offscreen Quickshell Behavioral Tests ────────────────────────────────
 

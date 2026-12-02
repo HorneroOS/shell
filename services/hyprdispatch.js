@@ -36,10 +36,16 @@ function toLuaDispatch(request) {
     if (cmd === "pin")
         return arg ? "hl.dsp.window.pin({ window = " + luaQuote(arg) + " })" : "hl.dsp.window.pin()";
 
-    if (cmd === "fullscreen")
-        return arg === "1"
-            ? 'hl.dsp.window.fullscreen({ mode = "maximized" })'
-            : "hl.dsp.window.fullscreen()";
+    if (cmd === "fullscreen") {
+        if (!arg || arg === "0")
+            return "hl.dsp.window.fullscreen()";
+        var fsParts = arg.split(/\s+/);
+        var mode = fsParts[0] === "1" ? "maximized" : "fullscreen";
+        var fsFields = ["mode = " + luaQuote(mode)];
+        if (fsParts.length > 1 && fsParts[1])
+            fsFields.push("action = " + luaQuote(fsParts[1]));
+        return "hl.dsp.window.fullscreen({ " + fsFields.join(", ") + " })";
+    }
 
     if (cmd === "workspace")
         return arg ? "hl.dsp.focus({ workspace = " + luaQuote(arg) + " })" : trimmed;
@@ -58,8 +64,15 @@ function toLuaDispatch(request) {
         return "hl.dsp.window.move({ workspace = " + luaQuote(ws) + " })";
     }
 
-    if (cmd === "dpms")
-        return arg ? "hl.dsp.dpms({ action = " + luaQuote(arg) + " })" : trimmed;
+    if (cmd === "dpms") {
+        if (!arg)
+            return trimmed;
+        var dpmsParts = arg.split(/\s+/);
+        var dpmsFields = ["action = " + luaQuote(dpmsParts[0])];
+        if (dpmsParts.length > 1 && dpmsParts[1])
+            dpmsFields.push("monitor = " + luaQuote(dpmsParts.slice(1).join(" ")));
+        return "hl.dsp.dpms({ " + dpmsFields.join(", ") + " })";
+    }
 
     if (cmd === "submap")
         return arg ? "hl.dsp.submap(" + luaQuote(arg) + ")" : trimmed;

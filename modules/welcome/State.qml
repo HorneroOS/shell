@@ -247,7 +247,9 @@ Singleton {
             root._stateLoaded = true;
             root.parse(text());
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read ${root.stateFilePath}: ${FileViewError.toString(err)}`);
             root._stateLoaded = true;
             root.parse("");
         }
@@ -266,10 +268,13 @@ Singleton {
             root._rawProgressText = text();
             root._syncFromFiles();
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read ${root.progressFilePath}: ${FileViewError.toString(err)}`);
             root._progressLoaded = true;
             root._rawProgressText = "";
             root._syncFromFiles();
         }
+        onSaveFailed: err => console.warn(`[welcome] could not save ${root.progressFilePath}: ${FileViewError.toString(err)}`)
     }
 }

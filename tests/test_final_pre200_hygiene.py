@@ -93,6 +93,14 @@ assert.equal(
 );
 assert.equal(toLuaDispatch('fullscreen 0'), 'hl.dsp.window.fullscreen()');
 assert.equal(toLuaDispatch('fullscreen 1'), 'hl.dsp.window.fullscreen({ mode = "maximized" })');
+assert.equal(
+    toLuaDispatch('fullscreen 0 unset'),
+    'hl.dsp.window.fullscreen({ mode = "fullscreen", action = "unset" })'
+);
+assert.equal(
+    toLuaDispatch('fullscreen 1 set'),
+    'hl.dsp.window.fullscreen({ mode = "maximized", action = "set" })'
+);
 assert.equal(toLuaDispatch('workspace 3'), 'hl.dsp.focus({ workspace = "3" })');
 assert.equal(toLuaDispatch('workspace r+1'), 'hl.dsp.focus({ workspace = "r+1" })');
 assert.equal(
@@ -109,6 +117,10 @@ assert.equal(
 );
 assert.equal(toLuaDispatch('dpms off'), 'hl.dsp.dpms({ action = "off" })');
 assert.equal(toLuaDispatch('dpms on'), 'hl.dsp.dpms({ action = "on" })');
+assert.equal(
+    toLuaDispatch('dpms off DP-1'),
+    'hl.dsp.dpms({ action = "off", monitor = "DP-1" })'
+);
 assert.equal(toLuaDispatch('submap reset'), 'hl.dsp.submap("reset")');
 assert.equal(toLuaDispatch('exit'), 'hl.dsp.exit()');
 assert.equal(

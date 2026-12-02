@@ -107,7 +107,7 @@ Item {
 
     onContentHeightChanged: {
         if (state === "visible")
-            implicitHeight = contentHeight + Appearance.padding.large * 2;
+            implicitHeight = Qt.binding(() => root.contentHeight + Appearance.padding.large * 2);
     }
 
     onStateChanged: {

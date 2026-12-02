@@ -57,7 +57,10 @@ Singleton {
     }
 
     function refreshLuaMode(): void {
-        if (!root.isHyprlandSession || luaProbe.running)
+        if (!root.isHyprlandSession)
+            return;
+        root._luaProbed = false;
+        if (luaProbe.running)
             return;
         luaProbe.out = "";
         luaProbe.running = true;
@@ -150,8 +153,8 @@ Singleton {
                 return;
 
             if (n === "configreloaded") {
-                root.configReloaded();
                 root.refreshLuaMode();
+                root.configReloaded();
                 root.reloadDynamicConfs();
             } else if (["workspace", "moveworkspace", "activespecial", "focusedmon"].includes(n)) {
                 Hyprland.refreshWorkspaces();

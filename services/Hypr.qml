@@ -1,5 +1,6 @@
 pragma Singleton
 
+import "hyprdispatch.js" as HyprDispatch
 import qs.components.misc
 import qs.config
 import Hornero
@@ -37,11 +38,32 @@ Singleton {
 
     property bool hadKeyboard
     property string lastSpecialWorkspace: ""
+    property bool isLua: false
+    property bool _luaProbed: false
+    property var _pendingDispatches: []
 
     signal configReloaded
 
+    function _sendDispatch(request: string): void {
+        Hyprland.dispatch(root.isLua ? HyprDispatch.toLuaDispatch(request) : request);
+    }
+
     function dispatch(request: string): void {
-        Hyprland.dispatch(request);
+        if (root.isHyprlandSession && !root._luaProbed && luaProbe.running) {
+            root._pendingDispatches = [...root._pendingDispatches, request];
+            return;
+        }
+        root._sendDispatch(request);
+    }
+
+    function refreshLuaMode(): void {
+        if (!root.isHyprlandSession)
+            return;
+        root._luaProbed = false;
+        if (luaProbe.running)
+            return;
+        luaProbe.out = "";
+        luaProbe.running = true;
     }
 
     function cycleSpecialWorkspace(direction: string): void {
@@ -89,8 +111,10 @@ Singleton {
     // HyprExtras can only install bindings while a Hyprland session owns the
     // IPC socket. The singleton is still available to QML in other sessions.
     Component.onCompleted: {
-        if (root.isHyprlandSession)
+        if (root.isHyprlandSession) {
+            refreshLuaMode();
             reloadDynamicConfs();
+        }
     }
 
     onCapsLockChanged: {
@@ -129,6 +153,7 @@ Singleton {
                 return;
 
             if (n === "configreloaded") {
+                root.refreshLuaMode();
                 root.configReloaded();
                 root.reloadDynamicConfs();
             } else if (["workspace", "moveworkspace", "activespecial", "focusedmon"].includes(n)) {
@@ -213,6 +238,30 @@ Singleton {
         description: "Reload devices"
         onPressed: extras?.refreshDevices()
         onReleased: extras?.refreshDevices()
+    }
+
+    Process {
+        id: luaProbe
+
+        property string out: ""
+
+        running: false
+        command: ["hyprctl", "eval", "return true"]
+        stdout: StdioCollector {
+            onStreamFinished: luaProbe.out += text
+        }
+        stderr: StdioCollector {
+            onStreamFinished: luaProbe.out += text
+        }
+        onExited: exitCode => {
+            const reply = luaProbe.out.trim();
+            root.isLua = exitCode === 0 && !reply.includes("eval is only supported") && !reply.includes("unknown request") && !reply.startsWith("error:");
+            root._luaProbed = true;
+            const queued = root._pendingDispatches;
+            root._pendingDispatches = [];
+            for (let i = 0; i < queued.length; i++)
+                root._sendDispatch(queued[i]);
+        }
     }
 
     Loader {

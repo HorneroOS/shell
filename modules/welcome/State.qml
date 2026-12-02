@@ -238,6 +238,8 @@ Singleton {
     }
 
     FileView {
+        // Optional state file: missing on clean profile is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.stateFilePath
         watchChanges: true
         onFileChanged: reload()
@@ -245,7 +247,9 @@ Singleton {
             root._stateLoaded = true;
             root.parse(text());
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read ${root.stateFilePath}: ${FileViewError.toString(err)}`);
             root._stateLoaded = true;
             root.parse("");
         }
@@ -254,6 +258,8 @@ Singleton {
     FileView {
         id: progressFile
 
+        // Optional onboarding progress file: missing on first run is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.progressFilePath
         watchChanges: true
         onFileChanged: reload()
@@ -262,10 +268,13 @@ Singleton {
             root._rawProgressText = text();
             root._syncFromFiles();
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read ${root.progressFilePath}: ${FileViewError.toString(err)}`);
             root._progressLoaded = true;
             root._rawProgressText = "";
             root._syncFromFiles();
         }
+        onSaveFailed: err => console.warn(`[welcome] could not save ${root.progressFilePath}: ${FileViewError.toString(err)}`)
     }
 }

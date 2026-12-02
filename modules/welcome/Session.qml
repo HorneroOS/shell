@@ -65,6 +65,8 @@ Singleton {
     }
 
     FileView {
+        // Optional per-session marker: missing on first open is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.markerPath
         watchChanges: true
         onFileChanged: reload()
@@ -72,7 +74,9 @@ Singleton {
             root.markerExists = true;
             root.markerKnown = true;
         }
-        onLoadFailed: {
+        onLoadFailed: err => {
+            if (err !== FileViewError.FileNotFound)
+                console.warn(`[welcome] could not read ${root.markerPath}: ${FileViewError.toString(err)}`);
             root.markerExists = false;
             root.markerKnown = true;
         }

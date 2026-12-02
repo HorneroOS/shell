@@ -63,6 +63,30 @@ QtObject {
         };
     }
 
+    function workspacesForScreen(screen: var): var {
+        return available && screen ? Niri.workspacesForOutput(screen.name) : [];
+    }
+
+    function allWindowSummaries(): var {
+        if (!available)
+            return [];
+        const wsMap = ({});
+        for (const ws of (Niri.workspaces ?? []))
+            wsMap[ws.id] = ws.name ? String(ws.name) : String(ws.idx);
+        return Niri.windows.map(w => ({
+                    "id": w.id,
+                    "address": String(w.id),
+                    "title": w.title ?? "",
+                    "appClass": w.app_id ?? "",
+                    "workspaceId": w.workspace_id ?? null,
+                    "workspaceName": wsMap[w.workspace_id] ?? "?",
+                    "activated": w.is_focused === true || Niri.focusedWindowId === w.id,
+                    "floating": w.is_floating === true,
+                    "isNiri": true,
+                    "wayland": null
+                }));
+    }
+
     function focusWorkspace(workspace: var): bool {
         return available && Niri.focusWorkspace(workspace.id);
     }

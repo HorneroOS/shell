@@ -133,12 +133,6 @@
       "step": 1,
       "default": 8
     },
-    "launcher.maxWallpapers": {
-      "min": 3,
-      "max": 15,
-      "step": 1,
-      "default": 9
-    },
     "launcher.sizes.itemHeight": {
       "min": 32,
       "max": 80,
@@ -150,18 +144,6 @@
       "max": 1000,
       "step": 10,
       "default": 640
-    },
-    "launcher.sizes.wallpaperHeight": {
-      "min": 120,
-      "max": 360,
-      "step": 10,
-      "default": 200
-    },
-    "launcher.sizes.wallpaperWidth": {
-      "min": 160,
-      "max": 480,
-      "step": 10,
-      "default": 280
     },
     "lock.sizes.centerWidth": {
       "min": 400,

@@ -196,7 +196,7 @@ Item {
     }
 
     function resetPopout(): void {
-        if (popouts.ownerSpec?.item === root)
+        if (popouts && popouts.ownerSpec?.item === root)
             popouts.close();
         closeTray();
         closeExtensionIslands(null);
@@ -219,11 +219,13 @@ Item {
     // "keyboard" (hover honours the intent delay; click/keyboard may take
     // focus).
     function openPopout(name: string, anchor: Item, how: string): void {
+        if (!popouts)
+            return;
         popouts.openFor(name, anchor, root.surfaceOwner, how);
     }
 
     function togglePopout(name: string, anchor: Item, how: string): void {
-        if (!anchor)
+        if (!anchor || !popouts)
             return;
         if (popouts.hasCurrent && popouts.currentName === name && popouts.currentAnchor === anchor && popouts.keyboardIntent)
             popouts.close();
@@ -270,6 +272,8 @@ Item {
     property Item openPluginLoader: null
 
     function syncPluginPopoutState(): void {
+        if (!popouts)
+            return;
         const candidate = popouts.hasCurrent && String(popouts.currentName).startsWith("plugin:") ? popouts.currentAnchor : null;
         // Only native-popout host Loaders declare the bridge property
         // (PluginBarWidgets); any other anchor must never be assigned it.
@@ -291,7 +295,7 @@ Item {
                 return;
             if (open)
                 root.openPluginPopout(loader, FocusMode.keyboard ? "keyboard" : "click");
-            else if (popouts.currentAnchor === loader)
+            else if (popouts && popouts.currentAnchor === loader)
                 popouts.close();
         }
     }
@@ -318,6 +322,8 @@ Item {
 
     // Popout trigger at a bar-local point.
     function checkPopoutAt(lx: real, ly: real): void {
+        if (!popouts)
+            return;
         // Pointer hover is a fresh, non-keyboard intent even when it moves
         // between triggers without closing the currently visible popout.
         if (!popouts.isDetached)

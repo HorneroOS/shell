@@ -65,7 +65,9 @@ def _state_layer_blocks(source: str):
 def test_interactive_owns_the_contract():
     src = (CONTROLS / "Interactive.qml").read_text()
     assert "activeFocusOnTab" in src
-    assert "focus: !root.disabled" in src
+    assert "focus: false" in src
+    assert "focus: !root.disabled" not in src
+    assert "forceActiveFocus(Qt.MouseFocusReason)" in src
     for key in ("Keys.onReturnPressed", "Keys.onEnterPressed", "Keys.onSpacePressed"):
         assert key in src, f"{key} missing from Interactive"
     assert "FocusRing" in src

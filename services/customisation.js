@@ -18,7 +18,8 @@ var EXCLUDED = [
     "bar.bars", "bar.perScreen", "bar.excludedScreens",
     "controlCenter.appearanceOpenSections",
     "appearance.transparency.elements", "appearance.chromatic",
-    "utilities.vpn", "launcher.useFuzzy"
+    "utilities.vpn", "launcher.useFuzzy",
+    "launcher.maxWallpapers", "launcher.sizes.wallpaperWidth", "launcher.sizes.wallpaperHeight"
 ];
 
 // Path prefix -> [pane id, section id] (see PaneRegistry.qml).

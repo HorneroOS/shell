@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
 import qs.components
+import qs.components.containers
 import qs.components.controls
 import qs.components.misc
 import qs.components.motion
@@ -47,10 +48,16 @@ Item {
     }
     readonly property var insightsWeeklyBars: {
         const totals = WorkstationInsights.weeklyTotals || [];
-        return totals.map(d => ({
-                    label: String(d.date || "").slice(5),
-                    value: Math.round(((Number(d.totalSeconds) || 0) / 60) * 10) / 10
-                }));
+        return totals.map(d => {
+            const raw = String(d.date || "");
+            const dt = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + "T12:00:00") : null;
+            const weekday = (dt && !isNaN(dt.getTime())) ? Time.formatDate(dt, "ddd").slice(0, 3) : raw.slice(5);
+            return {
+                label: raw.slice(5),
+                shortLabel: weekday,
+                value: Math.round(((Number(d.totalSeconds) || 0) / 60) * 10) / 10
+            };
+        });
     }
     readonly property real heatmapPeak: {
         const matrix = WorkstationInsights.dayHourHeatmap || [];
@@ -136,8 +143,10 @@ Item {
         return f ? `${f.value.toFixed(1)} ${f.unit}` : "\u2014";
     }
 
+    property real maxHeight: Math.max(360, Screen.height - 220)
+
     implicitWidth: 968
-    implicitHeight: (hasLeft || hasRight) ? mainCol.implicitHeight : placeholder.implicitHeight
+    implicitHeight: (hasLeft || hasRight) ? Math.min(mainCol.implicitHeight, root.maxHeight) : placeholder.implicitHeight
 
     Ref {
         service: SystemUsage
@@ -208,13 +217,25 @@ Item {
         }
     }
 
-    ColumnLayout {
-        id: mainCol
+    StyledFlickable {
+        id: perfFlick
 
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.fill: parent
         visible: root.hasLeft || root.hasRight
-        spacing: Appearance.spacing.small
+        flickableDirection: Flickable.VerticalFlick
+        contentWidth: width
+        contentHeight: mainCol.implicitHeight
+        clip: true
+
+        StyledScrollBar.vertical: StyledScrollBar {
+            flickable: perfFlick
+        }
+
+        ColumnLayout {
+            id: mainCol
+
+            width: perfFlick.width - (perfFlick.contentHeight > perfFlick.height ? Appearance.padding.small : 0)
+            spacing: Appearance.spacing.small
 
         // Insights toolbar: view mode (Live Traces / Recent Bars) + local sample window
         Instruments.Frame {
@@ -593,7 +614,8 @@ Item {
 
                                 label: qsTr("Temp · VRAM")
                                 value: SystemUsage.gpuTempAvailable ? root.displayTemp(SystemUsage.gpuTemp) : (SystemUsage.vramAvailable ? root.fmtKib(SystemUsage.vramUsed) : "")
-                                unit: SystemUsage.gpuTempAvailable ? `${Config.services.useFahrenheitPerformance ? "°F" : "°C"} · ${SystemUsage.vramAvailable ? root.fmtKib(SystemUsage.vramUsed) : "\u2014"}` : ""
+                                unit: SystemUsage.gpuTempAvailable ? (Config.services.useFahrenheitPerformance ? "°F" : "°C") : ""
+                                detail: SystemUsage.gpuTempAvailable && SystemUsage.vramAvailable ? root.fmtKib(SystemUsage.vramUsed) : ""
                             }
                         }
                     }
@@ -1004,8 +1026,9 @@ Item {
                             }
 
                             AnimatedBarChart {
+                                showLabels: true
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 76
+                                Layout.preferredHeight: 92
                                 values: root.insightsWeeklyBars
                                 unit: "m"
                                 emptyText: qsTr("No recorded days yet")
@@ -1125,6 +1148,7 @@ Item {
                 }
             }
         }
+    }
     }
 
     // One network direction: eyebrow + current rate, trace beneath. The

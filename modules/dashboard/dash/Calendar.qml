@@ -330,7 +330,7 @@ CustomMouseArea {
                     property alias focusTarget: dayInteractive
 
                     implicitWidth: 32
-                    implicitHeight: 28
+                    implicitHeight: 30
                     radius: Appearance.rounding.small
                     color: day.model.today ? Signal.palette.signal : day.isSelected ? Signal.palette.signalWell : (dayInteractive.containsMouse ? Signal.palette.raised : "transparent")
                     border.width: day.isSelected && !day.model.today ? 1 : 0
@@ -386,7 +386,7 @@ CustomMouseArea {
 
                     StyledText {
                         anchors.centerIn: parent
-                        anchors.verticalCenterOffset: day.dayEvents.length > 0 ? -2 : 0
+                        anchors.verticalCenterOffset: day.dayEvents.length > 0 ? -4 : 0
 
                         mono: true
                         text: grid.locale.toString(day.model.day)

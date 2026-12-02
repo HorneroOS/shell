@@ -134,6 +134,7 @@ Item {
         anchors.margins: Appearance.padding.large
 
         clip: true
+        layer.enabled: view.sliding
 
         Flickable {
             id: view
@@ -144,6 +145,7 @@ Item {
 
             readonly property int currentIndex: root.currentIndex
             readonly property Item currentItem: row.children[Math.min(currentIndex, row.children.length - 1)]
+            readonly property bool sliding: moving || dragging || (currentItem ? Math.abs(contentX - currentItem.x) > 0.5 : false)
 
             anchors.fill: parent
 
@@ -198,7 +200,9 @@ Item {
 
                 Pane {
                     index: 2
-                    sourceComponent: Performance {}
+                    sourceComponent: Performance {
+                        maxHeight: root.paneAvailableHeight
+                    }
                 }
 
                 Pane {
@@ -249,6 +253,7 @@ Item {
         id: pane
 
         required property int index
+        readonly property bool isCurrent: pane.index === view.currentIndex
 
         Layout.alignment: Qt.AlignTop
 
@@ -258,6 +263,16 @@ Item {
             // the panes' implicit sizes (binding loop).
             return Math.abs(pane.index - view.currentIndex) <= 1;
         })
+
+        // Keep Loader.visible true so RowLayout preserves x coordinates for
+        // horizontal slides, while hiding settled offscreen pane items so
+        // Shape.CurveRenderer never bleeds outside the Dashboard clip.
+        Binding {
+            target: pane.item
+            property: "visible"
+            value: pane.isCurrent || view.sliding
+            when: pane.item !== null
+        }
     }
 
     // One contributed page (shell#709), hosted exactly like a native
@@ -269,6 +284,7 @@ Item {
         required property var modelData
         required property int index
         readonly property int tabIndex: 5 + index
+        readonly property bool isCurrent: extPane.tabIndex === view.currentIndex
 
         Layout.alignment: Qt.AlignTop
 
@@ -279,6 +295,13 @@ Item {
         }
 
         Component.onCompleted: active = Qt.binding(() => Math.abs(extPane.tabIndex - view.currentIndex) <= 1)
+
+        Binding {
+            target: extPane.item
+            property: "visible"
+            value: extPane.isCurrent || view.sliding
+            when: extPane.item !== null
+        }
     }
 
     // Atmosphere: warm lamp, soft inner light, vignette, grain (section 17).

@@ -55,8 +55,9 @@ StyledRect {
     // Signal Bezel: rectangular channel cells, radius `small` in every
     // state — no pill morph between checked and unchecked.
     radius: Appearance.rounding.small
-    color: type === TextButton.Text ? "transparent" : internalChecked ? activeColour : inactiveColour
-    opacity: root.disabled ? 0.5 : 1
+    color: type === TextButton.Text ? "transparent" : root.disabled ? Signal.palette.sunken : internalChecked ? activeColour : inactiveColour
+    border.width: root.disabled && type !== TextButton.Text ? 1 : 0
+    border.color: root.internalChecked ? Signal.palette.ruleStrong : Signal.palette.rule
 
     implicitWidth: label.implicitWidth + horizontalPadding * 2
     implicitHeight: label.implicitHeight + verticalPadding * 2
@@ -64,7 +65,7 @@ StyledRect {
     Interactive {
         id: stateLayer
 
-        color: root.internalChecked ? root.activeOnColour : root.inactiveOnColour
+        color: root.disabled ? Signal.palette.inkMuted : (root.internalChecked ? root.activeOnColour : root.inactiveOnColour)
         disabled: root.disabled
 
         function onClicked(): void {
@@ -78,7 +79,7 @@ StyledRect {
         id: label
 
         anchors.centerIn: parent
-        color: root.internalChecked ? root.activeOnColour : root.inactiveOnColour
+        color: root.disabled ? Signal.palette.inkMuted : (root.internalChecked ? root.activeOnColour : root.inactiveOnColour)
     }
 
     Behavior on radius {

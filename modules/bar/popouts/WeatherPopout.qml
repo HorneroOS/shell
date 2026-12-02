@@ -17,7 +17,7 @@ Item {
 
     required property Item wrapper
 
-    implicitWidth: 320
+    implicitWidth: 360
     implicitHeight: col.implicitHeight
 
     Component.onCompleted: Weather.refreshIfStale()
@@ -35,6 +35,7 @@ Item {
             compact: true
             showClock: true
             showMetrics: true
+            showCityHeader: false
         }
 
         // Honest not-ready state when no location, loading, or error

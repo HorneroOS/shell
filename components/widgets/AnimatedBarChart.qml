@@ -21,6 +21,7 @@ StyledRect {
     property color highlightColor: Signal.palette.glow
     property color trackColor: Signal.palette.sunken
     property string accessibleName: qsTr("Activity chart")
+    property bool showLabels: false
 
     property int hoveredIndex: -1
 
@@ -172,6 +173,29 @@ StyledRect {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Row {
+            visible: root.showLabels && root.hasData
+            Layout.fillWidth: true
+            spacing: barsRow.spacing
+
+            Repeater {
+                model: root.showLabels && root.hasData ? root.values : []
+
+                StyledText {
+                    required property int index
+                    required property var modelData
+
+                    width: barsRow.barWidth
+                    horizontalAlignment: Text.AlignHCenter
+                    text: (modelData && typeof modelData === "object" && modelData.shortLabel) ? String(modelData.shortLabel) : root.labelAt(modelData, index)
+                    mono: true
+                    font.pointSize: Math.max(8, Appearance.font.size.small - 2)
+                    color: root.hoveredIndex === index ? Signal.palette.ink : Signal.palette.inkMuted
+                    elide: Text.ElideRight
                 }
             }
         }

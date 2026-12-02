@@ -2,6 +2,7 @@ import qs.components
 import qs.services
 import qs.config
 import QtQuick
+import QtQuick.Layouts
 
 // Large readout (Signal Bezel §6.3): eyebrow above a `sunken` well with a
 // Plex Sans Condensed number and a Plex Mono unit. `value` "" renders an
@@ -12,13 +13,14 @@ Column {
     property string label: ""
     property string value: ""
     property string unit: ""
+    property string detail: ""
     property color valueColor: Signal.palette.ink
     property real valueSize: Appearance.font.size.extraLarge * 0.85
 
     spacing: 6
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: label + ": " + (value !== "" ? value + " " + unit : qsTr("unavailable"))
+    Accessible.name: label + ": " + (value !== "" ? value + " " + unit + (detail !== "" ? " " + detail : "") : qsTr("unavailable"))
 
     Eyebrow {
         label: root.label
@@ -26,34 +28,60 @@ Column {
 
     Well {
         width: root.width > 0 ? root.width : implicitWidth
-        implicitWidth: row.implicitWidth + 20
-        implicitHeight: row.implicitHeight + 8
+        implicitWidth: contentCol.implicitWidth + 20
+        implicitHeight: contentCol.implicitHeight + 8
 
-        Row {
-            id: row
+        Column {
+            id: contentCol
 
             anchors.left: parent.left
+            anchors.right: parent.right
             anchors.leftMargin: 10
+            anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: 2
 
-            StyledText {
-                text: root.value !== "" ? root.value : "—"
-                color: root.value !== "" ? root.valueColor : Signal.palette.inkMuted
-                font.family: Appearance.font.family.display
-                font.weight: Font.Medium
-                font.pointSize: root.valueSize
-                tabular: true
-                font.letterSpacing: -root.valueSize * 0.01
+            RowLayout {
+                id: row
+
+                width: parent.width
+                spacing: 4
+
+                StyledText {
+                    id: valText
+
+                    text: root.value !== "" ? root.value : "—"
+                    color: root.value !== "" ? root.valueColor : Signal.palette.inkMuted
+                    font.family: Appearance.font.family.display
+                    font.weight: Font.Medium
+                    font.pointSize: root.valueSize
+                    tabular: true
+                    font.letterSpacing: -root.valueSize * 0.01
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: parent.width
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignBaseline
+                    visible: root.value !== "" && root.unit !== ""
+                    mono: true
+                    text: root.unit
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.normal
+                    elide: Text.ElideRight
+                }
             }
 
             StyledText {
-                anchors.baseline: parent.children[0].baseline
-                visible: root.value !== "" && root.unit !== ""
+                width: parent.width
+                visible: root.detail !== ""
                 mono: true
-                text: root.unit
+                tabular: true
+                text: root.detail
                 color: Signal.palette.inkMuted
-                font.pointSize: Appearance.font.size.normal
+                font.pointSize: Appearance.font.size.small
+                elide: Text.ElideRight
             }
         }
     }

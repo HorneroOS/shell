@@ -102,7 +102,7 @@ Item {
             spacing: Appearance.spacing.small
 
             Instruments.Frame {
-                Layout.preferredWidth: 340
+                Layout.preferredWidth: 356
                 Layout.fillHeight: true
                 implicitHeight: headerHeight + orbitBody.implicitHeight + 16
                 channel: "01"
@@ -117,6 +117,7 @@ Item {
                     compact: true
                     showClock: true
                     showMetrics: false
+                    showCityHeader: false
                 }
             }
 

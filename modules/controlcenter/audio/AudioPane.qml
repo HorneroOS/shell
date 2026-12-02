@@ -854,6 +854,7 @@ Item {
 
                                     StyledSlider {
                                         Layout.fillWidth: true
+                                        implicitHeight: Appearance.padding.normal * 3
                                         from: -12.0
                                         to: 12.0
                                         stepSize: 0.5
@@ -924,6 +925,7 @@ Item {
 
                             StyledSlider {
                                 Layout.fillWidth: true
+                                implicitHeight: Appearance.padding.normal * 3
                                 from: -1.0
                                 to: 1.0
                                 stepSize: 0.05

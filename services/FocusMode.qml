@@ -36,9 +36,21 @@ Singleton {
         return false;
     }
 
+    function _isVerticalScrollContainer(item: Item): bool {
+        return ("contentY" in item)
+            && ("contentHeight" in item)
+            && ("flickableDirection" in item)
+            && item.contentHeight > item.height
+            && (item.flickableDirection === Flickable.VerticalFlick
+                || item.flickableDirection === Flickable.AutoFlickIfNeeded
+                || item.flickableDirection === Flickable.HorizontalAndVerticalFlick);
+    }
+
     // Whether an item is actually on screen inside scope: loaded but
     // clipped-away content (e.g. neighbouring dashboard panes inside a
-    // clipping Flickable) reports visible === true and must be skipped.
+    // clipping Flickable) reports visible === true and must be skipped,
+    // while controls inside a vertically scrollable Flickable stay
+    // reachable and are scrolled into view on focus.
     function shown(scope: Item, item: Item): bool {
         if (!item.visible || !item.enabled || item.width <= 0 || item.height <= 0)
             return false;
@@ -46,10 +58,34 @@ Singleton {
             if (!a.clip)
                 continue;
             const r = item.mapToItem(a, 0, 0);
-            if (r.x + item.width <= 0 || r.y + item.height <= 0 || r.x >= a.width || r.y >= a.height)
+            if (r.x + item.width <= 0 || r.x >= a.width)
+                return false;
+            if (_isVerticalScrollContainer(a)) {
+                const rc = item.mapToItem(a.contentItem, 0, 0);
+                if (rc.y + item.height <= 0 || rc.y >= a.contentHeight)
+                    return false;
+                continue;
+            }
+            if (r.y + item.height <= 0 || r.y >= a.height)
                 return false;
         }
         return true;
+    }
+
+    function ensureVisible(scope: Item, item: Item): void {
+        if (!item)
+            return;
+        for (let a = item.parent; a && a !== scope.parent; a = a.parent) {
+            if (!_isVerticalScrollContainer(a))
+                continue;
+            const rc = item.mapToItem(a.contentItem, 0, 0);
+            const maxY = Math.max(0, a.contentHeight - a.height);
+            const pad = 12;
+            if (rc.y < a.contentY)
+                a.contentY = Math.max(0, rc.y - pad);
+            else if (rc.y + item.height > a.contentY + a.height)
+                a.contentY = Math.min(maxY, rc.y + item.height - a.height + pad);
+        }
     }
 
     // Moves focus to the next/previous tab stop inside currentRoot.
@@ -65,6 +101,7 @@ Singleton {
             if (!it || it === from)
                 break;
             if (contains(scope, it) && shown(scope, it)) {
+                ensureVisible(scope, it);
                 it.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
                 root.keyboard = true;
                 return true;
@@ -87,6 +124,7 @@ Singleton {
             if (!it || it === scope)
                 break;
             if (it.activeFocusOnTab && contains(scope, it) && shown(scope, it)) {
+                ensureVisible(scope, it);
                 it.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
                 root.keyboard = true;
                 return true;

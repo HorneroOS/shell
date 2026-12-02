@@ -260,6 +260,7 @@ Item {
                 spacing: 2
 
                 StyledText {
+                    Layout.fillWidth: true
                     text: qsTr("EXPLORE HORNERO")
                     mono: true
                     font.pointSize: Appearance.font.size.small
@@ -267,13 +268,20 @@ Item {
                 }
 
                 StyledText {
+                    Layout.fillWidth: true
                     text: qsTr("Every capability, shortcut, and setting in one place")
                     font.pointSize: Appearance.font.size.large
                     font.weight: Appearance.font.weight.strong
+                    elide: Text.ElideRight
                 }
             }
 
+            Item {
+                Layout.fillWidth: true
+            }
+
             TextButton {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                 type: Welcome.exploreSubView === "shortcuts" ? TextButton.Filled : TextButton.Tonal
                 text: Welcome.exploreSubView === "shortcuts" ? qsTr("Back to Hub") : qsTr("Full Shortcuts Sheet")
                 onClicked: Welcome.exploreSubView = Welcome.exploreSubView === "shortcuts" ? "features" : "shortcuts"

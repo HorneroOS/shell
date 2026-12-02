@@ -1,8 +1,11 @@
+pragma ComponentBehavior: Bound
+
 import ".."
 import qs.components.controls
 import qs.services
 import qs.config
 import QtQuick
+import QtQuick.Layouts
 
 // Segmented control (Signal Bezel): a row of rectangular channel cells
 // split by 1 px `rule` hairlines inside a `sunken` well. The selected
@@ -29,10 +32,11 @@ Well {
     Accessible.role: Accessible.Grouping
     Accessible.name: root.accessibleName
 
-    Row {
+    RowLayout {
         id: row
 
-        anchors.centerIn: parent
+        anchors.fill: parent
+        anchors.margins: 1
         spacing: 0
 
         Repeater {
@@ -46,8 +50,14 @@ Well {
 
                 readonly property bool selected: index === root.currentIndex
                 readonly property string label: root.labelFor(modelData)
+                readonly property real naturalWidth: cellLabel.implicitWidth + Appearance.padding.normal * 2
+                readonly property int horizontalPadding: root.width > 0 && root.width < root.implicitWidth ? Appearance.padding.small : Appearance.padding.normal
 
-                implicitWidth: cellLabel.implicitWidth + Appearance.padding.normal * 2
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.preferredWidth: naturalWidth
+                Layout.minimumWidth: 0
+                implicitWidth: naturalWidth
                 implicitHeight: cellLabel.implicitHeight + Appearance.padding.smaller * 2
                 radius: Appearance.rounding.small
                 color: selected ? Signal.palette.signalWell : "transparent"
@@ -78,13 +88,21 @@ Well {
                 StyledText {
                     id: cellLabel
 
-                    anchors.centerIn: parent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: cell.horizontalPadding
+                    anchors.rightMargin: cell.horizontalPadding
+                    horizontalAlignment: Text.AlignHCenter
                     text: cell.label
                     mono: true
                     color: cell.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
                     font.pointSize: Appearance.font.size.small
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: Appearance.font.size.small * 0.08
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPointSize: Math.max(1, Math.min(Appearance.font.size.small, Math.round(Appearance.font.size.small * 0.75)))
+                    elide: Text.ElideRight
                 }
             }
         }

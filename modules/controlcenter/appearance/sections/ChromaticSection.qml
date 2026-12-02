@@ -191,6 +191,8 @@ CollapsibleSection {
             }
 
             SegmentedControl {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 accessibleName: qsTr("Mode")
                 model: [qsTr("Auto"), qsTr("Dark"), qsTr("Light")]
                 currentIndex: Math.max(0, Cli.MODES.indexOf(root.req.mode))
@@ -208,6 +210,8 @@ CollapsibleSection {
             }
 
             SegmentedControl {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 accessibleName: qsTr("Contrast")
                 model: [qsTr("Auto"), qsTr("Standard"), qsTr("Boosted"), qsTr("Maximum")]
                 currentIndex: Math.max(0, Cli.CONTRASTS.indexOf(root.req.contrast))
@@ -225,6 +229,8 @@ CollapsibleSection {
             }
 
             SegmentedControl {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 accessibleName: qsTr("Surface depth")
                 model: [qsTr("Standard"), qsTr("Deep")]
                 currentIndex: Math.max(0, Cli.DEPTHS.indexOf(root.req.surfaceDepth))
@@ -432,21 +438,23 @@ CollapsibleSection {
             Repeater {
                 model: [{"mode": "dark", "label": qsTr("Dark mode prefers")}, {"mode": "light", "label": qsTr("Light mode prefers")}]
 
-                RowLayout {
+                ColumnLayout {
                     id: pm
 
                     required property var modelData
                     readonly property var ids: ["auto", "balanced", "vibrant", "expressive", "muted"]
 
                     Layout.fillWidth: true
-                    spacing: Appearance.spacing.normal
+                    spacing: Appearance.spacing.small
 
                     StyledText {
-                        Layout.preferredWidth: 130
+                        Layout.fillWidth: true
                         text: pm.modelData.label
                     }
 
                     SegmentedControl {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         accessibleName: pm.modelData.label
                         model: [qsTr("Auto"), qsTr("Balanced"), qsTr("Vibrant"), qsTr("Expressive"), qsTr("Muted")]
                         currentIndex: Math.max(0, pm.ids.indexOf(Config.appearance.chromatic.perMode[pm.modelData.mode].variant))

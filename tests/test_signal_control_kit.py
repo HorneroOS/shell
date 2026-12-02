@@ -81,6 +81,16 @@ def test_segmented_control_uses_selected_well():
     assert "signal activated(int index)" in src
 
 
+def test_segmented_control_fits_constrained_width_without_overflow():
+    src = _src(CONTROLS / "SegmentedControl.qml")
+    assert "RowLayout {" in src
+    assert "anchors.fill: parent" in src
+    assert "Layout.fillWidth: true" in src
+    assert "Layout.minimumWidth: 0" in src
+    assert "fontSizeMode: Text.HorizontalFit" in src
+    assert "elide: Text.ElideRight" in src
+
+
 def test_state_layer_has_no_ripple():
     src = _src(COMPONENTS / "StateLayer.qml")
     assert "rippleAnim" not in src

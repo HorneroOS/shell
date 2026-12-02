@@ -154,6 +154,14 @@ def test_offscreen_chromatic_style_preview_is_named(tmp_path):
     assert res["variantHovered"] == "vibrant", (res.get("variantEngine"), res.get("variantFailed"))
     assert res["banner"]["state"] == "previewing" and "Chromatic · Vibrant" in res["banner"]["text"]
     assert res["nowUsing"]["title"] == "Hornero Signal Night"
+    controls = res.get("segmentedControls", [])
+    names = [c["name"] for c in controls]
+    assert "Palette source" in names, names
+    for c in controls:
+        assert c["left"] >= c["parentLeft"] - 0.5, c
+        assert c["right"] <= c["parentRight"] + 0.5, c
+        assert c["left"] >= c["cardLeft"] - 0.5, c
+        assert c["right"] <= c["cardRight"] + 0.5, c
 
 
 def test_applied_style_reads_both_live_and_engine_shapes():

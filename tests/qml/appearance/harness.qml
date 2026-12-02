@@ -62,6 +62,7 @@ ShellRoot {
     function report(): void {
         const sections = [];
         const buttons = [];
+        const segmentedControls = [];
         let strip = null;
         let banner = null;
         root.walk(win.contentItem, it => {
@@ -86,6 +87,26 @@ ShellRoot {
                     "state": it.bannerState ?? "",
                     "text": it.bannerText ?? ""
                 };
+            if (root.shown(it) && typeof it.activated === "function" && typeof it.labelFor === "function" && it.parent) {
+                let card = it.parent;
+                while (card && !card.isChannelPanel)
+                    card = card.parent;
+                const sx = it.mapToItem(null, 0, 0).x;
+                const px = it.parent.mapToItem(null, 0, 0).x;
+                const cx = card ? card.mapToItem(null, 0, 0).x : px;
+                const cw = card ? card.width : it.parent.width;
+                segmentedControls.push({
+                    "name": it.accessibleName ?? "",
+                    "width": Math.round(it.width * 10) / 10,
+                    "implicitWidth": Math.round(it.implicitWidth * 10) / 10,
+                    "left": Math.round(sx * 10) / 10,
+                    "right": Math.round((sx + it.width) * 10) / 10,
+                    "parentLeft": Math.round(px * 10) / 10,
+                    "parentRight": Math.round((px + it.parent.width) * 10) / 10,
+                    "cardLeft": Math.round(cx * 10) / 10,
+                    "cardRight": Math.round((cx + cw) * 10) / 10
+                });
+            }
             if (root.shown(it) && typeof it.text === "string" && it.text !== "" && (typeof it.clicked === "function") && it.width > 0)
                 buttons.push(it.text);
         });
@@ -109,6 +130,7 @@ ShellRoot {
             "nowUsing": strip,
             "banner": banner,
             "buttons": buttons,
+            "segmentedControls": segmentedControls,
             "previewSource": pane.previewSource,
             "previewActive": pane.previewActive,
             "previewState": pane.previewState,

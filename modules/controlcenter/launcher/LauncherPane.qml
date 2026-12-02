@@ -255,6 +255,9 @@ Item {
                             id: clearMouse
 
                             radius: Appearance.rounding.small
+                            // Never steal activeFocus from searchField when typing flips disabled false.
+                            focus: false
+                            activeFocusOnTab: searchField.text !== ""
                             disabled: !searchField.text
                             Accessible.role: Accessible.Button
                             Accessible.name: qsTr("Clear application search")

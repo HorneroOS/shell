@@ -121,16 +121,6 @@ ColumnLayout {
         }
         SizeSlider {
             target: Config.launcher
-            key: "maxWallpapers"
-            label: qsTr("Max wallpapers (odd looks best)")
-            from: 3
-            to: 15
-            defaultValue: 9
-            stepSize: 1
-            suffix: ""
-        }
-        SizeSlider {
-            target: Config.launcher
             key: "dragThreshold"
             label: qsTr("Drag threshold")
             from: 10
@@ -185,15 +175,6 @@ ColumnLayout {
                 Config.save();
             }
         }
-
-        ToggleRow {
-            label: qsTr("Wallpapers")
-            checked: Config.launcher.useFuzzy.wallpapers
-            toggle.onToggled: {
-                Config.launcher.useFuzzy.wallpapers = checked;
-                Config.save();
-            }
-        }
     }
 
     SectionHeader {
@@ -222,24 +203,6 @@ ColumnLayout {
             to: 80
             defaultValue: 44
             stepSize: 2
-        }
-        SizeSlider {
-            target: Config.launcher.sizes
-            key: "wallpaperWidth"
-            label: qsTr("Wallpaper width")
-            from: 160
-            to: 480
-            defaultValue: 280
-            stepSize: 10
-        }
-        SizeSlider {
-            target: Config.launcher.sizes
-            key: "wallpaperHeight"
-            label: qsTr("Wallpaper height")
-            from: 120
-            to: 360
-            defaultValue: 200
-            stepSize: 10
         }
     }
 

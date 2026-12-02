@@ -18,8 +18,9 @@ FACTORY = json.loads((ROOT / "config" / "shell.default.json").read_text())
 SIZES = [
     ("launcher/Settings.qml", "Config.launcher.sizes", "itemWidth", ("launcher", "sizes")),
     ("launcher/Settings.qml", "Config.launcher.sizes", "itemHeight", ("launcher", "sizes")),
-    ("launcher/Settings.qml", "Config.launcher.sizes", "wallpaperWidth", ("launcher", "sizes")),
-    ("launcher/Settings.qml", "Config.launcher.sizes", "wallpaperHeight", ("launcher", "sizes")),
+    # Legacy launcher inline wallpaper-strip settings (wallpaperWidth, wallpaperHeight,
+    # maxWallpapers) remain in shell.default.json / LauncherConfig.qml for compatibility
+    # only; `>wallpaper` now opens WallpaperGalleryWindow (P2-05).
     ("notifications/NotificationsPane.qml", "Config.notifs.sizes", "width", ("notifs", "sizes")),
     ("notifications/NotificationsPane.qml", "Config.notifs.sizes", "image", ("notifs", "sizes")),
     ("notifications/NotificationsPane.qml", "Config.sidebar.sizes", "width", ("sidebar", "sizes")),
@@ -27,7 +28,6 @@ SIZES = [
     ("session/SessionPane.qml", "Config.session.sizes", "button", ("session", "sizes")),
     ("lockscreen/LockScreenPane.qml", "Config.lock.sizes", "centerWidth", ("lock", "sizes")),
     ("launcher/Settings.qml", "Config.launcher", "maxShown", ("launcher",)),
-    ("launcher/Settings.qml", "Config.launcher", "maxWallpapers", ("launcher",)),
     ("launcher/Settings.qml", "Config.launcher", "dragThreshold", ("launcher",)),
     ("notifications/NotificationsPane.qml", "Config.notifs", "groupPreviewNum", ("notifs",)),
     ("notifications/NotificationsPane.qml", "Config.notifs", "expandThreshold", ("notifs",)),

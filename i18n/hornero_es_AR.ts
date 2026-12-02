@@ -16618,10 +16618,6 @@ Snapshot del plugin: %3</translation>
         <translation>Máximo de elementos visibles</translation>
     </message>
     <message>
-        <source>Max wallpapers (odd looks best)</source>
-        <translation>Máximo de fondos (queda mejor un número impar)</translation>
-    </message>
-    <message>
         <source>Drag threshold</source>
         <translation>Umbral de arrastre</translation>
     </message>
@@ -16658,10 +16654,6 @@ Snapshot del plugin: %3</translation>
         <translation>Acciones</translation>
     </message>
     <message>
-        <source>Wallpapers</source>
-        <translation>Fondos de pantalla</translation>
-    </message>
-    <message>
         <source>Sizes</source>
         <translation>Tamaños</translation>
     </message>
@@ -16676,14 +16668,6 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Item height</source>
         <translation>Alto del elemento</translation>
-    </message>
-    <message>
-        <source>Wallpaper width</source>
-        <translation>Ancho del fondo</translation>
-    </message>
-    <message>
-        <source>Wallpaper height</source>
-        <translation>Alto del fondo</translation>
     </message>
     <message>
         <source>Hidden apps</source>

@@ -62,6 +62,27 @@ QtObject {
         };
     }
 
+    function workspacesForScreen(screen: var): var {
+        return available ? Hypr.workspaces.values : [];
+    }
+
+    function allWindowSummaries(): var {
+        if (!available)
+            return [];
+        return Hypr.toplevels.values.map(w => ({
+                    "id": w.address,
+                    "address": w.address,
+                    "title": w.title ?? "",
+                    "appClass": w.lastIpcObject?.class ?? "",
+                    "workspaceId": w.workspace?.id ?? null,
+                    "workspaceName": w.workspace?.name ?? "?",
+                    "activated": w.wayland?.activated === true,
+                    "floating": w.lastIpcObject?.floating === true,
+                    "isNiri": false,
+                    "wayland": w.wayland ?? null
+                }));
+    }
+
     function focusWorkspace(workspace: var): bool {
         if (!available)
             return false;

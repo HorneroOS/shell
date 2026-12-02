@@ -133,10 +133,14 @@ Singleton {
 
     function workspacesForScreen(screen: var): var {
         if (isNiri)
-            return Niri.workspacesForOutput(screen.name);
+            return screen ? Niri.workspacesForOutput(screen.name) : [];
         if (isHyprland)
             return Hypr.workspaces.values;
-        return activeBackend ? activeBackend.workspacesForScreen(screen) : [];
+        if (backendId === "hyprland" || backendId === "niri")
+            return [];
+        return activeBackend && typeof activeBackend.workspacesForScreen === "function"
+            ? activeBackend.workspacesForScreen(screen)
+            : [];
     }
 
     function activeWorkspaceIdForScreen(screen: var, perMonitor: var): var {
@@ -222,7 +226,7 @@ Singleton {
                         "wayland": w.wayland ?? null
                     }));
         }
-        if (activeBackend && backendId !== "labwc")
+        if (activeBackend && backendId !== "labwc" && backendId !== "hyprland" && backendId !== "niri" && typeof activeBackend.allWindowSummaries === "function")
             return activeBackend.allWindowSummaries();
         const tl = Wayland.ToplevelManager?.toplevels?.values ?? [];
         return tl.map((w, idx) => ({

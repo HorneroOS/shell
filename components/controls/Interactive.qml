@@ -10,18 +10,24 @@ import QtQuick
 StateLayer {
     id: root
 
-    // Click-to-focus: without this, Space/Enter after a mouse click
-    // would fire on a stale focused control. The modality report
-    // below keeps the ring keyboard-only.
-    focus: !root.disabled
+    // Never bind `focus` to `!root.disabled`: enabling a sibling button
+    // (e.g. a clear button when text becomes non-empty) would steal
+    // activeFocus from an adjacent TextInput/TextField. Click-to-focus is
+    // taken explicitly on pointer press below so Space/Enter after a mouse
+    // click does not fire on a stale control, while FocusMode keeps the
+    // focus ring keyboard-only.
+    focus: false
     activeFocusOnTab: !root.disabled
     onActiveFocusChanged: {
         if (activeFocus)
             FocusMode.reportFocus(root.pressed);
     }
     onPressedChanged: {
-        if (pressed)
+        if (pressed) {
             FocusMode.reportPointer();
+            if (!root.disabled)
+                root.forceActiveFocus(Qt.MouseFocusReason);
+        }
     }
 
     Keys.onTabPressed: event => FocusMode.handleTab(root, event, false)

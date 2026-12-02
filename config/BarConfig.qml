@@ -166,9 +166,9 @@ JsonObject {
     }
 
     component Workspaces: JsonObject {
-        // Active-indicator face: "plate" (default needle plate) or
-        // "morph" (pill that springs to a capsule on landing). Unknown
-        // values read as "plate" in Workspaces.qml.
+        // Active-indicator face: "plate" (default needle plate), "morph",
+        // "trace", "cockpit", or "minimal". Unknown values read as "plate"
+        // in Workspaces.qml.
         property string face: "plate"
         property int shown: 5
         // Window glyphs per cell before the +N overflow mark (0..8).

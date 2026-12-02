@@ -30,7 +30,7 @@ Variants {
         StyledWindow {
             id: win
 
-            readonly property bool keyboardIntent: (visibilities.launcher && Config.launcher.enabled) || (visibilities.session && Config.session.enabled) || (visibilities.sidebar && Config.sidebar.enabled) || ((!Config.dashboard.showOnHover || interactions.dashboardKeyboardIntent) && visibilities.dashboard && Config.dashboard.enabled) || (interactions.utilitiesKeyboardIntent && visibilities.utilities && Config.utilities.enabled) || visibilities.layoutPicker || (panels.popouts.keyboardIntent && panels.popouts.hasCurrent) || panels.popouts.isDetached || (panels.popouts.currentName.startsWith("traymenu") && panels.popouts.current?.depth > 1)
+            readonly property bool keyboardIntent: (visibilities.launcher && Config.launcher.enabled) || (visibilities.session && Config.session.enabled) || ((!Config.sidebar.showOnHover || interactions.sidebarKeyboardIntent) && visibilities.sidebar && Config.sidebar.enabled) || ((!Config.dashboard.showOnHover || interactions.dashboardKeyboardIntent) && visibilities.dashboard && Config.dashboard.enabled) || (interactions.utilitiesKeyboardIntent && visibilities.utilities && Config.utilities.enabled) || visibilities.layoutPicker || (panels.popouts.keyboardIntent && panels.popouts.hasCurrent) || panels.popouts.isDetached || (panels.popouts.currentName.startsWith("traymenu") && panels.popouts.current?.depth > 1)
             property var focusedWindowAtKeyboardIntent: null
             property var lastNiriOutsideClick: null
             readonly property bool hasFullscreen: Compositor.hasFullscreenOnScreen(screen)
@@ -72,7 +72,7 @@ Variants {
 
             // Topmost keyboard-holding drawer, same order as
             // dismissTopmost(): Tab stays inside it (FocusMode.step).
-            readonly property Item keyboardRoot: visibilities.layoutPicker ? panels.layoutPicker : visibilities.session ? panels.session : visibilities.launcher ? panels.launcher : (visibilities.dashboard && (!Config.dashboard.showOnHover || interactions.dashboardKeyboardIntent)) ? panels.dashboard : visibilities.sidebar ? panels.sidebar : (visibilities.utilities && interactions.utilitiesKeyboardIntent) ? panels.utilities : ((panels.popouts.keyboardIntent && panels.popouts.hasCurrent) || panels.popouts.isDetached || (panels.popouts.currentName.startsWith("traymenu") && panels.popouts.current?.depth > 1)) ? panels.popouts : null
+            readonly property Item keyboardRoot: visibilities.layoutPicker ? panels.layoutPicker : visibilities.session ? panels.session : visibilities.launcher ? panels.launcher : (visibilities.dashboard && (!Config.dashboard.showOnHover || interactions.dashboardKeyboardIntent)) ? panels.dashboard : (visibilities.sidebar && (!Config.sidebar.showOnHover || interactions.sidebarKeyboardIntent)) ? panels.sidebar : (visibilities.utilities && interactions.utilitiesKeyboardIntent) ? panels.utilities : ((panels.popouts.keyboardIntent && panels.popouts.hasCurrent) || panels.popouts.isDetached || (panels.popouts.currentName.startsWith("traymenu") && panels.popouts.current?.depth > 1)) ? panels.popouts : null
 
             // One writer per window: publish this screen's root while its
             // grab holds the keyboard, clear it only if it is still ours.

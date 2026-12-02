@@ -28,6 +28,7 @@ Singleton {
     property bool _cliApplying: false
     property string _cliThemeId: ""
     property string _cliWallpaper: ""
+    property string _cliDelegatedId: ""
     property var _cliNextRequest: null
     property bool _busy: false
     property var _queue: []
@@ -303,14 +304,36 @@ Singleton {
         _pendingGtkPreferDark = _pendingGtkColorScheme === "prefer-light" || _pendingGtkColorScheme === "default" || (_pendingGtkColorScheme === "follow" && !darkMode) ? "false" : "true";
         const defaultWallpaper = (cfg && !cfg.colorOnly) ? (cfg.wallpaperPath || cfg.wallpaperPaths?.[cfg.defaultWallpaper] || "") : "";
         _pendingWallpaper = wallpaper === "" ? "" : (wallpaper || defaultWallpaper);
-        if (Config.appearance.theme !== id) {
-            Config.appearance.theme = id;
-            Config.save();
-        }
         if (externalScheme) {
+            const diskMatches = Signal.themeId === id || Signal.diskSchemeId() === id;
+            if (!diskMatches) {
+                if (root._cliApplying && root._cliThemeId === id) {
+                    root._finishJob(false, `theme ${id} apply already in progress`);
+                    return;
+                }
+                if (root._cliDelegatedId === id) {
+                    root._cliDelegatedId = "";
+                    root._finishJob(false, `horneroctl did not write live scheme for ${id}`);
+                    return;
+                }
+                root._cliDelegatedId = id;
+                root.applyTheme(id, wallpaper === "" ? "" : wallpaper);
+                root._busy = false;
+                root._jobKind = "";
+                root._runThemeSideEffects = false;
+                return;
+            }
+            if (Config.appearance.theme !== id) {
+                Config.appearance.theme = id;
+                Config.save();
+            }
             Signal.reloadFromDisk();
             root._continueThemeApply(id, true, "");
             return;
+        }
+        if (Config.appearance.theme !== id) {
+            Config.appearance.theme = id;
+            Config.save();
         }
         Signal.applyScheme(scheme);
         Signal.persistScheme(scheme);
@@ -372,11 +395,27 @@ Singleton {
         stderr: StdioCollector { id: applyThemeCliStderr }
         stdout: StdioCollector { id: applyThemeCliStdout }
         onExited: (exitCode, exitStatus) => {
+            const finishedId = root._cliThemeId;
+            const wasDelegated = root._cliDelegatedId !== "" && root._cliDelegatedId === finishedId;
+            if (wasDelegated)
+                root._cliDelegatedId = "";
             root._cliApplying = false;
             if (exitCode !== 0) {
                 root._lastError = applyThemeCliStderr.text.trim() || applyThemeCliStdout.text.trim() || "theme apply failed (exit " + exitCode + ")";
                 console.warn("ThemePipeline:", root._lastError);
                 Toaster.toast("Theme could not be applied", root._lastError, "alert-circle");
+                if (wasDelegated) {
+                    root.applyFinished(false);
+                    Qt.callLater(() => root._pump());
+                }
+            } else {
+                Signal.reloadFromDisk();
+                if (finishedId && Config.appearance.theme !== finishedId)
+                    Config.appearance.theme = finishedId;
+                if (wasDelegated) {
+                    root.applyFinished(true);
+                    Qt.callLater(() => root._pump());
+                }
             }
             if (root._cliNextRequest) {
                 const next = root._cliNextRequest;

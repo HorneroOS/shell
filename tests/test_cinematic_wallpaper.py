@@ -77,7 +77,7 @@ def test_carousel_card_fixed_source_size_and_parallelogram_shader():
 
     assert "parallelogrammask.frag.qsb" in card
     assert "Choreography.morph" in card
-    assert "sourceSize: Qt.size(Math.round(card.cardWidth * card.dpr), Math.round(card.cardHeight * card.dpr))" in card
+    assert "sourceSize: Qt.size(Math.round(card.cardWidth * 1.2 * card.dpr), Math.round(card.cardHeight * 1.2 * card.dpr))" in card
     assert "asynchronous: true" in card
     assert "fillMode: Image.PreserveAspectCrop" in card
 
@@ -85,8 +85,8 @@ def test_carousel_card_fixed_source_size_and_parallelogram_shader():
     assert "width: card.cardWidth" in card
     assert "height: card.cardHeight" in card
     assert "Behavior on scale" in card
-    assert "z: isSelected ? 3 : 1" in card
-    assert "0.76" in card
+    assert "absDistance < 0.5 ? 10 : (absDistance < 1.5 ? 5 : 2)" in card
+    assert "0.86 + 0.30 * focusProximity" in card and "0.72 + 0.14 * peripheralProximity" in card
     assert "CachingImage" not in card
 
 

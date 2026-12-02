@@ -473,6 +473,18 @@ Singleton {
         schemeFile.reload();
     }
 
+    function diskSchemeId(): string {
+        try {
+            const txt = schemeFile.text();
+            if (!txt)
+                return "";
+            const parsed = JSON.parse(txt);
+            return parsed && typeof parsed.id === "string" ? parsed.id : "";
+        } catch (e) {
+            return "";
+        }
+    }
+
     // Translucency: layer 0 is the surface backdrop, nested layers keep a
     // slight lift so stacked cards stay distinguishable.
     function layer(c: color, layer: var, role: var): color {

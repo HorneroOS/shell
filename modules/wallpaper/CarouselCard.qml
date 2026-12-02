@@ -45,13 +45,18 @@ Item {
         return entryPath.startsWith("file://") ? entryPath : `file://${entryPath}`;
     }
     readonly property real dpr: Math.max(1.0, QsWindow.window?.devicePixelRatio ?? 1.0)
-    readonly property real focusProximity: Math.max(0.0, 1.0 - Math.min(1.0, Math.abs(distanceFromFocus)))
+    readonly property real absDistance: Math.abs(distanceFromFocus)
+    readonly property real focusProximity: Math.max(0.0, 1.0 - Math.min(1.0, absDistance))
+    readonly property real peripheralProximity: Math.max(0.0, 1.0 - Math.min(1.0, Math.max(0.0, absDistance - 1.0)))
+    readonly property real depthOpacity: carouselMode
+        ? (absDistance <= 1.0 ? (0.86 + 0.14 * focusProximity) : (0.55 + 0.31 * peripheralProximity))
+        : 1.0
     readonly property bool canUseShader: GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Null
     readonly property bool useParallelogramShader: card.carouselMode && Choreography.morph
     readonly property bool shaderEffectActive: card.useParallelogramShader && card.canUseShader && shaderLoader.status === Loader.Ready && (!shaderLoader.item || shaderLoader.item.status !== ShaderEffect.Error)
     readonly property real skewFactor: 0.20
     readonly property real skewSlope: useParallelogramShader ? Math.max(-0.8, Math.min(0.8, skewFactor)) : 0.0
-    readonly property real _cardBorderPx: isSelected ? 2.0 : 1.0
+    readonly property real _cardBorderPx: isSelected ? 2.5 : 1.0
     readonly property real _slantEdgeClearance: useParallelogramShader
         ? (_cardBorderPx * Math.sqrt(1 + skewSlope * skewSlope) + Appearance.rounding.small * 0.5)
         : 0.0
@@ -97,8 +102,10 @@ Item {
 
     width: cardWidth
     height: cardHeight
-    z: isSelected ? 3 : 1
-    scale: carouselMode ? (0.76 + 0.24 * focusProximity) : (hoverHandler.hovered ? 1.02 : 1.0)
+    z: carouselMode ? (absDistance < 0.5 ? 10 : (absDistance < 1.5 ? 5 : 2)) : (hoverHandler.hovered ? 4 : 1)
+    scale: carouselMode
+        ? (absDistance <= 1.0 ? (0.86 + 0.30 * focusProximity) : (0.72 + 0.14 * peripheralProximity))
+        : (hoverHandler.hovered ? 1.02 : 1.0)
 
     focus: true
     activeFocusOnTab: card.isSelected
@@ -163,9 +170,25 @@ Item {
     }
 
     transform: Translate {
+        x: card.carouselMode && Choreography.spatial && card.absDistance > 1.0
+            ? Math.max(-52, Math.min(52, (card.absDistance - 1.0) * (card.distanceFromFocus > 0 ? -52 : 52)))
+            : 0
         y: card.carouselMode && Choreography.spatial
             ? Math.max(-22, Math.min(22, card.distanceFromFocus * -11))
             : 0
+    }
+
+    Rectangle {
+        id: focusHalo
+
+        anchors.fill: mediaFrame
+        anchors.margins: -3
+        radius: Appearance.rounding.small + 2
+        color: "transparent"
+        border.width: 2
+        border.color: Qt.alpha(Signal.palette.signal, 0.28 * Signal.glowIntensity)
+        visible: card.isSelected && card.carouselMode && !card.shaderEffectActive && Signal.glowIntensity > 0
+        z: -1
     }
 
     ClippingRectangle {
@@ -175,18 +198,18 @@ Item {
         height: card.cardHeight
         color: Signal.palette.panel
         radius: Appearance.rounding.small
-        border.width: card.shaderEffectActive ? 0 : (card.isSelected ? 2 : 1)
+        border.width: card.shaderEffectActive ? 0 : (card.isSelected ? 2.5 : 1)
         border.color: card.isSelected ? Signal.palette.signal : (card.isCurrent ? Signal.palette.cue : (Signal.light ? Signal.palette.ruleStrong : Signal.palette.rule))
 
         // Fixed-size inner Image: width/height/sourceSize never animate during scroll,
-        // preventing full-res decoding and SHA-256 disk churn.
+        // preventing full-res decoding and SHA-256 disk churn while staying sharp at 1.16x center scale.
         Image {
             id: thumb
 
             width: card.cardWidth
             height: card.cardHeight
             source: card.thumbSource
-            sourceSize: Qt.size(Math.round(card.cardWidth * card.dpr), Math.round(card.cardHeight * card.dpr))
+            sourceSize: Qt.size(Math.round(card.cardWidth * 1.2 * card.dpr), Math.round(card.cardHeight * 1.2 * card.dpr))
             asynchronous: true
             cache: true
             fillMode: Image.PreserveAspectCrop
@@ -351,7 +374,7 @@ Item {
             property size size: Qt.size(mediaFrame.width, mediaFrame.height)
             property real skew: card.skewFactor
             property real cornerRadius: Appearance.rounding.small
-            property real borderWidth: card.isSelected ? 2.0 : 1.0
+            property real borderWidth: card.isSelected ? 2.5 : 1.0
             property real dimAmount: card.isSelected ? 0.0 : 0.28
 
             fragmentShader: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/shaders/parallelogrammask.frag.qsb`)

@@ -480,8 +480,8 @@ Item {
                                 }
                             }
 
-                            // Workspace face (bar.workspaces.face): default
-                            // plate, or Morph (pill springs to a capsule).
+                            // Workspace face (bar.workspaces.face): Plate (default),
+                            // Morph, Trace, Cockpit, or Minimal.
                             Flow {
                                 Layout.fillWidth: true
                                 spacing: Appearance.spacing.small
@@ -500,6 +500,18 @@ Item {
                                         {
                                             id: "morph",
                                             label: qsTr("Morph")
+                                        },
+                                        {
+                                            id: "trace",
+                                            label: qsTr("Trace")
+                                        },
+                                        {
+                                            id: "cockpit",
+                                            label: qsTr("Cockpit")
+                                        },
+                                        {
+                                            id: "minimal",
+                                            label: qsTr("Minimal")
                                         }
                                     ]
 

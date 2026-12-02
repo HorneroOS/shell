@@ -222,7 +222,7 @@ FocusScope {
         anchors.verticalCenter: parent.verticalCenter
         width: active ? 4 : 2
         height: active ? Math.min(root.height, 14) : Math.min(root.height - 2, 10)
-        radius: 1
+        radius: Math.min(1, Appearance.rounding.small)
         color: active ? Signal.palette.ink : root.waveColor
         border.width: active ? 1 : 0
         border.color: Signal.palette.signal

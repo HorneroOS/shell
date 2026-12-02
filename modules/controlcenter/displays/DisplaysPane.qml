@@ -863,6 +863,9 @@ Item {
     FileView {
         id: recoveryCheckFile
 
+        // Optional runtime rollback marker: missing is normal when no display
+        // change is awaiting confirmation.
+        printErrors: false
         path: root.pendingRollbackPath
         watchChanges: true
         onLoaded: {

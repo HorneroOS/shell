@@ -472,7 +472,7 @@ Item {
                                         required property real modelData
                                         required property int index
 
-                                        readonly property bool showLabel: !coresRow.compactCores || core.index % coresRow.labelStep === 0 || (core.index === coresRow.coreCount - 1 && (core.index % coresRow.labelStep) >= Math.ceil(coresRow.labelStep / 2))
+                                        readonly property bool showLabel: !coresRow.compactCores || core.index % coresRow.labelStep === 0 || (core.index === coresRow.coreCount - 1 && (core.index % coresRow.labelStep) * (coresRow.coreBarWidth + coresRow.coreGap) >= coreLabel.implicitWidth + Math.max(6, coresRow.coreGap + 4))
 
                                         width: coresRow.compactCores ? coresRow.coreBarWidth : Math.max(coresRow.coreBarWidth, coreLabel.implicitWidth)
                                         spacing: 4

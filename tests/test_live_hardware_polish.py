@@ -148,6 +148,7 @@ import qs.config
 import qs.services
 import qs.modules.dashboard as Dash
 import qs.modules.dashboard.weather as DashWeather
+import qs.modules.controlcenter as Cc
 import qs.modules.controlcenter.state as CcState
 import qs.modules.controlcenter.displays as CcDisplays
 
@@ -215,14 +216,24 @@ ShellRoot {
     }
 
     Window {
+        id: win
+
         visible: true
         width: 1200
         height: 900
+
+        Cc.Session {
+            id: ccSession
+
+            root: win
+        }
 
         CcState.BluetoothState { id: btState }
 
         CcDisplays.DisplaysPane {
             id: displaysPane
+
+            session: ccSession
             width: 800
             height: 600
         }
@@ -312,7 +323,7 @@ ShellRoot {
                     if (texts[i].text === Weather.sunrise && Weather.sunrise.indexOf("12:45") === 0)
                         noonSunriseOk = !texts[i].truncated && texts[i].width >= texts[i].implicitWidth - 0.5;
                 }
-                console.info("PROBE16 labels16=" + labels16 + " noonSunriseOk=" + noonSunriseOk + " sr=" + Weather.sunrise);
+                console.info("PROBE16 labels16=" + labels16 + " noonSunriseOk=" + noonSunriseOk + " sr=" + Weather.sunrise + " dp=" + (typeof displaysPane !== "undefined" && displaysPane !== null));
                 Qt.quit();
             }
         }
@@ -321,7 +332,8 @@ ShellRoot {
 """
     log = _run_custom_scene(tmp_path, scene, theme=theme)
     assert "Cannot anchor to an item that isn't a parent or sibling" not in log, f"anchor warning leaked:\n{log[-2500:]}"
+    assert "Required property" not in log, f"uninitialized required property in log:\n{log[-2500:]}"
     assert "request-current.json" not in log, f"BluetoothState FileView warning leaked:\n{log[-2500:]}"
     assert "pending-rollback.json" not in log, f"DisplaysPane FileView warning leaked:\n{log[-2500:]}"
     assert "PROBE32 fits=true labels=9 sunriseOk=true sunsetOk=true" in log, f"32-core/weather probe failed:\n{log[-2500:]}"
-    assert "PROBE16 labels16=16 noonSunriseOk=true" in log, f"16-core/noon probe failed:\n{log[-2500:]}"
+    assert "PROBE16 labels16=16 noonSunriseOk=true" in log and "dp=true" in log, f"16-core/noon/displays probe failed:\n{log[-2500:]}"

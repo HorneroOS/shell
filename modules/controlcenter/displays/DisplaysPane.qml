@@ -138,11 +138,15 @@ Item {
         const x = screenObj ? screenObj.x : Number(hm?.x ?? 0);
         const y = screenObj ? screenObj.y : Number(hm?.y ?? 0);
         const disabled = hm ? !!hm.disabled : false;
-        const rawW = (hm && Number(hm.width) > 0) ? Number(hm.width) : (screenObj ? screenObj.width : 1920);
-        const rawH = (hm && Number(hm.height) > 0) ? Number(hm.height) : (screenObj ? screenObj.height : 1080);
+        const hasHmDims = !!(hm && Number(hm.width) > 0 && Number(hm.height) > 0);
+        const rawW = hasHmDims ? Number(hm.width) : (screenObj ? screenObj.width : 1920);
+        const rawH = hasHmDims ? Number(hm.height) : (screenObj ? screenObj.height : 1080);
         const scale = !isNaN(resolvedMeta.scale) && Number(resolvedMeta.scale) > 0 ? Number(resolvedMeta.scale) : 1;
         const transform = hm ? Number(hm.transform ?? 0) : 0;
-        const logical = DisplaysHelpers.logicalDimensions(rawW, rawH, scale, transform);
+        // Quickshell's Screen geometry is already logical; only divide physical hm dimensions by scale.
+        const logical = hasHmDims
+            ? DisplaysHelpers.logicalDimensions(rawW, rawH, scale, transform)
+            : { "width": Math.max(1, Math.round(rawW)), "height": Math.max(1, Math.round(rawH)) };
         return {
             "name": name,
             "model": (screenObj?.model ?? "") || (hm?.description ?? ""),

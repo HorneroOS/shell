@@ -98,7 +98,11 @@ const arrange = buildNiriArrangeCommands([
   { name: "eDP-1", width: 3840, height: 2160, scale: 1.5, transform: 0 },
   { name: "HDMI-A-1", width: 2560, height: 1440, scale: 1.0, transform: 0 }
 ], "extend-right");
-console.log(JSON.stringify({ d1, d1Rot, d2, d2Rot, arrange }));
+const arrangeFrac = buildNiriArrangeCommands([
+  { name: "eDP-1", width: 1920, height: 1080, scale: 1.75, transform: 0 },
+  { name: "HDMI-A-1", width: 2560, height: 1440, scale: 1.0, transform: 0 }
+], "extend-below");
+console.log(JSON.stringify({ d1, d1Rot, d2, d2Rot, arrange, arrangeFrac }));
 """
     res = subprocess.run([node, "-e", helpers + "\n" + driver], capture_output=True, text=True, check=True, timeout=15)
     out = json.loads(res.stdout)
@@ -108,12 +112,15 @@ console.log(JSON.stringify({ d1, d1Rot, d2, d2Rot, arrange }));
     assert out["d2Rot"] == {"width": 1440, "height": 2560}
     # Second monitor placed at x=2560 (logical width of eDP-1 @ 1.5x), not 3840.
     assert "niri msg output 'HDMI-A-1' position set 2560 0" in out["arrange"]["commands"]
+    # Fractional scale 1080 / 1.75 = 617.14 -> Niri rounds up to 618 (no 1px overlap).
+    assert "niri msg output 'HDMI-A-1' position set 0 618" in out["arrangeFrac"]["commands"]
 
 
 def test_displays_pane_uses_logical_dimensions_in_map_and_snap():
     dp = _read("modules/controlcenter/displays/DisplaysPane.qml")
     assert '"logicalWidth": logical.width' in dp
     assert '"logicalHeight": logical.height' in dp
+    assert "const hasHmDims = !!(hm && Number(hm.width) > 0 && Number(hm.height) > 0);" in dp
     assert "o.x + (o.logicalWidth ?? o.width)" in dp
     assert "o.y + (o.logicalHeight ?? o.height)" in dp
     assert "tile.logicalW * map.k - 2" in dp
@@ -187,6 +194,10 @@ def test_performance_scroll_readout_split_and_7d_labels():
     # Temp & VRAM no longer concatenated on one overflowing unit string.
     assert "detail: SystemUsage.gpuTempAvailable && SystemUsage.vramAvailable ? root.fmtKib(SystemUsage.vramUsed) : \"\"" in perf
 
+    focus = _read("services/FocusMode.qml")
+    assert "_isVerticalScrollContainer(" in focus
+    assert "ensureVisible(" in focus
+
     chart = _read("components/widgets/AnimatedBarChart.qml")
     assert "property bool showLabels: false" in chart
     assert "root.showLabels && root.hasData" in chart
@@ -236,6 +247,7 @@ def test_carousel_card_shader_gate_badges_resolution_toolbar_and_hourly_chart():
     chart = _read("modules/dashboard/weather/HourlyChart.qml")
     assert "visibleCols:" in chart
     assert "T.ScrollBar.horizontal" in chart
+    assert "radius: Appearance.rounding.small" in chart
     assert "flick.contentWidth > flick.width && !flick.atXEnd" in chart
     assert "flick.contentWidth > flick.width && !flick.atXBeginning" in chart
 
@@ -344,6 +356,7 @@ ShellRoot {
         "QML2_IMPORT_PATH": os.pathsep.join(filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])),
         "QT_QPA_PLATFORM": "offscreen",
         "LIBGL_ALWAYS_SOFTWARE": "1",
+        "QT_QUICK_BACKEND": "software",
     }
     proc = subprocess.run(
         ["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],

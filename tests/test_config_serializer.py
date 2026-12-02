@@ -270,8 +270,8 @@ def _token_ref_is_valid(parts, leaves):
     return True
 
 
-def _motion_tokens():
-    """Derived motion tokens declared in config/Appearance.qml."""
+def _appearance_derived_tokens():
+    """Derived motion, personality, and helper tokens declared in config/Appearance.qml."""
     text = (CONFIG_DIR / "Appearance.qml").read_text()
 
     def names(component):
@@ -283,13 +283,20 @@ def _motion_tokens():
     tokens |= {f"anim.curves.{n}" for n in names("Curves")}
     durations = text.split("readonly property var durations: ({", 1)[1].split("})", 1)[0]
     tokens |= {f"anim.durations.{n}" for n in re.findall(r'"(\w+)":', durations)}
+    tokens |= {f"personality.{n}" for n in names("Personality") if not n.startswith("_")}
+    tokens |= set(re.findall(r"^    function (\w+)\(", text, re.M))
     return tokens
 
 
+def _motion_tokens():
+    return _appearance_derived_tokens()
+
+
 def test_every_appearance_token_reference_exists():
-    leaves = set(_schema_for_file(CONFIG_DIR / "AppearanceConfig.qml")) | _motion_tokens()
+    leaves = set(_schema_for_file(CONFIG_DIR / "AppearanceConfig.qml")) | _appearance_derived_tokens()
     assert "spacing.normal" in leaves and "font.size.small" in leaves
     assert "anim.durations.settle" in leaves and "anim.curves.sweep" in leaves
+    assert "personality.chipStyle" in leaves and "chipStyleFor" in leaves
     bad = []
     seen = 0
     for path in _qml_files():

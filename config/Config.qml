@@ -286,6 +286,7 @@ Singleton {
     function serializeAppearance(): var {
         return {
             theme: appearance.theme,
+            personality: appearance.personality,
             highContrast: appearance.highContrast,
             reducedMotion: appearance.reducedMotion,
             motionProfile: appearance.motionProfile,

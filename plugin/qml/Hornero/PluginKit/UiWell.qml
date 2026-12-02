@@ -11,10 +11,18 @@ Rectangle {
 
     implicitWidth: container.implicitWidth + root.padding * 2
     implicitHeight: container.implicitHeight + root.padding * 2
-    radius: Theme.rounding.small
+    radius: Theme.personalityMeta?.chipRadius ?? Theme.rounding.small
     color: Theme.palette.sunken
-    border.width: 1
-    border.color: Theme.palette.rule
+    border.width: Theme.personalityMeta?.borderWidth ?? 1
+    border.color: Theme.personalityMeta?.borderColor ?? Theme.palette.rule
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.effectiveDuration(160)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.anim.curves.standard
+        }
+    }
 
     Item {
         id: container

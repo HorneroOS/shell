@@ -33,12 +33,24 @@ Singleton {
 
     // Power-saver profile: lamp, vignette, grain and scanlines drop first.
     readonly property bool lowPower: PowerProfiles.profile === PowerProfile.PowerSaver
+    readonly property var _bias: Appearance.personality.atmosphereBias
     // Levels ignore `enabled` and the mode guards on purpose: surfaces fade
     // their whole layer out on those, so the lamp dims over `fadeMs`
     // instead of snapping.
     readonly property var levels: Model.levels(Object.assign({}, settings, {
-        "enabled": true
+        "enabled": true,
+        "lamp": settings.lamp * (_bias.lamp ?? 1.0),
+        "grain": settings.grain * (_bias.grain ?? 1.0),
+        "scanlines": settings.scanlines * (_bias.scanlines ?? 1.0)
     }), Signal.light, lowPower)
+    readonly property var effectiveLevels: active ? levels : ({
+        "enabled": false,
+        "lamp": 0,
+        "innerLight": 0,
+        "vignette": 0,
+        "grain": 0,
+        "scanlines": 0
+    })
     // Lamp fade on mode or setting changes: 400 to 600 ms (the `scan`
     // duration, 480 ms), instant under reduced motion and low power.
     readonly property int fadeMs: lowPower ? 0 : Appearance.anim.durations.scan
@@ -64,9 +76,10 @@ Singleton {
     // the crisp surface rather than mixing with dark ink.
     readonly property color highlight: Signal.light ? Model.mix(String(Signal.palette.lifted), String(chips.lamp), 0.15) : Model.mix(String(Signal.palette.ink), String(chips.lamp), 0.45)
 
-    readonly property bool mascot: active && settings.mascot
+    readonly property bool mascot: active && settings.mascot && (_bias.mascot ?? 1.0) > 0
+    readonly property real mascotBias: mascot ? Math.max(0.0, Math.min(1.5, _bias.mascot ?? 1.0)) : 0.0
     readonly property string tone: settings.tone
     // Scanlines are an instrument detail: they follow the user's strength
     // but never appear in light themes or High Contrast (section 10).
-    readonly property bool scanlines: levels.scanlines > 0
+    readonly property bool scanlines: active && levels.scanlines > 0
 }

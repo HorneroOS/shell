@@ -203,6 +203,7 @@ ColumnLayout {
     // Concentric radar header (active whenever an adapter exists and is powered).
     StyledRect {
         Layout.fillWidth: true
+        Layout.minimumWidth: 0
         Layout.rightMargin: Appearance.padding.small
         implicitHeight: radarHeaderRow.implicitHeight + Appearance.padding.normal * 2
         visible: root.adapterEnabled
@@ -268,34 +269,38 @@ ColumnLayout {
                     text: root.primaryDevice ? (root.primaryDevice.name || root.primaryDevice.address || qsTr("Unknown")) : (root.discovering ? qsTr("Scanning spectrum…") : qsTr("Ready to pair"))
                     font.weight: Appearance.font.weight.medium
                     color: root.primaryDevice ? Signal.palette.ink : Signal.palette.inkMuted
-                    wrapMode: Text.WordWrap
+                    wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
                 }
 
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     spacing: Appearance.spacing.small
 
                     StyledText {
+                        width: Math.min(implicitWidth, parent.width)
                         mono: true
                         font.pointSize: Appearance.font.size.small
                         color: root.primaryDevice ? Signal.palette.signal : Signal.palette.inkFaint
                         text: root.primaryDevice ? qsTr("Connected") : (root.discovering ? qsTr("Discovering") : qsTr("Idle"))
+                        elide: Text.ElideRight
                     }
 
-                    RowLayout {
+                    Row {
                         visible: !!(root.primaryDevice && root.primaryDevice.batteryAvailable)
                         spacing: Appearance.spacing.small / 2
 
                         Glyph {
+                            anchors.verticalCenter: parent.verticalCenter
                             name: "battery"
                             size: Appearance.font.size.small
                             color: (root.primaryDevice?.battery ?? 1) <= 0.2 ? Signal.palette.alert : Signal.palette.phosphor
                         }
 
                         AnimatedNumber {
+                            anchors.verticalCenter: parent.verticalCenter
                             value: Math.round((root.primaryDevice?.battery ?? 0) * 100)
                             suffix: "%"
                             mono: true
@@ -309,6 +314,7 @@ ColumnLayout {
                     // Non-motion scanning state indicator (preserved under Performance / Reduced Motion).
                     StyledRect {
                         visible: root.discovering
+                        width: Math.min(implicitWidth, parent.width)
                         implicitWidth: scanBadgeRow.implicitWidth + Appearance.padding.small * 2
                         implicitHeight: scanBadgeRow.implicitHeight + Appearance.padding.small / 2
                         radius: Appearance.rounding.small
@@ -320,6 +326,7 @@ ColumnLayout {
                             id: scanBadgeRow
 
                             anchors.centerIn: parent
+                            width: Math.min(implicitWidth, parent.width - Appearance.padding.small * 2)
                             spacing: Appearance.spacing.small / 2
 
                             Glyph {
@@ -329,10 +336,12 @@ ColumnLayout {
                             }
 
                             StyledText {
+                                Layout.fillWidth: true
                                 mono: true
                                 font.pointSize: Appearance.font.size.small
                                 color: Signal.palette.onCueWell
                                 text: qsTr("Scanning…")
+                                elide: Text.ElideRight
                             }
                         }
                     }
@@ -342,6 +351,7 @@ ColumnLayout {
                     id: quickDiscBtn
 
                     Layout.topMargin: Appearance.spacing.small / 2
+                    Layout.maximumWidth: parent.width
                     visible: root.primaryDevice !== null
                     interactive: true
                     enabled: root.primaryDevice !== null && root.primaryDevice.state !== BluetoothDeviceState.Disconnecting
@@ -379,6 +389,7 @@ ColumnLayout {
                             id: quickDiscRow
 
                             anchors.centerIn: parent
+                            width: Math.min(implicitWidth, parent.width - Appearance.padding.normal * 2)
                             spacing: Appearance.spacing.small
 
                             Glyph {
@@ -388,9 +399,11 @@ ColumnLayout {
                             }
 
                             StyledText {
+                                Layout.fillWidth: true
                                 text: qsTr("Disconnect")
                                 font.pointSize: Appearance.font.size.small
                                 color: Signal.palette.ink
+                                elide: Text.ElideRight
                             }
                         }
                     }
@@ -404,6 +417,7 @@ ColumnLayout {
                 Flow {
                     visible: root.primaryDevice !== null && root.audioProfiles.length > 0
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Layout.topMargin: Appearance.spacing.small / 2
                     spacing: Appearance.spacing.small / 2
 
@@ -651,6 +665,7 @@ ColumnLayout {
 
                 CircularIndicator {
                     anchors.fill: parent
+                    visible: device.loading
                     running: device.loading
                 }
 

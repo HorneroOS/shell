@@ -206,6 +206,21 @@
     </message>
 </context>
 <context>
+    <name>AdvancedDisclosure</name>
+    <message>
+        <source>Advanced</source>
+        <translation>Avanzado</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Mostrar</translation>
+    </message>
+</context>
+<context>
     <name>AgentCenterPane</name>
     <message>
         <source>%1h %2m</source>
@@ -681,10 +696,6 @@
         <translation>El movimiento reducido del sistema o de accesibilidad está activo y anula el perfil de movimiento.</translation>
     </message>
     <message>
-        <source>Controls choreography pacing, ambient effects, and transition richness across the shell and plugins.</source>
-        <translation>Controla el ritmo de la coreografía, los efectos ambientales y la riqueza de las transiciones en el shell y los plugins.</translation>
-    </message>
-    <message>
         <source>Curve style</source>
         <translation>Estilo de curva</translation>
     </message>
@@ -711,6 +722,10 @@
     <message>
         <source>Wallpaper transition</source>
         <translation>Transición de fondo de pantalla</translation>
+    </message>
+    <message>
+        <source>Controls animation pacing, ambient effects, and transition richness across your desktop.</source>
+        <translation>Controla el ritmo de las animaciones, los efectos ambientales y la riqueza de las transiciones en tu escritorio.</translation>
     </message>
     <message>
         <source>Circular</source>
@@ -763,6 +778,14 @@
     <message>
         <source>Reduce motion</source>
         <translation>Reducir movimiento</translation>
+    </message>
+    <message>
+        <source>Advanced motion timing &amp; curves</source>
+        <translation>Tiempos y curvas de movimiento avanzados</translation>
+    </message>
+    <message>
+        <source>Curve style, duration multiplier, and indicator trailing stretch</source>
+        <translation>Estilo de curva, multiplicador de duración y estiramiento de la estela del indicador</translation>
     </message>
     <message>
         <source>Animation duration scale</source>
@@ -1174,6 +1197,102 @@
     <message>
         <source>Expand all sections</source>
         <translation>Expandir todas las secciones</translation>
+    </message>
+    <message>
+        <source>Cozy + Signal (Default)</source>
+        <translation>Acogedor + Signal (Predeterminado)</translation>
+    </message>
+    <message>
+        <source>Warm ceramic balance with soft corners and gentle lamp glow.</source>
+        <translation>Equilibrio de cerámica cálida con esquinas suaves y brillo tenue de lámpara.</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Crisp instrument precision with balanced corners and clean hairlines.</source>
+        <translation>Precisión nítida de instrumento con esquinas equilibradas y líneas finas limpias.</translation>
+    </message>
+    <message>
+        <source>Kawaii</source>
+        <translation>Kawaii</translation>
+    </message>
+    <message>
+        <source>Playful warmth with rounder corners, lively motion, and cozy accents.</source>
+        <translation>Calidez juguetona con esquinas más redondeadas, movimiento animado y acentos acogedores.</translation>
+    </message>
+    <message>
+        <source>Quiet</source>
+        <translation>Tranquilo</translation>
+    </message>
+    <message>
+        <source>Calm minimal look with soft corners, light borders, and less visual chrome.</source>
+        <translation>Aspecto sereno y minimalista con esquinas suaves, bordes ligeros y menos marcos visuales.</translation>
+    </message>
+    <message>
+        <source>Neo</source>
+        <translation>Neo</translation>
+    </message>
+    <message>
+        <source>Sharp geometric frames with strong outlines and focused accents.</source>
+        <translation>Marcos geométricos definidos con contornos marcados y acentos enfocados.</translation>
+    </message>
+    <message>
+        <source>Arcade</source>
+        <translation>Arcade</translation>
+    </message>
+    <message>
+        <source>Tactile retro-instrument feel with crisp stepped corners and subtle scanlines.</source>
+        <translation>Sensación táctil de instrumento retro con esquinas escalonadas nítidas y líneas de escaneo sutiles.</translation>
+    </message>
+    <message>
+        <source>Plate</source>
+        <translation>Placa</translation>
+    </message>
+    <message>
+        <source>Morph</source>
+        <translation>Morph</translation>
+    </message>
+    <message>
+        <source>Trace</source>
+        <translation>Trazo</translation>
+    </message>
+    <message>
+        <source>Cockpit</source>
+        <translation>Cockpit</translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation>Mínimo</translation>
+    </message>
+    <message>
+        <source>Visual personality</source>
+        <translation>Personalidad visual</translation>
+    </message>
+    <message>
+        <source>Sets corner softness, border weight, and surface feel without changing your theme colours.</source>
+        <translation>Define la suavidad de las esquinas, el grosor de los bordes y la textura de las superficies sin cambiar los colores de tu tema.</translation>
+    </message>
+    <message>
+        <source>Visual personality: %1. %2</source>
+        <translation>Personalidad visual: %1. %2</translation>
+    </message>
+    <message>
+        <source>Personality: %1</source>
+        <translation>Personalidad: %1</translation>
+    </message>
+    <message>
+        <source>Suggested bar indicator for this personality: %1</source>
+        <translation>Indicador de barra sugerido para esta personalidad: %1</translation>
+    </message>
+    <message>
+        <source>Use %1 indicator</source>
+        <translation>Usar indicador %1</translation>
+    </message>
+    <message>
+        <source>Bar indicator: %1</source>
+        <translation>Indicador de barra: %1</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -2111,6 +2230,14 @@
         <translation>El modo de experiencia actual oculta la atmósfera (Focus, Gaming y Studio usan un lienzo liso).</translation>
     </message>
     <message>
+        <source>Advanced atmosphere tuning</source>
+        <translation>Ajuste avanzado de atmósfera</translation>
+    </message>
+    <message>
+        <source>Fine-tune lamp brightness, warmth, vignette, film grain, and scanlines</source>
+        <translation>Ajustá al detalle el brillo de la lámpara, la calidez, la viñeta, el grano de película y las líneas de escaneo</translation>
+    </message>
+    <message>
         <source>Lamp light</source>
         <translation>Luz de lámpara</translation>
     </message>
@@ -2860,6 +2987,14 @@
     <message>
         <source>Pause slideshow when desktop covered</source>
         <translation>Pausar la presentación cuando el escritorio está tapado</translation>
+    </message>
+    <message>
+        <source>Advanced per-monitor, video, clock &amp; visualiser</source>
+        <translation>Ajustes avanzados por monitor, video, reloj y visualizador</translation>
+    </message>
+    <message>
+        <source>Per-display wallpaper overrides, video power rules, desktop clock, and audio visualiser</source>
+        <translation>Fondos personalizados por pantalla, reglas de energía para video, reloj de escritorio y visualizador de audio</translation>
     </message>
     <message>
         <source>Per-monitor wallpapers</source>
@@ -3722,6 +3857,14 @@
     <message>
         <source>The line that separates the bar and frame from the desktop. High Contrast keeps it at 2 px or more.</source>
         <translation>La línea que separa la barra y el marco del escritorio. Alto contraste la mantiene en 2 px o más.</translation>
+    </message>
+    <message>
+        <source>Advanced corner junctions</source>
+        <translation>Uniones de esquina avanzadas</translation>
+    </message>
+    <message>
+        <source>Adjust the machined fillet curve where drawers meet the bar or frame</source>
+        <translation>Ajustá la curva del empalme mecanizado donde los cajones se unen con la barra o el marco</translation>
     </message>
     <message>
         <source>Machined fillet</source>
@@ -4589,6 +4732,14 @@
     <message>
         <source>Hue shift</source>
         <translation>Cambio de tono</translation>
+    </message>
+    <message>
+        <source>Advanced palette diagnostics, per-mode rules &amp; export</source>
+        <translation>Diagnóstico avanzado de paleta, reglas por modo y exportación</translation>
+    </message>
+    <message>
+        <source>Live specimen contrast checks, inference details, mode preferences, and import/export</source>
+        <translation>Controles de contraste en vivo de la muestra, detalles de deducción, preferencias por modo e importación/exportación</translation>
     </message>
     <message>
         <source>Candidate</source>
@@ -7888,10 +8039,6 @@ Huella de la clave del autor: %3</translation>
         <translation>horneroctl monitors no está disponible en este sistema.</translation>
     </message>
     <message>
-        <source>The arrangement command did not answer. Check: horneroctl hypr monitors status</source>
-        <translation>El comando de disposición no respondió. Revisá: horneroctl hypr monitors status</translation>
-    </message>
-    <message>
         <source>Display arrangement was not changed</source>
         <translation>No se cambió la disposición de las pantallas</translation>
     </message>
@@ -7902,6 +8049,10 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Undo puts every screen back where it was.</source>
         <translation>Deshacer devuelve cada pantalla a donde estaba.</translation>
+    </message>
+    <message>
+        <source>The arrangement command did not answer.</source>
+        <translation>El comando de disposición no respondió.</translation>
     </message>
     <message>
         <source>Keep these display settings? Reverting in %1 seconds</source>
@@ -7968,10 +8119,6 @@ Huella de la clave del autor: %3</translation>
         <translation>↓ 100</translation>
     </message>
     <message>
-        <source>Applied through horneroctl (Hyprland) with 15 s Safe Apply confirmation.</source>
-        <translation>Se aplica con horneroctl (Hyprland) y confirmación segura de 15 s.</translation>
-    </message>
-    <message>
         <source>Outputs</source>
         <translation>Salidas</translation>
     </message>
@@ -8010,6 +8157,10 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Position</source>
         <translation>Posición</translation>
+    </message>
+    <message>
+        <source>Apply a multi-display layout with 15 s Safe Apply confirmation.</source>
+        <translation>Aplicá una disposición multipantalla con confirmación segura de 15 s.</translation>
     </message>
     <message>
         <source>All supported compositor resolutions and refresh rates for the selected display.</source>
@@ -8088,10 +8239,6 @@ Huella de la clave del autor: %3</translation>
         <translation>Organizar pantallas</translation>
     </message>
     <message>
-        <source>Applied via niri msg output with 15 s Safe Apply confirmation (mirroring unsupported on Niri).</source>
-        <translation>Se aplica con niri msg output y confirmación segura de 15 s (Niri no admite duplicar pantallas).</translation>
-    </message>
-    <message>
         <source>Extend right</source>
         <translation>Extender a la derecha</translation>
     </message>
@@ -8166,6 +8313,22 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Enable %1</source>
         <translation>Activar %1</translation>
+    </message>
+    <message>
+        <source>Adjusts your built-in display backlight.</source>
+        <translation>Ajusta la retroiluminación de la pantalla integrada.</translation>
+    </message>
+    <message>
+        <source>Advanced display modes, VRR, HDR &amp; tiling</source>
+        <translation>Modos de pantalla avanzados, VRR, HDR y mosaico</translation>
+    </message>
+    <message>
+        <source>Per-output refresh rates, variable refresh rate, HDR colour, and compositor layout</source>
+        <translation>Frecuencias de actualización por salida, frecuencia variable, color HDR y layout del compositor</translation>
+    </message>
+    <message>
+        <source>Per-output modes, VRR &amp; HDR</source>
+        <translation>Modos por salida, VRR y HDR</translation>
     </message>
     <message>
         <source>Modes · %1</source>
@@ -8294,10 +8457,6 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Backlight</source>
         <translation>Retroiluminación</translation>
-    </message>
-    <message>
-        <source>%1 (Global system backlight via horneroctl; per-monitor DDC/CI is not used here.)</source>
-        <translation>%1 (Retroiluminación global del sistema mediante horneroctl; acá no se usa DDC/CI por monitor.)</translation>
     </message>
     <message>
         <source>Compositor</source>
@@ -8695,10 +8854,6 @@ Huella de la clave del autor: %3</translation>
         <translation>Desactivado</translation>
     </message>
     <message>
-        <source>Instrumentation density</source>
-        <translation>Densidad de instrumentos</translation>
-    </message>
-    <message>
         <source>Icons</source>
         <translation>Íconos</translation>
     </message>
@@ -8775,6 +8930,10 @@ Huella de la clave del autor: %3</translation>
         <translation>Widgets del escritorio</translation>
     </message>
     <message>
+        <source>Detail level</source>
+        <translation>Nivel de detalle</translation>
+    </message>
+    <message>
         <source>Yours</source>
         <translation>Los tuyos</translation>
     </message>
@@ -8805,6 +8964,14 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Power saver</source>
         <translation>Ahorro de energía</translation>
+    </message>
+    <message>
+        <source>Advanced mode parameters</source>
+        <translation>Parámetros avanzados del modo</translation>
+    </message>
+    <message>
+        <source>Bar edge chrome, telemetry cadence, compositor &amp; audio hooks, and layout binding</source>
+        <translation>Borde de la barra, ritmo de telemetría, ajustes del compositor y audio, y asociación de layout</translation>
     </message>
     <message>
         <source>Hyprland gaming tuning</source>
@@ -8877,6 +9044,14 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Toast when the mode changes</source>
         <translation>Mostrar un aviso cuando cambia el modo</translation>
+    </message>
+    <message>
+        <source>Advanced state diagnostics</source>
+        <translation>Diagnóstico avanzado del estado</translation>
+    </message>
+    <message>
+        <source>Local mode state file location</source>
+        <translation>Ubicación del archivo local de estado del modo</translation>
     </message>
     <message>
         <source>Active mode state: %1</source>
@@ -10369,6 +10544,14 @@ Snapshot del plugin: %3</translation>
         <translation>Fuentes</translation>
     </message>
     <message>
+        <source>Advanced font families</source>
+        <translation>Familias de fuentes avanzadas</translation>
+    </message>
+    <message>
+        <source>Choose custom sans-serif, monospace, and display typefaces</source>
+        <translation>Elegí tipografías personalizadas sans serif, monoespaciada y de títulos</translation>
+    </message>
+    <message>
         <source>Monospace font family</source>
         <translation>Familia de fuente monoespaciada</translation>
     </message>
@@ -10464,10 +10647,6 @@ Snapshot del plugin: %3</translation>
         <translation>Deshacer vuelve a %1.</translation>
     </message>
     <message>
-        <source>Gaming is unavailable (is a horneroctl with gaming support installed?).</source>
-        <translation>Gaming no está disponible (¿está instalado un horneroctl con soporte para gaming?).</translation>
-    </message>
-    <message>
         <source>Gaming diagnostics returned no checks.</source>
         <translation>El diagnóstico de Gaming no devolvió ninguna verificación.</translation>
     </message>
@@ -10476,8 +10655,12 @@ Snapshot del plugin: %3</translation>
         <translation>Perfil de energía no disponible.</translation>
     </message>
     <message>
-        <source>Power profile unavailable (is horneroctl installed?).</source>
-        <translation>Perfil de energía no disponible (¿está instalado horneroctl?).</translation>
+        <source>Gaming health checks are unavailable right now.</source>
+        <translation>Las verificaciones de estado de Gaming no están disponibles ahora.</translation>
+    </message>
+    <message>
+        <source>Power profile unavailable right now.</source>
+        <translation>El perfil de energía no está disponible ahora.</translation>
     </message>
     <message>
         <source>%1 was not applied</source>
@@ -10550,6 +10733,22 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Gaming mode</source>
         <translation>Modo Gaming</translation>
+    </message>
+    <message>
+        <source>Quiets desktop animations, notifications, and background checks while you play, then restores everything afterwards.</source>
+        <translation>Calma las animaciones del escritorio, las notificaciones y las verificaciones en segundo plano mientras jugás, y después restaura todo.</translation>
+    </message>
+    <message>
+        <source>Advanced</source>
+        <translation>Avanzado</translation>
+    </message>
+    <message>
+        <source>Dedicated gaming session notes, power-mode separation, and compositor hooks.</source>
+        <translation>Notas de la sesión dedicada de juegos, separación de modos de energía y ajustes del compositor.</translation>
+    </message>
+    <message>
+        <source>Compositor &amp; daemon details</source>
+        <translation>Detalles del compositor y del demonio</translation>
     </message>
     <message>
         <source>The gaming experience mode quiets the shell (no motion or glow, notifications queued, telemetry paused under fullscreen) and trims Hyprland visual effects while you play, restoring them afterwards. It is separate from Feral GameMode (per-process performance) and from power profiles. Hyprland effects stay untouched on compositors without Hyprland tuning.</source>
@@ -11445,12 +11644,12 @@ Snapshot del plugin: %3</translation>
         <translation>%1 atajos · %2</translation>
     </message>
     <message>
-        <source>live from Hyprland</source>
-        <translation>en vivo desde Hyprland</translation>
-    </message>
-    <message>
         <source>from config files</source>
         <translation>desde los archivos de configuración</translation>
+    </message>
+    <message>
+        <source>live from compositor</source>
+        <translation>en vivo desde el compositor</translation>
     </message>
     <message>
         <source>Keybinding overlay</source>
@@ -11465,12 +11664,16 @@ Snapshot del plugin: %3</translation>
         <translation>Tecla para abrirlo</translation>
     </message>
     <message>
-        <source>No bind opens the overlay; bind `horneroctl hardware keyboard keys` to a combo.</source>
-        <translation>Ningún atajo abre el panel; asigná `horneroctl hardware keyboard keys` a una combinación.</translation>
-    </message>
-    <message>
         <source>Change</source>
         <translation>Cambiar</translation>
+    </message>
+    <message>
+        <source>Advanced overlay options</source>
+        <translation>Opciones avanzadas del panel</translation>
+    </message>
+    <message>
+        <source>Run-on-Enter, submap filters, mouse binds, compact layout, and reset.</source>
+        <translation>Ejecutar con Enter, filtros de submapas, atajos con el mouse, filas compactas y restablecimiento.</translation>
     </message>
     <message>
         <source>Enter runs the highlighted bind</source>
@@ -11511,6 +11714,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Show key badges when holding SUPER</source>
         <translation>Mostrá insignias de teclas al mantener SUPER</translation>
+    </message>
+    <message>
+        <source>Advanced badge timing</source>
+        <translation>Tiempos avanzados de insignias</translation>
+    </message>
+    <message>
+        <source>Hold delay before badges appear and reset control.</source>
+        <translation>Demora al mantener antes de mostrar las insignias y botón para restablecer.</translation>
     </message>
     <message>
         <source>Hold SUPER for</source>
@@ -11589,6 +11800,14 @@ Snapshot del plugin: %3</translation>
         <translation>Deshacer el último cambio</translation>
     </message>
     <message>
+        <source>Advanced keybinding storage notes</source>
+        <translation>Notas avanzadas sobre dónde se guardan los atajos</translation>
+    </message>
+    <message>
+        <source>Where user overrides are saved and read-only session details.</source>
+        <translation>Dónde se guardan tus cambios y detalles de sesión de solo lectura.</translation>
+    </message>
+    <message>
         <source>Rebinds live in ~/.config/hypr/hornero-keybinds.lua, which the Hornero config applies on top of keybindings.lua and your keybindings-user.lua; neither file is edited. Changes apply live and can be undone.</source>
         <translation>Las reasignaciones se guardan en ~/.config/hypr/hornero-keybinds.lua, que la configuración de Hornero aplica encima de keybindings.lua y de tu keybindings-user.lua; ninguno de los dos se edita. Los cambios se aplican al instante y se pueden deshacer.</translation>
     </message>
@@ -11603,6 +11822,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>SUPER + F13, then Enter</source>
         <translation>SUPER + F13, después Enter</translation>
+    </message>
+    <message>
+        <source>No shortcut is assigned to open the overlay yet.</source>
+        <translation>Todavía no hay ningún atajo asignado para abrir el panel.</translation>
     </message>
     <message>
         <source>Search keybindings…</source>
@@ -11904,6 +12127,10 @@ Snapshot del plugin: %3</translation>
         <source>Signal Canvas</source>
         <translation>Lienzo Signal</translation>
     </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
 </context>
 <context>
     <name>LockScreenPane</name>
@@ -12020,6 +12247,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Custom: a mix of your own adjustments.</source>
         <translation>Personalizado: una mezcla de tus propios ajustes.</translation>
+    </message>
+    <message>
+        <source>Advanced look, window &amp; curve tuning</source>
+        <translation>Ajuste avanzado de aspecto, ventana y curvas</translation>
+    </message>
+    <message>
+        <source>Glow limits, Control Center dimensions, undo timer, text weight, and motion curves</source>
+        <translation>Límites de brillo, dimensiones del Centro de control, tiempo de Deshacer, grosor del texto y curvas de movimiento</translation>
     </message>
     <message>
         <source>Glow intensity</source>
@@ -14530,8 +14765,100 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>PersonalizeScene</name>
     <message>
+        <source>Cozy Desktop</source>
+        <translation>Escritorio Acogedor</translation>
+    </message>
+    <message>
+        <source>Cozy + Signal default</source>
+        <translation>Predeterminado Acogedor + Signal</translation>
+    </message>
+    <message>
+        <source>Kawaii Desktop</source>
+        <translation>Escritorio Kawaii</translation>
+    </message>
+    <message>
+        <source>Playful lavender warmth</source>
+        <translation>Calidez lavanda juguetona</translation>
+    </message>
+    <message>
         <source>Signal Night</source>
         <translation>Signal Noche</translation>
+    </message>
+    <message>
+        <source>Precision instrument deck</source>
+        <translation>Deck de precisión instrumental</translation>
+    </message>
+    <message>
+        <source>Professional Light</source>
+        <translation>Claro profesional</translation>
+    </message>
+    <message>
+        <source>Quiet White Ceramic</source>
+        <translation>Cerámica blanca tranquila</translation>
+    </message>
+    <message>
+        <source>Studio</source>
+        <translation>Studio</translation>
+    </message>
+    <message>
+        <source>Audio &amp; creative cadence</source>
+        <translation>Audio y ritmo creativo</translation>
+    </message>
+    <message>
+        <source>Gaming</source>
+        <translation>Gaming</translation>
+    </message>
+    <message>
+        <source>Tactile HUD &amp; clear bar</source>
+        <translation>HUD táctil y barra despejada</translation>
+    </message>
+    <message>
+        <source>Cozy</source>
+        <translation>Acogedor</translation>
+    </message>
+    <message>
+        <source>Cozy + Signal</source>
+        <translation>Acogedor + Signal</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Instrument</source>
+        <translation>Instrumental</translation>
+    </message>
+    <message>
+        <source>Kawaii</source>
+        <translation>Kawaii</translation>
+    </message>
+    <message>
+        <source>Soft &amp; playful</source>
+        <translation>Suave y juguetón</translation>
+    </message>
+    <message>
+        <source>Quiet</source>
+        <translation>Tranquilo</translation>
+    </message>
+    <message>
+        <source>Calm minimal</source>
+        <translation>Sereno y mínimo</translation>
+    </message>
+    <message>
+        <source>Neo</source>
+        <translation>Neo</translation>
+    </message>
+    <message>
+        <source>Sharp cyber</source>
+        <translation>Cyber definido</translation>
+    </message>
+    <message>
+        <source>Arcade</source>
+        <translation>Arcade</translation>
+    </message>
+    <message>
+        <source>Tactile retro</source>
+        <translation>Retro táctil</translation>
     </message>
     <message>
         <source>Signal Day</source>
@@ -14602,6 +14929,14 @@ Snapshot del plugin: %3</translation>
         <translation>Despejado</translation>
     </message>
     <message>
+        <source>Dock Bottom</source>
+        <translation>Dock abajo</translation>
+    </message>
+    <message>
+        <source>Islands</source>
+        <translation>Islas</translation>
+    </message>
+    <message>
         <source>Balanced</source>
         <translation>Equilibrado</translation>
     </message>
@@ -14614,16 +14949,32 @@ Snapshot del plugin: %3</translation>
         <translation>Suave</translation>
     </message>
     <message>
-        <source>MAKE IT YOURS</source>
-        <translation>HACELO TUYO</translation>
+        <source>DESKTOP BUILDER</source>
+        <translation>ARMADO DE ESCRITORIO</translation>
     </message>
     <message>
-        <source>Surface, light, and geometry</source>
-        <translation>Superficie, luz y geometría</translation>
+        <source>Shape your look and feel</source>
+        <translation>Dale forma a tu escritorio</translation>
     </message>
     <message>
-        <source>Everything previews live on your desktop. Apply to keep, or Revert anytime.</source>
-        <translation>Todo se previsualiza en vivo en tu escritorio. Aplicá para conservarlo o revertí cuando quieras.</translation>
+        <source>Start with a curated Nest composition or mix personality, palette, wallpaper, and layout live.</source>
+        <translation>Empezá con un Nido armado o combiná en vivo personalidad, paleta, fondo de pantalla y layout.</translation>
+    </message>
+    <message>
+        <source>Quick Compositions (Nests)</source>
+        <translation>Composiciones rápidas (Nidos)</translation>
+    </message>
+    <message>
+        <source>Visual Personality</source>
+        <translation>Personalidad visual</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>%1 personality (%2)</source>
+        <translation>Personalidad %1 (%2)</translation>
     </message>
     <message>
         <source>Polarity &amp; contrast</source>
@@ -15092,6 +15443,14 @@ Snapshot del plugin: %3</translation>
         <translation>Tamaños de las ventanas emergentes</translation>
     </message>
     <message>
+        <source>Advanced popup dimensions</source>
+        <translation>Dimensiones avanzadas de ventanas emergentes</translation>
+    </message>
+    <message>
+        <source>Fine-tune widths for tray, battery, network, keyboard, and window preview popups.</source>
+        <translation>Ajustá al detalle el ancho de las ventanas emergentes de bandeja, batería, red, teclado y vista previa de ventanas.</translation>
+    </message>
+    <message>
         <source>Tray menu width</source>
         <translation>Ancho del menú de la bandeja</translation>
     </message>
@@ -15430,6 +15789,14 @@ Snapshot del plugin: %3</translation>
 </context>
 <context>
     <name>PreviewTransaction</name>
+    <message>
+        <source>Previewing %1 personality</source>
+        <translation>Previsualizando personalidad %1</translation>
+    </message>
+    <message>
+        <source>Previewing %1 mode</source>
+        <translation>Previsualizando modo %1</translation>
+    </message>
     <message>
         <source>Previewing %1</source>
         <translation>Previsualizando %1</translation>
@@ -16108,6 +16475,34 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>ReadyScene</name>
     <message>
+        <source>Signal (Instrument)</source>
+        <translation>Signal (Instrumental)</translation>
+    </message>
+    <message>
+        <source>Kawaii (Playful)</source>
+        <translation>Kawaii (Juguetón)</translation>
+    </message>
+    <message>
+        <source>Quiet (Minimal)</source>
+        <translation>Tranquilo (Mínimo)</translation>
+    </message>
+    <message>
+        <source>Neo (Cyber)</source>
+        <translation>Neo (Cyber)</translation>
+    </message>
+    <message>
+        <source>Arcade (Retro)</source>
+        <translation>Arcade (Retro)</translation>
+    </message>
+    <message>
+        <source>Cozy (Cozy + Signal)</source>
+        <translation>Acogedor (Acogedor + Signal)</translation>
+    </message>
+    <message>
+        <source>Visual Personality</source>
+        <translation>Personalidad visual</translation>
+    </message>
+    <message>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
@@ -16126,6 +16521,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Experience Mode</source>
         <translation>Modo de Experiencia</translation>
+    </message>
+    <message>
+        <source>Workspace Face</source>
+        <translation>Indicador de espacios</translation>
     </message>
     <message>
         <source>Javi Companion</source>
@@ -16407,6 +16806,14 @@ Snapshot del plugin: %3</translation>
         <translation>Restablecer la densidad a Acogedor</translation>
     </message>
     <message>
+        <source>Advanced spacing &amp; corner scales</source>
+        <translation>Escalas avanzadas de espaciado y esquinas</translation>
+    </message>
+    <message>
+        <source>Fine-tune padding, corner rounding, and spacing multipliers</source>
+        <translation>Ajustá al detalle los multiplicadores de márgenes internos, redondeo de esquinas y espaciado</translation>
+    </message>
+    <message>
         <source>Padding scale</source>
         <translation>Escala de márgenes internos</translation>
     </message>
@@ -16622,6 +17029,18 @@ Snapshot del plugin: %3</translation>
         <translation>Máximo de elementos visibles</translation>
     </message>
     <message>
+        <source>Disabled by default. When enabled, fetches daily USD reference rates and caches them locally.</source>
+        <translation>Desactivado de forma predeterminada. Cuando lo activás, busca cotizaciones diarias de referencia del USD y las guarda en caché local.</translation>
+    </message>
+    <message>
+        <source>Advanced</source>
+        <translation>Avanzado</translation>
+    </message>
+    <message>
+        <source>Dangerous actions, drag threshold, prefixes, fuzzy search, item dimensions, hidden apps, and FX cache.</source>
+        <translation>Acciones peligrosas, umbral de arrastre, prefijos, búsqueda aproximada, tamaño de elementos, apps ocultas y caché de cotizaciones.</translation>
+    </message>
+    <message>
         <source>Drag threshold</source>
         <translation>Umbral de arrastre</translation>
     </message>
@@ -16700,10 +17119,6 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Online currency exchange rates</source>
         <translation>Cotizaciones de divisas en línea</translation>
-    </message>
-    <message>
-        <source>Disabled by default. When enabled, fetches USD reference rates from open.er-api.com at most once per 24 hours and caches them locally.</source>
-        <translation>Desactivado por defecto. Si lo activás, busca cotizaciones de referencia en USD desde open.er-api.com como máximo una vez cada 24 horas y las guarda localmente.</translation>
     </message>
     <message>
         <source>Refreshing FX rates…</source>
@@ -17293,24 +17708,8 @@ Snapshot del plugin: %3</translation>
         <translation>Falló el comando de Studio</translation>
     </message>
     <message>
-        <source>Studio is unavailable (horneroctl did not answer).</source>
-        <translation>Studio no está disponible (horneroctl no respondió).</translation>
-    </message>
-    <message>
         <source>Keep at least one specialization or application selected.</source>
         <translation>Dejá seleccionada al menos una especialización o aplicación.</translation>
-    </message>
-    <message>
-        <source>Studio health is unavailable: horneroctl did not answer. Install or repair horneroctl, then refresh.</source>
-        <translation>El estado de Studio no está disponible: horneroctl no respondió. Instalá o repará horneroctl y después actualizá.</translation>
-    </message>
-    <message>
-        <source>Job state unavailable (is horneroctl installed?).</source>
-        <translation>Estado de los trabajos no disponible (¿está instalado horneroctl?).</translation>
-    </message>
-    <message>
-        <source>Job log unavailable (is horneroctl installed?).</source>
-        <translation>Registro del trabajo no disponible (¿está instalado horneroctl?).</translation>
     </message>
     <message>
         <source>Routing kits unavailable (is horneroctl updated?).</source>
@@ -17345,10 +17744,6 @@ Snapshot del plugin: %3</translation>
         <translation>Personalizado / Sin guardar</translation>
     </message>
     <message>
-        <source>Workspace profiles unavailable (is horneroctl updated?)</source>
-        <translation>Los perfiles del espacio de trabajo no están disponibles (¿está actualizado horneroctl?)</translation>
-    </message>
-    <message>
         <source>%1 (Active)</source>
         <translation>%1 (Activo)</translation>
     </message>
@@ -17377,16 +17772,16 @@ Snapshot del plugin: %3</translation>
         <translation>○ Guardá una selección abajo</translation>
     </message>
     <message>
-        <source>✓ Audio stack health reported by horneroctl</source>
-        <translation>✓ Estado del audio informado por horneroctl</translation>
-    </message>
-    <message>
-        <source>○ Audio stack health unavailable (is horneroctl installed?)</source>
-        <translation>○ Estado del audio no disponible (¿está instalado horneroctl?)</translation>
-    </message>
-    <message>
         <source>○ Installer onboarding and QA acceptance: pending evidence, not passed</source>
         <translation>○ Configuración inicial del instalador y aceptación de QA: falta evidencia, no aprobado</translation>
+    </message>
+    <message>
+        <source>✓ Audio stack health check ready</source>
+        <translation>✓ Diagnóstico del sistema de audio listo</translation>
+    </message>
+    <message>
+        <source>○ Audio stack health unavailable</source>
+        <translation>○ Estado del sistema de audio no disponible</translation>
     </message>
     <message>
         <source>Selection</source>
@@ -17423,6 +17818,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Removing a workload or application from the selection never deletes your files, settings, or projects.</source>
         <translation>Sacar una carga de trabajo o una app de la selección nunca borra tus archivos, ajustes ni proyectos.</translation>
+    </message>
+    <message>
+        <source>Audio routing kits, performance modes, ArtCraft launcher, and render jobs.</source>
+        <translation>Kits de ruteo de audio, modos de rendimiento, lanzador ArtCraft y trabajos de render.</translation>
     </message>
     <message>
         <source>ArtCraft Launcher</source>
@@ -17543,6 +17942,30 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Advanced</source>
         <translation>Avanzado</translation>
+    </message>
+    <message>
+        <source>Studio is unavailable right now.</source>
+        <translation>Studio no está disponible en este momento.</translation>
+    </message>
+    <message>
+        <source>Studio health is unavailable: the system helper did not answer. Refresh to try again.</source>
+        <translation>El estado de Studio no está disponible: el asistente del sistema no respondió. Actualizá para volver a intentar.</translation>
+    </message>
+    <message>
+        <source>Job state unavailable right now.</source>
+        <translation>Estado de trabajos no disponible en este momento.</translation>
+    </message>
+    <message>
+        <source>Job log unavailable right now.</source>
+        <translation>Registro de trabajos no disponible en este momento.</translation>
+    </message>
+    <message>
+        <source>Routing kits unavailable right now.</source>
+        <translation>Kits de ruteo no disponibles en este momento.</translation>
+    </message>
+    <message>
+        <source>Workspace profiles are not available yet</source>
+        <translation>Los perfiles de espacio de trabajo todavía no están disponibles</translation>
     </message>
     <message>
         <source>Set Studio audio mode to Advanced (explicit opt-in)</source>
@@ -17819,6 +18242,14 @@ Snapshot del plugin: %3</translation>
         <translation>Ver la referencia de atajos actual</translation>
     </message>
     <message>
+        <source>Advanced diagnostics &amp; logs</source>
+        <translation>Diagnóstico avanzado y registros</translation>
+    </message>
+    <message>
+        <source>Read-only system health, configuration checks, and recent logs</source>
+        <translation>Estado del sistema en solo lectura, controles de configuración y registros recientes</translation>
+    </message>
+    <message>
         <source>Diagnostics</source>
         <translation>Diagnóstico</translation>
     </message>
@@ -17925,6 +18356,14 @@ Snapshot del plugin: %3</translation>
         <translation>Abrir los ajustes de Layout</translation>
     </message>
     <message>
+        <source>Advanced bar geometry</source>
+        <translation>Geometría avanzada de la barra</translation>
+    </message>
+    <message>
+        <source>Height, outer margins, inner spacing, and preset edge thickness.</source>
+        <translation>Alto, márgenes exteriores, espaciado interior y grosor de borde del preset.</translation>
+    </message>
+    <message>
         <source>Status Icons</source>
         <translation>Íconos de estado</translation>
     </message>
@@ -18013,6 +18452,14 @@ Snapshot del plugin: %3</translation>
         <translation>Indicador de espacios de trabajo: %1</translation>
     </message>
     <message>
+        <source>Advanced workspace indicator motion</source>
+        <translation>Movimiento avanzado del indicador de espacios</translation>
+    </message>
+    <message>
+        <source>Needle stretch animation and trail ratio.</source>
+        <translation>Animación de estiramiento de la aguja y proporción de estela.</translation>
+    </message>
+    <message>
         <source>Needle travel</source>
         <translation>Recorrido de la aguja</translation>
     </message>
@@ -18061,6 +18508,14 @@ Snapshot del plugin: %3</translation>
         <translation>Mostrar al pasar el cursor</translation>
     </message>
     <message>
+        <source>Advanced gesture threshold</source>
+        <translation>Umbral avanzado de gestos</translation>
+    </message>
+    <message>
+        <source>Minimum drag distance before panel gestures trigger.</source>
+        <translation>Distancia mínima de arrastre antes de activar los gestos de los paneles.</translation>
+    </message>
+    <message>
         <source>Drag threshold</source>
         <translation>Umbral de arrastre</translation>
     </message>
@@ -18099,6 +18554,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Extensions Settings</source>
         <translation>Ajustes de extensiones</translation>
+    </message>
+    <message>
+        <source>Advanced indicator sizing &amp; budgets</source>
+        <translation>Tamaño y límites avanzados de indicadores</translation>
+    </message>
+    <message>
+        <source>Maximum indicator width and space limits before items overflow.</source>
+        <translation>Ancho máximo del indicador y límites de espacio antes de que los elementos desborden.</translation>
     </message>
     <message>
         <source>Widest indicator</source>
@@ -18836,12 +19299,12 @@ Snapshot del plugin: %3</translation>
         <translation>Capas de transparencia</translation>
     </message>
     <message>
-        <source>Per-surface alpha</source>
-        <translation>Alfa por superficie</translation>
+        <source>Advanced per-surface transparency</source>
+        <translation>Transparencia avanzada por superficie</translation>
     </message>
     <message>
-        <source>Override the base alpha per shell surface. Surfaces without an override follow the base slider above.</source>
-        <translation>Cambiá el alfa base para cada superficie del shell. Las superficies sin un valor propio siguen el control deslizante base de arriba.</translation>
+        <source>Override opacity individually for each desktop surface</source>
+        <translation>Ajustá la opacidad por separado para cada superficie del escritorio</translation>
     </message>
     <message>
         <source>Custom %1 alpha</source>
@@ -19134,6 +19597,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Click again to back up</source>
         <translation>Hacé clic de nuevo para crear la copia</translation>
+    </message>
+    <message>
+        <source>Advanced dependencies &amp; recovery</source>
+        <translation>Dependencias avanzadas y recuperación</translation>
+    </message>
+    <message>
+        <source>System dependency checks, configuration snapshots, and backup schedule</source>
+        <translation>Verificación de dependencias del sistema, snapshots de configuración y agenda de copias de seguridad</translation>
     </message>
     <message>
         <source>Dependencies &amp; recovery</source>
@@ -20127,6 +20598,26 @@ Snapshot del plugin: %3</translation>
         <translation>Hornero Welcome</translation>
     </message>
     <message>
+        <source>Keep your desktop preview?</source>
+        <translation>¿Mantenés esta vista previa del escritorio?</translation>
+    </message>
+    <message>
+        <source>You have unapplied changes in your live preview. Apply them to keep this look, or revert to restore your previous desktop.</source>
+        <translation>Tenés cambios sin aplicar en la vista previa. Aplicalos para mantener este aspecto o revertilos para volver a tu escritorio anterior.</translation>
+    </message>
+    <message>
+        <source>Stay</source>
+        <translation>Quedarse</translation>
+    </message>
+    <message>
+        <source>Revert &amp; Continue</source>
+        <translation>Revertir y continuar</translation>
+    </message>
+    <message>
+        <source>Apply &amp; Keep</source>
+        <translation>Aplicar y guardar</translation>
+    </message>
+    <message>
         <source>Close Welcome</source>
         <translation>Cerrar Bienvenida</translation>
     </message>
@@ -20194,14 +20685,6 @@ Snapshot del plugin: %3</translation>
         <translation>Leyendo la geometría de las ventanas…</translation>
     </message>
     <message>
-        <source>Managed by Niri scrollable-tiling config on this session.</source>
-        <translation>Administrado por la configuración de mosaico desplazable de Niri en esta sesión.</translation>
-    </message>
-    <message>
-        <source>Hyprland window tuning is unavailable on this session.</source>
-        <translation>El ajuste de ventanas de Hyprland no está disponible en esta sesión.</translation>
-    </message>
-    <message>
         <source>Adding…</source>
         <translation>Agregando…</translation>
     </message>
@@ -20214,22 +20697,6 @@ Snapshot del plugin: %3</translation>
         <translation>Aplicando…</translation>
     </message>
     <message>
-        <source>Live from Hyprland via horneroctl</source>
-        <translation>En vivo desde Hyprland con horneroctl</translation>
-    </message>
-    <message>
-        <source>horneroctl windows unavailable on this system.</source>
-        <translation>horneroctl windows no está disponible en este sistema.</translation>
-    </message>
-    <message>
-        <source>The windows command did not answer. Check: horneroctl hypr windows status</source>
-        <translation>El comando de ventanas no respondió. Revisá: horneroctl hypr windows status</translation>
-    </message>
-    <message>
-        <source>The rules command did not answer. Check: horneroctl hypr windows rules list</source>
-        <translation>El comando de reglas no respondió. Revisá: horneroctl hypr windows rules list</translation>
-    </message>
-    <message>
         <source>Compositor</source>
         <translation>Compositor</translation>
     </message>
@@ -20238,16 +20705,36 @@ Snapshot del plugin: %3</translation>
         <translation>No disponible en esta sesión</translation>
     </message>
     <message>
-        <source>Window geometry, focus, and user rules here need the Hyprland backend; Niri uses its own scrollable-tiling config and nothing is faked.</source>
-        <translation>La geometría de ventanas, el foco y las reglas de usuario requieren el backend de Hyprland; Niri usa su propia configuración y acá no se simula nada.</translation>
+        <source>Window layout is managed by your session settings.</source>
+        <translation>La disposición de ventanas se gestiona desde los ajustes de tu sesión.</translation>
     </message>
     <message>
-        <source>Window geometry, focus, and rule tuning need the Hyprland backend; nothing is faked.</source>
-        <translation>La geometría de ventanas, el foco y el ajuste de reglas necesitan el backend de Hyprland; acá no se simula nada.</translation>
+        <source>Window tuning is unavailable on this session.</source>
+        <translation>Los ajustes de ventanas no están disponibles en esta sesión.</translation>
     </message>
     <message>
-        <source>Geometry (Hyprland)</source>
-        <translation>Geometría (Hyprland)</translation>
+        <source>Connected to your desktop window manager</source>
+        <translation>Conectado al gestor de ventanas de tu escritorio</translation>
+    </message>
+    <message>
+        <source>Window settings are unavailable on this system.</source>
+        <translation>Los ajustes de ventanas no están disponibles en este sistema.</translation>
+    </message>
+    <message>
+        <source>Could not update window settings.</source>
+        <translation>No se pudieron actualizar los ajustes de ventanas.</translation>
+    </message>
+    <message>
+        <source>Could not update window rules.</source>
+        <translation>No se pudieron actualizar las reglas de ventanas.</translation>
+    </message>
+    <message>
+        <source>Window spacing, focus, and rules use session features that are inactive here.</source>
+        <translation>El espaciado de ventanas, el foco y las reglas usan funciones de sesión que acá están inactivas.</translation>
+    </message>
+    <message>
+        <source>Window spacing &amp; borders</source>
+        <translation>Espaciado y bordes de ventanas</translation>
     </message>
     <message>
         <source>Inner gaps</source>
@@ -20285,6 +20772,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Focus follows mouse (0 off, 1 loose, 2 strict)</source>
         <translation>El foco sigue al mouse (0 no, 1 suelto, 2 estricto)</translation>
+    </message>
+    <message>
+        <source>Advanced window rules</source>
+        <translation>Reglas avanzadas de ventanas</translation>
+    </message>
+    <message>
+        <source>Automatic float and pin rules matched by app class or window title</source>
+        <translation>Reglas automáticas de flotante y fijar según la clase de app o el título de ventana</translation>
     </message>
     <message>
         <source>Window rules (float / pin)</source>

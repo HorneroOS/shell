@@ -10,14 +10,99 @@ import qs.config
 import QtQuick
 import QtQuick.Layouts
 
-// Scene 02 — Personalize ("Make It Yours"): split live-canvas studio.
-// Left 44%: Dark/Light/High-Contrast themes + Argentine Originals, licensed
-// Argentine wallpapers, Chromatic accents, bar layouts, Motion toggle.
-// Right 56%: Live miniature desktop stage + Reversible Preview transaction strip.
+// Scene 02 — Personalize ("Make It Yours"): interactive First-Run Desktop Builder.
+// Left 46%: Starter Quick Compositions (Hornero Nests), Visual Personalities
+// (Cozy + Signal default), Polarity, Argentine Originals, Chromatic accents,
+// verified MIT/CC BY 2.0 wallpapers, Bar Layouts, and Reduced Motion toggle.
+// Right 54%: Live miniature desktop stage + Reversible Preview transaction strip.
 Item {
     id: root
 
     property bool windowActive: true
+
+    readonly property var quickCompositions: [
+        {
+            id: "cozy-desktop",
+            name: qsTr("Cozy Desktop"),
+            subtitle: qsTr("Cozy + Signal default"),
+            icon: "feather",
+            personality: "cozy",
+            themeId: "hornero-signal-night",
+            layoutPreset: "hornero-left",
+            experienceMode: "everyday",
+            workspaceFace: "morph",
+            wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-night/signal-grid-night.png"
+        },
+        {
+            id: "kawaii-desktop",
+            name: qsTr("Kawaii Desktop"),
+            subtitle: qsTr("Playful lavender warmth"),
+            icon: "heart",
+            personality: "kawaii",
+            themeId: "jacaranda",
+            layoutPreset: "dock-bottom",
+            experienceMode: "everyday",
+            workspaceFace: "morph",
+            wallpaperPath: "/usr/share/hornero/wallpapers/sierras/condorito-sierra-panorama.jpg"
+        },
+        {
+            id: "signal-night",
+            name: qsTr("Signal Night"),
+            subtitle: qsTr("Precision instrument deck"),
+            icon: "wave-sine",
+            personality: "signal",
+            themeId: "hornero-signal-night",
+            layoutPreset: "cockpit",
+            experienceMode: "signal",
+            workspaceFace: "plate",
+            wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-night/signal-grid-night.png"
+        },
+        {
+            id: "professional-light",
+            name: qsTr("Professional Light"),
+            subtitle: qsTr("Quiet White Ceramic"),
+            icon: "sun",
+            personality: "quiet",
+            themeId: "hornero-signal-day",
+            layoutPreset: "hornero-left",
+            experienceMode: "focus",
+            workspaceFace: "minimal",
+            wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-day/signal-grid-day.png"
+        },
+        {
+            id: "studio",
+            name: qsTr("Studio"),
+            subtitle: qsTr("Audio & creative cadence"),
+            icon: "music",
+            personality: "signal",
+            themeId: "hornero-signal-night",
+            layoutPreset: "cockpit",
+            experienceMode: "studio",
+            workspaceFace: "trace",
+            wallpaperPath: "/usr/share/hornero/wallpapers/fin-del-mundo/beagle-channel-ship-dusk.jpg"
+        },
+        {
+            id: "gaming",
+            name: qsTr("Gaming"),
+            subtitle: qsTr("Tactile HUD & clear bar"),
+            icon: "device-gamepad-2",
+            personality: "arcade",
+            themeId: "hornero-signal-night",
+            layoutPreset: "cockpit-clear",
+            experienceMode: "gaming",
+            workspaceFace: "cockpit",
+            wallpaperPath: "/usr/share/hornero/wallpapers/buenos-aires-nocturno/buenos-aires-skyline-night.jpg"
+        }
+    ]
+
+    readonly property var personalityChoices: [
+        { id: "cozy", label: qsTr("Cozy"), detail: qsTr("Cozy + Signal"), icon: "feather", isDefault: true },
+        { id: "signal", label: qsTr("Signal"), detail: qsTr("Instrument"), icon: "wave-sine", isDefault: false },
+        { id: "kawaii", label: qsTr("Kawaii"), detail: qsTr("Soft & playful"), icon: "heart", isDefault: false },
+        { id: "quiet", label: qsTr("Quiet"), detail: qsTr("Calm minimal"), icon: "leaf", isDefault: false },
+        { id: "neo", label: qsTr("Neo"), detail: qsTr("Sharp cyber"), icon: "sparkles", isDefault: false },
+        { id: "arcade", label: qsTr("Arcade"), detail: qsTr("Tactile retro"), icon: "device-gamepad-2", isDefault: false }
+    ]
 
     readonly property var polarityChoices: [
         { id: "hornero-signal-night", label: qsTr("Signal Night"), icon: "moon" },
@@ -46,7 +131,9 @@ Item {
         { id: "hornero-left", label: qsTr("Hornero Left"), icon: "layout-sidebar" },
         { id: "hornero-right", label: qsTr("Hornero Right"), icon: "layout-sidebar-right" },
         { id: "cockpit", label: qsTr("Cockpit"), icon: "layout-rows" },
-        { id: "cockpit-clear", label: qsTr("Clear"), icon: "blur" }
+        { id: "cockpit-clear", label: qsTr("Clear"), icon: "blur" },
+        { id: "dock-bottom", label: qsTr("Dock Bottom"), icon: "layout-bottombar" },
+        { id: "islands", label: qsTr("Islands"), icon: "layout-grid" }
     ]
 
     readonly property var chromaticVariants: [
@@ -55,23 +142,38 @@ Item {
         { id: "muted", label: qsTr("Muted") }
     ]
 
-    readonly property string activeThemeId: (PreviewTransaction.staged && PreviewTransaction.staged.themeId) || Signal.themeId || Config.appearance.theme
-    readonly property string activeWallpaperPath: (PreviewTransaction.staged && PreviewTransaction.staged.wallpaperPath) || Wallpapers.current || ""
-    readonly property string activeLayoutPreset: (PreviewTransaction.staged && PreviewTransaction.staged.layoutPreset) || PreviewTransaction.currentLayoutPreset || "cockpit"
+    readonly property string activePersonalityId: (PreviewTransaction.staged && PreviewTransaction.staged.personality !== "")
+        ? PreviewTransaction.staged.personality
+        : Appearance.personality.id
+    readonly property string activeThemeId: (PreviewTransaction.staged && PreviewTransaction.staged.themeId !== "")
+        ? PreviewTransaction.staged.themeId
+        : (Signal.themeId || Config.appearance.theme)
+    readonly property string activeWallpaperPath: (PreviewTransaction.staged && PreviewTransaction.staged.wallpaperPath !== "")
+        ? PreviewTransaction.staged.wallpaperPath
+        : (Wallpapers.current || "")
+    readonly property string activeLayoutPreset: (PreviewTransaction.staged && PreviewTransaction.staged.layoutPreset !== "")
+        ? PreviewTransaction.staged.layoutPreset
+        : (PreviewTransaction.currentLayoutPreset || "hornero-left")
+    readonly property string activeExperienceMode: (PreviewTransaction.staged && PreviewTransaction.staged.experienceMode !== "")
+        ? PreviewTransaction.staged.experienceMode
+        : Experience.mode
+    readonly property string activeWorkspaceFace: (PreviewTransaction.staged && PreviewTransaction.staged.workspaceFace !== "")
+        ? PreviewTransaction.staged.workspaceFace
+        : (Config.bar.workspaces.face !== "" ? Config.bar.workspaces.face : Appearance.personality.suggestedWorkspaceFace)
 
     RowLayout {
         anchors.fill: parent
         anchors.margins: Appearance.padding.large
         spacing: Appearance.spacing.large
 
-        // Left 44% tactile personalization controls
+        // Left 46% interactive desktop builder controls
         StyledFlickable {
             id: leftFlick
 
             Layout.fillWidth: false
-            Layout.minimumWidth: 340
-            Layout.maximumWidth: Math.round(parent.width * 0.46)
-            Layout.preferredWidth: Math.round(parent.width * 0.44)
+            Layout.minimumWidth: 350
+            Layout.maximumWidth: Math.round(parent.width * 0.48)
+            Layout.preferredWidth: Math.round(parent.width * 0.46)
             Layout.fillHeight: true
             flickableDirection: Flickable.VerticalFlick
             contentHeight: leftCol.implicitHeight
@@ -91,24 +193,150 @@ Item {
                     spacing: 4
 
                     StyledText {
-                        text: qsTr("MAKE IT YOURS")
+                        text: qsTr("DESKTOP BUILDER")
                         mono: true
                         font.pointSize: Appearance.font.size.small
                         color: Signal.palette.signal
                     }
 
                     StyledText {
-                        text: qsTr("Surface, light, and geometry")
+                        text: qsTr("Shape your look and feel")
                         font.pointSize: Appearance.font.size.extraLarge * 0.78
                         font.weight: Appearance.font.weight.strong
                     }
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: qsTr("Everything previews live on your desktop. Apply to keep, or Revert anytime.")
+                        text: qsTr("Start with a curated Nest composition or mix personality, palette, wallpaper, and layout live.")
                         font.pointSize: Appearance.font.size.smaller
                         color: Signal.palette.inkMuted
                         wrapMode: Text.WordWrap
+                    }
+                }
+
+                // Quick Compositions (Hornero Nests)
+                StyledText {
+                    text: qsTr("Quick Compositions (Nests)")
+                    font.weight: Appearance.font.weight.strong
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Appearance.spacing.small
+
+                    Repeater {
+                        model: root.quickCompositions
+
+                        delegate: ToggleButton {
+                            required property var modelData
+
+                            toggled: root.activePersonalityId === modelData.personality
+                                && root.activeThemeId === modelData.themeId
+                                && root.activeLayoutPreset === modelData.layoutPreset
+                                && root.activeExperienceMode === modelData.experienceMode
+                                && (!modelData.workspaceFace || root.activeWorkspaceFace === modelData.workspaceFace)
+                            icon: modelData.icon
+                            label: modelData.name
+                            tooltip: modelData.subtitle
+                            accent: "signal"
+                            horizontalPadding: Appearance.padding.normal
+                            verticalPadding: Appearance.padding.small
+                            onClicked: {
+                                if (Config.appearance.highContrast)
+                                    Actions.setHighContrast(false);
+                                PreviewTransaction.previewComposition(modelData);
+                            }
+                        }
+                    }
+                }
+
+                // Visual Personalities (Cozy + Signal default)
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Appearance.spacing.small
+
+                    StyledText {
+                        text: qsTr("Visual Personality")
+                        font.weight: Appearance.font.weight.strong
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    StyledText {
+                        text: qsTr("%1 · %2").arg(Appearance.personality.surfaceStyle).arg(root.activeWorkspaceFace)
+                        mono: true
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.inkMuted
+                    }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: Appearance.spacing.small
+                    rowSpacing: Appearance.spacing.small
+
+                    Repeater {
+                        model: root.personalityChoices
+
+                        delegate: StyledRect {
+                            id: persTile
+
+                            required property var modelData
+
+                            readonly property bool selected: root.activePersonalityId === modelData.id
+
+                            Layout.fillWidth: true
+                            implicitHeight: persRow.implicitHeight + Appearance.padding.small * 2
+                            radius: Appearance.personality.effectiveRounding.small
+                            color: selected ? Signal.palette.signalWell : Signal.palette.panel
+                            border.width: selected ? Appearance.personality.borderWidth : 1
+                            border.color: selected ? Signal.palette.signal : (modelData.isDefault ? Signal.palette.ruleStrong : Signal.palette.rule)
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("%1 personality (%2)").arg(persTile.modelData.label).arg(persTile.modelData.detail)
+                            Accessible.checked: persTile.selected
+
+                            Interactive {
+                                color: persTile.selected ? Signal.palette.onSignalWell : Signal.palette.ink
+                                onClicked: PreviewTransaction.previewPersonality(persTile.modelData.id)
+                            }
+
+                            RowLayout {
+                                id: persRow
+
+                                anchors.fill: parent
+                                anchors.margins: Appearance.padding.small
+                                spacing: Appearance.spacing.small
+
+                                Glyph {
+                                    name: persTile.modelData.icon
+                                    color: persTile.selected ? Signal.palette.onSignalWell : Signal.palette.signal
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+
+                                    StyledText {
+                                        text: persTile.modelData.label
+                                        font.weight: persTile.selected ? Appearance.font.weight.strong : Appearance.font.weight.medium
+                                        color: persTile.selected ? Signal.palette.onSignalWell : Signal.palette.ink
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+
+                                    StyledText {
+                                        text: persTile.modelData.detail
+                                        mono: true
+                                        font.pointSize: Appearance.font.size.small
+                                        color: persTile.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -169,7 +397,11 @@ Item {
                             text: modelData.label
                             horizontalPadding: Appearance.padding.normal
                             verticalPadding: Appearance.padding.small
-                            onClicked: PreviewTransaction.previewTheme(modelData.id)
+                            onClicked: {
+                                if (Config.appearance.highContrast && modelData.id !== "hornero-signal-contrast")
+                                    Actions.setHighContrast(false);
+                                PreviewTransaction.previewTheme(modelData.id);
+                            }
                         }
                     }
                 }
@@ -201,7 +433,7 @@ Item {
                     }
                 }
 
-                // Licensed Argentine wallpapers
+                // Licensed Argentine wallpapers (MIT / CC BY 2.0 only)
                 StyledText {
                     text: qsTr("Licensed Argentine landscapes")
                     font.weight: Appearance.font.weight.strong
@@ -223,9 +455,9 @@ Item {
 
                             Layout.fillWidth: true
                             implicitHeight: wallInner.implicitHeight + Appearance.padding.small * 2
-                            radius: Appearance.rounding.small
+                            radius: Appearance.personality.effectiveRounding.small
                             color: selected ? Signal.palette.signalWell : Signal.palette.panel
-                            border.width: 1
+                            border.width: Appearance.personality.borderWidth
                             border.color: selected ? Signal.palette.signal : Signal.palette.rule
 
                             Accessible.role: Accessible.Button
@@ -308,7 +540,7 @@ Item {
             }
         }
 
-        // Right 56% live desktop mini-canvas + preview transaction bar
+        // Right 54% live desktop mini-canvas + preview transaction bar
         ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 0
@@ -321,6 +553,9 @@ Item {
                 wallpaperSource: root.activeWallpaperPath
                 layoutPreset: root.activeLayoutPreset
                 themeName: root.activeThemeId
+                personalityId: root.activePersonalityId
+                experienceMode: root.activeExperienceMode
+                workspaceFace: root.activeWorkspaceFace
             }
 
             PreviewTxBar {

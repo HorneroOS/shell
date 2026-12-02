@@ -64,6 +64,14 @@ FloatingWindow {
         sequences: ["Escape"]
         context: Qt.WindowShortcut
         onActivated: {
+            if (Welcome.leavePromptVisible) {
+                Welcome.cancelPendingNavigation();
+                return;
+            }
+            if (Welcome.mode === "first-flight" && WelcomeModule.PreviewTransaction.dirty) {
+                WelcomeModule.PreviewTransaction.revert();
+                return;
+            }
             if (Welcome.mode === "explore") {
                 if (sceneLoader.item?.clearSearch?.())
                     return;
@@ -114,6 +122,11 @@ FloatingWindow {
 
     Component.onCompleted: {
         win._navReady = true;
+    }
+
+    Component.onDestruction: {
+        if (WelcomeModule.PreviewTransaction.dirty)
+            WelcomeModule.PreviewTransaction.revert();
     }
 
     // Root canvas explicitly tracks win.width x win.height so tiling/resizing
@@ -198,6 +211,95 @@ FloatingWindow {
         AtmosphereLayer {
             lampOrigin: "topRight"
             lampReach: 1.0
+        }
+
+        // Explicit Keep / Revert prompt when leaving builder scenes with unapplied changes
+        Rectangle {
+            id: leavePromptOverlay
+
+            anchors.fill: parent
+            visible: Welcome.leavePromptVisible
+            color: Qt.alpha(Signal.palette.scrim, 0.52)
+            z: 50
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: Welcome.cancelPendingNavigation()
+            }
+
+            StyledRect {
+                anchors.centerIn: parent
+                width: Math.min(480, parent.width - Appearance.padding.large * 4)
+                implicitHeight: promptCol.implicitHeight + Appearance.padding.large * 2
+                radius: Appearance.personality.effectiveRounding.large
+                color: Signal.palette.panel
+                border.width: Appearance.personality.borderWidth
+                border.color: Signal.palette.signal
+
+                MouseArea {
+                    anchors.fill: parent
+                }
+
+                ColumnLayout {
+                    id: promptCol
+
+                    anchors.fill: parent
+                    anchors.margins: Appearance.padding.large
+                    spacing: Appearance.spacing.normal
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.small
+
+                        Glyph {
+                            name: "palette"
+                            color: Signal.palette.signal
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Keep your desktop preview?")
+                            font.pointSize: Appearance.font.size.large
+                            font.weight: Appearance.font.weight.strong
+                        }
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: qsTr("You have unapplied changes in your live preview. Apply them to keep this look, or revert to restore your previous desktop.")
+                        font.pointSize: Appearance.font.size.smaller
+                        color: Signal.palette.inkMuted
+                        wrapMode: Text.WordWrap
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.small
+
+                        TextButton {
+                            type: TextButton.Text
+                            text: qsTr("Stay")
+                            onClicked: Welcome.cancelPendingNavigation()
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        TextButton {
+                            type: TextButton.Tonal
+                            text: qsTr("Revert & Continue")
+                            onClicked: Welcome.revertAndContinue()
+                        }
+
+                        TextButton {
+                            type: TextButton.Filled
+                            text: qsTr("Apply & Keep")
+                            onClicked: Welcome.keepAndContinue()
+                        }
+                    }
+                }
+            }
         }
     }
 

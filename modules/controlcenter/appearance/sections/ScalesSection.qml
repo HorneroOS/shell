@@ -89,74 +89,81 @@ CollapsibleSection {
         }
     }
 
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
+    AdvancedDisclosure {
+        title: qsTr("Advanced spacing & corner scales")
+        summary: qsTr("Fine-tune padding, corner rounding, and spacing multipliers")
+        session: root.rootPane?.session ?? null
+        sectionId: "scales-advanced"
 
-        SliderInput {
-            Layout.fillWidth: true
+        SectionContainer {
+            contentSpacing: Appearance.spacing.normal
 
-            label: qsTr("Padding scale")
-            value: rootPane.paddingScale
-            from: 0.5
-            to: 2.0
-            decimals: 1
-            suffix: "×"
-            validator: DoubleValidator {
-                bottom: 0.5
-                top: 2.0
-            }
+            SliderInput {
+                Layout.fillWidth: true
 
-            onValueModified: newValue => {
-                rootPane.paddingScale = newValue;
-                rootPane.saveConfig();
-            }
-        }
-    }
+                label: qsTr("Padding scale")
+                value: rootPane.paddingScale
+                from: 0.5
+                to: 2.0
+                decimals: 1
+                suffix: "×"
+                validator: DoubleValidator {
+                    bottom: 0.5
+                    top: 2.0
+                }
 
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
-
-        SliderInput {
-            Layout.fillWidth: true
-
-            label: qsTr("Rounding scale")
-            value: rootPane.roundingScale
-            from: 0.1
-            to: 5.0
-            decimals: 1
-            suffix: "×"
-            validator: DoubleValidator {
-                bottom: 0.1
-                top: 5.0
-            }
-
-            onValueModified: newValue => {
-                rootPane.roundingScale = newValue;
-                rootPane.saveConfig();
+                onValueModified: newValue => {
+                    rootPane.paddingScale = newValue;
+                    rootPane.saveConfig();
+                }
             }
         }
-    }
 
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
+        SectionContainer {
+            contentSpacing: Appearance.spacing.normal
 
-        SliderInput {
-            Layout.fillWidth: true
+            SliderInput {
+                Layout.fillWidth: true
 
-            label: qsTr("Spacing scale")
-            value: rootPane.spacingScale
-            from: 0.1
-            to: 2.0
-            decimals: 1
-            suffix: "×"
-            validator: DoubleValidator {
-                bottom: 0.1
-                top: 2.0
+                label: qsTr("Rounding scale")
+                value: rootPane.roundingScale
+                from: 0.1
+                to: 5.0
+                decimals: 1
+                suffix: "×"
+                validator: DoubleValidator {
+                    bottom: 0.1
+                    top: 5.0
+                }
+
+                onValueModified: newValue => {
+                    rootPane.roundingScale = newValue;
+                    rootPane.saveConfig();
+                }
             }
+        }
 
-            onValueModified: newValue => {
-                rootPane.spacingScale = newValue;
-                rootPane.saveConfig();
+        SectionContainer {
+            contentSpacing: Appearance.spacing.normal
+
+            SliderInput {
+                Layout.fillWidth: true
+
+                label: qsTr("Spacing scale")
+                value: rootPane.spacingScale
+                from: 0.1
+                to: 2.0
+                decimals: 1
+                suffix: "×"
+                validator: DoubleValidator {
+                    bottom: 0.1
+                    top: 2.0
+                }
+
+                onValueModified: newValue => {
+                    rootPane.spacingScale = newValue;
+                    rootPane.saveConfig();
+                }
             }
         }
     }

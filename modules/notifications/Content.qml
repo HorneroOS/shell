@@ -72,7 +72,7 @@ Item {
 
             orientation: Qt.Vertical
             spacing: 0
-            cacheBuffer: QsWindow.window?.screen.height ?? 0
+            cacheBuffer: QsWindow.window?.screen?.height ?? 0
 
             delegate: Item {
                 id: wrapper

@@ -237,7 +237,7 @@ Item {
                 root.actionError = (env.message || qsTr("Studio command failed")).toString();
             }
         } catch (e) {
-            root.actionError = qsTr("Studio is unavailable (horneroctl did not answer).");
+            root.actionError = qsTr("Studio is unavailable right now.");
         }
     }
 
@@ -305,7 +305,7 @@ Item {
             const result = Doctor.parse(doctorProc.out);
             root.doctorChecks = result.checks;
             root.doctorSummary = result.summary;
-            root.doctorError = result.available ? "" : qsTr("Studio health is unavailable: horneroctl did not answer. Install or repair horneroctl, then refresh.");
+            root.doctorError = result.available ? "" : qsTr("Studio health is unavailable: the system helper did not answer. Refresh to try again.");
         }
     }
 
@@ -390,11 +390,11 @@ Item {
                 }
                 root.jobsModel = rows;
                 root.jobsKnown = env.ok === true;
-                root.jobsError = env.ok === true ? "" : qsTr("Job state unavailable (is horneroctl installed?).");
+                root.jobsError = env.ok === true ? "" : qsTr("Job state unavailable right now.");
             } catch (e) {
                 root.jobsModel = [];
                 root.jobsKnown = false;
-                root.jobsError = qsTr("Job state unavailable (is horneroctl installed?).");
+                root.jobsError = qsTr("Job state unavailable right now.");
             }
         }
     }
@@ -417,7 +417,7 @@ Item {
                 // pane only displays what the CLI returns.
                 root.jobLogText = (env.message || "").toString();
             } catch (e) {
-                root.jobLogText = qsTr("Job log unavailable (is horneroctl installed?).");
+                root.jobLogText = qsTr("Job log unavailable right now.");
             }
         }
     }
@@ -482,7 +482,7 @@ Item {
         onExited: (exitCode, exitStatus) => {
             if ((exitCode !== 0 || exitStatus !== 0) && !root.routingAvailable && root.routingError.length === 0) {
                 root.routingKits = [];
-                root.routingError = qsTr("Routing kits unavailable (is horneroctl updated?).");
+                root.routingError = qsTr("Routing kits unavailable right now.");
             }
         }
     }
@@ -550,7 +550,7 @@ Item {
                             Layout.fillWidth: true
                             text: root.profilesAvailable
                                 ? qsTr("Active profile: %1").arg(root.activeProfileName || root.activeProfileId || qsTr("Custom / Unsaved"))
-                                : qsTr("Workspace profiles unavailable (is horneroctl updated?)")
+                                : qsTr("Workspace profiles are not available yet")
                             wrapMode: Text.WordWrap
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small
@@ -609,7 +609,7 @@ Item {
                         // as pending evidence, never as passed.
                         StyledText {
                             Layout.fillWidth: true
-                            text: (root.selectionState === "recorded" ? qsTr("✓ Selection recorded") : qsTr("○ Record a selection below")) + "\n" + (root.doctorChecks.length > 0 ? qsTr("✓ Audio stack health reported by horneroctl") : qsTr("○ Audio stack health unavailable (is horneroctl installed?)")) + "\n" + qsTr("○ Installer onboarding and QA acceptance: pending evidence, not passed")
+                            text: (root.selectionState === "recorded" ? qsTr("✓ Selection recorded") : qsTr("○ Record a selection below")) + "\n" + (root.doctorChecks.length > 0 ? qsTr("✓ Audio stack health check ready") : qsTr("○ Audio stack health unavailable")) + "\n" + qsTr("○ Installer onboarding and QA acceptance: pending evidence, not passed")
                             wrapMode: Text.WordWrap
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small
@@ -700,13 +700,22 @@ Item {
                         }
                     }
 
-                    SectionContainer {
-                        StyledText {
+                    AdvancedDisclosure {
+                        Layout.fillWidth: true
+                        session: root.session
+                        sectionId: "studio-advanced"
+                        title: qsTr("Advanced")
+                        summary: qsTr("Audio routing kits, performance modes, ArtCraft launcher, and render jobs.")
+
+                        SectionContainer {
                             Layout.fillWidth: true
-                            text: qsTr("ArtCraft Launcher")
-                            font.pointSize: Appearance.font.size.large
-                            font.weight: Appearance.font.weight.strong
-                        }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("ArtCraft Launcher")
+                                font.pointSize: Appearance.font.size.large
+                                font.weight: Appearance.font.weight.strong
+                            }
 
                         StyledText {
                             Layout.fillWidth: true
@@ -1029,6 +1038,7 @@ Item {
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small
                         }
+                    }
                     }
                 }
             }

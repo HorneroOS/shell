@@ -196,10 +196,12 @@ Item {
 
             Instruments.Well {
                 anchors.horizontalCenter: parent.horizontalCenter
-                implicitWidth: 36
+                implicitWidth: Math.max(36, osdValueText.implicitWidth + 8)
                 implicitHeight: 18
 
                 StyledText {
+                    id: osdValueText
+
                     anchors.centerIn: parent
                     mono: true
                     text: channel.valueText

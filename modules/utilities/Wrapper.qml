@@ -201,6 +201,8 @@ Item {
     FileView {
         id: stateFile
 
+        // Optional state file: missing is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.statePath
         watchChanges: false
         onLoaded: {

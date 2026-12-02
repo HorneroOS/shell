@@ -395,6 +395,7 @@ ColumnLayout {
 
                     CircularIndicator {
                         anchors.fill: parent
+                        visible: networkItem.loading
                         running: networkItem.loading
                     }
 
@@ -692,6 +693,7 @@ ColumnLayout {
 
                     CircularIndicator {
                         anchors.fill: parent
+                        visible: ethernetItem.loading
                         running: ethernetItem.loading
                     }
 

@@ -231,252 +231,387 @@ CollapsibleSection {
         }
     }
 
-    SectionContainer {
-        visible: Quickshell.screens.length > 1 || Object.keys(Wallpapers.screenWallpapers || {}).length > 0
-        contentSpacing: Appearance.spacing.small
+    AdvancedDisclosure {
+        title: qsTr("Advanced per-monitor, video, clock & visualiser")
+        summary: qsTr("Per-display wallpaper overrides, video power rules, desktop clock, and audio visualiser")
+        session: root.rootPane?.session ?? null
+        sectionId: "background-advanced"
 
-        StyledText {
-            text: qsTr("Per-monitor wallpapers")
-            font.pointSize: Appearance.font.size.larger
-            font.weight: Appearance.font.weight.medium
-        }
+        SectionContainer {
+            visible: Quickshell.screens.length > 1 || Object.keys(Wallpapers.screenWallpapers || {}).length > 0
+            contentSpacing: Appearance.spacing.small
 
-        Repeater {
-            model: Quickshell.screens
+            StyledText {
+                text: qsTr("Per-monitor wallpapers")
+                font.pointSize: Appearance.font.size.larger
+                font.weight: Appearance.font.weight.medium
+            }
 
-            RowLayout {
-                required property var modelData
+            Repeater {
+                model: Quickshell.screens
 
-                readonly property string screenName: modelData?.name ?? ""
-                readonly property bool hasOverride: Boolean(screenName && Wallpapers.screenWallpapers && Wallpapers.screenWallpapers[screenName])
+                RowLayout {
+                    required property var modelData
 
-                Layout.fillWidth: true
-                spacing: Appearance.spacing.small
+                    readonly property string screenName: modelData?.name ?? ""
+                    readonly property bool hasOverride: Boolean(screenName && Wallpapers.screenWallpapers && Wallpapers.screenWallpapers[screenName])
 
-                StyledText {
                     Layout.fillWidth: true
-                    text: screenName + ": " + (Strings.wallpaperDisplayName(Wallpapers.wallpaperFor(screenName)) || qsTr("Default"))
-                    color: Signal.palette.ink
-                    font.pointSize: Appearance.font.size.small
-                    elide: Text.ElideRight
+                    spacing: Appearance.spacing.small
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: screenName + ": " + (Strings.wallpaperDisplayName(Wallpapers.wallpaperFor(screenName)) || qsTr("Default"))
+                        color: Signal.palette.ink
+                        font.pointSize: Appearance.font.size.small
+                        elide: Text.ElideRight
+                    }
+
+                    TextButton {
+                        visible: hasOverride
+                        text: qsTr("Reset")
+                        type: TextButton.Tonal
+                        Accessible.name: qsTr("Reset wallpaper override for %1").arg(screenName)
+                        onClicked: Wallpapers.clearScreenWallpaper(screenName)
+                    }
                 }
-
-                TextButton {
-                    visible: hasOverride
-                    text: qsTr("Reset")
-                    type: TextButton.Tonal
-                    Accessible.name: qsTr("Reset wallpaper override for %1").arg(screenName)
-                    onClicked: Wallpapers.clearScreenWallpaper(screenName)
-                }
-            }
-        }
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
-
-        StyledText {
-            text: qsTr("Video wallpapers")
-            font.pointSize: Appearance.font.size.larger
-            font.weight: Appearance.font.weight.medium
-        }
-
-        SwitchRow {
-            label: qsTr("Video wallpapers enabled")
-            checked: Config.background.video.enabled
-            onToggled: checked => {
-                Config.background.video.enabled = checked;
-                Config.save();
-            }
-        }
-
-        SwitchRow {
-            label: qsTr("Pause video on fullscreen")
-            checked: Config.background.video.pauseOnFullscreen
-            onToggled: checked => {
-                Config.background.video.pauseOnFullscreen = checked;
-                Config.save();
-            }
-        }
-
-        SwitchRow {
-            label: qsTr("Pause video in Gaming mode")
-            checked: Config.background.video.pauseOnGameMode
-            onToggled: checked => {
-                Config.background.video.pauseOnGameMode = checked;
-                Config.save();
-            }
-        }
-
-        SwitchRow {
-            label: qsTr("Pause video when desktop covered")
-            checked: Wallpapers.videoPauseOnOccluded
-            onToggled: checked => Wallpapers.setSlideshowPausePolicy("videoOccluded", checked)
-        }
-
-        SwitchRow {
-            label: qsTr("Pause video on low battery")
-            checked: Config.background.video.batteryLimitEnabled
-            onToggled: checked => {
-                Config.background.video.batteryLimitEnabled = checked;
-                Config.save();
             }
         }
 
         SectionContainer {
-            visible: Config.background.video.batteryLimitEnabled
-            contentSpacing: Appearance.spacing.normal
+            contentSpacing: Appearance.spacing.small
 
-            SliderInput {
-                Layout.fillWidth: true
+            StyledText {
+                text: qsTr("Video wallpapers")
+                font.pointSize: Appearance.font.size.larger
+                font.weight: Appearance.font.weight.medium
+            }
 
-                label: qsTr("Battery pause threshold")
-                value: Config.background.video.batteryLimit
-                from: 0
-                to: 100
-                suffix: "%"
-                validator: IntValidator {
-                    bottom: 0
-                    top: 100
-                }
-                formatValueFunction: val => Math.round(val).toString()
-                parseValueFunction: text => parseInt(text)
-
-                onValueModified: newValue => {
-                    Config.background.video.batteryLimit = Math.round(newValue);
+            SwitchRow {
+                label: qsTr("Video wallpapers enabled")
+                checked: Config.background.video.enabled
+                onToggled: checked => {
+                    Config.background.video.enabled = checked;
                     Config.save();
                 }
             }
-        }
-    }
 
-    StyledText {
-        Layout.topMargin: Appearance.spacing.normal
-        text: qsTr("Desktop Clock")
-        font.pointSize: Appearance.font.size.larger
-        font.weight: Appearance.font.weight.medium
-    }
-
-    SwitchRow {
-        label: qsTr("Desktop Clock enabled")
-        checked: rootPane.desktopClockEnabled
-        onToggled: checked => {
-            rootPane.desktopClockEnabled = checked;
-            rootPane.saveConfig();
-        }
-    }
-
-    SectionContainer {
-        id: posContainer
-
-        contentSpacing: Appearance.spacing.small
-        z: 1
-
-        readonly property var pos: (rootPane.desktopClockPosition || "top-left").split('-')
-        readonly property string currentV: pos[0]
-        readonly property string currentH: pos[1]
-
-        function updateClockPos(v, h) {
-            rootPane.desktopClockPosition = v + "-" + h;
-            rootPane.saveConfig();
-        }
-
-        StyledText {
-            text: qsTr("Positioning")
-            font.pointSize: Appearance.font.size.larger
-            font.weight: Appearance.font.weight.medium
-        }
-
-        SplitButtonRow {
-            label: qsTr("Vertical Position")
-            enabled: rootPane.desktopClockEnabled
-
-            menuItems: [
-                MenuItem {
-                    text: qsTr("Top")
-                    icon: "layout-navbar"
-                    property string val: "top"
-                },
-                MenuItem {
-                    text: qsTr("Middle")
-                    icon: "layout-align-middle"
-                    property string val: "middle"
-                },
-                MenuItem {
-                    text: qsTr("Bottom")
-                    icon: "layout-bottombar"
-                    property string val: "bottom"
-                }
-            ]
-
-            Component.onCompleted: {
-                for (let i = 0; i < menuItems.length; i++) {
-                    if (menuItems[i].val === posContainer.currentV)
-                        active = menuItems[i];
+            SwitchRow {
+                label: qsTr("Pause video on fullscreen")
+                checked: Config.background.video.pauseOnFullscreen
+                onToggled: checked => {
+                    Config.background.video.pauseOnFullscreen = checked;
+                    Config.save();
                 }
             }
 
-            // The signal from SplitButtonRow
-            onSelected: item => posContainer.updateClockPos(item.val, posContainer.currentH)
-        }
-
-        SplitButtonRow {
-            label: qsTr("Horizontal Position")
-            enabled: rootPane.desktopClockEnabled
-            expandedZ: 99
-
-            menuItems: [
-                MenuItem {
-                    text: qsTr("Left")
-                    icon: "layout-align-left"
-                    property string val: "left"
-                },
-                MenuItem {
-                    text: qsTr("Center")
-                    icon: "layout-align-center"
-                    property string val: "center"
-                },
-                MenuItem {
-                    text: qsTr("Right")
-                    icon: "layout-align-right"
-                    property string val: "right"
-                }
-            ]
-
-            Component.onCompleted: {
-                for (let i = 0; i < menuItems.length; i++) {
-                    if (menuItems[i].val === posContainer.currentH)
-                        active = menuItems[i];
+            SwitchRow {
+                label: qsTr("Pause video in Gaming mode")
+                checked: Config.background.video.pauseOnGameMode
+                onToggled: checked => {
+                    Config.background.video.pauseOnGameMode = checked;
+                    Config.save();
                 }
             }
 
-            onSelected: item => posContainer.updateClockPos(posContainer.currentV, item.val)
-        }
-    }
+            SwitchRow {
+                label: qsTr("Pause video when desktop covered")
+                checked: Wallpapers.videoPauseOnOccluded
+                onToggled: checked => Wallpapers.setSlideshowPausePolicy("videoOccluded", checked)
+            }
 
-    SwitchRow {
-        label: qsTr("Invert colors")
-        checked: rootPane.desktopClockInvertColors
-        onToggled: checked => {
-            rootPane.desktopClockInvertColors = checked;
-            rootPane.saveConfig();
-        }
-    }
+            SwitchRow {
+                label: qsTr("Pause video on low battery")
+                checked: Config.background.video.batteryLimitEnabled
+                onToggled: checked => {
+                    Config.background.video.batteryLimitEnabled = checked;
+                    Config.save();
+                }
+            }
 
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
+            SectionContainer {
+                visible: Config.background.video.batteryLimitEnabled
+                contentSpacing: Appearance.spacing.normal
+
+                SliderInput {
+                    Layout.fillWidth: true
+
+                    label: qsTr("Battery pause threshold")
+                    value: Config.background.video.batteryLimit
+                    from: 0
+                    to: 100
+                    suffix: "%"
+                    validator: IntValidator {
+                        bottom: 0
+                        top: 100
+                    }
+                    formatValueFunction: val => Math.round(val).toString()
+                    parseValueFunction: text => parseInt(text)
+
+                    onValueModified: newValue => {
+                        Config.background.video.batteryLimit = Math.round(newValue);
+                        Config.save();
+                    }
+                }
+            }
+        }
 
         StyledText {
-            text: qsTr("Shadow")
+            Layout.topMargin: Appearance.spacing.normal
+            text: qsTr("Desktop Clock")
             font.pointSize: Appearance.font.size.larger
             font.weight: Appearance.font.weight.medium
         }
 
         SwitchRow {
-            label: qsTr("Enabled")
-            checked: rootPane.desktopClockShadowEnabled
+            label: qsTr("Desktop Clock enabled")
+            checked: rootPane.desktopClockEnabled
             onToggled: checked => {
-                rootPane.desktopClockShadowEnabled = checked;
+                rootPane.desktopClockEnabled = checked;
+                rootPane.saveConfig();
+            }
+        }
+
+        SectionContainer {
+            id: posContainer
+
+            contentSpacing: Appearance.spacing.small
+            z: 1
+
+            readonly property var pos: (rootPane.desktopClockPosition || "top-left").split('-')
+            readonly property string currentV: pos[0]
+            readonly property string currentH: pos[1]
+
+            function updateClockPos(v, h) {
+                rootPane.desktopClockPosition = v + "-" + h;
+                rootPane.saveConfig();
+            }
+
+            StyledText {
+                text: qsTr("Positioning")
+                font.pointSize: Appearance.font.size.larger
+                font.weight: Appearance.font.weight.medium
+            }
+
+            SplitButtonRow {
+                label: qsTr("Vertical Position")
+                enabled: rootPane.desktopClockEnabled
+
+                menuItems: [
+                    MenuItem {
+                        text: qsTr("Top")
+                        icon: "layout-navbar"
+                        property string val: "top"
+                    },
+                    MenuItem {
+                        text: qsTr("Middle")
+                        icon: "layout-align-middle"
+                        property string val: "middle"
+                    },
+                    MenuItem {
+                        text: qsTr("Bottom")
+                        icon: "layout-bottombar"
+                        property string val: "bottom"
+                    }
+                ]
+
+                Component.onCompleted: {
+                    for (let i = 0; i < menuItems.length; i++) {
+                        if (menuItems[i].val === posContainer.currentV)
+                            active = menuItems[i];
+                    }
+                }
+
+                // The signal from SplitButtonRow
+                onSelected: item => posContainer.updateClockPos(item.val, posContainer.currentH)
+            }
+
+            SplitButtonRow {
+                label: qsTr("Horizontal Position")
+                enabled: rootPane.desktopClockEnabled
+                expandedZ: 99
+
+                menuItems: [
+                    MenuItem {
+                        text: qsTr("Left")
+                        icon: "layout-align-left"
+                        property string val: "left"
+                    },
+                    MenuItem {
+                        text: qsTr("Center")
+                        icon: "layout-align-center"
+                        property string val: "center"
+                    },
+                    MenuItem {
+                        text: qsTr("Right")
+                        icon: "layout-align-right"
+                        property string val: "right"
+                    }
+                ]
+
+                Component.onCompleted: {
+                    for (let i = 0; i < menuItems.length; i++) {
+                        if (menuItems[i].val === posContainer.currentH)
+                            active = menuItems[i];
+                    }
+                }
+
+                onSelected: item => posContainer.updateClockPos(posContainer.currentV, item.val)
+            }
+        }
+
+        SwitchRow {
+            label: qsTr("Invert colors")
+            checked: rootPane.desktopClockInvertColors
+            onToggled: checked => {
+                rootPane.desktopClockInvertColors = checked;
+                rootPane.saveConfig();
+            }
+        }
+
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
+
+            StyledText {
+                text: qsTr("Shadow")
+                font.pointSize: Appearance.font.size.larger
+                font.weight: Appearance.font.weight.medium
+            }
+
+            SwitchRow {
+                label: qsTr("Enabled")
+                checked: rootPane.desktopClockShadowEnabled
+                onToggled: checked => {
+                    rootPane.desktopClockShadowEnabled = checked;
+                    rootPane.saveConfig();
+                }
+            }
+
+            SectionContainer {
+                contentSpacing: Appearance.spacing.normal
+
+                SliderInput {
+                    Layout.fillWidth: true
+
+                    label: qsTr("Opacity")
+                    value: rootPane.desktopClockShadowOpacity * 100
+                    from: 0
+                    to: 100
+                    suffix: "%"
+                    validator: IntValidator {
+                        bottom: 0
+                        top: 100
+                    }
+                    formatValueFunction: val => Math.round(val).toString()
+                    parseValueFunction: text => parseInt(text)
+
+                    onValueModified: newValue => {
+                        rootPane.desktopClockShadowOpacity = newValue / 100;
+                        rootPane.saveConfig();
+                    }
+                }
+            }
+
+            SectionContainer {
+                contentSpacing: Appearance.spacing.normal
+
+                SliderInput {
+                    Layout.fillWidth: true
+
+                    label: qsTr("Blur")
+                    value: rootPane.desktopClockShadowBlur * 100
+                    from: 0
+                    to: 100
+                    suffix: "%"
+                    validator: IntValidator {
+                        bottom: 0
+                        top: 100
+                    }
+                    formatValueFunction: val => Math.round(val).toString()
+                    parseValueFunction: text => parseInt(text)
+
+                    onValueModified: newValue => {
+                        rootPane.desktopClockShadowBlur = newValue / 100;
+                        rootPane.saveConfig();
+                    }
+                }
+            }
+        }
+
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
+
+            StyledText {
+                text: qsTr("Background")
+                font.pointSize: Appearance.font.size.larger
+                font.weight: Appearance.font.weight.medium
+            }
+
+            SwitchRow {
+                label: qsTr("Enabled")
+                checked: rootPane.desktopClockBackgroundEnabled
+                onToggled: checked => {
+                    rootPane.desktopClockBackgroundEnabled = checked;
+                    rootPane.saveConfig();
+                }
+            }
+
+            SwitchRow {
+                label: qsTr("Blur enabled")
+                checked: rootPane.desktopClockBackgroundBlur
+                onToggled: checked => {
+                    rootPane.desktopClockBackgroundBlur = checked;
+                    rootPane.saveConfig();
+                }
+            }
+
+            SectionContainer {
+                contentSpacing: Appearance.spacing.normal
+
+                SliderInput {
+                    Layout.fillWidth: true
+
+                    label: qsTr("Opacity")
+                    value: rootPane.desktopClockBackgroundOpacity * 100
+                    from: 0
+                    to: 100
+                    suffix: "%"
+                    validator: IntValidator {
+                        bottom: 0
+                        top: 100
+                    }
+                    formatValueFunction: val => Math.round(val).toString()
+                    parseValueFunction: text => parseInt(text)
+
+                    onValueModified: newValue => {
+                        rootPane.desktopClockBackgroundOpacity = newValue / 100;
+                        rootPane.saveConfig();
+                    }
+                }
+            }
+        }
+
+        StyledText {
+            Layout.topMargin: Appearance.spacing.normal
+            text: qsTr("Visualiser")
+            font.pointSize: Appearance.font.size.larger
+            font.weight: Appearance.font.weight.medium
+        }
+
+        SwitchRow {
+            label: qsTr("Visualiser enabled")
+            checked: rootPane.visualiserEnabled
+            onToggled: checked => {
+                rootPane.visualiserEnabled = checked;
+                rootPane.saveConfig();
+            }
+        }
+
+        SwitchRow {
+            label: qsTr("Visualiser auto hide")
+            checked: rootPane.visualiserAutoHide
+            onToggled: checked => {
+                rootPane.visualiserAutoHide = checked;
                 rootPane.saveConfig();
             }
         }
@@ -487,20 +622,20 @@ CollapsibleSection {
             SliderInput {
                 Layout.fillWidth: true
 
-                label: qsTr("Opacity")
-                value: rootPane.desktopClockShadowOpacity * 100
+                label: qsTr("Visualiser rounding")
+                value: rootPane.visualiserRounding
                 from: 0
-                to: 100
-                suffix: "%"
+                to: 10
+                stepSize: 1
                 validator: IntValidator {
                     bottom: 0
-                    top: 100
+                    top: 10
                 }
                 formatValueFunction: val => Math.round(val).toString()
                 parseValueFunction: text => parseInt(text)
 
                 onValueModified: newValue => {
-                    rootPane.desktopClockShadowOpacity = newValue / 100;
+                    rootPane.visualiserRounding = Math.round(newValue);
                     rootPane.saveConfig();
                 }
             }
@@ -512,147 +647,19 @@ CollapsibleSection {
             SliderInput {
                 Layout.fillWidth: true
 
-                label: qsTr("Blur")
-                value: rootPane.desktopClockShadowBlur * 100
+                label: qsTr("Visualiser spacing")
+                value: rootPane.visualiserSpacing
                 from: 0
-                to: 100
-                suffix: "%"
-                validator: IntValidator {
+                to: 2
+                validator: DoubleValidator {
                     bottom: 0
-                    top: 100
+                    top: 2
                 }
-                formatValueFunction: val => Math.round(val).toString()
-                parseValueFunction: text => parseInt(text)
 
                 onValueModified: newValue => {
-                    rootPane.desktopClockShadowBlur = newValue / 100;
+                    rootPane.visualiserSpacing = newValue;
                     rootPane.saveConfig();
                 }
-            }
-        }
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
-
-        StyledText {
-            text: qsTr("Background")
-            font.pointSize: Appearance.font.size.larger
-            font.weight: Appearance.font.weight.medium
-        }
-
-        SwitchRow {
-            label: qsTr("Enabled")
-            checked: rootPane.desktopClockBackgroundEnabled
-            onToggled: checked => {
-                rootPane.desktopClockBackgroundEnabled = checked;
-                rootPane.saveConfig();
-            }
-        }
-
-        SwitchRow {
-            label: qsTr("Blur enabled")
-            checked: rootPane.desktopClockBackgroundBlur
-            onToggled: checked => {
-                rootPane.desktopClockBackgroundBlur = checked;
-                rootPane.saveConfig();
-            }
-        }
-
-        SectionContainer {
-            contentSpacing: Appearance.spacing.normal
-
-            SliderInput {
-                Layout.fillWidth: true
-
-                label: qsTr("Opacity")
-                value: rootPane.desktopClockBackgroundOpacity * 100
-                from: 0
-                to: 100
-                suffix: "%"
-                validator: IntValidator {
-                    bottom: 0
-                    top: 100
-                }
-                formatValueFunction: val => Math.round(val).toString()
-                parseValueFunction: text => parseInt(text)
-
-                onValueModified: newValue => {
-                    rootPane.desktopClockBackgroundOpacity = newValue / 100;
-                    rootPane.saveConfig();
-                }
-            }
-        }
-    }
-
-    StyledText {
-        Layout.topMargin: Appearance.spacing.normal
-        text: qsTr("Visualiser")
-        font.pointSize: Appearance.font.size.larger
-        font.weight: Appearance.font.weight.medium
-    }
-
-    SwitchRow {
-        label: qsTr("Visualiser enabled")
-        checked: rootPane.visualiserEnabled
-        onToggled: checked => {
-            rootPane.visualiserEnabled = checked;
-            rootPane.saveConfig();
-        }
-    }
-
-    SwitchRow {
-        label: qsTr("Visualiser auto hide")
-        checked: rootPane.visualiserAutoHide
-        onToggled: checked => {
-            rootPane.visualiserAutoHide = checked;
-            rootPane.saveConfig();
-        }
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
-
-        SliderInput {
-            Layout.fillWidth: true
-
-            label: qsTr("Visualiser rounding")
-            value: rootPane.visualiserRounding
-            from: 0
-            to: 10
-            stepSize: 1
-            validator: IntValidator {
-                bottom: 0
-                top: 10
-            }
-            formatValueFunction: val => Math.round(val).toString()
-            parseValueFunction: text => parseInt(text)
-
-            onValueModified: newValue => {
-                rootPane.visualiserRounding = Math.round(newValue);
-                rootPane.saveConfig();
-            }
-        }
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
-
-        SliderInput {
-            Layout.fillWidth: true
-
-            label: qsTr("Visualiser spacing")
-            value: rootPane.visualiserSpacing
-            from: 0
-            to: 2
-            validator: DoubleValidator {
-                bottom: 0
-                top: 2
-            }
-
-            onValueModified: newValue => {
-                rootPane.visualiserSpacing = newValue;
-                rootPane.saveConfig();
             }
         }
     }

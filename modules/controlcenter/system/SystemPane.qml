@@ -440,44 +440,51 @@ Item {
                 }
 
                 // ── Diagnostics (read-only horneroctl probes) ────────────
-                ChannelPanel {
-                    title: qsTr("Diagnostics")
-                    readout: qsTr("read-only")
+                AdvancedDisclosure {
+                    title: qsTr("Advanced diagnostics & logs")
+                    summary: qsTr("Read-only system health, configuration checks, and recent logs")
+                    session: root.session
+                    sectionId: "diagnostics"
 
-                    SettingRow {
-                        label: qsTr("Run on demand")
-                        description: qsTr("All checks are read-only; nothing is changed or fixed from here.")
+                    ChannelPanel {
+                        title: qsTr("Diagnostics")
+                        readout: qsTr("read-only")
+
+                        SettingRow {
+                            label: qsTr("Run on demand")
+                            description: qsTr("All checks are read-only; nothing is changed or fixed from here.")
+                        }
                     }
-                }
 
-                CtlCard {
-                    title: qsTr("Environment doctor")
-                    description: qsTr("Session, compositor, terminal and shell-config health")
-                    probeArgv: ["horneroctl", "--json", "doctor"]
-                }
+                    CtlCard {
+                        title: qsTr("Environment doctor")
+                        description: qsTr("Session, compositor, terminal and shell-config health")
+                        probeArgv: ["horneroctl", "--json", "doctor"]
+                    }
 
-                CtlCard {
-                    title: qsTr("Config validation")
-                    description: qsTr("Shell config syntax and config paths")
-                    probeArgv: ["horneroctl", "--json", "config", "validate"]
-                }
+                    CtlCard {
+                        title: qsTr("Config validation")
+                        description: qsTr("Shell config syntax and config paths")
+                        probeArgv: ["horneroctl", "--json", "config", "validate"]
+                    }
 
-                CtlCard {
-                    title: qsTr("System info")
-                    description: qsTr("Installed edition and active compositor")
-                    probeArgv: ["horneroctl", "--json", "system", "info"]
-                }
+                    CtlCard {
+                        title: qsTr("System info")
+                        description: qsTr("Installed edition and active compositor")
+                        probeArgv: ["horneroctl", "--json", "system", "info"]
+                    }
 
-                CtlCard {
-                    title: qsTr("Shell status")
-                    description: qsTr("Quickshell CLI, config and compositor wiring")
-                    probeArgv: ["horneroctl", "--json", "shell", "status"]
-                }
+                    CtlCard {
+                        title: qsTr("Shell status")
+                        description: qsTr("Quickshell CLI, config and compositor wiring")
+                        probeArgv: ["horneroctl", "--json", "shell", "status"]
+                    }
 
-                CtlCard {
-                    title: qsTr("Recent shell logs")
-                    description: qsTr("Last 20 shell log lines (read-only)")
-                    probeArgv: ["horneroctl", "--json", "shell", "logs", "--lines", "20"]
+                    CtlCard {
+                        title: qsTr("Recent shell logs")
+                        description: qsTr("Last 20 shell log lines (read-only)")
+                        probeArgv: ["horneroctl", "--json", "shell", "logs", "--lines", "20"]
+                    }
                 }
             }
         }

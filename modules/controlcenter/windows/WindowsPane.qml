@@ -37,7 +37,7 @@ Item {
     property int borderSize: 2
     property int rounding: 10
     property int followMouse: 1
-    property string statusText: hyprlandTuningSupported ? qsTr("Reading window geometry…") : (Compositor.isNiri ? qsTr("Managed by Niri scrollable-tiling config on this session.") : qsTr("Hyprland window tuning is unavailable on this session."))
+    property string statusText: hyprlandTuningSupported ? qsTr("Reading window geometry…") : (Compositor.isNiri ? qsTr("Window layout is managed by your session settings.") : qsTr("Window tuning is unavailable on this session."))
     property string actionText: ""
     property var rules: []
     property string ruleMatch: "class"
@@ -85,8 +85,8 @@ Item {
     function refresh(): void {
         if (!root.hyprlandTuningSupported) {
             root.statusText = Compositor.isNiri
-                ? qsTr("Managed by Niri scrollable-tiling config on this session.")
-                : qsTr("Hyprland window tuning is unavailable on this session.");
+                ? qsTr("Window layout is managed by your session settings.")
+                : qsTr("Window tuning is unavailable on this session.");
             root.rules = [];
             return;
         }
@@ -141,9 +141,9 @@ Item {
                 root.borderSize = parseInt(d.border_size ?? "2");
                 root.rounding = parseInt(d.rounding ?? "10");
                 root.followMouse = parseInt(d.follow_mouse ?? "1");
-                root.statusText = payload.ok ? qsTr("Live from Hyprland via horneroctl") : payload.message.toString();
+                root.statusText = payload.ok ? qsTr("Connected to your desktop window manager") : payload.message.toString();
             } catch (e) {
-                root.statusText = qsTr("horneroctl windows unavailable on this system.");
+                root.statusText = qsTr("Window settings are unavailable on this system.");
             }
         }
     }
@@ -163,7 +163,7 @@ Item {
                 const payload = JSON.parse(setProc.out.trim());
                 root.actionText = payload.message ? payload.message.toString() : "";
             } catch (e) {
-                root.actionText = qsTr("The windows command did not answer. Check: horneroctl hypr windows status");
+                root.actionText = qsTr("Could not update window settings.");
             }
             root.refresh();
         }
@@ -207,7 +207,7 @@ Item {
                 if (payload.ok)
                     root.rulePattern = "";
             } catch (e) {
-                root.rulesText = qsTr("The rules command did not answer. Check: horneroctl hypr windows rules list");
+                root.rulesText = qsTr("Could not update window rules.");
             }
             root.refreshRules();
         }
@@ -265,15 +265,13 @@ Item {
 
                     SettingRow {
                         label: qsTr("Unavailable on this session")
-                        description: Compositor.isNiri
-                            ? qsTr("Window geometry, focus, and user rules here need the Hyprland backend; Niri uses its own scrollable-tiling config and nothing is faked.")
-                            : qsTr("Window geometry, focus, and rule tuning need the Hyprland backend; nothing is faked.")
+                        description: qsTr("Window spacing, focus, and rules use session features that are inactive here.")
                     }
                 }
 
                 ChannelPanel {
                     visible: root.hyprlandTuningSupported
-                    title: qsTr("Geometry (Hyprland)")
+                    title: qsTr("Window spacing & borders")
 
                     ColumnLayout {
                         id: geoCol
@@ -403,99 +401,106 @@ Item {
                     }
                 }
 
-                ChannelPanel {
+                AdvancedDisclosure {
                     visible: root.hyprlandTuningSupported
-                    title: qsTr("Window rules (float / pin)")
+                    title: qsTr("Advanced window rules")
+                    summary: qsTr("Automatic float and pin rules matched by app class or window title")
+                    session: root.session
+                    sectionId: "window-rules"
 
-                    ColumnLayout {
-                        id: rulesCol
+                    ChannelPanel {
+                        visible: root.hyprlandTuningSupported
+                        title: qsTr("Window rules (float / pin)")
 
-                        Layout.fillWidth: true
-                        Layout.margins: Appearance.padding.large
-                        spacing: Appearance.spacing.small
+                        ColumnLayout {
+                            id: rulesCol
 
+                            Layout.fillWidth: true
+                            Layout.margins: Appearance.padding.large
+                            spacing: Appearance.spacing.small
 
-                        Repeater {
-                            model: root.rules
+                            Repeater {
+                                model: root.rules
 
-                            delegate: RowLayout {
-                                required property string modelData
+                                delegate: RowLayout {
+                                    required property string modelData
 
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: modelData
+                                        font.family: Appearance.font.family.mono
+                                        font.pointSize: Appearance.font.size.smaller
+                                        color: Signal.palette.ink
+                                        wrapMode: Text.Wrap
+                                    }
+
+                                    TextButton {
+                                        text: qsTr("Remove")
+                                        type: TextButton.Tonal
+                                        onClicked: root.removeRule(root.ruleName(modelData))
+                                    }
+                                }
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                visible: root.rules.length === 0
+                                text: qsTr("No user window rules.")
+                                font.pointSize: Appearance.font.size.smaller
+                                color: Signal.palette.inkMuted
+                            }
+
+                            RowLayout {
                                 Layout.fillWidth: true
                                 spacing: Appearance.spacing.small
 
-                                StyledText {
+                                TextButton {
+                                    text: root.ruleMatch === "class" ? qsTr("Match: class") : qsTr("Match: title")
+                                    type: TextButton.Tonal
+                                    onClicked: root.ruleMatch = root.ruleMatch === "class" ? "title" : "class"
+                                }
+
+                                StyledTextField {
                                     Layout.fillWidth: true
-                                    text: modelData
-                                    font.family: Appearance.font.family.mono
-                                    font.pointSize: Appearance.font.size.smaller
-                                    color: Signal.palette.ink
-                                    wrapMode: Text.Wrap
+                                    placeholderText: qsTr("kitty or ^kitty$")
+                                    text: root.rulePattern
+                                    onTextChanged: root.rulePattern = text
+                                    onAccepted: root.addRule()
                                 }
 
                                 TextButton {
-                                    text: qsTr("Remove")
+                                    text: root.ruleEffect === "float" ? qsTr("Effect: float") : qsTr("Effect: pin")
                                     type: TextButton.Tonal
-                                    onClicked: root.removeRule(root.ruleName(modelData))
+                                    onClicked: root.ruleEffect = root.ruleEffect === "float" ? "pin" : "float"
+                                }
+
+                                TextButton {
+                                    text: qsTr("Add rule")
+                                    type: TextButton.Filled
+                                    enabled: root.rulePattern.trim() !== ""
+                                    onClicked: root.addRule()
                                 }
                             }
-                        }
 
-                        StyledText {
-                            Layout.fillWidth: true
-                            visible: root.rules.length === 0
-                            text: qsTr("No user window rules.")
-                            font.pointSize: Appearance.font.size.smaller
-                            color: Signal.palette.inkMuted
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Appearance.spacing.small
-
-                            TextButton {
-                                text: root.ruleMatch === "class" ? qsTr("Match: class") : qsTr("Match: title")
-                                type: TextButton.Tonal
-                                onClicked: root.ruleMatch = root.ruleMatch === "class" ? "title" : "class"
-                            }
-
-                            StyledTextField {
+                            StyledText {
                                 Layout.fillWidth: true
-                                placeholderText: qsTr("kitty or ^kitty$")
-                                text: root.rulePattern
-                                onTextChanged: root.rulePattern = text
-                                onAccepted: root.addRule()
+                                visible: root.rulesText !== ""
+                                text: root.rulesText
+                                font.pointSize: Appearance.font.size.smaller
+                                color: Signal.palette.inkMuted
+                                wrapMode: Text.Wrap
                             }
 
-                            TextButton {
-                                text: root.ruleEffect === "float" ? qsTr("Effect: float") : qsTr("Effect: pin")
-                                type: TextButton.Tonal
-                                onClicked: root.ruleEffect = root.ruleEffect === "float" ? "pin" : "float"
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Rules are stored in your window-rules overlay and take effect on Hyprland config reload (Super+Shift+R) or restart; already-open windows are unaffected. Geometry and focus apply live and are restored at login.")
+                                font.pointSize: Appearance.font.size.smaller
+                                color: Signal.palette.inkMuted
+                                wrapMode: Text.Wrap
                             }
-
-                            TextButton {
-                                text: qsTr("Add rule")
-                                type: TextButton.Filled
-                                enabled: root.rulePattern.trim() !== ""
-                                onClicked: root.addRule()
-                            }
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            visible: root.rulesText !== ""
-                            text: root.rulesText
-                            font.pointSize: Appearance.font.size.smaller
-                            color: Signal.palette.inkMuted
-                            wrapMode: Text.Wrap
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: qsTr("Rules are stored in your window-rules overlay and take effect on Hyprland config reload (Super+Shift+R) or restart; already-open windows are unaffected. Geometry and focus apply live and are restored at login.")
-                            font.pointSize: Appearance.font.size.smaller
-                            color: Signal.palette.inkMuted
-                            wrapMode: Text.Wrap
                         }
                     }
                 }

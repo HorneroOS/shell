@@ -20,12 +20,22 @@ Rectangle {
     readonly property bool live: root.tone === "live"
     readonly property color inkColor: root.live ? Theme.palette.onSignal : root.tone === "signal" ? Theme.palette.onSignalWell : root.tone === "cue" ? Theme.palette.onCueWell : root.tone === "phosphor" ? Theme.palette.onPhosphorWell : root.tone === "alert" ? Theme.palette.onAlertWell : Theme.palette.inkMuted
 
+    readonly property int baseRadius: Theme.personalityMeta?.chipRadius ?? Theme.rounding.small
+
     implicitWidth: row.implicitWidth + Theme.padding.smaller * 2
     implicitHeight: Math.max(18, row.implicitHeight + Theme.padding.small)
-    radius: Theme.rounding.small
+    radius: (Theme.personalityMeta?.cozyChips === true) ? Math.round(root.baseRadius * 1.4) : root.baseRadius
     color: root.live ? Theme.palette.signal : root.tone === "signal" ? Theme.palette.signalWell : root.tone === "cue" ? Theme.palette.cueWell : root.tone === "phosphor" ? Theme.palette.phosphorWell : root.tone === "alert" ? Theme.palette.alertWell : Theme.palette.raised
-    border.width: root.tone === "neutral" ? 1 : 0
-    border.color: Theme.palette.rule
+    border.width: root.tone === "neutral" ? (Theme.personalityMeta?.borderWidth ?? 1) : 0
+    border.color: Theme.personalityMeta?.borderColor ?? Theme.palette.rule
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.effectiveDuration(120)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.anim.curves.standard
+        }
+    }
 
     Accessible.role: Accessible.StaticText
     Accessible.name: root.text

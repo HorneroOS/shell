@@ -343,73 +343,80 @@ Item {
                     }
                 }
 
-                ChannelPanel {
-                    title: qsTr("Dependencies & recovery")
-                    readoutAvailable: root.snapshotBackend !== "none"
-                    readout: root.snapshotBackend === "none" ? "" : root.snapshotBackend
+                AdvancedDisclosure {
+                    title: qsTr("Advanced dependencies & recovery")
+                    summary: qsTr("System dependency checks, configuration snapshots, and backup schedule")
+                    session: root.session
+                    sectionId: "dependencies-recovery"
 
-                    SettingRow {
-                        visible: root.snapshotBackend === "none"
-                        label: qsTr("Update rollback is unavailable")
-                        description: qsTr("No snapshot backend is recorded for this system.")
-                    }
+                    ChannelPanel {
+                        title: qsTr("Dependencies & recovery")
+                        readoutAvailable: root.snapshotBackend !== "none"
+                        readout: root.snapshotBackend === "none" ? "" : root.snapshotBackend
 
-                    SettingRow {
-                        label: qsTr("Restore a config snapshot")
-                        description: qsTr("Restoring first creates a safety snapshot.")
+                        SettingRow {
+                            visible: root.snapshotBackend === "none"
+                            label: qsTr("Update rollback is unavailable")
+                            description: qsTr("No snapshot backend is recorded for this system.")
+                        }
 
-                        below: [
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: Appearance.spacing.small
+                        SettingRow {
+                            label: qsTr("Restore a config snapshot")
+                            description: qsTr("Restoring first creates a safety snapshot.")
 
-                                Well {
+                            below: [
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    implicitHeight: snapshotInput.implicitHeight + Appearance.padding.small * 2
-                                    outline: snapshotInput.activeFocus ? Signal.palette.focus : Signal.palette.rule
+                                    spacing: Appearance.spacing.small
 
-                                    StyledTextField {
-                                        id: snapshotInput
+                                    Well {
+                                        Layout.fillWidth: true
+                                        implicitHeight: snapshotInput.implicitHeight + Appearance.padding.small * 2
+                                        outline: snapshotInput.activeFocus ? Signal.palette.focus : Signal.palette.rule
 
-                                        anchors.fill: parent
-                                        anchors.margins: Appearance.padding.small
-                                        placeholderText: qsTr("Snapshot id to restore")
-                                        text: root.snapshotIdField
-                                        onTextChanged: root.snapshotIdField = text
+                                        StyledTextField {
+                                            id: snapshotInput
+
+                                            anchors.fill: parent
+                                            anchors.margins: Appearance.padding.small
+                                            placeholderText: qsTr("Snapshot id to restore")
+                                            text: root.snapshotIdField
+                                            onTextChanged: root.snapshotIdField = text
+                                        }
+                                    }
+
+                                    TextButton {
+                                        text: root.armedAction === "snapshot-restore" ? qsTr("Click again to restore") : qsTr("Restore snapshot")
+                                        type: root.armedAction === "snapshot-restore" ? TextButton.Filled : TextButton.Tonal
+                                        enabled: !root.busy && root.snapshotIdField.trim() !== ""
+                                        onClicked: root.runMutating("snapshot-restore", ["horneroctl", "config", "snapshot", "restore", root.snapshotIdField.trim(), "--yes"])
                                     }
                                 }
-
-                                TextButton {
-                                    text: root.armedAction === "snapshot-restore" ? qsTr("Click again to restore") : qsTr("Restore snapshot")
-                                    type: root.armedAction === "snapshot-restore" ? TextButton.Filled : TextButton.Tonal
-                                    enabled: !root.busy && root.snapshotIdField.trim() !== ""
-                                    onClicked: root.runMutating("snapshot-restore", ["horneroctl", "config", "snapshot", "restore", root.snapshotIdField.trim(), "--yes"])
-                                }
-                            }
-                        ]
+                            ]
+                        }
                     }
-                }
 
-                CtlCard {
-                    title: qsTr("Dependencies")
-                    description: qsTr("Core compositor dependencies. Installing missing ones asks for administrator approval outside this pane.")
-                    probeArgv: ["horneroctl", "--json", "package", "deps"]
-                    actionLabel: qsTr("Install missing")
-                    actionArgv: ["horneroctl", "--json", "package", "deps", "--install", "--yes"]
-                }
+                    CtlCard {
+                        title: qsTr("Dependencies")
+                        description: qsTr("Core compositor dependencies. Installing missing ones asks for administrator approval outside this pane.")
+                        probeArgv: ["horneroctl", "--json", "package", "deps"]
+                        actionLabel: qsTr("Install missing")
+                        actionArgv: ["horneroctl", "--json", "package", "deps", "--install", "--yes"]
+                    }
 
-                CtlCard {
-                    title: qsTr("Config snapshots")
-                    description: qsTr("Snapshots archive Hornero configuration; restoring one first creates a safety snapshot. Restore a snapshot from the list by running: horneroctl config snapshot restore <id>")
-                    probeArgv: ["horneroctl", "--json", "config", "snapshot", "list"]
-                    actionLabel: qsTr("Create snapshot")
-                    actionArgv: ["horneroctl", "--json", "config", "snapshot", "create", "--yes"]
-                }
+                    CtlCard {
+                        title: qsTr("Config snapshots")
+                        description: qsTr("Snapshots archive Hornero configuration; restoring one first creates a safety snapshot. Restore a snapshot from the list by running: horneroctl config snapshot restore <id>")
+                        probeArgv: ["horneroctl", "--json", "config", "snapshot", "list"]
+                        actionLabel: qsTr("Create snapshot")
+                        actionArgv: ["horneroctl", "--json", "config", "snapshot", "create", "--yes"]
+                    }
 
-                CtlCard {
-                    title: qsTr("Backup schedule")
-                    description: qsTr("Automatic backups are a documented recipe, never installed from here.")
-                    probeArgv: ["horneroctl", "--json", "backup", "schedule"]
+                    CtlCard {
+                        title: qsTr("Backup schedule")
+                        description: qsTr("Automatic backups are a documented recipe, never installed from here.")
+                        probeArgv: ["horneroctl", "--json", "backup", "schedule"]
+                    }
                 }
 
                 // ── Last action result ───────────────────────────────────

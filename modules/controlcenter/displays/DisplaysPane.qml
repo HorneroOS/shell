@@ -1217,7 +1217,7 @@ Item {
                     ok = false;
             } catch (e) {
                 ok = false;
-                root.actionText = qsTr("The arrangement command did not answer. Check: horneroctl hypr monitors status");
+                root.actionText = qsTr("The arrangement command did not answer.");
             }
             const snap = root.arrangeSnap;
             if (!ok) {
@@ -1726,9 +1726,7 @@ Item {
 
                     SettingRow {
                         label: qsTr("Arrange displays")
-                        description: Compositor.isNiri
-                            ? qsTr("Applied via niri msg output with 15 s Safe Apply confirmation (mirroring unsupported on Niri).")
-                            : qsTr("Applied through horneroctl (Hyprland) with 15 s Safe Apply confirmation.")
+                        description: qsTr("Apply a multi-display layout with 15 s Safe Apply confirmation.")
 
                         below: [
                             Flow {
@@ -1914,239 +1912,6 @@ Item {
                         ]
                     }
 
-                    // Grouped & deduplicated resolutions + refresh rates (full list, no truncation)
-                    SettingRow {
-                        visible: root.selectedOutput !== null && (root.selectedModeGroups.resolutions?.length ?? 0) > 0
-                        label: qsTr("Modes · %1").arg(root.selectedOutput?.name ?? "")
-                        description: qsTr("All supported compositor resolutions and refresh rates for the selected display.")
-
-                        below: [
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: Appearance.spacing.small
-
-                                Flow {
-                                    Layout.fillWidth: true
-                                    spacing: Appearance.spacing.small
-
-                                    Repeater {
-                                        model: root.selectedModeGroups.resolutions ?? []
-
-                                        delegate: TextButton {
-                                            required property var modelData
-                                            readonly property bool currentGroup: modelData.key === root.activeModeResKey
-
-                                            text: modelData.active ? qsTr("%1 (active)").arg(modelData.label) : modelData.label
-                                            type: modelData.active ? TextButton.Filled : (currentGroup ? TextButton.Filled : TextButton.Tonal)
-                                            onClicked: {
-                                                root._selectedModeResKey = modelData.key;
-                                                const rates = modelData.rates ?? [];
-                                                if (rates.length > 0 && root.selectedOutput && !modelData.active) {
-                                                    const chosen = rates[0];
-                                                    root.applyOutputConfig(root.selectedOutput.name, {
-                                                        width: modelData.width,
-                                                        height: modelData.height,
-                                                        hz: chosen.hz,
-                                                        exactMode: chosen.modeStr
-                                                    }, qsTr("%1 mode %2").arg(root.selectedOutput.name).arg(chosen.modeStr));
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Flow {
-                                    Layout.fillWidth: true
-                                    visible: root.activeModeRates.length > 0
-                                    spacing: Appearance.spacing.small
-
-                                    Repeater {
-                                        model: root.activeModeRates
-
-                                        delegate: TextButton {
-                                            required property var modelData
-
-                                            text: modelData.active ? qsTr("%1 (active)").arg(modelData.label) : modelData.label
-                                            type: modelData.active ? TextButton.Filled : TextButton.Tonal
-                                            onClicked: {
-                                                const resGroup = (root.selectedModeGroups.resolutions ?? []).find(g => g.key === root.activeModeResKey);
-                                                if (resGroup && root.selectedOutput) {
-                                                    root.applyOutputConfig(root.selectedOutput.name, {
-                                                        width: resGroup.width,
-                                                        height: resGroup.height,
-                                                        hz: modelData.hz,
-                                                        exactMode: modelData.modeStr
-                                                    }, qsTr("%1 mode %2").arg(root.selectedOutput.name).arg(modelData.modeStr));
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        ]
-                    }
-
-                    // DSP-01: Capability-gated Variable Refresh Rate (VRR)
-                    SettingRow {
-                        visible: root.selectedOutput !== null && !root.selectedOutput.disabled && (Compositor.isHyprland || Compositor.isNiri || Compositor.supports("outputManagement"))
-                        label: qsTr("Variable refresh rate (VRR) · %1").arg(root.selectedOutput?.name ?? "")
-                        description: root.selectedOutput?.vrrSupported
-                            ? qsTr("Adaptive sync mode routed through 15 s Safe Apply.")
-                            : qsTr("Unavailable — this output does not report VRR support.")
-
-                        SegmentedControl {
-                            visible: root.selectedOutput?.vrrSupported === true && Compositor.isHyprland
-                            accessibleName: qsTr("Hyprland VRR mode")
-                            model: [qsTr("Off"), qsTr("On"), qsTr("Fullscreen")]
-                            currentIndex: Math.max(0, Math.min(2, Number(root.selectedOutput?.vrrMode ?? 0)))
-                            onActivated: index => {
-                                if (root.selectedOutput) {
-                                    const labels = [qsTr("Off"), qsTr("On"), qsTr("Fullscreen")];
-                                    root.applyOutputConfig(root.selectedOutput.name, { vrrMode: index }, qsTr("%1 VRR %2").arg(root.selectedOutput.name).arg(labels[index]));
-                                }
-                            }
-                        }
-
-                        SegmentedControl {
-                            visible: root.selectedOutput?.vrrSupported === true && Compositor.isNiri
-                            accessibleName: qsTr("Niri VRR mode")
-                            model: [qsTr("Off"), qsTr("On"), qsTr("On-demand")]
-                            currentIndex: {
-                                const m = String(root.selectedOutput?.vrrMode ?? "off");
-                                return m === "on-demand" ? 2 : (m === "on" ? 1 : 0);
-                            }
-                            onActivated: index => {
-                                if (root.selectedOutput) {
-                                    const modes = ["off", "on", "on-demand"];
-                                    root.applyOutputConfig(root.selectedOutput.name, { vrrMode: modes[index] }, qsTr("%1 VRR %2").arg(root.selectedOutput.name).arg(modes[index]));
-                                }
-                            }
-                        }
-
-                        StyledText {
-                            visible: root.selectedOutput?.vrrSupported !== true
-                            mono: true
-                            text: qsTr("Unavailable")
-                            color: Signal.palette.inkMuted
-                        }
-                    }
-
-                    // DSP-01: Capability-gated HDR / 10-bit & SDR tuning
-                    SettingRow {
-                        visible: root.selectedOutput !== null && !root.selectedOutput.disabled && (Compositor.isHyprland || Compositor.isNiri || Compositor.supports("outputManagement"))
-                        label: qsTr("HDR & 10-bit color · %1").arg(root.selectedOutput?.name ?? "")
-                        description: {
-                            if (root.selectedOutput?.hdrSupported)
-                                return qsTr("Wide dynamic range and 10-bit pixel format routed through 15 s Safe Apply.");
-                            if (Compositor.isNiri)
-                                return qsTr("HDR unavailable on this Niri session");
-                            return qsTr("HDR unavailable on this output or compositor version.");
-                        }
-
-                        StyledText {
-                            visible: root.selectedOutput?.hdrSupported !== true
-                            mono: true
-                            text: qsTr("Unavailable")
-                            color: Signal.palette.inkMuted
-                        }
-
-                        below: [
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                visible: root.selectedOutput?.hdrSupported === true
-                                spacing: Appearance.spacing.small
-
-                                Flow {
-                                    Layout.fillWidth: true
-                                    spacing: Appearance.spacing.small
-
-                                    TextButton {
-                                        text: root.selectedOutput?.tenBit ? qsTr("10-bit: On") : qsTr("10-bit: Off")
-                                        type: root.selectedOutput?.tenBit ? TextButton.Filled : TextButton.Tonal
-                                        onClicked: {
-                                            if (root.selectedOutput) {
-                                                const next10 = !root.selectedOutput.tenBit;
-                                                root.applyOutputConfig(root.selectedOutput.name, { tenBit: next10 }, qsTr("%1 10-bit %2").arg(root.selectedOutput.name).arg(next10 ? qsTr("on") : qsTr("off")));
-                                            }
-                                        }
-                                    }
-
-                                    TextButton {
-                                        text: root.selectedOutput?.hdr ? qsTr("HDR: On") : qsTr("HDR: Off")
-                                        type: root.selectedOutput?.hdr ? TextButton.Filled : TextButton.Tonal
-                                        onClicked: {
-                                            if (root.selectedOutput) {
-                                                const nextHdr = !root.selectedOutput.hdr;
-                                                root.applyOutputConfig(root.selectedOutput.name, {
-                                                    colorManagementPreset: nextHdr ? "hdr" : "srgb",
-                                                    tenBit: nextHdr ? true : root.selectedOutput.tenBit
-                                                }, qsTr("%1 HDR %2").arg(root.selectedOutput.name).arg(nextHdr ? qsTr("on") : qsTr("off")));
-                                            }
-                                        }
-                                    }
-                                }
-
-                                SliderInput {
-                                    Layout.fillWidth: true
-                                    visible: root.selectedOutput?.hdr === true
-                                    label: qsTr("SDR brightness")
-                                    value: root.selectedOutput?.sdrBrightness ?? 1.0
-                                    from: 0.5
-                                    to: 2.0
-                                    stepSize: 0.05
-                                    decimals: 2
-                                    suffix: "×"
-                                    validator: DoubleValidator {
-                                        bottom: 0.5
-                                        top: 2.0
-                                        decimals: 2
-                                    }
-                                    onValueModified: newValue => {
-                                        if (root.selectedOutput) {
-                                            sdrTimer.targetOutput = root.selectedOutput.name;
-                                            sdrTimer.pendingPatch = {
-                                                sdrBrightness: newValue,
-                                                colorManagementPreset: root.selectedOutput.colorManagementPreset || "hdr",
-                                                tenBit: true
-                                            };
-                                            sdrTimer.summary = qsTr("%1 SDR brightness %2×").arg(root.selectedOutput.name).arg(newValue.toFixed(2));
-                                            sdrTimer.restart();
-                                        }
-                                    }
-                                }
-
-                                SliderInput {
-                                    Layout.fillWidth: true
-                                    visible: root.selectedOutput?.hdr === true
-                                    label: qsTr("SDR saturation")
-                                    value: root.selectedOutput?.sdrSaturation ?? 1.0
-                                    from: 0.5
-                                    to: 2.0
-                                    stepSize: 0.05
-                                    decimals: 2
-                                    suffix: "×"
-                                    validator: DoubleValidator {
-                                        bottom: 0.5
-                                        top: 2.0
-                                        decimals: 2
-                                    }
-                                    onValueModified: newValue => {
-                                        if (root.selectedOutput) {
-                                            sdrTimer.targetOutput = root.selectedOutput.name;
-                                            sdrTimer.pendingPatch = {
-                                                sdrSaturation: newValue,
-                                                colorManagementPreset: root.selectedOutput.colorManagementPreset || "hdr",
-                                                tenBit: true
-                                            };
-                                            sdrTimer.summary = qsTr("%1 SDR saturation %2×").arg(root.selectedOutput.name).arg(newValue.toFixed(2));
-                                            sdrTimer.restart();
-                                        }
-                                    }
-                                }
-                            }
-                        ]
-                    }
-
                     SettingRow {
                         visible: root.visualOutputs.length === 0
                         label: qsTr("No displays reported")
@@ -2170,7 +1935,7 @@ Item {
                     SettingRow {
                         label: qsTr("Backlight")
                         description: root.brightnessAvailable
-                            ? qsTr("%1 (Global system backlight via horneroctl; per-monitor DDC/CI is not used here.)").arg(root.brightnessText)
+                            ? qsTr("Adjusts your built-in display backlight.")
                             : root.brightnessText
 
                         below: [
@@ -2198,56 +1963,304 @@ Item {
                     }
                 }
 
-                ChannelPanel {
-                    title: qsTr("Compositor")
-                    readoutAvailable: root.layoutCurrent !== ""
-                    readout: root.layoutCurrent
+                AdvancedDisclosure {
+                    title: qsTr("Advanced display modes, VRR, HDR & tiling")
+                    summary: qsTr("Per-output refresh rates, variable refresh rate, HDR colour, and compositor layout")
+                    session: root.session
+                    sectionId: "compositor-layout"
+                    matchSections: ["displays-advanced"]
 
-                    SettingRow {
-                        visible: root.layoutCurrent === ""
-                        label: qsTr("Unavailable on this session")
-                        description: qsTr("Layout and animation controls need the Hyprland backend; nothing is faked.")
+                    ChannelPanel {
+                        visible: root.selectedOutput !== null
+                        title: qsTr("Per-output modes, VRR & HDR")
+                        readoutAvailable: root.selectedOutput !== null
+                        readout: root.selectedOutput?.name ?? ""
+
+                        // Grouped & deduplicated resolutions + refresh rates (full list, no truncation)
+                        SettingRow {
+                            visible: root.selectedOutput !== null && (root.selectedModeGroups.resolutions?.length ?? 0) > 0
+                            label: qsTr("Modes · %1").arg(root.selectedOutput?.name ?? "")
+                            description: qsTr("All supported compositor resolutions and refresh rates for the selected display.")
+
+                            below: [
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small
+
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: Appearance.spacing.small
+
+                                        Repeater {
+                                            model: root.selectedModeGroups.resolutions ?? []
+
+                                            delegate: TextButton {
+                                                required property var modelData
+                                                readonly property bool currentGroup: modelData.key === root.activeModeResKey
+
+                                                text: modelData.active ? qsTr("%1 (active)").arg(modelData.label) : modelData.label
+                                                type: modelData.active ? TextButton.Filled : (currentGroup ? TextButton.Filled : TextButton.Tonal)
+                                                onClicked: {
+                                                    root._selectedModeResKey = modelData.key;
+                                                    const rates = modelData.rates ?? [];
+                                                    if (rates.length > 0 && root.selectedOutput && !modelData.active) {
+                                                        const chosen = rates[0];
+                                                        root.applyOutputConfig(root.selectedOutput.name, {
+                                                            width: modelData.width,
+                                                            height: modelData.height,
+                                                            hz: chosen.hz,
+                                                            exactMode: chosen.modeStr
+                                                        }, qsTr("%1 mode %2").arg(root.selectedOutput.name).arg(chosen.modeStr));
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        visible: root.activeModeRates.length > 0
+                                        spacing: Appearance.spacing.small
+
+                                        Repeater {
+                                            model: root.activeModeRates
+
+                                            delegate: TextButton {
+                                                required property var modelData
+
+                                                text: modelData.active ? qsTr("%1 (active)").arg(modelData.label) : modelData.label
+                                                type: modelData.active ? TextButton.Filled : TextButton.Tonal
+                                                onClicked: {
+                                                    const resGroup = (root.selectedModeGroups.resolutions ?? []).find(g => g.key === root.activeModeResKey);
+                                                    if (resGroup && root.selectedOutput) {
+                                                        root.applyOutputConfig(root.selectedOutput.name, {
+                                                            width: resGroup.width,
+                                                            height: resGroup.height,
+                                                            hz: modelData.hz,
+                                                            exactMode: modelData.modeStr
+                                                        }, qsTr("%1 mode %2").arg(root.selectedOutput.name).arg(modelData.modeStr));
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+
+                        // DSP-01: Capability-gated Variable Refresh Rate (VRR)
+                        SettingRow {
+                            visible: root.selectedOutput !== null && !root.selectedOutput.disabled && (Compositor.isHyprland || Compositor.isNiri || Compositor.supports("outputManagement"))
+                            label: qsTr("Variable refresh rate (VRR) · %1").arg(root.selectedOutput?.name ?? "")
+                            description: root.selectedOutput?.vrrSupported
+                                ? qsTr("Adaptive sync mode routed through 15 s Safe Apply.")
+                                : qsTr("Unavailable — this output does not report VRR support.")
+
+                            SegmentedControl {
+                                visible: root.selectedOutput?.vrrSupported === true && Compositor.isHyprland
+                                accessibleName: qsTr("Hyprland VRR mode")
+                                model: [qsTr("Off"), qsTr("On"), qsTr("Fullscreen")]
+                                currentIndex: Math.max(0, Math.min(2, Number(root.selectedOutput?.vrrMode ?? 0)))
+                                onActivated: index => {
+                                    if (root.selectedOutput) {
+                                        const labels = [qsTr("Off"), qsTr("On"), qsTr("Fullscreen")];
+                                        root.applyOutputConfig(root.selectedOutput.name, { vrrMode: index }, qsTr("%1 VRR %2").arg(root.selectedOutput.name).arg(labels[index]));
+                                    }
+                                }
+                            }
+
+                            SegmentedControl {
+                                visible: root.selectedOutput?.vrrSupported === true && Compositor.isNiri
+                                accessibleName: qsTr("Niri VRR mode")
+                                model: [qsTr("Off"), qsTr("On"), qsTr("On-demand")]
+                                currentIndex: {
+                                    const m = String(root.selectedOutput?.vrrMode ?? "off");
+                                    return m === "on-demand" ? 2 : (m === "on" ? 1 : 0);
+                                }
+                                onActivated: index => {
+                                    if (root.selectedOutput) {
+                                        const modes = ["off", "on", "on-demand"];
+                                        root.applyOutputConfig(root.selectedOutput.name, { vrrMode: modes[index] }, qsTr("%1 VRR %2").arg(root.selectedOutput.name).arg(modes[index]));
+                                    }
+                                }
+                            }
+
+                            StyledText {
+                                visible: root.selectedOutput?.vrrSupported !== true
+                                mono: true
+                                text: qsTr("Unavailable")
+                                color: Signal.palette.inkMuted
+                            }
+                        }
+
+                        // DSP-01: Capability-gated HDR / 10-bit & SDR tuning
+                        SettingRow {
+                            visible: root.selectedOutput !== null && !root.selectedOutput.disabled && (Compositor.isHyprland || Compositor.isNiri || Compositor.supports("outputManagement"))
+                            label: qsTr("HDR & 10-bit color · %1").arg(root.selectedOutput?.name ?? "")
+                            description: {
+                                if (root.selectedOutput?.hdrSupported)
+                                    return qsTr("Wide dynamic range and 10-bit pixel format routed through 15 s Safe Apply.");
+                                if (Compositor.isNiri)
+                                    return qsTr("HDR unavailable on this Niri session");
+                                return qsTr("HDR unavailable on this output or compositor version.");
+                            }
+
+                            StyledText {
+                                visible: root.selectedOutput?.hdrSupported !== true
+                                mono: true
+                                text: qsTr("Unavailable")
+                                color: Signal.palette.inkMuted
+                            }
+
+                            below: [
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    visible: root.selectedOutput?.hdrSupported === true
+                                    spacing: Appearance.spacing.small
+
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: Appearance.spacing.small
+
+                                        TextButton {
+                                            text: root.selectedOutput?.tenBit ? qsTr("10-bit: On") : qsTr("10-bit: Off")
+                                            type: root.selectedOutput?.tenBit ? TextButton.Filled : TextButton.Tonal
+                                            onClicked: {
+                                                if (root.selectedOutput) {
+                                                    const next10 = !root.selectedOutput.tenBit;
+                                                    root.applyOutputConfig(root.selectedOutput.name, { tenBit: next10 }, qsTr("%1 10-bit %2").arg(root.selectedOutput.name).arg(next10 ? qsTr("on") : qsTr("off")));
+                                                }
+                                            }
+                                        }
+
+                                        TextButton {
+                                            text: root.selectedOutput?.hdr ? qsTr("HDR: On") : qsTr("HDR: Off")
+                                            type: root.selectedOutput?.hdr ? TextButton.Filled : TextButton.Tonal
+                                            onClicked: {
+                                                if (root.selectedOutput) {
+                                                    const nextHdr = !root.selectedOutput.hdr;
+                                                    root.applyOutputConfig(root.selectedOutput.name, {
+                                                        colorManagementPreset: nextHdr ? "hdr" : "srgb",
+                                                        tenBit: nextHdr ? true : root.selectedOutput.tenBit
+                                                    }, qsTr("%1 HDR %2").arg(root.selectedOutput.name).arg(nextHdr ? qsTr("on") : qsTr("off")));
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    SliderInput {
+                                        Layout.fillWidth: true
+                                        visible: root.selectedOutput?.hdr === true
+                                        label: qsTr("SDR brightness")
+                                        value: root.selectedOutput?.sdrBrightness ?? 1.0
+                                        from: 0.5
+                                        to: 2.0
+                                        stepSize: 0.05
+                                        decimals: 2
+                                        suffix: "×"
+                                        validator: DoubleValidator {
+                                            bottom: 0.5
+                                            top: 2.0
+                                            decimals: 2
+                                        }
+                                        onValueModified: newValue => {
+                                            if (root.selectedOutput) {
+                                                sdrTimer.targetOutput = root.selectedOutput.name;
+                                                sdrTimer.pendingPatch = {
+                                                    sdrBrightness: newValue,
+                                                    colorManagementPreset: root.selectedOutput.colorManagementPreset || "hdr",
+                                                    tenBit: true
+                                                };
+                                                sdrTimer.summary = qsTr("%1 SDR brightness %2×").arg(root.selectedOutput.name).arg(newValue.toFixed(2));
+                                                sdrTimer.restart();
+                                            }
+                                        }
+                                    }
+
+                                    SliderInput {
+                                        Layout.fillWidth: true
+                                        visible: root.selectedOutput?.hdr === true
+                                        label: qsTr("SDR saturation")
+                                        value: root.selectedOutput?.sdrSaturation ?? 1.0
+                                        from: 0.5
+                                        to: 2.0
+                                        stepSize: 0.05
+                                        decimals: 2
+                                        suffix: "×"
+                                        validator: DoubleValidator {
+                                            bottom: 0.5
+                                            top: 2.0
+                                            decimals: 2
+                                        }
+                                        onValueModified: newValue => {
+                                            if (root.selectedOutput) {
+                                                sdrTimer.targetOutput = root.selectedOutput.name;
+                                                sdrTimer.pendingPatch = {
+                                                    sdrSaturation: newValue,
+                                                    colorManagementPreset: root.selectedOutput.colorManagementPreset || "hdr",
+                                                    tenBit: true
+                                                };
+                                                sdrTimer.summary = qsTr("%1 SDR saturation %2×").arg(root.selectedOutput.name).arg(newValue.toFixed(2));
+                                                sdrTimer.restart();
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
                     }
 
-                    SettingRow {
-                        visible: root.layoutCurrent !== ""
-                        label: qsTr("Layout")
+                    ChannelPanel {
+                        title: qsTr("Compositor")
+                        readoutAvailable: root.layoutCurrent !== ""
+                        readout: root.layoutCurrent
 
-                        SegmentedControl {
-                            accessibleName: qsTr("Compositor layout")
-                            model: ["scrolling", "dwindle", "master"]
-                            currentIndex: Math.max(0, model.indexOf(root.layoutCurrent))
-                            onActivated: index => root.applyLayout(model[index])
+                        SettingRow {
+                            visible: root.layoutCurrent === ""
+                            label: qsTr("Unavailable on this session")
+                            description: qsTr("Layout and animation controls need the Hyprland backend; nothing is faked.")
                         }
 
-                        TextButton {
-                            text: qsTr("Restore")
-                            type: TextButton.Text
-                            onClicked: root.restoreCompositor("layout")
+                        SettingRow {
+                            visible: root.layoutCurrent !== ""
+                            label: qsTr("Layout")
+
+                            SegmentedControl {
+                                accessibleName: qsTr("Compositor layout")
+                                model: ["scrolling", "dwindle", "master"]
+                                currentIndex: Math.max(0, model.indexOf(root.layoutCurrent))
+                                onActivated: index => root.applyLayout(model[index])
+                            }
+
+                            TextButton {
+                                text: qsTr("Restore")
+                                type: TextButton.Text
+                                onClicked: root.restoreCompositor("layout")
+                            }
                         }
-                    }
 
-                    SettingRow {
-                        visible: root.layoutCurrent !== "" && root.animProfiles.length > 0
-                        label: qsTr("Animation profile")
+                        SettingRow {
+                            visible: root.layoutCurrent !== "" && root.animProfiles.length > 0
+                            label: qsTr("Animation profile")
 
-                        SegmentedControl {
-                            accessibleName: qsTr("Animation profile")
-                            model: root.animProfiles
-                            currentIndex: Math.max(0, root.animProfiles.indexOf(root.animCurrent))
-                            onActivated: index => root.applyAnimProfile(root.animProfiles[index])
+                            SegmentedControl {
+                                accessibleName: qsTr("Animation profile")
+                                model: root.animProfiles
+                                currentIndex: Math.max(0, root.animProfiles.indexOf(root.animCurrent))
+                                onActivated: index => root.applyAnimProfile(root.animProfiles[index])
+                            }
+
+                            TextButton {
+                                text: qsTr("Restore")
+                                type: TextButton.Text
+                                onClicked: root.restoreCompositor("animations")
+                            }
                         }
 
-                        TextButton {
-                            text: qsTr("Restore")
-                            type: TextButton.Text
-                            onClicked: root.restoreCompositor("animations")
+                        SettingRow {
+                            visible: root.layoutCurrent !== "" && root.compositorText !== ""
+                            label: root.compositorText
                         }
-                    }
-
-                    SettingRow {
-                        visible: root.layoutCurrent !== "" && root.compositorText !== ""
-                        label: root.compositorText
                     }
                 }
             }

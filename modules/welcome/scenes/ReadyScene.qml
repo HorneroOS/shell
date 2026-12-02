@@ -6,21 +6,44 @@ import qs.components.controls
 import qs.modules.companion
 import qs.modules.welcome
 import qs.modules.welcome as WelcomeModule
+import qs.modules.welcome.components
 import qs.services
 import qs.config
 import QtQuick
 import QtQuick.Layouts
 
 // Scene 09 — Ready ("You're Ready to Fly"):
-// Honest summary of what the user actually configured during First Flight,
-// subtle Javi farewell, and primary "Enter my desktop" CTA that never blocks
-// on background app/extension installs.
+// Honest summary of what the user actually configured during First Flight
+// (Personality, Theme, Layout, Experience Mode, Workspace Face, Companion,
+// Tutorials, Apps), subtle Javi farewell, and primary "Enter my desktop" CTA.
 Item {
     id: root
 
     property bool windowActive: true
 
+    function personalityLabel(pid: string): string {
+        switch (pid) {
+        case "signal":
+            return qsTr("Signal (Instrument)");
+        case "kawaii":
+            return qsTr("Kawaii (Playful)");
+        case "quiet":
+            return qsTr("Quiet (Minimal)");
+        case "neo":
+            return qsTr("Neo (Cyber)");
+        case "arcade":
+            return qsTr("Arcade (Retro)");
+        default:
+            return qsTr("Cozy (Cozy + Signal)");
+        }
+    }
+
     readonly property var summaryRows: [
+        {
+            label: qsTr("Visual Personality"),
+            value: root.personalityLabel(Appearance.personality.id),
+            icon: "sparkles"
+        },
         {
             label: qsTr("Theme"),
             value: Config.appearance.highContrast ? qsTr("High Contrast") : (Signal.themeId || Config.appearance.theme),
@@ -35,6 +58,11 @@ Item {
             label: qsTr("Experience Mode"),
             value: Experience.label,
             icon: "wave-sine"
+        },
+        {
+            label: qsTr("Workspace Face"),
+            value: Config.bar.workspaces.face !== "" ? Config.bar.workspaces.face : Appearance.personality.suggestedWorkspaceFace,
+            icon: "layout-grid"
         },
         {
             label: qsTr("Javi Companion"),
@@ -100,9 +128,9 @@ Item {
         StyledRect {
             Layout.fillWidth: true
             implicitHeight: grid.implicitHeight + Appearance.padding.large * 2
-            radius: Appearance.rounding.normal
+            radius: Appearance.personality.effectiveRounding.normal
             color: Signal.palette.panel
-            border.width: 1
+            border.width: Appearance.personality.borderWidth
             border.color: Signal.palette.rule
 
             GridLayout {
@@ -149,6 +177,10 @@ Item {
                     }
                 }
             }
+        }
+
+        PreviewTxBar {
+            Layout.fillWidth: true
         }
 
         // Primary exit CTA + secondary exploration doors

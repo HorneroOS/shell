@@ -68,6 +68,38 @@ QtObject {
     readonly property var padding: Appearance.padding
     readonly property var anim: Appearance.anim
 
+    // Visual Personality (R1.3): orthogonal presentation layer over
+    // Signal.palette and Experience mode. Falls back safely when run under
+    // test harnesses that stub Appearance without a personality descriptor.
+    readonly property string personality: {
+        const raw = Appearance.personality?.id ?? Config.appearance?.personality ?? "cozy";
+        return ["cozy", "signal", "kawaii", "quiet", "neo", "arcade"].includes(raw) ? raw : "cozy";
+    }
+    readonly property var personalityMeta: {
+        const id = root.personality;
+        const p = Appearance.personality;
+        const bias = p?.roundingBias ?? (id === "signal" ? 1.0 : id === "kawaii" ? 1.6 : id === "quiet" ? 1.15 : id === "neo" ? 0.75 : id === "arcade" ? 0.5 : 1.25);
+        const chipRadius = p?.effectiveRounding?.small ?? Math.max(0, Math.round(root.rounding.small * bias));
+        const cardRadius = p?.effectiveRounding?.normal ?? Math.max(0, Math.round(root.rounding.normal * bias));
+        const borderWidth = root.highContrast ? 1 : (p?.borderWidth ?? (id === "arcade" ? 2 : 1));
+        const borderColor = (root.highContrast || id === "neo" || id === "arcade") ? root.palette.ruleStrong : root.palette.rule;
+        const accentWash = root.highContrast ? 0.0 : (id === "kawaii" ? 0.09 : id === "cozy" ? 0.06 : id === "arcade" ? 0.08 : id === "neo" ? 0.06 : id === "signal" ? 0.04 : 0.02);
+        const subtleGlow = (!root.highContrast && !root.light && root.animated)
+            ? (id === "arcade" ? 0.40 : id === "neo" ? 0.32 : id === "signal" ? 0.28 : id === "kawaii" ? 0.24 : id === "cozy" ? 0.18 : 0.08) * Math.min(1, ExperienceBridge.glowIntensity)
+            : 0.0;
+        const cozyChips = (id === "cozy" || id === "kawaii") && (Config.appearance?.cozyChips ?? true);
+        return {
+            "id": id,
+            "chipRadius": chipRadius,
+            "cardRadius": cardRadius,
+            "borderWidth": borderWidth,
+            "borderColor": borderColor,
+            "accentWash": accentWash,
+            "subtleGlow": subtleGlow,
+            "cozyChips": cozyChips
+        };
+    }
+
     // Experience mode (RFC §5a): focus | everyday | signal | gaming |
     // studio. Extensions read it to change density, never to fake data.
     readonly property string experience: ExperienceBridge.mode
@@ -128,4 +160,13 @@ QtObject {
             return 0;
         return root.spatial ? px : (px < 0 ? Math.max(px, -4) : Math.min(px, 4));
     }
+
+    // Unified motion alias for extensions.
+    readonly property var motion: ({
+        "durations": root.anim.durations,
+        "curves": root.anim.curves,
+        "effectiveDuration": ms => root.effectiveDuration(ms),
+        "effectiveTravel": px => root.effectiveTravel(px),
+        "reducedMotion": root.reducedMotion
+    })
 }

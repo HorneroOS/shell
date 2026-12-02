@@ -36,14 +36,9 @@ Singleton {
     property var _downloadHistory: []
     property var _uploadHistory: []
 
-    // Previous readings for calculating speed
-    property real _prevRxBytes: 0
-    property real _prevTxBytes: 0
+    // Previous per-interface readings: { [iface]: { rx, tx } }
+    property var _prevByIface: ({})
     property real _prevTimestamp: 0
-
-    // Initial readings for calculating totals
-    property real _initialRxBytes: 0
-    property real _initialTxBytes: 0
     property bool _initialized: false
 
     function formatBytes(bytes: real): var {
@@ -111,40 +106,123 @@ Singleton {
     }
 
     function parseNetDev(content: string): var {
-        const lines = content.split("\n");
-        let totalRx = 0;
-        let totalTx = 0;
+        const lines = String(content || "").split("\n");
+        const byIface = ({});
 
         for (let i = 2; i < lines.length; i++) {
             const line = lines[i].trim();
             if (!line)
                 continue;
 
-            const parts = line.split(/\s+/);
-            if (parts.length < 10)
+            const colonIdx = line.indexOf(":");
+            if (colonIdx <= 0)
                 continue;
 
-            const iface = parts[0].replace(":", "");
+            const iface = line.slice(0, colonIdx).trim();
             // Skip loopback interface
-            if (iface === "lo")
+            if (!iface || iface === "lo")
                 continue;
 
-            const rxBytes = parseFloat(parts[1]) || 0;
-            const txBytes = parseFloat(parts[9]) || 0;
+            const fields = line.slice(colonIdx + 1).trim().split(/\s+/);
+            if (fields.length < 9)
+                continue;
 
-            totalRx += rxBytes;
-            totalTx += txBytes;
+            const rxBytes = Number(fields[0]);
+            const txBytes = Number(fields[8]);
+            if (!isFinite(rxBytes) || rxBytes < 0 || !isFinite(txBytes) || txBytes < 0)
+                continue;
+
+            byIface[iface] = {
+                rx: rxBytes,
+                tx: txBytes
+            };
         }
 
-        return {
-            rx: totalRx,
-            tx: totalTx
-        };
+        return byIface;
+    }
+
+    function _counterDelta(prev: real, cur: real): real {
+        if (!isFinite(cur) || cur < 0)
+            return 0;
+        if (!isFinite(prev) || prev < 0)
+            return 0;
+        if (cur >= prev)
+            return cur - prev;
+        // Only treat a drop as a genuine 64-bit counter wrap when prev > 2^62 and cur < 2^60.
+        // Any other decrease on an existing interface is a counter reset (e.g. driver/link reset).
+        const twoPow62 = Math.pow(2, 62);
+        const twoPow60 = Math.pow(2, 60);
+        if (prev > twoPow62 && cur < twoPow60)
+            return (Math.pow(2, 64) - prev) + cur;
+        return cur;
+    }
+
+    function applySample(content: string, nowMs: real): void {
+        if (!content)
+            return;
+
+        const data = root.parseNetDev(content);
+        const now = (typeof nowMs === "number" && isFinite(nowMs)) ? nowMs : Date.now();
+
+        if (!root._initialized) {
+            root._prevByIface = data;
+            root._prevTimestamp = now;
+            root._initialized = true;
+            return;
+        }
+
+        let rxDeltaSum = 0;
+        let txDeltaSum = 0;
+        const ifaces = Object.keys(data);
+        for (let i = 0; i < ifaces.length; i++) {
+            const iface = ifaces[i];
+            const cur = data[iface];
+            // Newly hotplugged interface: baseline at delta = 0 so pre-existing boot counters do not spike.
+            if (!Object.prototype.hasOwnProperty.call(root._prevByIface, iface))
+                continue;
+            const prev = root._prevByIface[iface];
+            rxDeltaSum += root._counterDelta(prev.rx, cur.rx);
+            txDeltaSum += root._counterDelta(prev.tx, cur.tx);
+        }
+
+        root._downloadTotal += rxDeltaSum;
+        root._uploadTotal += txDeltaSum;
+
+        const timeDelta = (now - root._prevTimestamp) / 1000; // seconds
+        if (timeDelta > 0) {
+            root._downloadSpeed = rxDeltaSum / timeDelta;
+            root._uploadSpeed = txDeltaSum / timeDelta;
+
+            const maxHistory = root.historyLength + 1;
+
+            if (root._downloadSpeed >= 0 && isFinite(root._downloadSpeed)) {
+                let newDownHist = root._downloadHistory.slice();
+                newDownHist.push(root._downloadSpeed);
+                if (newDownHist.length > maxHistory) {
+                    newDownHist.shift();
+                }
+                root._downloadHistory = newDownHist;
+            }
+
+            if (root._uploadSpeed >= 0 && isFinite(root._uploadSpeed)) {
+                let newUpHist = root._uploadHistory.slice();
+                newUpHist.push(root._uploadSpeed);
+                if (newUpHist.length > maxHistory) {
+                    newUpHist.shift();
+                }
+                root._uploadHistory = newUpHist;
+            }
+            root.sampled();
+        }
+
+        root._prevByIface = data;
+        root._prevTimestamp = now;
     }
 
     FileView {
         id: netDevFile
         path: "/proc/net/dev"
+        printErrors: false
     }
 
     Timer {
@@ -155,83 +233,7 @@ Singleton {
 
         onTriggered: {
             netDevFile.reload();
-            const content = netDevFile.text();
-            if (!content)
-                return;
-
-            const data = root.parseNetDev(content);
-            const now = Date.now();
-
-            if (!root._initialized) {
-                root._initialRxBytes = data.rx;
-                root._initialTxBytes = data.tx;
-                root._prevRxBytes = data.rx;
-                root._prevTxBytes = data.tx;
-                root._prevTimestamp = now;
-                root._initialized = true;
-                return;
-            }
-
-            const timeDelta = (now - root._prevTimestamp) / 1000; // seconds
-            if (timeDelta > 0) {
-                // Calculate byte deltas
-                let rxDelta = data.rx - root._prevRxBytes;
-                let txDelta = data.tx - root._prevTxBytes;
-
-                // Handle counter overflow (when counters wrap around from max to 0)
-                // This happens when counters exceed 32-bit or 64-bit limits
-                if (rxDelta < 0) {
-                    // Counter wrapped around - assume 64-bit counter
-                    rxDelta += Math.pow(2, 64);
-                }
-                if (txDelta < 0) {
-                    txDelta += Math.pow(2, 64);
-                }
-
-                // Calculate speeds
-                root._downloadSpeed = rxDelta / timeDelta;
-                root._uploadSpeed = txDelta / timeDelta;
-
-                const maxHistory = root.historyLength + 1;
-
-                if (root._downloadSpeed >= 0 && isFinite(root._downloadSpeed)) {
-                    let newDownHist = root._downloadHistory.slice();
-                    newDownHist.push(root._downloadSpeed);
-                    if (newDownHist.length > maxHistory) {
-                        newDownHist.shift();
-                    }
-                    root._downloadHistory = newDownHist;
-                }
-
-                if (root._uploadSpeed >= 0 && isFinite(root._uploadSpeed)) {
-                    let newUpHist = root._uploadHistory.slice();
-                    newUpHist.push(root._uploadSpeed);
-                    if (newUpHist.length > maxHistory) {
-                        newUpHist.shift();
-                    }
-                    root._uploadHistory = newUpHist;
-                }
-                root.sampled();
-            }
-
-            // Calculate totals with overflow handling
-            let downTotal = data.rx - root._initialRxBytes;
-            let upTotal = data.tx - root._initialTxBytes;
-
-            // Handle counter overflow for totals
-            if (downTotal < 0) {
-                downTotal += Math.pow(2, 64);
-            }
-            if (upTotal < 0) {
-                upTotal += Math.pow(2, 64);
-            }
-
-            root._downloadTotal = downTotal;
-            root._uploadTotal = upTotal;
-
-            root._prevRxBytes = data.rx;
-            root._prevTxBytes = data.tx;
-            root._prevTimestamp = now;
+            root.applySample(netDevFile.text(), Date.now());
         }
     }
 }

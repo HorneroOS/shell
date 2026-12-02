@@ -197,11 +197,13 @@ Item {
     Rectangle {
         id: softwareFallback
 
+        readonly property real borderPx: Math.max(1, VisualTokens.borderWidth * 0.75 + 0.75)
+
         anchors.fill: parent
         visible: !root.useShader
-        radius: Appearance.rounding.normal
+        radius: VisualTokens.effectiveRounding.normal
         color: root.bgColor
-        border.width: 1.5
+        border.width: softwareFallback.borderPx
         border.color: root.borderColor
         clip: true
 
@@ -209,20 +211,31 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.leftMargin: 1.5
-            anchors.rightMargin: 1.5
-            anchors.bottomMargin: 1.5
-            height: Math.max(0, Math.round((parent.height - 3) * root._animatedLevel))
+            anchors.leftMargin: softwareFallback.borderPx
+            anchors.rightMargin: softwareFallback.borderPx
+            anchors.bottomMargin: softwareFallback.borderPx
+            height: Math.max(0, Math.round((parent.height - softwareFallback.borderPx * 2) * root._animatedLevel))
             color: root.fillColor
 
             Rectangle {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                height: 2
+                height: Math.max(1, Math.round(2 * VisualTokens.crestContrast))
                 visible: root._animatedLevel > 0.02
+                opacity: root.muted ? 0.5 : Math.max(0.55, VisualTokens.crestContrast)
                 color: root.crestColor
             }
+        }
+
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: softwareFallback.borderPx
+            height: 1
+            visible: VisualTokens.bevelOpacity > 0
+            color: Qt.alpha(Signal.palette.ink, VisualTokens.bevelOpacity * 0.3)
         }
     }
 
@@ -233,10 +246,10 @@ Item {
         visible: root.showReadout
         implicitWidth: readoutText.implicitWidth + Appearance.padding.small * 2
         implicitHeight: readoutText.implicitHeight + 4
-        radius: Appearance.rounding.small
+        radius: VisualTokens.cornerRadius
         color: Qt.alpha(Signal.palette.panel, 0.94)
-        border.width: 1
-        border.color: Signal.palette.ruleStrong
+        border.width: VisualTokens.borderWidth
+        border.color: VisualTokens.borderColor
 
         StyledText {
             id: readoutText

@@ -115,7 +115,16 @@ def test_pluginkit_essential_borders_use_rule_strong():
     for name in ("UiTooltip.qml", "UiSlider.qml", "UiToggle.qml", "UiButton.qml"):
         assert "Theme.palette.ruleStrong" in (kit / name).read_text(), name
     for name in ("UiPopover.qml", "UiCard.qml", "UiWell.qml", "UiScope.qml"):
-        assert "border.color: Theme.palette.rule" in (kit / name).read_text(), name
+        src = (kit / name).read_text()
+        assert (
+            "border.color: Theme.palette.rule" in src
+            or "border.color: Theme.personalityMeta?.borderColor ?? Theme.palette.rule" in src
+        ), name
+    theme_src = (kit / "Theme.qml").read_text()
+    assert (
+        'const borderColor = (root.highContrast || id === "neo" || id === "arcade") '
+        '? root.palette.ruleStrong : root.palette.rule;'
+    ) in theme_src
 
 
 def test_frame_edge_separates_bar_from_ground_in_high_contrast():

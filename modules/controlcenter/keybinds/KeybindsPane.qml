@@ -146,7 +146,7 @@ Item {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: Keybinds.error !== "" ? Keybinds.error : qsTr("%1 keybindings · %2").arg(Keybinds.entries.length).arg(Keybinds.live ? qsTr("live from Hyprland") : qsTr("from config files"))
+                    text: Keybinds.error !== "" ? Keybinds.error : qsTr("%1 keybindings · %2").arg(Keybinds.entries.length).arg(Keybinds.live ? qsTr("live from compositor") : qsTr("from config files"))
                     font.pointSize: Appearance.font.size.small
                     color: Signal.palette.inkMuted
                     wrapMode: Text.Wrap
@@ -188,7 +188,7 @@ Item {
 
                             StyledText {
                                 Layout.fillWidth: true
-                                text: root.summonEntry ? qsTr("Summon key") : qsTr("No bind opens the overlay; bind `horneroctl hardware keyboard keys` to a combo.")
+                                text: root.summonEntry ? qsTr("Summon key") : qsTr("No shortcut is assigned to open the overlay yet.")
                                 color: Signal.palette.inkMuted
                                 font.pointSize: Appearance.font.size.small
                                 wrapMode: Text.Wrap
@@ -213,57 +213,65 @@ Item {
                             }
                         }
 
-                        SwitchRow {
-                            label: qsTr("Enter runs the highlighted bind")
-                            checked: Keybinds.settings.runOnEnter
-                            onToggled: checked => root.setOverlay("runOnEnter", checked)
-                        }
-
-                        SwitchRow {
-                            label: qsTr("Close the overlay after running a bind")
-                            checked: Keybinds.settings.closeAfterRun
-                            onToggled: checked => root.setOverlay("closeAfterRun", checked)
-                        }
-
-                        SwitchRow {
-                            label: qsTr("Show submap binds (resize, gaps, overview)")
-                            checked: Keybinds.settings.showSubmaps
-                            onToggled: checked => root.setOverlay("showSubmaps", checked)
-                        }
-
-                        SwitchRow {
-                            label: qsTr("Show mouse binds")
-                            checked: Keybinds.settings.showMouse
-                            onToggled: checked => root.setOverlay("showMouse", checked)
-                        }
-
-                        SwitchRow {
-                            label: qsTr("Compact rows")
-                            checked: Keybinds.settings.compact
-                            onToggled: checked => root.setOverlay("compact", checked)
-                        }
-
-                        RowLayout {
+                        AdvancedDisclosure {
                             Layout.fillWidth: true
+                            session: root.session
+                            sectionId: "keybinds-overlay"
+                            title: qsTr("Advanced overlay options")
+                            summary: qsTr("Run-on-Enter, submap filters, mouse binds, compact layout, and reset.")
 
-                            Item {
-                                Layout.fillWidth: true
+                            SwitchRow {
+                                label: qsTr("Enter runs the highlighted bind")
+                                checked: Keybinds.settings.runOnEnter
+                                onToggled: checked => root.setOverlay("runOnEnter", checked)
                             }
 
-                            TextButton {
-                                text: qsTr("Reset overlay settings")
-                                type: TextButton.Tonal
-                                onClicked: {
-                                    Undo.offerValues("keybinds-overlay", qsTr("Overlay settings reset"), [
-                                        {
-                                            "obj": Config.keybinds.overlay,
-                                            "keys": ["runOnEnter", "closeAfterRun", "showSubmaps", "showMouse", "compact"]
-                                        }
-                                    ], "");
-                                    for (const k of ["runOnEnter", "closeAfterRun", "showSubmaps", "showMouse"])
-                                        Config.keybinds.overlay[k] = true;
-                                    Config.keybinds.overlay.compact = false;
-                                    Config.save();
+                            SwitchRow {
+                                label: qsTr("Close the overlay after running a bind")
+                                checked: Keybinds.settings.closeAfterRun
+                                onToggled: checked => root.setOverlay("closeAfterRun", checked)
+                            }
+
+                            SwitchRow {
+                                label: qsTr("Show submap binds (resize, gaps, overview)")
+                                checked: Keybinds.settings.showSubmaps
+                                onToggled: checked => root.setOverlay("showSubmaps", checked)
+                            }
+
+                            SwitchRow {
+                                label: qsTr("Show mouse binds")
+                                checked: Keybinds.settings.showMouse
+                                onToggled: checked => root.setOverlay("showMouse", checked)
+                            }
+
+                            SwitchRow {
+                                label: qsTr("Compact rows")
+                                checked: Keybinds.settings.compact
+                                onToggled: checked => root.setOverlay("compact", checked)
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                Item {
+                                    Layout.fillWidth: true
+                                }
+
+                                TextButton {
+                                    text: qsTr("Reset overlay settings")
+                                    type: TextButton.Tonal
+                                    onClicked: {
+                                        Undo.offerValues("keybinds-overlay", qsTr("Overlay settings reset"), [
+                                            {
+                                                "obj": Config.keybinds.overlay,
+                                                "keys": ["runOnEnter", "closeAfterRun", "showSubmaps", "showMouse", "compact"]
+                                            }
+                                        ], "");
+                                        for (const k of ["runOnEnter", "closeAfterRun", "showSubmaps", "showMouse"])
+                                            Config.keybinds.overlay[k] = true;
+                                        Config.keybinds.overlay.compact = false;
+                                        Config.save();
+                                    }
                                 }
                             }
                         }
@@ -308,37 +316,45 @@ Item {
                             onToggled: checked => root.setSuperHold("enabled", checked)
                         }
 
-                        SizeSlider {
-                            target: Config.keybinds.superHold
-                            key: "holdMs"
-                            label: qsTr("Hold SUPER for")
-                            from: 200
-                            to: 3000
-                            defaultValue: 600
-                            stepSize: 50
-                            suffix: "ms"
-                        }
-
-                        RowLayout {
+                        AdvancedDisclosure {
                             Layout.fillWidth: true
+                            session: root.session
+                            sectionId: "keybinds-superhold"
+                            title: qsTr("Advanced badge timing")
+                            summary: qsTr("Hold delay before badges appear and reset control.")
 
-                            Item {
-                                Layout.fillWidth: true
+                            SizeSlider {
+                                target: Config.keybinds.superHold
+                                key: "holdMs"
+                                label: qsTr("Hold SUPER for")
+                                from: 200
+                                to: 3000
+                                defaultValue: 600
+                                stepSize: 50
+                                suffix: "ms"
                             }
 
-                            TextButton {
-                                text: qsTr("Reset badge settings")
-                                type: TextButton.Tonal
-                                onClicked: {
-                                    Undo.offerValues("keybinds-superhold", qsTr("Badge settings reset"), [
-                                        {
-                                            "obj": Config.keybinds.superHold,
-                                            "keys": ["enabled", "holdMs"]
-                                        }
-                                    ], "");
-                                    Config.keybinds.superHold.enabled = true;
-                                    Config.keybinds.superHold.holdMs = 600;
-                                    Config.save();
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                Item {
+                                    Layout.fillWidth: true
+                                }
+
+                                TextButton {
+                                    text: qsTr("Reset badge settings")
+                                    type: TextButton.Tonal
+                                    onClicked: {
+                                        Undo.offerValues("keybinds-superhold", qsTr("Badge settings reset"), [
+                                            {
+                                                "obj": Config.keybinds.superHold,
+                                                "keys": ["enabled", "holdMs"]
+                                            }
+                                        ], "");
+                                        Config.keybinds.superHold.enabled = true;
+                                        Config.keybinds.superHold.holdMs = 600;
+                                        Config.save();
+                                    }
                                 }
                             }
                         }
@@ -667,12 +683,20 @@ Item {
                             wrapMode: Text.Wrap
                         }
 
-                        StyledText {
+                        AdvancedDisclosure {
                             Layout.fillWidth: true
-                            text: root.canEdit ? (Keybinds.isLua ? qsTr("Rebinds live in ~/.config/hypr/hornero-keybinds.lua, which the Hornero config applies on top of keybindings.lua and your keybindings-user.lua; neither file is edited. Changes apply live and can be undone.") : qsTr("Rebinds are stored as user overrides in keybindings-user.conf and apply live; factory keybindings are never edited.")) : qsTr("This session's keybindings are read-only here: rebinding needs the Hornero Hyprland config. The list shows what the session actually runs.")
-                            font.pointSize: Appearance.font.size.small
-                            color: Signal.palette.inkMuted
-                            wrapMode: Text.Wrap
+                            session: root.session
+                            sectionId: "keybinds-storage"
+                            title: qsTr("Advanced keybinding storage notes")
+                            summary: qsTr("Where user overrides are saved and read-only session details.")
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: root.canEdit ? (Keybinds.isLua ? qsTr("Rebinds live in ~/.config/hypr/hornero-keybinds.lua, which the Hornero config applies on top of keybindings.lua and your keybindings-user.lua; neither file is edited. Changes apply live and can be undone.") : qsTr("Rebinds are stored as user overrides in keybindings-user.conf and apply live; factory keybindings are never edited.")) : qsTr("This session's keybindings are read-only here: rebinding needs the Hornero Hyprland config. The list shows what the session actually runs.")
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.inkMuted
+                                wrapMode: Text.Wrap
+                            }
                         }
                     }
                 }

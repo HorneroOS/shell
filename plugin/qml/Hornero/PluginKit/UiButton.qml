@@ -159,14 +159,14 @@ Button {
             id: surface
 
             anchors.fill: parent
-            radius: Theme.rounding.small
+            radius: root.inBar ? Theme.rounding.small : (Theme.personalityMeta?.chipRadius ?? Theme.rounding.small)
             color: root.fillColor
-            border.width: root.effectiveVariant === "secondary" || root.effectiveVariant === "danger" ? 1 : 0
+            border.width: (root.effectiveVariant === "secondary" || root.effectiveVariant === "danger") ? (Theme.personalityMeta?.borderWidth ?? 1) : 0
             border.color: root.effectiveVariant === "danger" ? Theme.palette.alert : Theme.palette.ruleStrong
 
             Behavior on color {
                 ColorAnimation {
-                    duration: Theme.duration("quick")
+                    duration: Theme.effectiveDuration(90)
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Theme.anim.curves.standard
                 }
@@ -180,6 +180,14 @@ Button {
             visible: root.effectiveVariant === "primary" || root.effectiveVariant === "danger"
             color: Theme.palette.ink
             opacity: !root.enabled ? 0 : root.down ? 0.16 : root.hovered ? 0.08 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.effectiveDuration(90)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Theme.anim.curves.standard
+                }
+            }
         }
 
         // Open state: 2 px signal underline toward the surface.
@@ -196,7 +204,7 @@ Button {
         Rectangle {
             anchors.fill: parent
             anchors.margins: root.inBar ? 2 : -2
-            radius: Theme.rounding.small + (root.inBar ? 0 : 2)
+            radius: surface.radius + (root.inBar ? 0 : 2)
             color: "transparent"
             border.width: 2
             border.color: Theme.palette.focus

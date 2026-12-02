@@ -197,9 +197,9 @@ Item {
                 visible: Weather.cachedOffline && root.live
                 implicitWidth: offlineBadgeRow.implicitWidth + Appearance.padding.small * 2
                 implicitHeight: offlineBadgeRow.implicitHeight + 4
-                radius: Appearance.rounding.small
+                radius: VisualTokens.cornerRadius
                 color: Signal.palette.alertWell
-                border.width: 1
+                border.width: VisualTokens.borderWidth
                 border.color: Signal.palette.alert
 
                 Accessible.role: Accessible.StaticText
@@ -301,10 +301,10 @@ Item {
                 }
 
                 ShapePath {
-                    strokeWidth: 2
+                    strokeWidth: VisualTokens.strokeWidth
                     strokeColor: root.activeIndex >= 0 ? Signal.palette.signal : "transparent"
                     fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
+                    capStyle: VisualTokens.trackStyle === "stepped" ? ShapePath.SquareCap : ShapePath.RoundCap
 
                     PathAngleArc {
                         centerX: orbitHost.cx
@@ -315,19 +315,30 @@ Item {
                         sweepAngle: root.activeIndex >= 0 && root.hours.length > 0 ? ((root.activeIndex / root.hours.length) * 360) : 0
                     }
                 }
+            }
+
+            // Software / reduced-motion fallback seconds arc, isolated in its own
+            // visibility-gated Shape so Time.seconds never evaluates while the shader is active.
+            Shape {
+                id: secondsArcFallbackShape
+
+                anchors.fill: parent
+                visible: root.visible && root.showSecondsArc && root.orbitalActive && !root.secondsArcShaderActive
+                preferredRendererType: Shape.CurveRenderer
+                asynchronous: true
 
                 ShapePath {
-                    strokeWidth: 1.5
-                    strokeColor: (root.visible && root.showSecondsArc && !root.secondsArcShaderActive) ? Qt.alpha(Signal.palette.signal, 0.72) : "transparent"
+                    strokeWidth: Math.max(1.2, VisualTokens.strokeWidth * 0.75)
+                    strokeColor: Qt.alpha(Signal.palette.signal, Math.max(0.55, 0.72 * VisualTokens.crestContrast))
                     fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
+                    capStyle: VisualTokens.trackStyle === "stepped" ? ShapePath.SquareCap : ShapePath.RoundCap
 
                     PathAngleArc {
                         centerX: orbitHost.cx
                         centerY: orbitHost.cy
                         radiusX: root.secondsArcRadius
                         radiusY: root.secondsArcRadius
-                        startAngle: (Time.seconds * 6) - 90 - 30
+                        startAngle: secondsArcFallbackShape.visible ? ((Time.seconds * 6) - 90 - 30) : -90
                         sweepAngle: 30
                     }
                 }
@@ -342,10 +353,10 @@ Item {
                 fragmentShader: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/shaders/clocksecondarc.frag.qsb`)
 
                 property color arcColor: Signal.palette.signal
-                property color glowColor: Signal.palette.glow
+                property color glowColor: Qt.alpha(Signal.palette.glow, VisualTokens.glowWeight)
                 property size size: Qt.size(width, height)
                 property real radius: root.secondsArcRadius
-                property real strokeWidth: 2.0
+                property real strokeWidth: VisualTokens.strokeWidth
                 property real headAngle: root._sweepAngle
                 property real trailSpan: Math.PI * 0.25
             }
@@ -497,15 +508,15 @@ Item {
 
                     StyledRect {
                         anchors.fill: parent
-                        radius: Appearance.rounding.small
+                        radius: VisualTokens.cornerRadius
                         color: orbNode.selected ? Signal.palette.signalWell : Signal.palette.sunken
-                        border.width: 1
-                        border.color: orbNode.selected ? Signal.palette.signal : Signal.palette.rule
+                        border.width: VisualTokens.borderWidth
+                        border.color: orbNode.selected ? Signal.palette.signal : VisualTokens.borderColor
 
                         Interactive {
                             id: orbInteractive
 
-                            radius: Appearance.rounding.small
+                            radius: VisualTokens.cornerRadius
                             color: orbNode.selected ? Signal.palette.onSignalWell : Signal.palette.ink
 
                             Accessible.role: Accessible.Button
@@ -694,15 +705,15 @@ Item {
 
                             implicitWidth: Math.max(24, stripInner.implicitWidth + Appearance.padding.small * 2)
                             implicitHeight: Math.max(24, stripInner.implicitHeight + Appearance.padding.small * 2)
-                            radius: Appearance.rounding.small
+                            radius: VisualTokens.cornerRadius
                             color: stripNode.selected ? Signal.palette.signalWell : Signal.palette.sunken
-                            border.width: 1
-                            border.color: stripNode.selected ? Signal.palette.signal : Signal.palette.rule
+                            border.width: VisualTokens.borderWidth
+                            border.color: stripNode.selected ? Signal.palette.signal : VisualTokens.borderColor
 
                             Interactive {
                                 id: stripInteractive
 
-                                radius: Appearance.rounding.small
+                                radius: VisualTokens.cornerRadius
                                 color: stripNode.selected ? Signal.palette.onSignalWell : Signal.palette.ink
 
                                 Accessible.role: Accessible.Button
@@ -829,10 +840,10 @@ Item {
 
         implicitWidth: pillRow.implicitWidth + Appearance.padding.small * 2
         implicitHeight: pillRow.implicitHeight + 6
-        radius: Appearance.rounding.small
+        radius: VisualTokens.cornerRadius
         color: Signal.palette.sunken
-        border.width: 1
-        border.color: Signal.palette.rule
+        border.width: VisualTokens.borderWidth
+        border.color: VisualTokens.borderColor
 
         Accessible.role: Accessible.StaticText
         Accessible.name: pill.accessibleName || pill.text

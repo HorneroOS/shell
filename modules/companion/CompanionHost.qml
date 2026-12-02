@@ -221,11 +221,11 @@ Scope {
             required property ShellScreen modelData
 
             readonly property int sizePx: Math.round(128 * CompanionStore.effectiveSizeScale)
-            readonly property int screenW: win.modelData.width
-            readonly property int screenH: win.modelData.height
+            readonly property int screenW: win.modelData?.width ?? 0
+            readonly property int screenH: win.modelData?.height ?? 0
             readonly property bool screenKnown: Quickshell.screens.some(s => s.name === CompanionStore.screenName)
             readonly property string targetScreen: (CompanionStore.screenName !== "" && win.screenKnown) ? CompanionStore.screenName : (Compositor.focusedOutputName || (Quickshell.screens[0]?.name ?? ""))
-            readonly property bool isMine: win.modelData.name === win.targetScreen
+            readonly property bool isMine: (win.modelData?.name ?? "") !== "" && win.modelData.name === win.targetScreen
             readonly property bool peekMode: CompanionStore.state === "peeking"
             readonly property bool menuOpen: menu.visible
             readonly property bool flipped: (win.px + win.sizePx / 2) > win.screenW / 2
@@ -310,9 +310,11 @@ Scope {
             }
 
             function commitToStore(): void {
+                if (!win.modelData || win.screenW <= 0 || win.screenH <= 0)
+                    return;
                 CompanionStore.posX = (win.px + win.sizePx / 2) / win.screenW;
                 CompanionStore.posY = (win.py + win.sizePx) / win.screenH;
-                CompanionStore.screenName = win.modelData.name;
+                CompanionStore.screenName = win.modelData.name ?? "";
                 CompanionStore.markDirty();
             }
 
@@ -322,14 +324,17 @@ Scope {
             // Returns true when it committed (caller then skips
             // commitToStore, which would restore the old screen).
             function migrateScreen(): bool {
+                if (!win.modelData)
+                    return false;
                 const gx = (win.modelData.x ?? 0) + win.px + win.sizePx / 2;
                 const gy = (win.modelData.y ?? 0) + win.py + win.sizePx / 2;
+                const curName = win.modelData.name ?? "";
                 for (let i = 0; i < Quickshell.screens.length; ++i) {
                     const s = Quickshell.screens[i];
                     const sx = s.x ?? 0;
                     const sy = s.y ?? 0;
                     if (gx >= sx && gx < sx + s.width && gy >= sy && gy < sy + s.height) {
-                        if (s.name !== win.modelData.name) {
+                        if (s.name !== curName) {
                             CompanionStore.screenName = s.name;
                             CompanionStore.posX = (gx - sx) / s.width;
                             CompanionStore.posY = (gy - sy) / s.height;
@@ -528,7 +533,7 @@ Scope {
                         // Only when the habitat lives on this screen;
                         // the fractions include the bars' insets the
                         // nest surface is pushed in by.
-                        if (CompanionStore.habitatSettings.placement === "anchored" && CompanionStore.nestStage > 0 && nestHabitat.screenName === win.modelData.name) {
+                        if (CompanionStore.habitatSettings.placement === "anchored" && CompanionStore.nestStage > 0 && win.modelData && nestHabitat.screenName === win.modelData.name) {
                             const bars = Visibilities.bars.get(win.modelData) ?? null;
                             const home = Habitat.homeFraction(CompanionStore.habitatSettings, win.screenW, win.screenH, {
                                 "left": bars?.reservedLeft ?? 0,

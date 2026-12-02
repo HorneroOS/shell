@@ -34,8 +34,8 @@ AnchoredSurface {
     // Owning bar of the current popout (Bar.surfaceOwner): edge, style,
     // backdrop and its slab item for the live anchor line.
     property var ownerSpec: null
-    readonly property string ownerEdge: ownerSpec?.edge ?? Config.bar.positionFor(screen.name)
-    readonly property string ownerStyle: ownerSpec?.style ?? Config.bar.styleFor(screen.name)
+    readonly property string ownerEdge: ownerSpec?.edge ?? Config.bar.positionFor(screen?.name ?? "")
+    readonly property string ownerStyle: ownerSpec?.style ?? Config.bar.styleFor(screen?.name ?? "")
     readonly property string ownerBackdrop: ownerSpec?.clear ? "clear" : "solid"
     readonly property bool barVertical: ownerEdge === "left" || ownerEdge === "right"
     readonly property string barPosition: ownerEdge

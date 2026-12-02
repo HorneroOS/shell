@@ -81,7 +81,7 @@ Item {
         color: Signal.palette.rule
     }
 
-    Row {
+    Flow {
         id: categoryBar
 
         readonly property var categories: [

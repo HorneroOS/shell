@@ -40,7 +40,9 @@ Rectangle {
             }
             return -1;
         }
-        let i = (activeWsId ?? 1) - 1;
+        if (activeWsId === null || activeWsId === undefined)
+            return -1;
+        let i = activeWsId - 1;
         while (i < 0)
             i += Config.bar.workspaces.shown;
         return i % Config.bar.workspaces.shown;
@@ -207,6 +209,7 @@ Rectangle {
     Rectangle {
         id: traceNode
 
+        visible: !!root.target
         readonly property real nodeSpan: root.clear ? root.restLength : Math.max(8, Math.round(root.restLength * 0.48))
         readonly property real nodeCenterOffset: Math.max(0, (root.length - nodeSpan) * 0.5)
 

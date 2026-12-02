@@ -54,7 +54,8 @@ service and a pane-by-pane table are in `docs/CONTROL-CENTER-APPLY.md`.
 | Launcher max items / drag | `launcher.maxShown` / `dragThreshold` | Launcher | 3-16 / 10-200 | 8 / 50 |
 | Notifications per group, expand threshold | `notifs.groupPreviewNum` / `expandThreshold` | Notifications | 1-8 / 5-80 | 3 / 20 |
 | Timeout line on expiring popups | `notifs.timeoutTick` | Notifications > Behavior | on / off | on |
-| Right-edge hover for notification centre & intent delay | `sidebar.showOnHover` / `hoverIntentMs` | Notifications > Behavior | on/off / ms | on / 240 ms |
+| Right-edge hover for notification centre | `sidebar.showOnHover` | Notifications > Behavior | on / off | on |
+| Right-edge hover intent delay | `sidebar.hoverIntentMs` | `shell.json` (config-only) | ms | 240 ms |
 | Workspace indicator face | `bar.workspaces.face` | Bars > Workspaces | `plate` \| `morph` \| `trace` \| `cockpit` \| `minimal` | `plate` |
 | Toasts on screen | `utilities.maxToasts` | Notifications | 1-8 | 4 |
 | Bar popup widths | `bar.sizes.{trayMenuWidth,batteryWidth,networkWidth,kbLayoutWidth,windowPreviewSize}` | Bars > Popup sizes | see pane | 300/250/320/320/400 |

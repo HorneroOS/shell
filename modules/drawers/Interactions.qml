@@ -42,6 +42,7 @@ CustomMouseArea {
     property bool sidebarClickLatched: false
     property bool sidebarPointerVisitedAfterGrace: false
     property bool _sidebarRevealHovered: false
+    property bool _sidebarOpeningByHover: false
     property bool popoutsHoverInside: false
     property bool popoutsClickLatched: false
     property bool popoutsPointerVisitedAfterGrace: false
@@ -448,6 +449,7 @@ CustomMouseArea {
 
     onPressed: event => {
         dragStart = Qt.point(event.x, event.y);
+        sidebarHoverIntentTimer.stop();
         // Clicking into a hover-opened drawer signals keyboard intent
         // (e.g. the workspace rename field) and engages the grab.
         if (!inBarArea(event.x, event.y)) {
@@ -817,7 +819,8 @@ CustomMouseArea {
         running: false
         interval: Math.max(0, Config.sidebar.hoverIntentMs)
         onTriggered: {
-            if (root._pointerInSidebarRevealStrip() && !root.visibilities.sidebar && Config.sidebar.enabled && Config.sidebar.showOnHover) {
+            if (!root.pressed && root._pointerInSidebarRevealStrip() && !root.visibilities.sidebar && Config.sidebar.enabled && Config.sidebar.showOnHover) {
+                root._sidebarOpeningByHover = true;
                 root.sidebarHoverInside = true;
                 root.visibilities.sidebar = true;
             }
@@ -1104,6 +1107,8 @@ CustomMouseArea {
 
         function onSidebarChanged() {
             if (root.visibilities.sidebar) {
+                const openedByHover = root._sidebarOpeningByHover;
+                root._sidebarOpeningByHover = false;
                 root.sidebarClickLatched = false;
                 root.sidebarPointerVisitedAfterGrace = false;
                 sidebarLeaveTimer.stop();
@@ -1111,14 +1116,14 @@ CustomMouseArea {
                 root._sidebarLastW = root.panels.sidebar.width;
                 root._sidebarLastH = root.panels.sidebar.height;
                 sidebarResizeGraceTimer.restart();
-                const inSidebarArea = root.containsMouse && (root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY) || root._pointerInSidebarRevealStrip());
-                if (!inSidebarArea) {
+                if (!openedByHover) {
                     root.sidebarShortcutActive = true;
                     root.sidebarKeyboardIntent = true;
                 } else {
                     root.sidebarHoverInside = true;
                 }
             } else {
+                root._sidebarOpeningByHover = false;
                 root.sidebarShortcutActive = false;
                 root.sidebarKeyboardIntent = false;
                 root.sidebarHoverInside = false;

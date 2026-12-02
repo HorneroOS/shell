@@ -564,7 +564,7 @@ Singleton {
         }
 
         function isBusy(): string {
-            return root._busy ? "1" : "0";
+            return (root._busy || root._cliApplying) ? "1" : "0";
         }
 
         function lastError(): string {

@@ -38,7 +38,9 @@ Rectangle {
             }
             return -1;
         }
-        let i = (activeWsId ?? 1) - 1;
+        if (activeWsId === null || activeWsId === undefined)
+            return -1;
+        let i = activeWsId - 1;
         while (i < 0)
             i += Config.bar.workspaces.shown;
         return i % Config.bar.workspaces.shown;
@@ -159,66 +161,71 @@ Rectangle {
     }
 
     // Top-left reticle corner
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        width: root.armLen
-        height: 2
-        color: root.reticleColor
-    }
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        width: 2
-        height: root.armLen
-        color: root.reticleColor
-    }
+    Item {
+        anchors.fill: parent
+        visible: !!root.target
 
-    // Top-right reticle corner
-    Rectangle {
-        anchors.top: parent.top
-        anchors.right: parent.right
-        width: root.armLen
-        height: 2
-        color: root.reticleColor
-    }
-    Rectangle {
-        anchors.top: parent.top
-        anchors.right: parent.right
-        width: 2
-        height: root.armLen
-        color: root.reticleColor
-    }
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            width: root.armLen
+            height: 2
+            color: root.reticleColor
+        }
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            width: 2
+            height: root.armLen
+            color: root.reticleColor
+        }
 
-    // Bottom-left reticle corner
-    Rectangle {
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        width: root.armLen
-        height: 2
-        color: root.reticleColor
-    }
-    Rectangle {
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        width: 2
-        height: root.armLen
-        color: root.reticleColor
-    }
+        // Top-right reticle corner
+        Rectangle {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            width: root.armLen
+            height: 2
+            color: root.reticleColor
+        }
+        Rectangle {
+            anchors.top: parent.top
+            anchors.right: parent.right
+            width: 2
+            height: root.armLen
+            color: root.reticleColor
+        }
 
-    // Bottom-right reticle corner
-    Rectangle {
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        width: root.armLen
-        height: 2
-        color: root.reticleColor
-    }
-    Rectangle {
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        width: 2
-        height: root.armLen
-        color: root.reticleColor
+        // Bottom-left reticle corner
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            width: root.armLen
+            height: 2
+            color: root.reticleColor
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            width: 2
+            height: root.armLen
+            color: root.reticleColor
+        }
+
+        // Bottom-right reticle corner
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            width: root.armLen
+            height: 2
+            color: root.reticleColor
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            width: 2
+            height: root.armLen
+            color: root.reticleColor
+        }
     }
 }

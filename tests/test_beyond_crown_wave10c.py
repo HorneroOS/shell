@@ -146,6 +146,8 @@ def test_new_workspace_face_components_zero_idle_no_shader_and_motion_gated(file
     assert "edge" in raw
     assert "root.receded" in raw
     assert "root.tone.signal" in raw
+    assert "activeWsId === null || activeWsId === undefined" in raw
+    assert "visible: !!root.target" in raw
 
 
 # ── Pillar 3: Smart Right-Edge Hover for Sidebar ──────────────────────────────
@@ -189,6 +191,8 @@ def test_sidebar_hover_config_and_interactions_contracts():
     intent_block = inter.split("id: sidebarHoverIntentTimer", 1)[1].split("}", 2)[0]
     assert "repeat: false" in intent_block and "running: false" in intent_block
     assert "Config.sidebar.hoverIntentMs" in intent_block
+    assert "!root.pressed" in inter.split("id: sidebarHoverIntentTimer", 1)[1].split("id: sidebarResizeGraceTimer", 1)[0]
+    assert "_sidebarOpeningByHover" in inter
 
     leave_block = inter.split("id: sidebarLeaveTimer", 1)[1].split("}", 1)[0]
     assert "interval: 260" in leave_block
@@ -225,6 +229,7 @@ def test_welcome_window_responsive_fill_and_theme_pipeline_contracts():
     assert "Signal.diskSchemeId() === id" in pipe
     assert "root._cliApplying && root._cliThemeId === id" in pipe
     assert "root.applyTheme(id," in pipe
+    assert "(root._busy || root._cliApplying)" in pipe
 
 
 # ── Live Offscreen Quickshell Behavioral Probes ───────────────────────────────

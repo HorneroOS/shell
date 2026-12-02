@@ -38,7 +38,9 @@ Rectangle {
             }
             return -1;
         }
-        let i = (activeWsId ?? 1) - 1;
+        if (activeWsId === null || activeWsId === undefined)
+            return -1;
+        let i = activeWsId - 1;
         while (i < 0)
             i += Config.bar.workspaces.shown;
         return i % Config.bar.workspaces.shown;
@@ -163,6 +165,7 @@ Rectangle {
     Rectangle {
         id: marker
 
+        visible: !!root.target
         readonly property real markerLen: root.clear ? root.restLength : Math.max(8, Math.round(root.restLength * 0.62))
         readonly property real centerOffset: Math.max(0, (root.length - markerLen) * 0.5)
 

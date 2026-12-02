@@ -47,7 +47,8 @@ Item {
     readonly property real dpr: Math.max(1.0, QsWindow.window?.devicePixelRatio ?? 1.0)
     readonly property real focusProximity: Math.max(0.0, 1.0 - Math.min(1.0, Math.abs(distanceFromFocus)))
     readonly property bool canUseShader: GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Null
-    readonly property bool useParallelogramShader: card.carouselMode && Choreography.morph && card.canUseShader
+    readonly property bool useParallelogramShader: card.carouselMode && Choreography.morph
+    readonly property bool shaderEffectActive: card.useParallelogramShader && card.canUseShader && shaderLoader.status === Loader.Ready && (!shaderLoader.item || shaderLoader.item.status !== ShaderEffect.Error)
     readonly property real skewFactor: 0.20
     readonly property real skewSlope: useParallelogramShader ? Math.max(-0.8, Math.min(0.8, skewFactor)) : 0.0
     readonly property real _cardBorderPx: isSelected ? 2.0 : 1.0
@@ -174,7 +175,7 @@ Item {
         height: card.cardHeight
         color: Signal.palette.panel
         radius: Appearance.rounding.small
-        border.width: card.useParallelogramShader ? 0 : (card.isSelected ? 2 : 1)
+        border.width: card.shaderEffectActive ? 0 : (card.isSelected ? 2 : 1)
         border.color: card.isSelected ? Signal.palette.signal : (card.isCurrent ? Signal.palette.cue : (Signal.light ? Signal.palette.ruleStrong : Signal.palette.rule))
 
         // Fixed-size inner Image: width/height/sourceSize never animate during scroll,
@@ -226,11 +227,11 @@ Item {
             }
         }
 
-        // Flat-mode dim for non-selected carousel neighbors when morph is off.
+        // Flat-mode dim for non-selected carousel neighbors when morph or shader is off.
         Rectangle {
             anchors.fill: parent
             color: Qt.alpha(Signal.palette.scrim, 0.28)
-            visible: !card.useParallelogramShader && card.carouselMode && !card.isSelected
+            visible: !card.shaderEffectActive && card.carouselMode && !card.isSelected
         }
 
         // Bottom metadata bar (title + resolution / attribution).
@@ -332,7 +333,7 @@ Item {
     Loader {
         id: shaderLoader
 
-        active: card.useParallelogramShader
+        active: card.useParallelogramShader && card.canUseShader
         anchors.fill: mediaFrame
 
         sourceComponent: ShaderEffect {
@@ -340,7 +341,7 @@ Item {
 
             property var source: ShaderEffectSource {
                 sourceItem: mediaFrame
-                hideSource: card.useParallelogramShader && shaderLoader.status === Loader.Ready && parallelogramFx.status !== ShaderEffect.Error
+                hideSource: card.useParallelogramShader && card.canUseShader && shaderLoader.status === Loader.Ready && parallelogramFx.status !== ShaderEffect.Error
                 live: !card._shaderSettled || thumb.status === Image.Loading || Signal.transitionActive || ChromaticPreview.applying
                 smooth: true
             }

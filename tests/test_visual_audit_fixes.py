@@ -234,7 +234,8 @@ def test_liquid_gauge_contrast_plate_software_fallback_and_single_readout():
 def test_carousel_card_shader_gate_badges_resolution_toolbar_and_hourly_chart():
     card = _read("modules/wallpaper/CarouselCard.qml")
     assert "GraphicsInfo.api !== GraphicsInfo.Software" in card
-    assert "shaderLoader.status === Loader.Ready && parallelogramFx.status !== ShaderEffect.Error" in card
+    assert "active: card.useParallelogramShader && card.canUseShader" in card
+    assert "card.useParallelogramShader && card.canUseShader && shaderLoader.status === Loader.Ready && parallelogramFx.status !== ShaderEffect.Error" in card
     assert card.count("width: 28") >= 3
     assert "implicitWidth: 28" in card
     assert "implicitHeight: 28" in card

@@ -48,9 +48,7 @@ void main()
     float coreAlpha = clamp(max(ringMask * trailFade * 0.9, headDot), 0.0, 1.0);
     float glowAlpha = clamp(haloMask * trailFade * 0.34, 0.0, 1.0);
 
-    float ca = arcColor.a * coreAlpha;
-    float ga = glowColor.a * glowAlpha;
-    vec4 corePremul = vec4(arcColor.rgb * ca, ca);
-    vec4 glowPremul = vec4(glowColor.rgb * ga, ga);
-    fragColor = (corePremul + glowPremul * (1.0 - ca)) * qt_Opacity;
+    vec4 corePremul = arcColor * coreAlpha;
+    vec4 glowPremul = glowColor * glowAlpha;
+    fragColor = (corePremul + glowPremul * (1.0 - corePremul.a)) * qt_Opacity;
 }

@@ -102,6 +102,14 @@ FocusScope {
     Accessible.name: root.accessibleName
     Accessible.description: root.valueText !== "" ? root.valueText : `${Math.round(root.fraction * 100)} %`
     Accessible.focusable: true
+    Accessible.onIncreaseAction: {
+        if (root.enabled)
+            root._commitFraction(root.fraction + root.stepSize);
+    }
+    Accessible.onDecreaseAction: {
+        if (root.enabled)
+            root._commitFraction(root.fraction - root.stepSize);
+    }
 
     Keys.onTabPressed: event => FocusMode.handleTab(root, event, false)
     Keys.onBacktabPressed: event => FocusMode.handleTab(root, event, true)
@@ -154,8 +162,9 @@ FocusScope {
     FrameAnimation {
         id: waveAnim
 
-        running: root.visible && (root.playing || root.amplitude > 0.001) && !Appearance.anim.reduced && root.useShader
-        onTriggered: root._wavePhase = (root._wavePhase + frameTime * 4.2) % (Math.PI * 2.0)
+        running: root.visible && ((root.playing && root.waveAllowed) || root.amplitude > 0.001) && !Appearance.anim.reduced && root.useShader
+        // 20 full turns is an exact period for both fundamental (1x) and secondary (0.65x -> 13 turns).
+        onTriggered: root._wavePhase = (root._wavePhase + frameTime * 4.2) % (Math.PI * 40.0)
     }
 
     ShaderEffect {

@@ -61,9 +61,11 @@ def test_signal_seekbar_contracts_and_wiring():
     assert "GraphicsInfo.api !== GraphicsInfo.Software" in seek
     assert "ShaderEffect.Error" in seek
     assert "id: softwareFallback" in seek
-    assert "running: root.visible && (root.playing || root.amplitude > 0.001) && !Appearance.anim.reduced && root.useShader" in seek
+    assert "running: root.visible && ((root.playing && root.waveAllowed) || root.amplitude > 0.001) && !Appearance.anim.reduced && root.useShader" in seek
     assert "ampAnim.stop()" in seek
     assert "Accessible.role: Accessible.Slider" in seek
+    assert "Accessible.onIncreaseAction:" in seek
+    assert "Accessible.onDecreaseAction:" in seek
     assert "Accessible.name: root.accessibleName" in seek
     assert "Keys.onLeftPressed:" in seek
     assert "Keys.onRightPressed:" in seek

@@ -140,18 +140,10 @@ Item {
         secondSweepAnim.start();
     }
 
-    onVisibleChanged: {
-        if (!root.visible) {
-            secondSweepAnim.stop();
-            root._sweepAngle = (Time.seconds / 60.0) * Math.PI * 2;
-        }
-    }
-
-    onShowSecondsArcChanged: {
-        if (!root.showSecondsArc) {
-            secondSweepAnim.stop();
-            root._sweepAngle = (Time.seconds / 60.0) * Math.PI * 2;
-        }
+    // Resync whenever any gate enabling the seconds arc shader changes.
+    onSecondsArcShaderActiveChanged: {
+        secondSweepAnim.stop();
+        root._sweepAngle = (Time.seconds / 60.0) * Math.PI * 2;
     }
 
     Connections {

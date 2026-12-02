@@ -80,13 +80,11 @@ void main()
         }
     }
 
-    vec4 base = vec4(trackColor.rgb * (trackColor.a * trackCov), trackColor.a * trackCov);
-    // Exact premultiplied compositing for glow + wave over track.
-    float ga = clamp(glowColor.a * glowCov, 0.0, 1.0);
-    vec4 glowPremul = vec4(glowColor.rgb * ga, ga);
-    vec4 bg = glowPremul + base * (1.0 - ga);
+    vec4 base = trackColor * trackCov;
+    // Exact premultiplied compositing for glow + wave over track (Qt color uniforms arrive premultiplied).
+    vec4 glowPremul = glowColor * glowCov;
+    vec4 bg = glowPremul + base * (1.0 - glowPremul.a);
 
-    float wa = clamp(waveColor.a * playedCov, 0.0, 1.0);
-    vec4 wavePremul = vec4(waveColor.rgb * wa, wa);
-    fragColor = (wavePremul + bg * (1.0 - wa)) * qt_Opacity;
+    vec4 wavePremul = waveColor * playedCov;
+    fragColor = (wavePremul + bg * (1.0 - wavePremul.a)) * qt_Opacity;
 }

@@ -28,8 +28,7 @@ Item {
 
     property real _scrollShift: 0
     property var _buffered: []
-    property int _prevLen: 0
-    property real _prevLast: 0
+    property var _prevNorm: []
     property bool _ready: false
     property matrix4x4 _mat0: Qt.matrix4x4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     property matrix4x4 _mat1: Qt.matrix4x4(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
@@ -49,6 +48,14 @@ Item {
         );
     }
 
+    function _sliceMatches(a: var, aStart: int, b: var, bStart: int, len: int): bool {
+        for (let i = 0; i < len; i++) {
+            if (Math.abs(a[aStart + i] - b[bStart + i]) > 1e-6)
+                return false;
+        }
+        return true;
+    }
+
     function _syncSamples(animateShift: bool): void {
         const src = Array.isArray(root.samples) ? root.samples : [];
         const denom = root.maxValue > 0 ? root.maxValue : 1.0;
@@ -60,21 +67,22 @@ Item {
             norm.push(isFinite(raw) ? Math.max(0, Math.min(1, raw / denom)) : 0);
         }
 
-        const lastVal = norm.length > 0 ? norm[norm.length - 1] : 0;
+        const prev = root._prevNorm;
+        const unchanged = norm.length === prev.length && root._sliceMatches(norm, 0, prev, 0, norm.length);
+        const appendPush = norm.length === prev.length + 1 && prev.length >= 1 && root._sliceMatches(norm, 0, prev, 0, prev.length);
+        const rollingPush = !unchanged && norm.length === prev.length && norm.length >= 2 && root._sliceMatches(norm, 0, prev, 1, norm.length - 1);
         const pushed = animateShift && root._ready && root.visible && !Appearance.anim.reduced && Choreography.animated
-            && norm.length >= 2 && root._prevLen > 0
-            && (norm.length > root._prevLen || (norm.length === root._prevLen && lastVal !== root._prevLast));
+            && norm.length >= 2 && (appendPush || rollingPush);
 
         let plotList = norm;
-        if (pushed && root._buffered.length > 0 && norm.length >= cap)
-            plotList = [root._buffered[0]].concat(norm);
+        if (pushed && rollingPush && norm.length >= cap)
+            plotList = [prev[0]].concat(norm);
 
         if (plotList.length > 64)
             plotList = plotList.slice(plotList.length - 64);
 
         root._buffered = plotList;
-        root._prevLen = norm.length;
-        root._prevLast = lastVal;
+        root._prevNorm = norm;
 
         root._mat0 = root._packMatrix(plotList, 0);
         root._mat1 = root._packMatrix(plotList, 16);
@@ -104,7 +112,7 @@ Item {
         const rightX = w - px0;
         const out = [];
         for (let i = 0; i < n; i++) {
-            const x = rightX - ((n - 1 - i) + root._scrollShift) * stepX;
+            const x = rightX - ((n - 1 - i) - root._scrollShift) * stepX;
             const y = h - py0 - data[i] * plotH;
             out.push(Qt.point(x, y));
         }
@@ -184,6 +192,7 @@ Item {
             anchors.fill: parent
             anchors.margins: 1
             visible: !root.useShader
+            clip: true
 
             Repeater {
                 model: 3

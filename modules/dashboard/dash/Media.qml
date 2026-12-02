@@ -544,7 +544,7 @@ Item {
         }
     }
 
-    // Tape counter over the segmented seek meter.
+    // Tape counter over the Signal waveform seekbar.
     component SeekBlock: ColumnLayout {
         spacing: 6
 
@@ -556,17 +556,27 @@ Item {
             id: meterBox
 
             Layout.fillWidth: true
-            implicitHeight: 12
+            implicitHeight: 16
 
-            Instruments.SegmentMeter {
-                count: Math.max(8, Math.floor((meterBox.width + 2) / 5))
-                segmentWidth: 3
-                segmentLength: 12
-                gap: 2
-                value: root.progress
+            SignalSeekBar {
+                id: deckSeek
+
+                anchors.fill: parent
+                stepSize: 0.02
+                playing: root.playing && root.visibilities.dashboard
                 available: root.timed
-                threshold: 2
-                Accessible.name: qsTr("Playback position")
+                value: root.progress
+                valueText: root.timecode(deckSeek.value * (root.player?.length ?? 0))
+                enabled: root.timed && (root.player?.canSeek ?? false) && (root.player?.positionSupported ?? false)
+                accessibleName: qsTr("Playback position")
+                onMoved: v => {
+                    const active = Players.active;
+                    if (active?.canSeek && active?.positionSupported && active.length > 0) {
+                        const target = Math.max(0, Math.min(1, v)) * active.length;
+                        active.position = target;
+                        Lyrics.previewPosition(target);
+                    }
+                }
             }
         }
     }

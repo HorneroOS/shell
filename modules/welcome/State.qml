@@ -238,6 +238,8 @@ Singleton {
     }
 
     FileView {
+        // Optional state file: missing on clean profile is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.stateFilePath
         watchChanges: true
         onFileChanged: reload()
@@ -254,6 +256,8 @@ Singleton {
     FileView {
         id: progressFile
 
+        // Optional onboarding progress file: missing on first run is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.progressFilePath
         watchChanges: true
         onFileChanged: reload()

@@ -17,12 +17,14 @@ Singleton {
     property int nextWindowToken: 0
     property var pendingFocusWindow: null
     property int focusAttemptsRemaining: 0
+    property bool _focusDispatchedForPending: false
 
     function focusSettingsWindow(win: var): void {
         if (!win || !win.visible)
             return;
         root.pendingFocusWindow = win;
         root.focusAttemptsRemaining = 10;
+        root._focusDispatchedForPending = false;
         focusTimer.restart();
         Qt.callLater(() => root.tryFocusSettingsWindow());
     }
@@ -32,22 +34,30 @@ Singleton {
         if (!win || !win.visible) {
             focusTimer.stop();
             root.pendingFocusWindow = null;
+            root._focusDispatchedForPending = false;
             return;
         }
         if (Compositor.activeWindowAppId === "org.quickshell" && Compositor.activeWindowTitle.startsWith("Hornero Settings - ")) {
             focusTimer.stop();
             root.pendingFocusWindow = null;
+            root._focusDispatchedForPending = false;
             return;
         }
 
         // Compositor IPC can report the new toplevel a moment after QML has
-        // created it. Keep retrying briefly so a fast open cannot leave
-        // Settings behind the current application.
-        Compositor.focusWindowByAppIdAndTitlePrefix("org.quickshell", "Hornero Settings - ");
+        // created it. Keep retrying briefly until the window appears and we
+        // dispatch focus once; never spam focuswindow 10x if focus is blocked
+        // (e.g. lockscreen or transient drawer grab).
+        if (!root._focusDispatchedForPending) {
+            const dispatched = Compositor.focusWindowByAppIdAndTitlePrefix("org.quickshell", "Hornero Settings - ");
+            if (Compositor.isNiri && dispatched)
+                root._focusDispatchedForPending = true;
+        }
         root.focusAttemptsRemaining -= 1;
         if (root.focusAttemptsRemaining <= 0) {
             focusTimer.stop();
             root.pendingFocusWindow = null;
+            root._focusDispatchedForPending = false;
             console.warn("[WindowFactory] Settings window did not become focused after retries");
         }
     }
@@ -124,6 +134,7 @@ Singleton {
         if (root.pendingFocusWindow === win) {
             focusTimer.stop();
             root.pendingFocusWindow = null;
+            root._focusDispatchedForPending = false;
         }
         root.forget(win);
         try {
@@ -142,6 +153,15 @@ Singleton {
                 return false;
             }
         });
+    }
+
+    Connections {
+        target: Compositor
+
+        function onHyprlandFocusDispatched(appId: string, titlePrefix: string, address: string): void {
+            if (appId === "org.quickshell" && titlePrefix === "Hornero Settings - " && root.pendingFocusWindow)
+                root._focusDispatchedForPending = true;
+        }
     }
 
     Timer {

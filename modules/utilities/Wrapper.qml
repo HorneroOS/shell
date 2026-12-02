@@ -96,9 +96,19 @@ Item {
         }, null, 2));
     }
 
+    // Plain snapshot of the content height: PropertyChanges binds to this
+    // instead of chasing content.implicitHeight directly (dashboard/launcher pattern),
+    // preventing an implicitHeight <-> Loader.active <-> root.visible binding loop.
+    property real contentHeight: 0
+
     visible: height > 0
     implicitHeight: 0
     implicitWidth: sidebar.visible ? sidebar.width : Config.utilities.sizes.width
+
+    onContentHeightChanged: {
+        if (state === "visible")
+            implicitHeight = contentHeight + Appearance.padding.large * 2;
+    }
 
     onStateChanged: {
         if (state === "visible" && timer.running) {
@@ -112,7 +122,7 @@ Item {
         when: root.shouldBeActive
 
         PropertyChanges {
-            root.implicitHeight: content.implicitHeight + Appearance.padding.large * 2
+            root.implicitHeight: root.contentHeight + Appearance.padding.large * 2
         }
     }
 
@@ -271,6 +281,8 @@ Item {
             props: root.props
             visibilities: root.visibilities
             popouts: root.popouts
+
+            Component.onCompleted: root.contentHeight = Qt.binding(() => implicitHeight)
         }
     }
 }

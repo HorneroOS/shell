@@ -19,6 +19,8 @@ Singleton {
     property string pendingHyprlandFocusAppId: ""
     property string pendingHyprlandFocusTitlePrefix: ""
 
+    signal hyprlandFocusDispatched(string appId, string titlePrefix, string address)
+
     // Prefer the child session even when a compositor is launched nested and
     // inherits its parent's signature from the environment.
     readonly property string hyprlandInstanceSignature: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""
@@ -388,8 +390,10 @@ Singleton {
         try {
             const clients = JSON.parse(hyprlandClientsOutput.text);
             const client = clients.find(item => item.class === appId && String(item.title ?? "").startsWith(titlePrefix)) ?? null;
-            if (client?.address)
+            if (client?.address) {
                 Hypr.dispatch(`focuswindow address:${hyprlandAddress(client.address)}`);
+                root.hyprlandFocusDispatched(appId, titlePrefix, hyprlandAddress(client.address));
+            }
         } catch (error) {
             console.warn(`[Compositor] Could not inspect Hyprland clients before focusing Settings: ${error}`);
         }

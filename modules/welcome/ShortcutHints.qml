@@ -216,6 +216,8 @@ Singleton {
     }
 
     FileView {
+        // Optional user/packaged shortcuts manifest: missing falls back to compositor binds.
+        printErrors: false
         path: root.manifestPath
         watchChanges: true
         onFileChanged: reload()

@@ -65,6 +65,8 @@ Singleton {
     }
 
     FileView {
+        // Optional per-session marker: missing on first open is normal, onLoadFailed handles it.
+        printErrors: false
         path: root.markerPath
         watchChanges: true
         onFileChanged: reload()

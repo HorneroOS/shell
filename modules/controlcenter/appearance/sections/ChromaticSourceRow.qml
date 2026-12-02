@@ -32,6 +32,8 @@ ColumnLayout {
     spacing: Appearance.spacing.small
 
     SegmentedControl {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
         accessibleName: qsTr("Palette source")
         model: root.kindLabels
         currentIndex: Math.max(0, root.kinds.indexOf(root.request.source))

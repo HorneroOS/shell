@@ -78,56 +78,7 @@ CollapsibleSection {
 
         StyledText {
             Layout.fillWidth: true
-            text: root.systemOrGlobalReduced ? qsTr("System or accessibility reduced motion is active and overrides the motion profile.") : qsTr("Controls choreography pacing, ambient effects, and transition richness across the shell and plugins.")
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            wrapMode: Text.WordWrap
-        }
-
-        StyledText {
-            text: qsTr("Curve style")
-            font.pointSize: Appearance.font.size.normal
-        }
-
-        Flow {
-            Layout.fillWidth: true
-            spacing: Appearance.spacing.small
-
-            Repeater {
-                model: [
-                    {
-                        id: "smooth",
-                        label: qsTr("Smooth")
-                    },
-                    {
-                        id: "snappy",
-                        label: qsTr("Snappy")
-                    },
-                    {
-                        id: "lively",
-                        label: qsTr("Lively")
-                    }
-                ]
-
-                TextButton {
-                    required property var modelData
-
-                    text: modelData.label
-                    toggle: true
-                    checked: Appearance.anim.curves.style === modelData.id
-                    type: TextButton.Tonal
-                    Accessible.name: qsTr("Curve style: %1").arg(modelData.label)
-                    onClicked: {
-                        Config.appearance.anim.curveStyle = modelData.id;
-                        Config.save();
-                    }
-                }
-            }
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            text: qsTr("Active profile: %1 · Curve style: %2").arg(Appearance.anim.motionProfile).arg(Appearance.anim.curves.style)
+            text: root.systemOrGlobalReduced ? qsTr("System or accessibility reduced motion is active and overrides the motion profile.") : qsTr("Controls animation pacing, ambient effects, and transition richness across your desktop.")
             font.pointSize: Appearance.font.size.small
             color: Signal.palette.inkMuted
             wrapMode: Text.WordWrap
@@ -228,7 +179,7 @@ CollapsibleSection {
         }
     }
 
-    // Accessibility toggles: semantic shortcuts for the animation scale slider
+    // Accessibility toggles: semantic shortcuts for motion comfort
     SwitchRow {
         label: qsTr("Disable animations")
         checked: rootPane.animDurationsScale <= 0.05
@@ -248,76 +199,136 @@ CollapsibleSection {
         }
     }
 
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
+    AdvancedDisclosure {
+        title: qsTr("Advanced motion timing & curves")
+        summary: qsTr("Curve style, duration multiplier, and indicator trailing stretch")
+        session: root.rootPane?.session ?? null
+        sectionId: "animations-advanced"
 
-        SliderInput {
-            Layout.fillWidth: true
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
 
-            label: qsTr("Animation duration scale")
-            value: rootPane.animDurationsScale
-            from: 0.01
-            to: 5.0
-            decimals: 2
-            suffix: "×"
-            validator: DoubleValidator {
-                bottom: 0.01
-                top: 5.0
+            StyledText {
+                text: qsTr("Curve style")
+                font.pointSize: Appearance.font.size.normal
             }
 
-            onValueModified: newValue => {
-                rootPane.animDurationsScale = newValue;
-                rootPane.saveConfig();
+            Flow {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
+
+                Repeater {
+                    model: [
+                        {
+                            id: "smooth",
+                            label: qsTr("Smooth")
+                        },
+                        {
+                            id: "snappy",
+                            label: qsTr("Snappy")
+                        },
+                        {
+                            id: "lively",
+                            label: qsTr("Lively")
+                        }
+                    ]
+
+                    TextButton {
+                        required property var modelData
+
+                        text: modelData.label
+                        toggle: true
+                        checked: Appearance.anim.curves.style === modelData.id
+                        type: TextButton.Tonal
+                        Accessible.name: qsTr("Curve style: %1").arg(modelData.label)
+                        onClicked: {
+                            Config.appearance.anim.curveStyle = modelData.id;
+                            Config.save();
+                        }
+                    }
+                }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: qsTr("Active profile: %1 · Curve style: %2").arg(Appearance.anim.motionProfile).arg(Appearance.anim.curves.style)
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                wrapMode: Text.WordWrap
             }
         }
-    }
 
-    // Leading/trailing asymmetry (signal-visual-language §11): how far the
-    // trailing edge of a travelling indicator (dashboard tabs, workspace
-    // plate) lags the leading edge. 1.0 moves both edges together.
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
+        SectionContainer {
+            contentSpacing: Appearance.spacing.normal
 
-        SliderInput {
-            Layout.fillWidth: true
+            SliderInput {
+                Layout.fillWidth: true
 
-            label: qsTr("Trailing edge stretch")
-            value: Config.appearance.anim.trailRatio
-            from: 1.0
-            to: 2.5
-            decimals: 1
-            suffix: "×"
-            validator: DoubleValidator {
-                bottom: 1.0
-                top: 2.5
-            }
+                label: qsTr("Animation duration scale")
+                value: rootPane.animDurationsScale
+                from: 0.01
+                to: 5.0
+                decimals: 2
+                suffix: "×"
+                validator: DoubleValidator {
+                    bottom: 0.01
+                    top: 5.0
+                }
 
-            onValueModified: newValue => {
-                Config.appearance.anim.trailRatio = Math.max(1, Math.min(2.5, newValue));
-                Config.save();
+                onValueModified: newValue => {
+                    rootPane.animDurationsScale = newValue;
+                    rootPane.saveConfig();
+                }
             }
         }
 
-        StyledText {
-            Layout.fillWidth: true
-            text: qsTr("Indicators stretch toward their target and catch up. Applies at the Signal and Everyday motion levels; reduced motion moves both edges together.")
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            wrapMode: Text.WordWrap
-        }
+        // Leading/trailing asymmetry (signal-visual-language §11): how far the
+        // trailing edge of a travelling indicator (dashboard tabs, workspace
+        // plate) lags the leading edge. 1.0 moves both edges together.
+        SectionContainer {
+            contentSpacing: Appearance.spacing.normal
 
-        TextButton {
-            text: qsTr("Reset motion feel")
-            type: TextButton.Tonal
-            disabled: Config.appearance.motionProfile === "balanced" && Config.appearance.anim.curveStyle === "smooth" && Math.abs(Config.appearance.anim.trailRatio - 1.6) <= 0.005 && !Config.appearance.reducedMotion
-            Accessible.name: qsTr("Reset motion style to Smooth and trailing edge stretch to 1.6")
-            onClicked: {
-                Config.appearance.motionProfile = "balanced";
-                Config.appearance.anim.curveStyle = "smooth";
-                Config.appearance.anim.trailRatio = 1.6;
-                if (Config.appearance.reducedMotion && !SystemMotion.reduced)
-                    Config.appearance.reducedMotion = false;
-                Config.save();
+            SliderInput {
+                Layout.fillWidth: true
+
+                label: qsTr("Trailing edge stretch")
+                value: Config.appearance.anim.trailRatio
+                from: 1.0
+                to: 2.5
+                decimals: 1
+                suffix: "×"
+                validator: DoubleValidator {
+                    bottom: 1.0
+                    top: 2.5
+                }
+
+                onValueModified: newValue => {
+                    Config.appearance.anim.trailRatio = Math.max(1, Math.min(2.5, newValue));
+                    Config.save();
+                }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: qsTr("Indicators stretch toward their target and catch up. Applies at the Signal and Everyday motion levels; reduced motion moves both edges together.")
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                wrapMode: Text.WordWrap
+            }
+
+            TextButton {
+                text: qsTr("Reset motion feel")
+                type: TextButton.Tonal
+                disabled: Config.appearance.motionProfile === "balanced" && Config.appearance.anim.curveStyle === "smooth" && Math.abs(Config.appearance.anim.trailRatio - 1.6) <= 0.005 && !Config.appearance.reducedMotion
+                Accessible.name: qsTr("Reset motion style to Smooth and trailing edge stretch to 1.6")
+                onClicked: {
+                    Config.appearance.motionProfile = "balanced";
+                    Config.appearance.anim.curveStyle = "smooth";
+                    Config.appearance.anim.trailRatio = 1.6;
+                    if (Config.appearance.reducedMotion && !SystemMotion.reduced)
+                        Config.appearance.reducedMotion = false;
+                    Config.save();
+                }
             }
         }
     }

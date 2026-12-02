@@ -51,14 +51,15 @@ Item {
     readonly property real depthOpacity: carouselMode
         ? (absDistance <= 1.0 ? (0.86 + 0.14 * focusProximity) : (0.55 + 0.31 * peripheralProximity))
         : 1.0
+    readonly property int visualCornerRadius: VisualTokens.cornerRadius
     readonly property bool canUseShader: GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Null
     readonly property bool useParallelogramShader: card.carouselMode && Choreography.morph
     readonly property bool shaderEffectActive: card.useParallelogramShader && card.canUseShader && shaderLoader.status === Loader.Ready && (!shaderLoader.item || shaderLoader.item.status !== ShaderEffect.Error)
     readonly property real skewFactor: 0.20
     readonly property real skewSlope: useParallelogramShader ? Math.max(-0.8, Math.min(0.8, skewFactor)) : 0.0
-    readonly property real _cardBorderPx: isSelected ? 2.5 : 1.0
+    readonly property real _cardBorderPx: isSelected ? Math.max(2.0, VisualTokens.strokeWidth + 0.3) : VisualTokens.borderWidth
     readonly property real _slantEdgeClearance: useParallelogramShader
-        ? (_cardBorderPx * Math.sqrt(1 + skewSlope * skewSlope) + Appearance.rounding.small * 0.5)
+        ? (_cardBorderPx * Math.sqrt(1 + skewSlope * skewSlope) + card.visualCornerRadius * 0.5)
         : 0.0
 
     function safeLeftInsetForSpan(yTop: real, yBottom: real): real {
@@ -91,6 +92,11 @@ Item {
     signal favoriteToggled()
 
     function _refreshShaderCache(): void {
+        if (!card.visible) {
+            shaderSettleTimer.stop();
+            _shaderSettled = true;
+            return;
+        }
         _shaderSettled = false;
         shaderSettleTimer.restart();
     }
@@ -118,6 +124,14 @@ Item {
     onCardWidthChanged: _refreshShaderCache()
     onCardHeightChanged: _refreshShaderCache()
     onEntryPathChanged: _ensurePoster()
+    onVisibleChanged: {
+        if (!card.visible) {
+            shaderSettleTimer.stop();
+            _shaderSettled = true;
+        } else {
+            _refreshShaderCache();
+        }
+    }
 
     Component.onCompleted: {
         _ensurePoster();
@@ -183,10 +197,10 @@ Item {
 
         anchors.fill: mediaFrame
         anchors.margins: -3
-        radius: Appearance.rounding.small + 2
+        radius: card.visualCornerRadius + 2
         color: "transparent"
-        border.width: 2
-        border.color: Qt.alpha(Signal.palette.signal, 0.28 * Signal.glowIntensity)
+        border.width: Math.max(1, VisualTokens.borderWidth + 1)
+        border.color: Qt.alpha(Signal.palette.signal, 0.28 * Signal.glowIntensity * (0.5 + 0.5 * VisualTokens.crestContrast))
         visible: card.isSelected && card.carouselMode && !card.shaderEffectActive && Signal.glowIntensity > 0
         z: -1
     }
@@ -197,9 +211,9 @@ Item {
         width: card.cardWidth
         height: card.cardHeight
         color: Signal.palette.panel
-        radius: Appearance.rounding.small
-        border.width: card.shaderEffectActive ? 0 : (card.isSelected ? 2.5 : 1)
-        border.color: card.isSelected ? Signal.palette.signal : (card.isCurrent ? Signal.palette.cue : (Signal.light ? Signal.palette.ruleStrong : Signal.palette.rule))
+        radius: card.visualCornerRadius
+        border.width: card.shaderEffectActive ? 0 : card._cardBorderPx
+        border.color: card.isSelected ? Signal.palette.signal : (card.isCurrent ? Signal.palette.cue : (Signal.light ? Signal.palette.ruleStrong : VisualTokens.borderColor))
 
         // Fixed-size inner Image: width/height/sourceSize never animate during scroll,
         // preventing full-res decoding and SHA-256 disk churn while staying sharp at 1.16x center scale.
@@ -362,19 +376,20 @@ Item {
         sourceComponent: ShaderEffect {
             id: parallelogramFx
 
+            visible: card.visible
             property var source: ShaderEffectSource {
                 sourceItem: mediaFrame
                 hideSource: card.useParallelogramShader && card.canUseShader && shaderLoader.status === Loader.Ready && parallelogramFx.status !== ShaderEffect.Error
-                live: !card._shaderSettled || thumb.status === Image.Loading || Signal.transitionActive || ChromaticPreview.applying
+                live: !card._shaderSettled ? card.visible : (card.visible && (thumb.status === Image.Loading || Signal.transitionActive || ChromaticPreview.applying))
                 smooth: true
             }
             property color borderColor: card.isSelected
                 ? Signal.palette.signal
-                : (card.isCurrent ? Signal.palette.cue : Qt.alpha(Signal.palette.ruleStrong, Signal.light ? 0.92 : 0.78))
+                : (card.isCurrent ? Signal.palette.cue : Qt.alpha(VisualTokens.borderColor, Signal.light ? 0.92 : 0.78))
             property size size: Qt.size(mediaFrame.width, mediaFrame.height)
             property real skew: card.skewFactor
-            property real cornerRadius: Appearance.rounding.small
-            property real borderWidth: card.isSelected ? 2.5 : 1.0
+            property real cornerRadius: card.visualCornerRadius
+            property real borderWidth: card._cardBorderPx
             property real dimAmount: card.isSelected ? 0.0 : 0.28
 
             fragmentShader: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/shaders/parallelogrammask.frag.qsb`)
@@ -383,7 +398,7 @@ Item {
 
     FocusRing {
         z: 6
-        radius: Appearance.rounding.small + 2
+        radius: card.visualCornerRadius + 2
     }
 
     HoverHandler {
@@ -432,10 +447,10 @@ Item {
             visible: card.isVideoEntry
             width: 28
             height: 28
-            radius: Appearance.rounding.small
+            radius: card.visualCornerRadius
             color: Qt.alpha(Signal.palette.panel, 0.90)
-            border.width: 1
-            border.color: Signal.palette.rule
+            border.width: VisualTokens.borderWidth
+            border.color: VisualTokens.borderColor
 
             Glyph {
                 id: videoBadgeGlyph
@@ -451,7 +466,7 @@ Item {
             visible: card.isCurrent
             width: 28
             height: 28
-            radius: Appearance.rounding.small
+            radius: card.visualCornerRadius
             color: Signal.palette.signal
 
             Glyph {
@@ -468,10 +483,10 @@ Item {
             visible: card.isRemote
             width: 28
             height: 28
-            radius: Appearance.rounding.small
+            radius: card.visualCornerRadius
             color: card.isDownloading ? Signal.palette.cueWell : Qt.alpha(Signal.palette.panel, 0.90)
-            border.width: 1
-            border.color: card.isDownloading ? Signal.palette.cue : Signal.palette.rule
+            border.width: VisualTokens.borderWidth
+            border.color: card.isDownloading ? Signal.palette.cue : VisualTokens.borderColor
 
             Glyph {
                 id: dlGlyph
@@ -510,10 +525,10 @@ Item {
             visible: !card.isRemote
             width: Math.max(28, Math.max(24, favGlyph.implicitWidth + Appearance.padding.small * 2))
             height: Math.max(28, Math.max(24, favGlyph.implicitHeight + Appearance.padding.smaller * 2))
-            radius: Appearance.rounding.small
+            radius: card.visualCornerRadius
             color: card.isFavorite ? Signal.palette.signalWell : Qt.alpha(Signal.palette.panel, 0.90)
-            border.width: 1
-            border.color: card.isFavorite ? Signal.palette.signal : Signal.palette.rule
+            border.width: VisualTokens.borderWidth
+            border.color: card.isFavorite ? Signal.palette.signal : VisualTokens.borderColor
 
             Accessible.role: Accessible.Button
             Accessible.name: card.isFavorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")

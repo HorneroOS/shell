@@ -42,12 +42,17 @@ Rectangle {
     readonly property bool glowing: root._wantsGlow && root._granted
     property bool _granted: false
 
+    readonly property real traceStrokeWidth: Theme.personality === "quiet" ? 1.25 : Theme.personality === "arcade" ? 2.0 : 1.5
+    readonly property int traceJoinStyle: Theme.personality === "arcade" ? ShapePath.MiterJoin : ShapePath.RoundJoin
+    readonly property int traceCapStyle: Theme.personality === "arcade" ? ShapePath.SquareCap : ShapePath.RoundCap
+    readonly property bool personalityScanlines: Theme.scanlines || (!Theme.highContrast && !Theme.light && (Theme.personality === "neo" || Theme.personality === "arcade"))
+
     implicitWidth: 400
     implicitHeight: 150
-    radius: Theme.rounding.small
+    radius: Theme.personalityMeta?.cardRadius ?? Theme.rounding.small
     color: Theme.palette.sunken
-    border.width: 1
-    border.color: Theme.palette.rule
+    border.width: Theme.personalityMeta?.borderWidth ?? 1
+    border.color: Theme.personalityMeta?.borderColor ?? Theme.palette.rule
     clip: true
 
     Accessible.role: Accessible.Graphic
@@ -82,12 +87,12 @@ Rectangle {
         return slice.map((v, i) => Qt.point(x0 + i * step, h - h * Math.max(0, Math.min(1, (v - root.minimum) / span))));
     }
 
-    // Plot area: inside the 1 px border.
+    // Plot area: inside the border.
     Item {
         id: plot
 
         anchors.fill: parent
-        anchors.margins: 1
+        anchors.margins: root.border.width
 
         // Graticule: 10 × 4 divisions in `rule`.
         Repeater {
@@ -137,19 +142,32 @@ Rectangle {
             }
         }
 
-        // Static scanlines (Signal mode only): 1 px every 3 px, ink 4 %.
+        // Static scanlines (Signal mode or neo/arcade dark personality): 1 px every 3 px.
         Canvas {
+            id: scanlineCanvas
+
             anchors.fill: parent
-            visible: Theme.scanlines
+            visible: root.personalityScanlines
             renderStrategy: Canvas.Cooperative
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             onVisibleChanged: if (visible)
                 requestPaint()
+            Connections {
+                target: Theme
+                function onRevisionChanged(): void {
+                    if (scanlineCanvas.visible)
+                        scanlineCanvas.requestPaint();
+                }
+                function onPersonalityChanged(): void {
+                    if (scanlineCanvas.visible)
+                        scanlineCanvas.requestPaint();
+                }
+            }
             onPaint: {
                 const ctx = getContext("2d");
                 ctx.reset();
-                ctx.fillStyle = Qt.alpha(Theme.palette.ink, 0.04);
+                ctx.fillStyle = Qt.alpha(Theme.palette.ink, Theme.personality === "arcade" ? 0.05 : 0.04);
                 for (let y = 0; y < height; y += 3)
                     ctx.fillRect(0, y, width, 1);
             }
@@ -164,9 +182,9 @@ Rectangle {
 
             ShapePath {
                 strokeColor: root.traceColor
-                strokeWidth: 1.5
+                strokeWidth: root.traceStrokeWidth
                 fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
+                joinStyle: root.traceJoinStyle
 
                 PathPolyline {
                     path: root._points(root.previous, plot.width, plot.height)
@@ -196,10 +214,10 @@ Rectangle {
 
             ShapePath {
                 strokeColor: root.traceColor
-                strokeWidth: 1.5
+                strokeWidth: root.traceStrokeWidth
                 fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
-                capStyle: ShapePath.RoundCap
+                joinStyle: root.traceJoinStyle
+                capStyle: root.traceCapStyle
 
                 PathPolyline {
                     path: root._points(root.samples, plot.width, plot.height)

@@ -158,83 +158,7 @@ CollapsibleSection {
             color: Signal.palette.inkMuted
             wrapMode: Text.WordWrap
         }
-    }
 
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
-
-        SizeSlider {
-            target: Config.appearance.glow
-            key: "intensity"
-            label: qsTr("Glow intensity")
-            from: 0
-            to: 1.5
-            defaultValue: 1
-            stepSize: 0.05
-            decimals: 2
-            suffix: "×"
-        }
-
-        SizeSlider {
-            target: Config.appearance.glow
-            key: "limit"
-            label: qsTr("Glowing items at once")
-            from: 1
-            to: 6
-            defaultValue: 3
-            stepSize: 1
-            suffix: ""
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            text: qsTr("Scales the glows the experience mode already allows. 0 turns glow off; Gaming and Focus keep it off regardless.")
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            wrapMode: Text.WordWrap
-        }
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
-
-        StyledText {
-            text: qsTr("Control Center window")
-            font.pointSize: Appearance.font.size.normal
-        }
-
-        SizeSlider {
-            target: Config.controlCenter.sizes
-            key: "heightMult"
-            label: qsTr("Height (share of the screen)")
-            from: 0.5
-            to: 0.95
-            defaultValue: 0.7
-            stepSize: 0.05
-            suffix: "×"
-            decimals: 2
-        }
-        SizeSlider {
-            target: Config.controlCenter.sizes
-            key: "ratio"
-            label: qsTr("Width to height ratio")
-            from: 1.2
-            to: 2.4
-            defaultValue: 1.7777777777777777
-            stepSize: 0.05
-            suffix: "×"
-            decimals: 2
-        }
-        SizeSlider {
-            target: Config.controlCenter
-            key: "undoSeconds"
-            label: qsTr("How long Undo stays after a change")
-            from: 3
-            to: 60
-            defaultValue: 10
-            stepSize: 1
-            suffix: " s"
-        }
         SwitchRow {
             label: qsTr("Preview themes and colours while pointing at them")
             checked: Config.controlCenter.appearanceHoverPreview
@@ -245,76 +169,160 @@ CollapsibleSection {
         }
     }
 
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
+    AdvancedDisclosure {
+        title: qsTr("Advanced look, window & curve tuning")
+        summary: qsTr("Glow limits, Control Center dimensions, undo timer, text weight, and motion curves")
+        session: root.rootPane?.session ?? null
+        sectionId: "look-advanced"
 
-        SizeSlider {
-            target: Config.appearance.font.weight
-            key: "shift"
-            label: qsTr("Text weight shift")
-            from: -200
-            to: 200
-            defaultValue: 0
-            stepSize: 100
-            suffix: ""
-        }
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
 
-        StyledText {
-            text: qsTr("Motion style")
-            font.pointSize: Appearance.font.size.normal
-        }
+            SizeSlider {
+                target: Config.appearance.glow
+                key: "intensity"
+                label: qsTr("Glow intensity")
+                from: 0
+                to: 1.5
+                defaultValue: 1
+                stepSize: 0.05
+                decimals: 2
+                suffix: "×"
+            }
 
-        Flow {
-            Layout.fillWidth: true
-            spacing: Appearance.spacing.small
+            SizeSlider {
+                target: Config.appearance.glow
+                key: "limit"
+                label: qsTr("Glowing items at once")
+                from: 1
+                to: 6
+                defaultValue: 3
+                stepSize: 1
+                suffix: ""
+            }
 
-            Repeater {
-                model: [
-                    {
-                        id: "smooth",
-                        label: qsTr("Smooth")
-                    },
-                    {
-                        id: "snappy",
-                        label: qsTr("Snappy")
-                    },
-                    {
-                        id: "lively",
-                        label: qsTr("Lively")
-                    }
-                ]
-
-                TextButton {
-                    required property var modelData
-
-                    text: modelData.label
-                    toggle: true
-                    checked: Appearance.anim.curves.style === modelData.id
-                    type: TextButton.Tonal
-                    Accessible.name: qsTr("%1 motion style").arg(modelData.label)
-                    onClicked: {
-                        Config.appearance.anim.curveStyle = modelData.id;
-                        Config.save();
-                    }
-                }
+            StyledText {
+                Layout.fillWidth: true
+                text: qsTr("Scales the glows the experience mode already allows. 0 turns glow off; Gaming and Focus keep it off regardless.")
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                wrapMode: Text.WordWrap
             }
         }
 
-        StyledText {
-            Layout.fillWidth: true
-            text: qsTr("Smooth (factory) settles like a needle, at most 4 % past the mark; Snappy never overshoots; Lively adds a spring, capped at 6 %. Opacity and colour never overshoot, and reduced motion still wins.")
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            wrapMode: Text.WordWrap
-        }
-    }
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
 
-    SectionContainer {
-        TextButton {
-            text: qsTr("Reset look to factory")
-            type: TextButton.Tonal
-            Accessible.name: qsTr("Reset the look to the factory Hornero look")
-            onClicked: root.apply(root.looks[0])
+            StyledText {
+                text: qsTr("Control Center window")
+                font.pointSize: Appearance.font.size.normal
+            }
+
+            SizeSlider {
+                target: Config.controlCenter.sizes
+                key: "heightMult"
+                label: qsTr("Height (share of the screen)")
+                from: 0.5
+                to: 0.95
+                defaultValue: 0.7
+                stepSize: 0.05
+                suffix: "×"
+                decimals: 2
+            }
+            SizeSlider {
+                target: Config.controlCenter.sizes
+                key: "ratio"
+                label: qsTr("Width to height ratio")
+                from: 1.2
+                to: 2.4
+                defaultValue: 1.7777777777777777
+                stepSize: 0.05
+                suffix: "×"
+                decimals: 2
+            }
+            SizeSlider {
+                target: Config.controlCenter
+                key: "undoSeconds"
+                label: qsTr("How long Undo stays after a change")
+                from: 3
+                to: 60
+                defaultValue: 10
+                stepSize: 1
+                suffix: " s"
+            }
+        }
+
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
+
+            SizeSlider {
+                target: Config.appearance.font.weight
+                key: "shift"
+                label: qsTr("Text weight shift")
+                from: -200
+                to: 200
+                defaultValue: 0
+                stepSize: 100
+                suffix: ""
+            }
+
+            StyledText {
+                text: qsTr("Motion style")
+                font.pointSize: Appearance.font.size.normal
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
+
+                Repeater {
+                    model: [
+                        {
+                            id: "smooth",
+                            label: qsTr("Smooth")
+                        },
+                        {
+                            id: "snappy",
+                            label: qsTr("Snappy")
+                        },
+                        {
+                            id: "lively",
+                            label: qsTr("Lively")
+                        }
+                    ]
+
+                    TextButton {
+                        required property var modelData
+
+                        text: modelData.label
+                        toggle: true
+                        checked: Appearance.anim.curves.style === modelData.id
+                        type: TextButton.Tonal
+                        Accessible.name: qsTr("%1 motion style").arg(modelData.label)
+                        onClicked: {
+                            Config.appearance.anim.curveStyle = modelData.id;
+                            Config.save();
+                        }
+                    }
+                }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: qsTr("Smooth (factory) settles like a needle, at most 4 % past the mark; Snappy never overshoots; Lively adds a spring, capped at 6 %. Opacity and colour never overshoot, and reduced motion still wins.")
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        SectionContainer {
+            TextButton {
+                text: qsTr("Reset look to factory")
+                type: TextButton.Tonal
+                Accessible.name: qsTr("Reset the look to the factory Hornero look")
+                onClicked: root.apply(root.looks[0])
+            }
         }
     }
 }

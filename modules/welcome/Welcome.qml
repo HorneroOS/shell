@@ -46,15 +46,77 @@ Singleton {
     property string currentPage: "start"
     property int navDirection: 1
     property bool opened: false
+    property bool leavePromptVisible: false
+    property string _pendingActionKind: ""
+    property string _pendingActionTarget: ""
     property var _win: null
 
     readonly property int sceneIndex: Math.max(0, root.scenes.indexOf(root.currentScene))
+
+    function _isBuilderScene(sceneId: string): bool {
+        return sceneId === "personalize" || sceneId === "workstation";
+    }
+
+    function _clearPendingNav(): void {
+        root.leavePromptVisible = false;
+        root._pendingActionKind = "";
+        root._pendingActionTarget = "";
+    }
+
+    function _applySetMode(m: string): void {
+        root.mode = m;
+        if (m === "explore" && root.exploreSubView === "")
+            root.exploreSubView = "features";
+        if (m === "whats-new")
+            WelcomeModule.State.markReleaseSeen("");
+        root.currentPage = m === "first-flight" ? root.currentScene : m;
+    }
+
+    function _applyGoToScene(s: string): void {
+        const idx = root.scenes.indexOf(s);
+        if (idx === -1)
+            return;
+        root.navDirection = idx >= root.sceneIndex ? 1 : -1;
+        root.mode = "first-flight";
+        root.currentScene = s;
+        root.currentPage = s;
+        WelcomeModule.State.setLastVisitedScene(s);
+    }
+
+    function keepAndContinue(): void {
+        if (WelcomeModule.PreviewTransaction.dirty)
+            WelcomeModule.PreviewTransaction.apply();
+        const kind = root._pendingActionKind;
+        const target = root._pendingActionTarget;
+        root._clearPendingNav();
+        if (kind === "scene" && target !== "")
+            root._applyGoToScene(target);
+        else if (kind === "mode" && target !== "")
+            root._applySetMode(target);
+    }
+
+    function revertAndContinue(): void {
+        if (WelcomeModule.PreviewTransaction.dirty)
+            WelcomeModule.PreviewTransaction.revert();
+        const kind = root._pendingActionKind;
+        const target = root._pendingActionTarget;
+        root._clearPendingNav();
+        if (kind === "scene" && target !== "")
+            root._applyGoToScene(target);
+        else if (kind === "mode" && target !== "")
+            root._applySetMode(target);
+    }
+
+    function cancelPendingNavigation(): void {
+        root._clearPendingNav();
+    }
 
     function pageValid(page: string): bool {
         return WelcomeModel.isValidTarget(page);
     }
 
     function open(page: string): void {
+        root._clearPendingNav();
         const raw = (page ?? "").toString().trim().toLowerCase();
         const resolved = WelcomeModel.resolveOpenTarget(raw, WelcomeModule.State.snapshotObject());
         if (raw !== "" && resolved.unknown)
@@ -101,12 +163,16 @@ Singleton {
         const m = (nextMode ?? "").toString().trim().toLowerCase();
         if (root.modes.indexOf(m) === -1)
             return;
-        root.mode = m;
-        if (m === "explore" && root.exploreSubView === "")
-            root.exploreSubView = "features";
-        if (m === "whats-new")
-            WelcomeModule.State.markReleaseSeen("");
-        root.currentPage = m === "first-flight" ? root.currentScene : m;
+        if (root.opened && root.mode === "first-flight" && m !== "first-flight"
+                && root._isBuilderScene(root.currentScene)
+                && WelcomeModule.PreviewTransaction.dirty) {
+            root._pendingActionKind = "mode";
+            root._pendingActionTarget = m;
+            root.leavePromptVisible = true;
+            return;
+        }
+        root._clearPendingNav();
+        root._applySetMode(m);
     }
 
     function goToScene(sceneId: string): void {
@@ -114,11 +180,17 @@ Singleton {
         const idx = root.scenes.indexOf(s);
         if (idx === -1)
             return;
-        root.navDirection = idx >= root.sceneIndex ? 1 : -1;
-        root.mode = "first-flight";
-        root.currentScene = s;
-        root.currentPage = s;
-        WelcomeModule.State.setLastVisitedScene(s);
+        if (root.opened && root.mode === "first-flight"
+                && root._isBuilderScene(root.currentScene)
+                && !root._isBuilderScene(s)
+                && WelcomeModule.PreviewTransaction.dirty) {
+            root._pendingActionKind = "scene";
+            root._pendingActionTarget = s;
+            root.leavePromptVisible = true;
+            return;
+        }
+        root._clearPendingNav();
+        root._applyGoToScene(s);
     }
 
     function nextScene(): void {
@@ -146,6 +218,7 @@ Singleton {
     }
 
     function close(): void {
+        root._clearPendingNav();
         if (WelcomeModule.PreviewTransaction.dirty)
             WelcomeModule.PreviewTransaction.revert();
         root.opened = false;
@@ -171,7 +244,8 @@ Singleton {
             page: root.currentPage,
             showOnLogin: WelcomeModule.State.showOnLogin,
             firstRunCompleted: WelcomeModule.State.firstRunCompleted,
-            previewDirty: WelcomeModule.PreviewTransaction.dirty
+            previewDirty: WelcomeModule.PreviewTransaction.dirty,
+            leavePromptVisible: root.leavePromptVisible
         };
     }
 }

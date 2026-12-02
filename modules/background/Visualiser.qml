@@ -15,11 +15,11 @@ Item {
     required property ShellScreen screen
     required property Item wallpaper
 
-    readonly property Item shellBar: Visibilities.bars.get(screen) ?? null
+    readonly property Item shellBar: screen ? (Visibilities.bars.get(screen) ?? null) : null
     readonly property int frameInset: Config.border.frameEnabled ? Config.border.thickness : 0
     readonly property int barSpacing: Appearance.spacing.small * Config.background.visualiser.spacing
-    readonly property bool shouldBeActive: Config.background.visualiser.enabled && (!Config.background.visualiser.autoHide || Compositor.hasOnlyFloatingWindowsOnScreen(screen))
-    property real offset: shouldBeActive ? 0 : screen.height * 0.2
+    readonly property bool shouldBeActive: Config.background.visualiser.enabled && (!Config.background.visualiser.autoHide || (screen ? Compositor.hasOnlyFloatingWindowsOnScreen(screen) : false))
+    property real offset: shouldBeActive ? 0 : (screen?.height ?? 0) * 0.2
 
     opacity: shouldBeActive ? 1 : 0
 
@@ -60,10 +60,10 @@ Item {
                     id: content
 
                     anchors.fill: parent
-                    anchors.leftMargin: (root.shellBar?.marginLeft ?? root.frameInset) + (Config.bar.positionFor(root.screen.name) === "left" ? root.barSpacing : 0)
-                    anchors.rightMargin: (root.shellBar?.marginRight ?? root.frameInset) + (Config.bar.positionFor(root.screen.name) === "right" ? root.barSpacing : 0)
-                    anchors.topMargin: (root.shellBar?.marginTop ?? root.frameInset) + (Config.bar.positionFor(root.screen.name) === "top" ? root.barSpacing : 0)
-                    anchors.bottomMargin: (root.shellBar?.marginBottom ?? root.frameInset) + (Config.bar.positionFor(root.screen.name) === "bottom" ? root.barSpacing : 0)
+                    anchors.leftMargin: (root.shellBar?.marginLeft ?? root.frameInset) + (Config.bar.positionFor(root.screen?.name ?? "") === "left" ? root.barSpacing : 0)
+                    anchors.rightMargin: (root.shellBar?.marginRight ?? root.frameInset) + (Config.bar.positionFor(root.screen?.name ?? "") === "right" ? root.barSpacing : 0)
+                    anchors.topMargin: (root.shellBar?.marginTop ?? root.frameInset) + (Config.bar.positionFor(root.screen?.name ?? "") === "top" ? root.barSpacing : 0)
+                    anchors.bottomMargin: (root.shellBar?.marginBottom ?? root.frameInset) + (Config.bar.positionFor(root.screen?.name ?? "") === "bottom" ? root.barSpacing : 0)
 
                     Side {
                         content: content

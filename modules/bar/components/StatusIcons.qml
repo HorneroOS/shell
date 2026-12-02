@@ -27,7 +27,7 @@ StyledRect {
     readonly property alias items: iconGrid
     // Orientation of the owning bar (set by Bar.qml); defaults to the
     // primary bar for standalone use.
-    property bool vertical: Config.bar.isVerticalFor(screen.name)
+    property bool vertical: Config.bar.isVerticalFor(screen?.name ?? "")
     // Clear bars draw no chips: the cluster sits on the wallpaper like the
     // rest of the bar (set by Bar.qml).
     property bool clear: false
@@ -420,7 +420,7 @@ StyledRect {
             textFamily: Density.dataFamily
             textWeight: Density.textWeight
             thickness: Density.inner
-            screenName: root.screen.name
+            screenName: root.screen?.name ?? ""
             barEdge: root.barEdge
         }
     }

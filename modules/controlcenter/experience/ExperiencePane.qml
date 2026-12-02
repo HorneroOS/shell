@@ -547,7 +547,7 @@ Item {
                     }
 
                     EnumRow {
-                        label: qsTr("Instrumentation density")
+                        label: qsTr("Detail level")
                         value: root.field("density")
                         options: [
                             {
@@ -613,66 +613,6 @@ Item {
                     }
 
                     EnumRow {
-                        label: qsTr("Bar edge line")
-                        value: root.field("chrome.edge")
-                        options: [
-                            {
-                                "value": "off",
-                                "label": qsTr("Off")
-                            },
-                            {
-                                "value": "hairline",
-                                "label": qsTr("Hairline")
-                            },
-                            {
-                                "value": "glow",
-                                "label": qsTr("Glow")
-                            }
-                        ]
-                        onPicked: v => root.customise("chrome.edge", v)
-                    }
-
-                    SliderInput {
-                        Layout.fillWidth: true
-
-                        label: qsTr("Accent wash")
-                        value: Number(root.field("chrome.wash") ?? 0)
-                        from: 0
-                        to: 0.2
-                        stepSize: 0.01
-                        decimals: 2
-                        onValueModified: newValue => root.customise("chrome.wash", Math.round(newValue * 100) / 100)
-                    }
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        visible: root.locked("glow") || root.locked("scanlines") || root.locked("motion")
-                        text: qsTr("Some fields are fixed in this mode (RFC guardrails): %1.").arg(root.selProfile.locked.join(", "))
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
-                        wrapMode: Text.WordWrap
-                    }
-
-                    SliderInput {
-                        Layout.fillWidth: true
-
-                        label: qsTr("Telemetry cadence")
-                        value: Number(root.field("telemetry.rateHz") ?? 1)
-                        from: 0.2
-                        to: 4
-                        stepSize: 0.1
-                        suffix: "Hz"
-                        decimals: 1
-                        onValueModified: newValue => root.customise("telemetry.rateHz", Math.round(newValue * 10) / 10)
-                    }
-
-                    SwitchRow {
-                        label: qsTr("Pause telemetry under fullscreen")
-                        checked: root.field("telemetry.pauseWhenHidden")
-                        onToggled: checked => root.customise("telemetry.pauseWhenHidden", checked)
-                    }
-
-                    EnumRow {
                         label: qsTr("Desktop widgets")
                         value: root.field("desktopWidgets")
                         options: [
@@ -730,85 +670,152 @@ Item {
                         onPicked: v => root.customise("power.suggest", v)
                     }
 
-                    SwitchRow {
-                        label: qsTr("Hyprland gaming tuning")
-                        checked: root.field("hooks.hyprlandTuning")
-                        onToggled: checked => root.customise("hooks.hyprlandTuning", checked)
-                    }
+                    AdvancedDisclosure {
+                        title: qsTr("Advanced mode parameters")
+                        summary: qsTr("Bar edge chrome, telemetry cadence, compositor & audio hooks, and layout binding")
+                        session: root.session
+                        sectionId: "experience-advanced"
 
-                    StyledText {
-                        Layout.fillWidth: true
-                        visible: root.field("hooks.hyprlandTuning") && !Experience.hyprlandTuningAvailable
-                        text: qsTr("Hyprland tuning is unavailable on this compositor; the hook stays off and is reported in the mode status.")
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
-                        wrapMode: Text.WordWrap
-                    }
-
-                    SwitchRow {
-                        label: qsTr("Apply PipeWire Low Latency when switching into this mode")
-                        checked: root.field("hooks.studioAudio")
-                        onToggled: checked => root.customise("hooks.studioAudio", checked)
-                    }
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        visible: root.selectedMode === "studio"
-                        text: !Experience.studioAudioProbed ? qsTr("Reading studio audio…") : Experience.studioAudioAvailable ? qsTr("Studio audio: %1 (via horneroctl). PipeWire now: %2.").arg(Experience.studioAudioMode || qsTr("available")).arg(Experience.studioAudioStatus || qsTr("unavailable")) : qsTr("%1 PipeWire now: %2.").arg(Experience.studioAudioMessage || qsTr("Studio audio is not available on this system.")).arg(Experience.studioAudioStatus || qsTr("unavailable"))
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
-                        wrapMode: Text.WordWrap
-                    }
-
-                    EnumRow {
-                        label: qsTr("Preferred layout preset")
-                        value: root.field("layout.preset")
-                        // Surviving presets (Visual Language §14); the two
-                        // "Remove" presets are not offered as new choices.
-                        options: ["cockpit", "cockpit-clear", "hornero-left", "hornero-right", "minimal-top", "minimal-left", "classic-top", "classic-bottom", "cozy-minimal", "dock-bottom", "gaming", "horizon", "islands", "studio"].map(id => ({
-                                    "value": id,
-                                    "label": id
-                                }))
-                        onPicked: v => {
-                            root.customise("layout.preset", v);
-                            // With "apply on switch" on, the active mode takes it now,
-                            // through the same safety copy + Undo as the Layout pane.
-                            if (root.selActive && root.field("layout.apply"))
-                                PresetApply.apply(v, v, true);
+                        EnumRow {
+                            label: qsTr("Bar edge line")
+                            value: root.field("chrome.edge")
+                            options: [
+                                {
+                                    "value": "off",
+                                    "label": qsTr("Off")
+                                },
+                                {
+                                    "value": "hairline",
+                                    "label": qsTr("Hairline")
+                                },
+                                {
+                                    "value": "glow",
+                                    "label": qsTr("Glow")
+                                }
+                            ]
+                            onPicked: v => root.customise("chrome.edge", v)
                         }
-                    }
 
-                    SwitchRow {
-                        label: qsTr("Apply preferred layout whenever this mode starts")
-                        checked: root.field("layout.apply")
-                        onToggled: checked => root.customise("layout.apply", checked)
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Appearance.spacing.small
-
-                        Item {
+                        SliderInput {
                             Layout.fillWidth: true
+
+                            label: qsTr("Accent wash")
+                            value: Number(root.field("chrome.wash") ?? 0)
+                            from: 0
+                            to: 0.2
+                            stepSize: 0.01
+                            decimals: 2
+                            onValueModified: newValue => root.customise("chrome.wash", Math.round(newValue * 100) / 100)
                         }
 
-                        TextButton {
-                            visible: root.selProfile.customised.length > 0
-                            text: qsTr("Reset %1 customisations").arg(root.selProfile.label)
-                            type: TextButton.Text
-                            onClicked: {
-                                const res = Experience.resetCustomisations(root.selectedMode);
-                                root.actionMessage = res.startsWith("error") ? res : "";
+                        StyledText {
+                            Layout.fillWidth: true
+                            visible: root.locked("glow") || root.locked("scanlines") || root.locked("motion")
+                            text: qsTr("Some fields are fixed in this mode (RFC guardrails): %1.").arg(root.selProfile.locked.join(", "))
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
+
+                        SliderInput {
+                            Layout.fillWidth: true
+
+                            label: qsTr("Telemetry cadence")
+                            value: Number(root.field("telemetry.rateHz") ?? 1)
+                            from: 0.2
+                            to: 4
+                            stepSize: 0.1
+                            suffix: "Hz"
+                            decimals: 1
+                            onValueModified: newValue => root.customise("telemetry.rateHz", Math.round(newValue * 10) / 10)
+                        }
+
+                        SwitchRow {
+                            label: qsTr("Pause telemetry under fullscreen")
+                            checked: root.field("telemetry.pauseWhenHidden")
+                            onToggled: checked => root.customise("telemetry.pauseWhenHidden", checked)
+                        }
+
+                        SwitchRow {
+                            label: qsTr("Hyprland gaming tuning")
+                            checked: root.field("hooks.hyprlandTuning")
+                            onToggled: checked => root.customise("hooks.hyprlandTuning", checked)
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            visible: root.field("hooks.hyprlandTuning") && !Experience.hyprlandTuningAvailable
+                            text: qsTr("Hyprland tuning is unavailable on this compositor; the hook stays off and is reported in the mode status.")
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
+
+                        SwitchRow {
+                            label: qsTr("Apply PipeWire Low Latency when switching into this mode")
+                            checked: root.field("hooks.studioAudio")
+                            onToggled: checked => root.customise("hooks.studioAudio", checked)
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            visible: root.selectedMode === "studio"
+                            text: !Experience.studioAudioProbed ? qsTr("Reading studio audio…") : Experience.studioAudioAvailable ? qsTr("Studio audio: %1 (via horneroctl). PipeWire now: %2.").arg(Experience.studioAudioMode || qsTr("available")).arg(Experience.studioAudioStatus || qsTr("unavailable")) : qsTr("%1 PipeWire now: %2.").arg(Experience.studioAudioMessage || qsTr("Studio audio is not available on this system.")).arg(Experience.studioAudioStatus || qsTr("unavailable"))
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
+
+                        EnumRow {
+                            label: qsTr("Preferred layout preset")
+                            value: root.field("layout.preset")
+                            // Surviving presets (Visual Language §14); the two
+                            // "Remove" presets are not offered as new choices.
+                            options: ["cockpit", "cockpit-clear", "hornero-left", "hornero-right", "minimal-top", "minimal-left", "classic-top", "classic-bottom", "cozy-minimal", "dock-bottom", "gaming", "horizon", "islands", "studio"].map(id => ({
+                                        "value": id,
+                                        "label": id
+                                    }))
+                            onPicked: v => {
+                                root.customise("layout.preset", v);
+                                // With "apply on switch" on, the active mode takes it now,
+                                // through the same safety copy + Undo as the Layout pane.
+                                if (root.selActive && root.field("layout.apply"))
+                                    PresetApply.apply(v, v, true);
                             }
                         }
-                    }
 
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: qsTr("Customisations are stored per mode in shell.json (experience.modes) and survive switches, restarts and factory resets of other modes. Applying a layout preset rewrites the bars, so it is off unless you opt in.")
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
-                        wrapMode: Text.WordWrap
+                        SwitchRow {
+                            label: qsTr("Apply preferred layout whenever this mode starts")
+                            checked: root.field("layout.apply")
+                            onToggled: checked => root.customise("layout.apply", checked)
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+
+                            TextButton {
+                                visible: root.selProfile.customised.length > 0
+                                text: qsTr("Reset %1 customisations").arg(root.selProfile.label)
+                                type: TextButton.Text
+                                onClicked: {
+                                    const res = Experience.resetCustomisations(root.selectedMode);
+                                    root.actionMessage = res.startsWith("error") ? res : "";
+                                }
+                            }
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Customisations are stored per mode in shell.json (experience.modes) and survive switches, restarts and factory resets of other modes. Applying a layout preset rewrites the bars, so it is off unless you opt in.")
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
                     }
                 }
 
@@ -871,13 +878,20 @@ Item {
                         wrapMode: Text.WordWrap
                     }
 
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: qsTr("Active mode state: %1").arg(Experience.statePath)
-                        font.family: Appearance.font.family.mono
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
-                        wrapMode: Text.WordWrap
+                    AdvancedDisclosure {
+                        title: qsTr("Advanced state diagnostics")
+                        summary: qsTr("Local mode state file location")
+                        session: root.session
+                        sectionId: "experience-state"
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Active mode state: %1").arg(Experience.statePath)
+                            font.family: Appearance.font.family.mono
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
                     }
                 }
             }

@@ -58,7 +58,11 @@ def test_bar_context_covers_all_four_edges_and_real_geometry():
     # breakpoint, screen from this bar instance (multi-monitor).
     assert "thickness: root.spec.thickness" in ISLAND or "hostThickness: root.spec.thickness" in BAR
     assert "compact: root.compact" in ISLAND or "hostCompact: root.compact" in BAR
-    assert "screenName: root.screen.name" in ISLAND or "hostScreenName: root.screen.name" in BAR
+    assert (
+        "screenName: root.screen.name" in ISLAND
+        or "hostScreenName: root.screen.name" in BAR
+        or 'hostScreenName: root.screen?.name ?? ""' in BAR
+    )
     assert "hostCompact: vertical || compact" in BAR_WIDGETS
 
 

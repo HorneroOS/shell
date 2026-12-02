@@ -181,7 +181,7 @@ Item {
             root.doctorChecks = result.checks;
             root.doctorSummary = result.summary;
             if (!result.available)
-                root.doctorError = qsTr("Gaming is unavailable (is a horneroctl with gaming support installed?).");
+                root.doctorError = qsTr("Gaming health checks are unavailable right now.");
             else if (result.checks.length === 0)
                 root.doctorError = qsTr("Gaming diagnostics returned no checks.");
         }
@@ -229,7 +229,7 @@ Item {
             } catch (e) {
                 root.performanceCurrent = "";
                 root.performanceAvailable = [];
-                root.performanceError = qsTr("Power profile unavailable (is horneroctl installed?).");
+                root.performanceError = qsTr("Power profile unavailable right now.");
             }
         }
     }
@@ -419,7 +419,7 @@ Item {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: qsTr("The gaming experience mode quiets the shell (no motion or glow, notifications queued, telemetry paused under fullscreen) and trims Hyprland visual effects while you play, restoring them afterwards. It is separate from Feral GameMode (per-process performance) and from power profiles. Hyprland effects stay untouched on compositors without Hyprland tuning.")
+                            text: qsTr("Quiets desktop animations, notifications, and background checks while you play, then restores everything afterwards.")
                             wrapMode: Text.WordWrap
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small
@@ -435,20 +435,49 @@ Item {
                         }
                     }
 
-                    SectionContainer {
-                        StyledText {
+                    AdvancedDisclosure {
+                        Layout.fillWidth: true
+                        session: root.session
+                        sectionId: "gaming-advanced"
+                        title: qsTr("Advanced")
+                        summary: qsTr("Dedicated gaming session notes, power-mode separation, and compositor hooks.")
+
+                        SectionContainer {
                             Layout.fillWidth: true
-                            text: qsTr("Gaming session")
-                            font.pointSize: Appearance.font.size.large
-                            font.weight: Appearance.font.weight.strong
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Compositor & daemon details")
+                                font.pointSize: Appearance.font.size.large
+                                font.weight: Appearance.font.weight.strong
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("The gaming experience mode quiets the shell (no motion or glow, notifications queued, telemetry paused under fullscreen) and trims Hyprland visual effects while you play, restoring them afterwards. It is separate from Feral GameMode (per-process performance) and from power profiles. Hyprland effects stay untouched on compositors without Hyprland tuning.")
+                                wrapMode: Text.WordWrap
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
                         }
 
-                        StyledText {
+                        SectionContainer {
                             Layout.fillWidth: true
-                            text: qsTr("The experimental Gamescope session is chosen at the greeter (login screen), not launched from here. It fails closed when gamescope or Steam is missing; check the doctor above for both. Kernel-level anti-cheat is unsupported; EAC/BattlEye depend on publisher Proton enablement.")
-                            wrapMode: Text.WordWrap
-                            color: Signal.palette.inkMuted
-                            font.pointSize: Appearance.font.size.small
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Gaming session")
+                                font.pointSize: Appearance.font.size.large
+                                font.weight: Appearance.font.weight.strong
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("The experimental Gamescope session is chosen at the greeter (login screen), not launched from here. It fails closed when gamescope or Steam is missing; check the doctor above for both. Kernel-level anti-cheat is unsupported; EAC/BattlEye depend on publisher Proton enablement.")
+                                wrapMode: Text.WordWrap
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.small
+                            }
                         }
                     }
                 }

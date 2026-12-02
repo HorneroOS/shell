@@ -10,6 +10,22 @@ import Quickshell.Io
 import QtQuick
 
 Scope {
+    id: areaScope
+
+    function _launchScreenshot(freeze: bool, clipboardOnly: bool): void {
+        if (Compositor.supports("nativeScreenshotSelection")) {
+            if (freeze)
+                console.warn("[Screenshot] Frozen capture is unavailable in Niri; opening its native picker.");
+            Compositor.openScreenshotPicker();
+            return;
+        }
+        root.freeze = freeze;
+        root.closing = false;
+        root.clipboardOnly = clipboardOnly;
+        root.initialMode = "screenshot";
+        root.activeAsync = true;
+    }
+
     LazyLoader {
         id: root
 
@@ -59,11 +75,7 @@ Scope {
         target: ShellActions
 
         function onScreenshotRequested(): void {
-            root.freeze = false;
-            root.closing = false;
-            root.clipboardOnly = false;
-            root.initialMode = "screenshot";
-            root.activeAsync = true;
+            areaScope._launchScreenshot(false, false);
         }
     }
 
@@ -148,48 +160,24 @@ Scope {
     CustomShortcut {
         name: "screenshot"
         description: "Open screenshot tool"
-        onPressed: {
-            root.freeze = false;
-            root.closing = false;
-            root.clipboardOnly = false;
-            root.initialMode = "screenshot";
-            root.activeAsync = true;
-        }
+        onPressed: areaScope._launchScreenshot(false, false)
     }
 
     CustomShortcut {
         name: "screenshotFreeze"
         description: "Open screenshot tool (freeze mode)"
-        onPressed: {
-            root.freeze = true;
-            root.closing = false;
-            root.clipboardOnly = false;
-            root.initialMode = "screenshot";
-            root.activeAsync = true;
-        }
+        onPressed: areaScope._launchScreenshot(true, false)
     }
 
     CustomShortcut {
         name: "screenshotClip"
         description: "Open screenshot tool (clipboard)"
-        onPressed: {
-            root.freeze = false;
-            root.closing = false;
-            root.clipboardOnly = true;
-            root.initialMode = "screenshot";
-            root.activeAsync = true;
-        }
+        onPressed: areaScope._launchScreenshot(false, true)
     }
 
     CustomShortcut {
         name: "screenshotFreezeClip"
         description: "Open screenshot tool (freeze mode, clipboard)"
-        onPressed: {
-            root.freeze = true;
-            root.closing = false;
-            root.clipboardOnly = true;
-            root.initialMode = "screenshot";
-            root.activeAsync = true;
-        }
+        onPressed: areaScope._launchScreenshot(true, true)
     }
 }

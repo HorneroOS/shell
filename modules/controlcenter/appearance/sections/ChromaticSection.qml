@@ -191,6 +191,8 @@ CollapsibleSection {
             }
 
             SegmentedControl {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 accessibleName: qsTr("Mode")
                 model: [qsTr("Auto"), qsTr("Dark"), qsTr("Light")]
                 currentIndex: Math.max(0, Cli.MODES.indexOf(root.req.mode))
@@ -208,6 +210,8 @@ CollapsibleSection {
             }
 
             SegmentedControl {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 accessibleName: qsTr("Contrast")
                 model: [qsTr("Auto"), qsTr("Standard"), qsTr("Boosted"), qsTr("Maximum")]
                 currentIndex: Math.max(0, Cli.CONTRASTS.indexOf(root.req.contrast))
@@ -225,6 +229,8 @@ CollapsibleSection {
             }
 
             SegmentedControl {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 accessibleName: qsTr("Surface depth")
                 model: [qsTr("Standard"), qsTr("Deep")]
                 currentIndex: Math.max(0, Cli.DEPTHS.indexOf(root.req.surfaceDepth))
@@ -262,174 +268,6 @@ CollapsibleSection {
             formatValueFunction: val => Math.round(val).toString()
             parseValueFunction: text => parseInt(text)
             onValueModified: v => ChromaticPreview.set("hueShift", Math.round(v))
-        }
-    }
-
-    // ---- the candidate being built, with its contrast gates ------------
-    Eyebrow {
-        visible: !!root.result
-        label: qsTr("Candidate")
-    }
-
-    ChromaticSpecimenBoard {
-        visible: !!root.result
-        Layout.fillWidth: true
-        Layout.preferredHeight: 260
-        palette: root.flat
-        light: root.result ? root.result.scheme.mode === "light" : false
-        wallpaper: root.req.source === "image" ? root.req.path : (root.req.source === "wallpaper" ? ChromaticPreview.wallpaper : "")
-        minSurfaceAlpha: root.result ? (root.result.scheme.minSurfaceAlpha ?? ({})) : ({})
-        opacity: ChromaticPreview.busy ? 0.6 : 1
-    }
-
-    StyledText {
-        visible: ChromaticPreview.busy
-        text: qsTr("Building palette…")
-        font.pointSize: Appearance.font.size.small
-        color: Signal.palette.inkMuted
-    }
-
-    ChromaticGateReport {
-        Layout.fillWidth: true
-        gates: root.result ? root.result.gates : null
-        adjustments: root.result ? root.result.adjustments : []
-    }
-
-    // ---- smart inference ----------------------------------------------
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
-
-        Eyebrow {
-            label: qsTr("What Hornero inferred")
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            visible: !root.infer
-            wrapMode: Text.WordWrap
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            text: qsTr("Nothing to infer yet.")
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            visible: !!root.infer
-            wrapMode: Text.WordWrap
-            font.weight: Appearance.font.weight.medium
-            text: root.infer ? root.infer.personality : ""
-        }
-
-        Repeater {
-            model: Cli.inferenceRows(root.infer, root.req)
-
-            RowLayout {
-                id: infRow
-
-                required property var modelData
-
-                Layout.fillWidth: true
-                spacing: Appearance.spacing.normal
-                Accessible.role: Accessible.StaticText
-                Accessible.name: modelData.overridden ? qsTr("%1: you chose %2; Hornero would pick %3").arg(modelData.label).arg(modelData.chosen).arg(modelData.inferred) : qsTr("%1: %2").arg(modelData.label).arg(modelData.inferred)
-
-                StyledText {
-                    Layout.preferredWidth: 80
-                    text: infRow.modelData.label
-                    font.pointSize: Appearance.font.size.small
-                    color: Signal.palette.inkMuted
-                }
-
-                StyledText {
-                    Layout.fillWidth: true
-                    mono: true
-                    text: infRow.modelData.overridden ? qsTr("%1 (you chose %2)").arg(infRow.modelData.inferred).arg(infRow.modelData.chosen) : infRow.modelData.inferred
-                    font.pointSize: Appearance.font.size.smaller
-                }
-            }
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            visible: !!root.infer && (root.infer.reasons?.length ?? 0) > 0
-            wrapMode: Text.WordWrap
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            text: root.infer ? root.infer.reasons.join(" · ") : ""
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            visible: !!root.infer?.suggestion
-            wrapMode: Text.WordWrap
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.signal
-            text: qsTr("Suggestion: %1 suits this image. It is never applied automatically.").arg(root.infer?.suggestion ?? "")
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            text: qsTr("Every choice below overrides what was inferred. Leave a setting on Auto to follow the image.")
-        }
-    }
-
-    // ---- per-mode and follow -------------------------------------------
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
-
-        Eyebrow {
-            label: qsTr("Per mode and wallpaper changes")
-        }
-
-        Repeater {
-            model: [{"mode": "dark", "label": qsTr("Dark mode prefers")}, {"mode": "light", "label": qsTr("Light mode prefers")}]
-
-            RowLayout {
-                id: pm
-
-                required property var modelData
-                readonly property var ids: ["auto", "balanced", "vibrant", "expressive", "muted"]
-
-                Layout.fillWidth: true
-                spacing: Appearance.spacing.normal
-
-                StyledText {
-                    Layout.preferredWidth: 130
-                    text: pm.modelData.label
-                }
-
-                SegmentedControl {
-                    accessibleName: pm.modelData.label
-                    model: [qsTr("Auto"), qsTr("Balanced"), qsTr("Vibrant"), qsTr("Expressive"), qsTr("Muted")]
-                    currentIndex: Math.max(0, pm.ids.indexOf(Config.appearance.chromatic.perMode[pm.modelData.mode].variant))
-                    onActivated: i => {
-                        Config.appearance.chromatic.perMode[pm.modelData.mode].variant = pm.ids[i];
-                        Config.save();
-                        ChromaticPreview.applyPerModeChange();
-                    }
-                }
-            }
-        }
-
-        SwitchRow {
-            label: qsTr("Recolour automatically when the wallpaper changes")
-            checked: Config.appearance.chromatic.follow === "auto"
-            onToggled: checked => {
-                Config.appearance.chromatic.follow = checked ? "auto" : "off";
-                Config.save();
-            }
-        }
-
-        SwitchRow {
-            label: qsTr("Smooth palette transitions")
-            checked: Config.appearance.chromatic.transition === "smooth"
-            onToggled: checked => {
-                Config.appearance.chromatic.transition = checked ? "smooth" : "instant";
-                Config.save();
-            }
         }
     }
 
@@ -472,70 +310,247 @@ CollapsibleSection {
         }
     }
 
-    // ---- saved palettes -----------------------------------------------
-    SectionContainer {
-        contentSpacing: Appearance.spacing.normal
+    AdvancedDisclosure {
+        title: qsTr("Advanced palette diagnostics, per-mode rules & export")
+        summary: qsTr("Live specimen contrast checks, inference details, mode preferences, and import/export")
+        session: root.session
+        sectionId: "chromatic-advanced"
 
+        // ---- the candidate being built, with its contrast gates ------------
         Eyebrow {
-            label: qsTr("Save this palette")
+            visible: !!root.result
+            label: qsTr("Candidate")
         }
 
-        RowLayout {
+        ChromaticSpecimenBoard {
+            visible: !!root.result
             Layout.fillWidth: true
-            spacing: Appearance.spacing.small
+            Layout.preferredHeight: 260
+            palette: root.flat
+            light: root.result ? root.result.scheme.mode === "light" : false
+            wallpaper: root.req.source === "image" ? root.req.path : (root.req.source === "wallpaper" ? ChromaticPreview.wallpaper : "")
+            minSurfaceAlpha: root.result ? (root.result.scheme.minSurfaceAlpha ?? ({})) : ({})
+            opacity: ChromaticPreview.busy ? 0.6 : 1
+        }
 
-            StyledTextField {
-                id: saveName
+        StyledText {
+            visible: ChromaticPreview.busy
+            text: qsTr("Building palette…")
+            font.pointSize: Appearance.font.size.small
+            color: Signal.palette.inkMuted
+        }
 
-                Layout.fillWidth: true
-                placeholderText: qsTr("Name this palette")
-                Accessible.name: qsTr("Palette name")
-                onAccepted: saveBtn.clicked()
+        ChromaticGateReport {
+            Layout.fillWidth: true
+            gates: root.result ? root.result.gates : null
+            adjustments: root.result ? root.result.adjustments : []
+        }
+
+        // ---- smart inference ----------------------------------------------
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
+
+            Eyebrow {
+                label: qsTr("What Hornero inferred")
             }
 
-            TextButton {
-                id: saveBtn
+            StyledText {
+                Layout.fillWidth: true
+                visible: !root.infer
+                wrapMode: Text.WordWrap
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                text: qsTr("Nothing to infer yet.")
+            }
 
-                text: qsTr("Save")
-                type: TextButton.Tonal
-                disabled: !root.result
-                onClicked: {
-                    ChromaticPreview.saveAs("", saveName.text);
-                    saveName.text = "";
+            StyledText {
+                Layout.fillWidth: true
+                visible: !!root.infer
+                wrapMode: Text.WordWrap
+                font.weight: Appearance.font.weight.medium
+                text: root.infer ? root.infer.personality : ""
+            }
+
+            Repeater {
+                model: Cli.inferenceRows(root.infer, root.req)
+
+                RowLayout {
+                    id: infRow
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    spacing: Appearance.spacing.normal
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: modelData.overridden ? qsTr("%1: you chose %2; Hornero would pick %3").arg(modelData.label).arg(modelData.chosen).arg(modelData.inferred) : qsTr("%1: %2").arg(modelData.label).arg(modelData.inferred)
+
+                    StyledText {
+                        Layout.preferredWidth: 80
+                        text: infRow.modelData.label
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.inkMuted
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        mono: true
+                        text: infRow.modelData.overridden ? qsTr("%1 (you chose %2)").arg(infRow.modelData.inferred).arg(infRow.modelData.chosen) : infRow.modelData.inferred
+                        font.pointSize: Appearance.font.size.smaller
+                    }
+                }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                visible: !!root.infer && (root.infer.reasons?.length ?? 0) > 0
+                wrapMode: Text.WordWrap
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                text: root.infer ? root.infer.reasons.join(" · ") : ""
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                visible: !!root.infer?.suggestion
+                wrapMode: Text.WordWrap
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.signal
+                text: qsTr("Suggestion: %1 suits this image. It is never applied automatically.").arg(root.infer?.suggestion ?? "")
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                text: qsTr("Every choice below overrides what was inferred. Leave a setting on Auto to follow the image.")
+            }
+        }
+
+        // ---- per-mode and follow -------------------------------------------
+        SectionContainer {
+            contentSpacing: Appearance.spacing.normal
+
+            Eyebrow {
+                label: qsTr("Per mode and wallpaper changes")
+            }
+
+            Repeater {
+                model: [{"mode": "dark", "label": qsTr("Dark mode prefers")}, {"mode": "light", "label": qsTr("Light mode prefers")}]
+
+                ColumnLayout {
+                    id: pm
+
+                    required property var modelData
+                    readonly property var ids: ["auto", "balanced", "vibrant", "expressive", "muted"]
+
+                    Layout.fillWidth: true
+                    spacing: Appearance.spacing.small
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: pm.modelData.label
+                    }
+
+                    SegmentedControl {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        accessibleName: pm.modelData.label
+                        model: [qsTr("Auto"), qsTr("Balanced"), qsTr("Vibrant"), qsTr("Expressive"), qsTr("Muted")]
+                        currentIndex: Math.max(0, pm.ids.indexOf(Config.appearance.chromatic.perMode[pm.modelData.mode].variant))
+                        onActivated: i => {
+                            Config.appearance.chromatic.perMode[pm.modelData.mode].variant = pm.ids[i];
+                            Config.save();
+                            ChromaticPreview.applyPerModeChange();
+                        }
+                    }
+                }
+            }
+
+            SwitchRow {
+                label: qsTr("Recolour automatically when the wallpaper changes")
+                checked: Config.appearance.chromatic.follow === "auto"
+                onToggled: checked => {
+                    Config.appearance.chromatic.follow = checked ? "auto" : "off";
+                    Config.save();
+                }
+            }
+
+            SwitchRow {
+                label: qsTr("Smooth palette transitions")
+                checked: Config.appearance.chromatic.transition === "smooth"
+                onToggled: checked => {
+                    Config.appearance.chromatic.transition = checked ? "smooth" : "instant";
+                    Config.save();
                 }
             }
         }
 
-        StyledText {
-            Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            text: qsTr("Saving keeps the palette in use as a theme: it is listed under Themes, Your palettes, where pointing previews it and a click uses it (with Undo). To remove one, delete its folder under hornero/themes in your data directory.")
-        }
+        // ---- saved palettes -----------------------------------------------
+        SectionContainer {
+            contentSpacing: Appearance.spacing.normal
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacing.small
+            Eyebrow {
+                label: qsTr("Save this palette")
+            }
 
-            StyledTextField {
-                id: ioPath
-
+            RowLayout {
                 Layout.fillWidth: true
-                placeholderText: qsTr("/path/to/palette.json")
-                Accessible.name: qsTr("Palette file path")
+                spacing: Appearance.spacing.small
+
+                StyledTextField {
+                    id: saveName
+
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("Name this palette")
+                    Accessible.name: qsTr("Palette name")
+                    onAccepted: saveBtn.clicked()
+                }
+
+                TextButton {
+                    id: saveBtn
+
+                    text: qsTr("Save")
+                    type: TextButton.Tonal
+                    disabled: !root.result
+                    onClicked: {
+                        ChromaticPreview.saveAs("", saveName.text);
+                        saveName.text = "";
+                    }
+                }
             }
 
-            TextButton {
-                text: qsTr("Export")
-                type: TextButton.Tonal
-                onClicked: ChromaticPreview.exportTo(ioPath.text)
+            StyledText {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                text: qsTr("Saving keeps the palette in use as a theme: it is listed under Themes, Your palettes, where pointing previews it and a click uses it (with Undo). To remove one, delete its folder under hornero/themes in your data directory.")
             }
 
-            TextButton {
-                text: qsTr("Import")
-                type: TextButton.Tonal
-                onClicked: ChromaticPreview.importFrom(ioPath.text)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
+
+                StyledTextField {
+                    id: ioPath
+
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("/path/to/palette.json")
+                    Accessible.name: qsTr("Palette file path")
+                }
+
+                TextButton {
+                    text: qsTr("Export")
+                    type: TextButton.Tonal
+                    onClicked: ChromaticPreview.exportTo(ioPath.text)
+                }
+
+                TextButton {
+                    text: qsTr("Import")
+                    type: TextButton.Tonal
+                    onClicked: ChromaticPreview.importFrom(ioPath.text)
+                }
             }
         }
     }

@@ -23,7 +23,7 @@ Item {
     property color colour: root.tone.ink
     // Orientation of the owning bar (set by Bar.qml); defaults to the
     // primary bar for standalone use.
-    property bool vertical: Config.bar.isVerticalFor(screen.name)
+    property bool vertical: Config.bar.isVerticalFor(screen?.name ?? "")
     // Per-entry options (docs/LAYOUTS.md): showDate overrides the global
     // bar.clock.showDate for this layout.
     property var options: ({})
@@ -254,7 +254,7 @@ Item {
             textFamily: Density.dataFamily
             textWeight: Density.textWeight
             thickness: Density.inner
-            screenName: root.screen.name
+            screenName: root.screen?.name ?? ""
             barEdge: root.barEdge
         }
         }

@@ -4,6 +4,7 @@ import qs.components
 import qs.components.containers
 import qs.components.controls
 import qs.modules.welcome
+import qs.modules.welcome.components
 import qs.services
 import qs.config
 import QtQuick
@@ -11,15 +12,20 @@ import QtQuick.Layouts
 
 // Scene 03 — Workstation ("Build Your Workstation"):
 // Left column: Experience Mode selector reading real Experience profiles
-// and capabilities (Everyday, Focus, Signal, Studio, Gaming).
+// and capabilities (Everyday, Focus, Signal, Studio, Gaming) wired through
+// PreviewTransaction so mode switches preview live and revert atomically.
 // Right column: Real Hornero Apps workstation profiles via AppsProfilePanel
-// (backed by AppsStore / services/store.js) + Open Hornero Apps + team manifest.
+// (backed by AppsStore / services/store.js) + Open Hornero Apps + team manifest
+// + PreviewTxBar.
 Item {
     id: root
 
     property bool windowActive: true
 
-    property string inspectedMode: Experience.mode
+    readonly property string activeExperienceMode: (PreviewTransaction.staged && PreviewTransaction.staged.experienceMode !== "")
+        ? PreviewTransaction.staged.experienceMode
+        : Experience.mode
+    property string inspectedMode: activeExperienceMode
     readonly property var inspectedProfile: Experience.profileFor(inspectedMode)
     readonly property var modeRows: [
         { id: "everyday", title: qsTr("Everyday"), icon: "layout-dashboard", summary: qsTr("Balanced Cockpit layout, standard motion, clear values.") },
@@ -28,6 +34,8 @@ Item {
         { id: "studio", title: qsTr("Studio"), icon: "music", summary: qsTr("Creative workflow with optional low-latency PipeWire audio.") },
         { id: "gaming", title: qsTr("Gaming"), icon: "device-gamepad-2", summary: qsTr("Zero shell overhead and fullscreen gaming focus.") }
     ]
+
+    onActiveExperienceModeChanged: root.inspectedMode = root.activeExperienceMode
 
     Component.onCompleted: Actions.ensureAppProfiles()
 
@@ -80,13 +88,13 @@ Item {
                     required property var modelData
 
                     readonly property bool selected: root.inspectedMode === modelData.id
-                    readonly property bool activeMode: Experience.mode === modelData.id
+                    readonly property bool activeMode: root.activeExperienceMode === modelData.id
 
                     Layout.fillWidth: true
                     implicitHeight: modeInner.implicitHeight + Appearance.padding.normal * 2
-                    radius: Appearance.rounding.small
+                    radius: Appearance.personality.effectiveRounding.small
                     color: selected ? Signal.palette.raised : Signal.palette.panel
-                    border.width: 1
+                    border.width: Appearance.personality.borderWidth
                     border.color: selected ? Signal.palette.signal : Signal.palette.rule
 
                     Accessible.role: Accessible.Button
@@ -101,7 +109,7 @@ Item {
                     Interactive {
                         onClicked: {
                             root.inspectedMode = modeCard.modelData.id;
-                            Actions.setExperienceMode(modeCard.modelData.id);
+                            PreviewTransaction.previewExperienceMode(modeCard.modelData.id);
                         }
                     }
 
@@ -155,9 +163,9 @@ Item {
             StyledRect {
                 Layout.fillWidth: true
                 implicitHeight: specCol.implicitHeight + Appearance.padding.normal * 2
-                radius: Appearance.rounding.small
+                radius: Appearance.personality.effectiveRounding.small
                 color: Signal.palette.sunken
-                border.width: 1
+                border.width: Appearance.personality.borderWidth
                 border.color: Signal.palette.rule
 
                 ColumnLayout {
@@ -248,13 +256,17 @@ Item {
                     Layout.fillWidth: true
                 }
 
+                PreviewTxBar {
+                    Layout.fillWidth: true
+                }
+
                 // Fallback curated collections & team manifest action when profiles aren't available
                 StyledRect {
                     Layout.fillWidth: true
                     implicitHeight: manifestRow.implicitHeight + Appearance.padding.normal * 2
-                    radius: Appearance.rounding.small
+                    radius: Appearance.personality.effectiveRounding.small
                     color: Signal.palette.panel
-                    border.width: 1
+                    border.width: Appearance.personality.borderWidth
                     border.color: Signal.palette.rule
 
                     RowLayout {

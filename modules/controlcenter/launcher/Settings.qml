@@ -58,15 +58,6 @@ ColumnLayout {
                 Config.save();
             }
         }
-
-        ToggleRow {
-            label: qsTr("Enable dangerous actions")
-            checked: Config.launcher.enableDangerousActions
-            toggle.onToggled: {
-                Config.launcher.enableDangerousActions = checked;
-                Config.save();
-            }
-        }
     }
 
     SectionHeader {
@@ -119,106 +110,6 @@ ColumnLayout {
             stepSize: 1
             suffix: ""
         }
-        SizeSlider {
-            target: Config.launcher
-            key: "dragThreshold"
-            label: qsTr("Drag threshold")
-            from: 10
-            to: 200
-            defaultValue: 50
-            stepSize: 5
-        }
-    }
-
-    SectionHeader {
-        Layout.topMargin: Appearance.spacing.large
-        title: qsTr("Prefixes")
-        description: qsTr("Command prefix settings")
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small / 2
-
-        PropertyRow {
-            label: qsTr("Special prefix")
-            value: Config.launcher.specialPrefix || qsTr("None")
-        }
-
-        PropertyRow {
-            showTopMargin: true
-            label: qsTr("Action prefix")
-            value: Config.launcher.actionPrefix || qsTr("None")
-        }
-    }
-
-    SectionHeader {
-        Layout.topMargin: Appearance.spacing.large
-        title: qsTr("Fuzzy search")
-        description: qsTr("Fuzzy search settings")
-    }
-
-    SectionContainer {
-        ToggleRow {
-            label: qsTr("Apps")
-            checked: Config.launcher.useFuzzy.apps
-            toggle.onToggled: {
-                Config.launcher.useFuzzy.apps = checked;
-                Config.save();
-            }
-        }
-
-        ToggleRow {
-            label: qsTr("Actions")
-            checked: Config.launcher.useFuzzy.actions
-            toggle.onToggled: {
-                Config.launcher.useFuzzy.actions = checked;
-                Config.save();
-            }
-        }
-    }
-
-    SectionHeader {
-        Layout.topMargin: Appearance.spacing.large
-        title: qsTr("Sizes")
-        description: qsTr("Size of launcher items; each has a Reset to the factory value")
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
-
-        SizeSlider {
-            target: Config.launcher.sizes
-            key: "itemWidth"
-            label: qsTr("Item width")
-            from: 400
-            to: 1000
-            defaultValue: 640
-            stepSize: 10
-        }
-        SizeSlider {
-            target: Config.launcher.sizes
-            key: "itemHeight"
-            label: qsTr("Item height")
-            from: 32
-            to: 80
-            defaultValue: 44
-            stepSize: 2
-        }
-    }
-
-    SectionHeader {
-        Layout.topMargin: Appearance.spacing.large
-        title: qsTr("Hidden apps")
-        description: qsTr("Applications hidden from launcher")
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small / 2
-
-        PropertyRow {
-            label: qsTr("Total hidden")
-            value: qsTr("%1").arg(Config.launcher.hiddenApps ? Config.launcher.hiddenApps.length : 0)
-        }
     }
 
     SectionHeader {
@@ -238,10 +129,130 @@ ColumnLayout {
 
         StyledText {
             Layout.fillWidth: true
-            text: qsTr("Disabled by default. When enabled, fetches USD reference rates from open.er-api.com at most once per 24 hours and caches them locally.")
+            text: qsTr("Disabled by default. When enabled, fetches daily USD reference rates and caches them locally.")
             font.pointSize: Appearance.font.size.small
             color: Signal.palette.inkMuted
             wrapMode: Text.WordWrap
+        }
+    }
+
+    AdvancedDisclosure {
+        Layout.topMargin: Appearance.spacing.large
+        Layout.fillWidth: true
+        session: root.session
+        sectionId: "launcher-advanced"
+        title: qsTr("Advanced")
+        summary: qsTr("Dangerous actions, drag threshold, prefixes, fuzzy search, item dimensions, hidden apps, and FX cache.")
+
+        ToggleRow {
+            label: qsTr("Enable dangerous actions")
+            checked: Config.launcher.enableDangerousActions
+            toggle.onToggled: {
+                Config.launcher.enableDangerousActions = checked;
+                Config.save();
+            }
+        }
+
+        SizeSlider {
+            target: Config.launcher
+            key: "dragThreshold"
+            label: qsTr("Drag threshold")
+            from: 10
+            to: 200
+            defaultValue: 50
+            stepSize: 5
+        }
+
+        SectionHeader {
+            title: qsTr("Prefixes")
+            description: qsTr("Command prefix settings")
+        }
+
+        SectionContainer {
+            Layout.fillWidth: true
+            contentSpacing: Appearance.spacing.small / 2
+
+            PropertyRow {
+                label: qsTr("Special prefix")
+                value: Config.launcher.specialPrefix || qsTr("None")
+            }
+
+            PropertyRow {
+                showTopMargin: true
+                label: qsTr("Action prefix")
+                value: Config.launcher.actionPrefix || qsTr("None")
+            }
+        }
+
+        SectionHeader {
+            title: qsTr("Fuzzy search")
+            description: qsTr("Fuzzy search settings")
+        }
+
+        SectionContainer {
+            Layout.fillWidth: true
+
+            ToggleRow {
+                label: qsTr("Apps")
+                checked: Config.launcher.useFuzzy.apps
+                toggle.onToggled: {
+                    Config.launcher.useFuzzy.apps = checked;
+                    Config.save();
+                }
+            }
+
+            ToggleRow {
+                label: qsTr("Actions")
+                checked: Config.launcher.useFuzzy.actions
+                toggle.onToggled: {
+                    Config.launcher.useFuzzy.actions = checked;
+                    Config.save();
+                }
+            }
+        }
+
+        SectionHeader {
+            title: qsTr("Sizes")
+            description: qsTr("Size of launcher items; each has a Reset to the factory value")
+        }
+
+        SectionContainer {
+            Layout.fillWidth: true
+            contentSpacing: Appearance.spacing.small
+
+            SizeSlider {
+                target: Config.launcher.sizes
+                key: "itemWidth"
+                label: qsTr("Item width")
+                from: 400
+                to: 1000
+                defaultValue: 640
+                stepSize: 10
+            }
+            SizeSlider {
+                target: Config.launcher.sizes
+                key: "itemHeight"
+                label: qsTr("Item height")
+                from: 32
+                to: 80
+                defaultValue: 44
+                stepSize: 2
+            }
+        }
+
+        SectionHeader {
+            title: qsTr("Hidden apps")
+            description: qsTr("Applications hidden from launcher")
+        }
+
+        SectionContainer {
+            Layout.fillWidth: true
+            contentSpacing: Appearance.spacing.small / 2
+
+            PropertyRow {
+                label: qsTr("Total hidden")
+                value: qsTr("%1").arg(Config.launcher.hiddenApps ? Config.launcher.hiddenApps.length : 0)
+            }
         }
 
         RowLayout {

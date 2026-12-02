@@ -133,7 +133,13 @@ def test_uibutton_contract():
     assert "Theme.palette.onSignal" in src and "Theme.palette.signal" in src
     # Rest → hover raised → pressed lifted; open = raised + signal underline.
     assert "Theme.palette.lifted" in src and "Theme.palette.raised" in src
-    assert "radius: Theme.rounding.small" in src
+    assert (
+        "radius: Theme.rounding.small" in src
+        or (
+            "Theme.personalityMeta?.chipRadius ?? Theme.rounding.small" in src
+            and "radius:" in src
+        )
+    )
     # Bar rails: quiet segment, narrow-rail fit, island styling.
     assert 'root.inBar ? "quiet"' in src
     assert "Text.Fit" in src and "Math.min(root.railWidth" in src
@@ -182,8 +188,30 @@ def test_chip_tones_and_on_air():
     src = _src("UiChip")
     for tone in ("neutral", "signal", "cue", "phosphor", "alert", "live"):
         assert f'"{tone}"' in src, tone
-    assert "radius: Theme.rounding.small" in src
+    assert (
+        "radius: Theme.rounding.small" in src
+        or (
+            "Theme.personalityMeta?.chipRadius ?? Theme.rounding.small" in src
+            and "radius:" in src
+        )
+    )
     assert "Theme.palette.onSignal" in src
+
+
+def test_personality_meta_preserves_radius_and_contrast_contracts():
+    theme_src = _src("Theme")
+    assert "readonly property var personalityMeta:" in theme_src
+    assert "root.rounding.small * bias" in theme_src
+    assert "root.rounding.normal * bias" in theme_src
+    assert "root.rounding.full" not in theme_src.split("readonly property var personalityMeta:", 1)[1].split("return {", 1)[0]
+    assert (
+        'const borderColor = (root.highContrast || id === "neo" || id === "arcade") '
+        '? root.palette.ruleStrong : root.palette.rule;'
+    ) in theme_src
+    for comp in ("UiButton", "UiChip", "UiCard", "UiWell", "UiScope"):
+        code = _code(comp)
+        assert "Theme.rounding.full" not in code, comp
+        assert "radius: height / 2" not in code and "radius: width / 2" not in code, comp
 
 
 def test_progress_never_pulses():

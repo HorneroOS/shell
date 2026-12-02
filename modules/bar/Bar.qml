@@ -452,8 +452,8 @@ Item {
         id: inkField
 
         active: root.clear
-        screenWidth: root.screen.width
-        screenHeight: root.screen.height
+        screenWidth: root.screen?.width ?? 0
+        screenHeight: root.screen?.height ?? 0
         source: Wallpapers.current
     }
 
@@ -798,7 +798,7 @@ Item {
                         delegate: WrappedLoader {
                             sourceComponent: ActiveWindow {
                                 bar: root
-                                monitor: Brightness.getMonitorForScreen(root.screen)
+                                monitor: root.screen ? (Brightness.getMonitorForScreen(root.screen) ?? null) : null
                             }
                         }
                     }
@@ -1038,7 +1038,7 @@ Item {
                     hostEdge: root.edge
                     hostThickness: root.spec.thickness
                     hostCompact: root.compact
-                    hostScreenName: root.screen.name
+                    hostScreenName: root.screen?.name ?? ""
                     maxMain: group.maxExtensionRoom
                 }
             }

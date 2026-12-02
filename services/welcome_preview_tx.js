@@ -5,7 +5,37 @@
 // transitions, and crash recovery serialization for
 // $XDG_STATE_HOME/hornero/welcome-preview-tx.json.
 
-var TX_SCHEMA_VERSION = 1;
+var TX_SCHEMA_VERSION = 2;
+var VALID_PERSONALITIES = ["cozy", "signal", "kawaii", "quiet", "neo", "arcade"];
+var VALID_EXPERIENCE_MODES = ["everyday", "focus", "signal", "studio", "gaming"];
+var VALID_WORKSPACE_FACES = ["plate", "morph", "trace", "cockpit", "minimal"];
+
+function _normalizePersonality(v) {
+    if (typeof v !== "string")
+        return "";
+    var s = v.trim().toLowerCase();
+    if (s === "")
+        return "";
+    return VALID_PERSONALITIES.indexOf(s) !== -1 ? s : "cozy";
+}
+
+function _normalizeExperienceMode(v) {
+    if (typeof v !== "string")
+        return "";
+    var s = v.trim().toLowerCase();
+    if (s === "")
+        return "";
+    return VALID_EXPERIENCE_MODES.indexOf(s) !== -1 ? s : "everyday";
+}
+
+function _normalizeWorkspaceFace(v) {
+    if (typeof v !== "string")
+        return "";
+    var s = v.trim().toLowerCase();
+    if (s === "")
+        return "";
+    return VALID_WORKSPACE_FACES.indexOf(s) !== -1 ? s : "plate";
+}
 
 function _copyBaseline(b) {
     if (!b || typeof b !== "object")
@@ -14,14 +44,20 @@ function _copyBaseline(b) {
             themeMode: "dark",
             wallpaperPath: "",
             layoutPreset: "",
-            chromaticActive: false
+            chromaticActive: false,
+            personality: "",
+            experienceMode: "",
+            workspaceFace: ""
         };
     return {
         themeId: typeof b.themeId === "string" ? b.themeId : "",
         themeMode: b.themeMode === "light" ? "light" : "dark",
         wallpaperPath: typeof b.wallpaperPath === "string" ? b.wallpaperPath : "",
         layoutPreset: typeof b.layoutPreset === "string" ? b.layoutPreset : "",
-        chromaticActive: b.chromaticActive === true
+        chromaticActive: b.chromaticActive === true,
+        personality: _normalizePersonality(b.personality),
+        experienceMode: _normalizeExperienceMode(b.experienceMode),
+        workspaceFace: _normalizeWorkspaceFace(b.workspaceFace)
     };
 }
 
@@ -29,12 +65,24 @@ function _copyStaged(s, baseline) {
     var b = _copyBaseline(baseline);
     if (!s || typeof s !== "object")
         return b;
+    var p = (typeof s.personality === "string" && s.personality.trim() !== "")
+        ? _normalizePersonality(s.personality)
+        : b.personality;
+    var em = (typeof s.experienceMode === "string" && s.experienceMode.trim() !== "")
+        ? _normalizeExperienceMode(s.experienceMode)
+        : b.experienceMode;
+    var wf = (typeof s.workspaceFace === "string" && s.workspaceFace.trim() !== "")
+        ? _normalizeWorkspaceFace(s.workspaceFace)
+        : b.workspaceFace;
     return {
         themeId: typeof s.themeId === "string" ? s.themeId : b.themeId,
         themeMode: s.themeMode === "light" || s.themeMode === "dark" ? s.themeMode : b.themeMode,
         wallpaperPath: typeof s.wallpaperPath === "string" ? s.wallpaperPath : b.wallpaperPath,
         layoutPreset: typeof s.layoutPreset === "string" ? s.layoutPreset : b.layoutPreset,
-        chromaticActive: typeof s.chromaticActive === "boolean" ? s.chromaticActive : b.chromaticActive
+        chromaticActive: typeof s.chromaticActive === "boolean" ? s.chromaticActive : b.chromaticActive,
+        personality: p,
+        experienceMode: em,
+        workspaceFace: wf
     };
 }
 
@@ -56,7 +104,10 @@ function isDirty(baseline, staged) {
     return baseline.themeId !== staged.themeId
         || baseline.wallpaperPath !== staged.wallpaperPath
         || baseline.layoutPreset !== staged.layoutPreset
-        || baseline.chromaticActive !== staged.chromaticActive;
+        || baseline.chromaticActive !== staged.chromaticActive
+        || (baseline.personality || "") !== (staged.personality || "")
+        || (baseline.experienceMode || "") !== (staged.experienceMode || "")
+        || (baseline.workspaceFace || "") !== (staged.workspaceFace || "");
 }
 
 function begin(tx, baseline, nowMs, nowIso) {
@@ -99,6 +150,12 @@ function update(tx, patch) {
             nextStaged.layoutPreset = patch.layoutPreset;
         if (typeof patch.chromaticActive === "boolean")
             nextStaged.chromaticActive = patch.chromaticActive;
+        if (typeof patch.personality === "string" && patch.personality.trim() !== "")
+            nextStaged.personality = _normalizePersonality(patch.personality);
+        if (typeof patch.experienceMode === "string" && patch.experienceMode.trim() !== "")
+            nextStaged.experienceMode = _normalizeExperienceMode(patch.experienceMode);
+        if (typeof patch.workspaceFace === "string" && patch.workspaceFace.trim() !== "")
+            nextStaged.workspaceFace = _normalizeWorkspaceFace(patch.workspaceFace);
     }
     return {
         schemaVersion: TX_SCHEMA_VERSION,
@@ -118,21 +175,33 @@ function commit(tx) {
             persistTheme: false,
             persistWallpaper: false,
             persistLayout: false,
+            persistPersonality: false,
+            persistExperienceMode: false,
+            persistWorkspaceFace: false,
             targetThemeId: "",
             targetWallpaperPath: "",
-            targetLayoutPreset: ""
+            targetLayoutPreset: "",
+            targetPersonality: "",
+            targetExperienceMode: "",
+            targetWorkspaceFace: ""
         };
     }
-    var b = tx.baseline;
-    var s = tx.staged || b;
+    var b = _copyBaseline(tx.baseline);
+    var s = _copyStaged(tx.staged, b);
     return {
         tx: createInitialTx(),
         persistTheme: s.themeId !== "" && s.themeId !== b.themeId,
         persistWallpaper: s.wallpaperPath !== "" && s.wallpaperPath !== b.wallpaperPath,
         persistLayout: s.layoutPreset !== "" && s.layoutPreset !== b.layoutPreset,
+        persistPersonality: s.personality !== "" && s.personality !== b.personality,
+        persistExperienceMode: s.experienceMode !== "" && s.experienceMode !== b.experienceMode,
+        persistWorkspaceFace: s.workspaceFace !== "" && s.workspaceFace !== b.workspaceFace,
         targetThemeId: s.themeId,
         targetWallpaperPath: s.wallpaperPath,
-        targetLayoutPreset: s.layoutPreset
+        targetLayoutPreset: s.layoutPreset,
+        targetPersonality: s.personality,
+        targetExperienceMode: s.experienceMode,
+        targetWorkspaceFace: s.workspaceFace
     };
 }
 
@@ -143,16 +212,22 @@ function revert(tx) {
             restoreTheme: false,
             restoreWallpaper: false,
             restoreLayout: false,
+            restorePersonality: false,
+            restoreExperienceMode: false,
+            restoreWorkspaceFace: false,
             baseline: null
         };
     }
     var b = _copyBaseline(tx.baseline);
-    var s = tx.staged || b;
+    var s = _copyStaged(tx.staged, b);
     return {
         tx: createInitialTx(),
         restoreTheme: b.themeId !== "" && s.themeId !== b.themeId,
         restoreWallpaper: b.wallpaperPath !== "" && s.wallpaperPath !== b.wallpaperPath,
         restoreLayout: b.layoutPreset !== "" && s.layoutPreset !== b.layoutPreset,
+        restorePersonality: b.personality !== "" && s.personality !== b.personality,
+        restoreExperienceMode: b.experienceMode !== "" && s.experienceMode !== b.experienceMode,
+        restoreWorkspaceFace: b.workspaceFace !== "" && s.workspaceFace !== b.workspaceFace,
         baseline: b
     };
 }
@@ -181,9 +256,9 @@ function parse(rawText) {
     } catch (e) {
         return fallback;
     }
-    if (!o || typeof o !== "object" || Array.isArray(o) || o.schemaVersion !== TX_SCHEMA_VERSION)
+    if (!o || typeof o !== "object" || Array.isArray(o) || (o.schemaVersion !== 1 && o.schemaVersion !== TX_SCHEMA_VERSION))
         return fallback;
-    if (o.active !== true || !o.baseline || typeof o.baseline !== "object")
+    if (o.active !== true || !o.baseline || typeof o.baseline !== "object" || Array.isArray(o.baseline))
         return fallback;
     var b = _copyBaseline(o.baseline);
     var s = _copyStaged(o.staged, b);
@@ -202,6 +277,6 @@ function needsCrashRecovery(txOrRaw) {
     var tx = typeof txOrRaw === "string" ? parse(txOrRaw) : txOrRaw;
     if (!tx || tx.active !== true || !tx.baseline)
         return false;
-    var b = tx.baseline;
-    return b.themeId !== "" || b.wallpaperPath !== "" || b.layoutPreset !== "";
+    var b = _copyBaseline(tx.baseline);
+    return b.themeId !== "" || b.wallpaperPath !== "" || b.layoutPreset !== "" || b.personality !== "" || b.experienceMode !== "" || b.workspaceFace !== "";
 }

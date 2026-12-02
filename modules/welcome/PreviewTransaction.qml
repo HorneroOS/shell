@@ -9,16 +9,18 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Reversible Live Preview Transaction owner for Welcome Personalize.
-// - Captures baseline { themeId, themeMode, wallpaperPath, layoutPreset, chromaticActive }.
-// - Uses zero-write live previews (Signal.beginPreview / Wallpapers.preview) where supported.
-// - Persists active disk-mutating preview transactions to
+// Reversible Live Preview Transaction owner for Welcome Personalize & Workstation.
+// - Captures baseline { themeId, themeMode, wallpaperPath, layoutPreset, chromaticActive, personality, experienceMode }.
+// - Uses zero-write live previews (Signal.beginPreview / Wallpapers.preview / in-memory personality) where supported.
+// - Persists active preview transactions to
 //   `$XDG_STATE_HOME/hornero/welcome-preview-tx.json` via FileView so an unexpected
-//   crash restores the baseline at next Startup.qml evaluation.
+//   crash restores the baseline at next Startup.qml evaluation (including pre-2.0.0 payloads).
 Singleton {
     id: root
 
     readonly property string txFilePath: `${Paths.state}/welcome-preview-tx.json`
+    readonly property var validPersonalities: ["cozy", "signal", "kawaii", "quiet", "neo", "arcade"]
+    readonly property var validWorkspaceFaces: ["plate", "morph", "trace", "cockpit", "minimal"]
 
     property var _tx: TxModel.createInitialTx()
     property bool ready: false
@@ -29,6 +31,8 @@ Singleton {
     property bool _themeChangedOnDisk: false
     property string _stagedChromaticVariant: ""
     property string _pendingChromaticVariant: ""
+    property string _committedPersonalityToKeep: ""
+    property string _committedWorkspaceFaceToKeep: ""
 
     readonly property bool active: _tx.active === true
     readonly property bool dirty: _tx.dirty === true
@@ -43,6 +47,10 @@ Singleton {
         const bars = Config.bar && Config.bar.bars ? Config.bar.bars : [];
         if (bars.length === 1 && bars[0]?.edge === "right")
             return "hornero-right";
+        if (bars.length === 1 && bars[0]?.edge === "bottom")
+            return "dock-bottom";
+        if (bars.length === 1 && bars[0]?.style === "islands")
+            return "islands";
         if (bars.length >= 2)
             return "cockpit";
         return "hornero-left";
@@ -54,7 +62,10 @@ Singleton {
             themeMode: Signal.themeMode || "dark",
             wallpaperPath: Wallpapers.actualCurrent || "",
             layoutPreset: root.currentLayoutPreset || root._inferDefaultLayoutPreset(),
-            chromaticActive: Signal.themeId === "hornero-chromatic"
+            chromaticActive: Signal.themeId === "hornero-chromatic",
+            personality: Appearance.personality.id || Config.appearance.personality || "cozy",
+            experienceMode: Experience.mode || "everyday",
+            workspaceFace: (Config.bar && Config.bar.workspaces && Config.bar.workspaces.face) ? Config.bar.workspaces.face : (Appearance.personality.suggestedWorkspaceFace || "plate")
         };
     }
 
@@ -65,9 +76,101 @@ Singleton {
         root._themeChangedOnDisk = false;
         root._stagedChromaticVariant = "";
         root._pendingChromaticVariant = "";
+        root._committedPersonalityToKeep = "";
+        root._committedWorkspaceFaceToKeep = "";
+        keepSettleTimer.stop();
         const snap = root._baselineSnapshot();
         root._tx = TxModel.begin(root._tx, snap, Date.now(), new Date().toISOString());
         root._writeTxFile();
+    }
+
+    function previewPersonality(personalityId: string): void {
+        const p = (personalityId ?? "").trim().toLowerCase();
+        if (root.validPersonalities.indexOf(p) === -1)
+            return;
+        root.beginIfNeeded();
+        Config.appearance.personality = p;
+        root._tx = TxModel.update(root._tx, { personality: p });
+        root._writeTxFile();
+        root.lastStatus = qsTr("Previewing %1 personality").arg(p);
+    }
+
+    function previewExperienceMode(modeId: string): void {
+        const m = (modeId ?? "").trim().toLowerCase();
+        if (!Experience.isMode(m))
+            return;
+        root.beginIfNeeded();
+        Experience.set(m, "welcome");
+        root._tx = TxModel.update(root._tx, { experienceMode: m });
+        root._writeTxFile();
+        root.lastStatus = qsTr("Previewing %1 mode").arg(Experience.profileFor(m).label);
+    }
+
+    function previewComposition(comp: var): void {
+        if (!comp || typeof comp !== "object")
+            return;
+        root.beginIfNeeded();
+        const patch = {};
+
+        const p = (comp.personality ?? "").toString().trim().toLowerCase();
+        if (root.validPersonalities.indexOf(p) !== -1) {
+            Config.appearance.personality = p;
+            patch.personality = p;
+        }
+
+        const wf = (comp.workspaceFace ?? "").toString().trim().toLowerCase();
+        if (root.validWorkspaceFaces.indexOf(wf) !== -1) {
+            Config.bar.workspaces.face = wf;
+            patch.workspaceFace = wf;
+        }
+
+        const themeId = (comp.themeId ?? "").toString().trim();
+        if (themeId !== "") {
+            root._stagedChromaticVariant = "";
+            root._pendingChromaticVariant = "";
+            const scheme = ThemePipeline.schemeFor(themeId);
+            let mode = "dark";
+            if (scheme) {
+                mode = scheme.mode === "light" ? "light" : "dark";
+                Signal.beginPreview(scheme);
+            } else {
+                const meta = ThemeCatalogue.themeById(themeId);
+                mode = meta && meta.mode === "light" ? "light" : "dark";
+                root._themeChangedOnDisk = true;
+                ThemePipeline.applyTheme(themeId, Wallpapers.actualCurrent || "");
+            }
+            patch.themeId = themeId;
+            patch.themeMode = mode;
+            patch.chromaticActive = false;
+        }
+
+        const wall = (comp.wallpaperPath ?? "").toString().trim();
+        if (wall !== "") {
+            Wallpapers.preview(wall);
+            patch.wallpaperPath = wall;
+        }
+
+        const modeId = (comp.experienceMode ?? "").toString().trim().toLowerCase();
+        if (modeId !== "" && Experience.isMode(modeId)) {
+            if (Experience.mode !== modeId)
+                Experience.set(modeId, "welcome");
+            patch.experienceMode = modeId;
+        }
+
+        const preset = (comp.layoutPreset ?? "").toString().trim();
+        if (preset !== "") {
+            const curPreset = root.currentLayoutPreset || root._inferDefaultLayoutPreset();
+            if (preset !== curPreset) {
+                root._layoutChangedOnDisk = true;
+                root.currentLayoutPreset = preset;
+                PresetApply.apply(preset, preset, false);
+            }
+            patch.layoutPreset = preset;
+        }
+
+        root._tx = TxModel.update(root._tx, patch);
+        root._writeTxFile();
+        root.lastStatus = qsTr("Previewing %1").arg((comp.name || comp.id || "").toString());
     }
 
     function previewTheme(themeId: string): void {
@@ -152,6 +255,7 @@ Singleton {
         if (!root.active)
             return;
         root.applying = true;
+        keepSettleTimer.stop();
         const wantsChromatic = (root._tx.staged && root._tx.staged.chromaticActive === true);
         const stagedVariant = root._stagedChromaticVariant;
         const plan = TxModel.commit(root._tx);
@@ -172,6 +276,27 @@ Singleton {
             if (plan.persistWallpaper)
                 Wallpapers.setWallpaper(plan.targetWallpaperPath);
         }
+        let needSave = false;
+        if (plan.persistPersonality && plan.targetPersonality !== "") {
+            Config.appearance.personality = plan.targetPersonality;
+            root._committedPersonalityToKeep = PresetApply.applying ? plan.targetPersonality : "";
+            needSave = true;
+        } else {
+            root._committedPersonalityToKeep = "";
+        }
+        if (plan.persistWorkspaceFace && plan.targetWorkspaceFace !== "") {
+            Config.bar.workspaces.face = plan.targetWorkspaceFace;
+            root._committedWorkspaceFaceToKeep = PresetApply.applying ? plan.targetWorkspaceFace : "";
+            needSave = true;
+        } else {
+            root._committedWorkspaceFaceToKeep = "";
+        }
+        if (needSave)
+            Config.save();
+        if (plan.persistExperienceMode && plan.targetExperienceMode !== "") {
+            if (Experience.mode !== plan.targetExperienceMode)
+                Experience.set(plan.targetExperienceMode, "welcome");
+        }
         if (!plan.persistWallpaper && Wallpapers.showPreview)
             Wallpapers.stopPreview();
         root._tx = plan.tx;
@@ -191,10 +316,12 @@ Singleton {
         const plan = TxModel.revert(root._tx);
         root._stagedChromaticVariant = "";
         root._pendingChromaticVariant = "";
+        keepSettleTimer.stop();
         Signal.cancelPreview();
         if (ChromaticPreview.cancel)
             ChromaticPreview.cancel();
         Wallpapers.stopPreview();
+        let startedOrQueuedPreset = false;
         if (plan.baseline) {
             if (root._themeChangedOnDisk && plan.baseline.themeId) {
                 if (plan.baseline.themeId === "hornero-chromatic")
@@ -205,13 +332,90 @@ Singleton {
             if (root._layoutChangedOnDisk && plan.baseline.layoutPreset) {
                 root.currentLayoutPreset = plan.baseline.layoutPreset;
                 PresetApply.apply(plan.baseline.layoutPreset, plan.baseline.layoutPreset, false);
+                startedOrQueuedPreset = true;
             }
+            const presetInFlight = PresetApply.applying || startedOrQueuedPreset;
+            let needSave = false;
+            if (plan.baseline.personality && plan.baseline.personality !== "") {
+                if (Config.appearance.personality !== plan.baseline.personality)
+                    Config.appearance.personality = plan.baseline.personality;
+                root._committedPersonalityToKeep = presetInFlight ? plan.baseline.personality : "";
+                if (plan.restorePersonality || presetInFlight)
+                    needSave = true;
+            } else {
+                root._committedPersonalityToKeep = "";
+            }
+            if (plan.baseline.workspaceFace && plan.baseline.workspaceFace !== "") {
+                if (Config.bar.workspaces.face !== plan.baseline.workspaceFace)
+                    Config.bar.workspaces.face = plan.baseline.workspaceFace;
+                root._committedWorkspaceFaceToKeep = presetInFlight ? plan.baseline.workspaceFace : "";
+                if (plan.restoreWorkspaceFace || presetInFlight)
+                    needSave = true;
+            } else {
+                root._committedWorkspaceFaceToKeep = "";
+            }
+            if (needSave)
+                Config.save();
+            if (plan.restoreExperienceMode && plan.baseline.experienceMode && plan.baseline.experienceMode !== "" && Experience.mode !== plan.baseline.experienceMode)
+                Experience.set(plan.baseline.experienceMode, "welcome");
+        } else {
+            root._committedPersonalityToKeep = "";
+            root._committedWorkspaceFaceToKeep = "";
         }
         root._tx = plan.tx;
         root._layoutChangedOnDisk = false;
         root._themeChangedOnDisk = false;
         root._writeTxFile();
         root.lastStatus = qsTr("Reverted to previous look");
+    }
+
+    function _reapplyCommittedKeep(): void {
+        let changed = false;
+        if (root._committedPersonalityToKeep !== "" && Config.appearance.personality !== root._committedPersonalityToKeep) {
+            Config.appearance.personality = root._committedPersonalityToKeep;
+            changed = true;
+        }
+        if (root._committedWorkspaceFaceToKeep !== "" && Config.bar.workspaces.face !== root._committedWorkspaceFaceToKeep) {
+            Config.bar.workspaces.face = root._committedWorkspaceFaceToKeep;
+            changed = true;
+        }
+        if (changed || root._committedPersonalityToKeep !== "" || root._committedWorkspaceFaceToKeep !== "")
+            Config.save();
+    }
+
+    Timer {
+        id: keepSettleTimer
+
+        interval: Layouts.settleMs + 250
+        repeat: false
+        onTriggered: {
+            root._committedPersonalityToKeep = "";
+            root._committedWorkspaceFaceToKeep = "";
+        }
+    }
+
+    Connections {
+        target: Config.appearance
+        enabled: !root.active && root._committedPersonalityToKeep !== ""
+
+        function onPersonalityChanged(): void {
+            if (Config.appearance.personality !== root._committedPersonalityToKeep) {
+                Config.appearance.personality = root._committedPersonalityToKeep;
+                Config.save();
+            }
+        }
+    }
+
+    Connections {
+        target: Config.bar.workspaces
+        enabled: !root.active && root._committedWorkspaceFaceToKeep !== ""
+
+        function onFaceChanged(): void {
+            if (Config.bar.workspaces.face !== root._committedWorkspaceFaceToKeep) {
+                Config.bar.workspaces.face = root._committedWorkspaceFaceToKeep;
+                Config.save();
+            }
+        }
     }
 
     Connections {
@@ -228,10 +432,31 @@ Singleton {
         }
     }
 
+    Connections {
+        target: PresetApply
+
+        function onFinished(ok: bool, name: string): void {
+            if (root.active && root._tx.staged) {
+                if (root._tx.staged.personality && root._tx.staged.personality !== "" && Config.appearance.personality !== root._tx.staged.personality)
+                    Config.appearance.personality = root._tx.staged.personality;
+                if (root._tx.staged.workspaceFace && root._tx.staged.workspaceFace !== "" && Config.bar.workspaces.face !== root._tx.staged.workspaceFace)
+                    Config.bar.workspaces.face = root._tx.staged.workspaceFace;
+            } else if (root._committedPersonalityToKeep !== "" || root._committedWorkspaceFaceToKeep !== "") {
+                root._reapplyCommittedKeep();
+                Qt.callLater(() => {
+                    if (!PresetApply.applying && !root.active && (root._committedPersonalityToKeep !== "" || root._committedWorkspaceFaceToKeep !== "")) {
+                        root._reapplyCommittedKeep();
+                        keepSettleTimer.restart();
+                    }
+                });
+            }
+        }
+    }
+
     function checkAndRecoverOnStartup(): bool {
         if (!TxModel.needsCrashRecovery(root._tx))
             return false;
-        const b = root._tx.baseline;
+        const b = root._tx.baseline || ({});
         if (b.themeId && b.themeId !== "hornero-chromatic")
             ThemePipeline.applyTheme(b.themeId, b.wallpaperPath || "");
         else if (b.wallpaperPath)
@@ -239,6 +464,23 @@ Singleton {
         if (b.layoutPreset) {
             root.currentLayoutPreset = b.layoutPreset;
             PresetApply.apply(b.layoutPreset, b.layoutPreset, false);
+        }
+        let needSave = false;
+        if (typeof b.personality === "string" && b.personality !== "") {
+            Config.appearance.personality = b.personality;
+            root._committedPersonalityToKeep = b.layoutPreset ? b.personality : "";
+            needSave = true;
+        }
+        if (typeof b.workspaceFace === "string" && b.workspaceFace !== "") {
+            Config.bar.workspaces.face = b.workspaceFace;
+            root._committedWorkspaceFaceToKeep = b.layoutPreset ? b.workspaceFace : "";
+            needSave = true;
+        }
+        if (needSave)
+            Config.save();
+        if (typeof b.experienceMode === "string" && b.experienceMode !== "" && Experience.isMode(b.experienceMode)) {
+            if (Experience.mode !== b.experienceMode)
+                Experience.set(b.experienceMode, "welcome");
         }
         root._tx = TxModel.createInitialTx();
         root._writeTxFile();

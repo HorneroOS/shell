@@ -537,6 +537,9 @@ def test_wcag_aa_focus_rings_and_keyboard_traversal_contracts() -> None:
         assert needle in palette_opt, f"PaletteOption missing {needle}"
 
     src_row = (SECTIONS / "ChromaticSourceRow.qml").read_text(encoding="utf-8")
+    seg_block = src_row.split("SegmentedControl {", 1)[1].split("}", 1)[0]
+    assert "Layout.fillWidth: true" in seg_block
+    assert "Layout.minimumWidth: 0" in seg_block
     seed_chip = src_row.split("id: seedChip", 1)[1].split("// Manual accent picker", 1)[0]
     for needle in ("FocusRing {", "FocusMode.reportFocus", "FocusMode.reportPointer",
                    "FocusMode.handleTab", "Qt.Key_Enter"):

@@ -70,6 +70,7 @@ Singleton {
     // clamped to 0..1.5 so a hand-edited value cannot exceed the visual
     // language limits. Whether a glow exists at all is Experience.glow.
     readonly property real glowIntensity: Math.max(0, Math.min(1.5, Config.appearance.glow.intensity))
+    readonly property string personality: Appearance.personality.id
     readonly property bool light: Config.appearance.highContrast ? false : themeMode === "light"
     readonly property SignalPalette palette: Config.appearance.highContrast ? contrastPalette : current
     readonly property SignalPalette current: SignalPalette {}
@@ -596,6 +597,11 @@ Singleton {
                 return;
             }
             root.paletteRevision++;
+        }
+
+        function onPersonalityChanged(): void {
+            if (!root._tween.active)
+                root.paletteRevision++;
         }
     }
 

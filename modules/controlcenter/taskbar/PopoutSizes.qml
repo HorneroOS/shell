@@ -10,6 +10,8 @@ import QtQuick.Layouts
 SectionContainer {
     id: root
 
+    property var session: null
+
     Layout.fillWidth: true
     alignTop: true
 
@@ -18,49 +20,57 @@ SectionContainer {
         color: Signal.palette.ink
     }
 
-    SizeSlider {
-        target: Config.bar.sizes
-        key: "trayMenuWidth"
-        label: qsTr("Tray menu width")
-        from: 200
-        to: 600
-        defaultValue: 300
-        stepSize: 10
-    }
-    SizeSlider {
-        target: Config.bar.sizes
-        key: "batteryWidth"
-        label: qsTr("Battery popup width")
-        from: 200
-        to: 500
-        defaultValue: 250
-        stepSize: 10
-    }
-    SizeSlider {
-        target: Config.bar.sizes
-        key: "networkWidth"
-        label: qsTr("Network popup width")
-        from: 240
-        to: 640
-        defaultValue: 320
-        stepSize: 10
-    }
-    SizeSlider {
-        target: Config.bar.sizes
-        key: "kbLayoutWidth"
-        label: qsTr("Keyboard layout popup width")
-        from: 240
-        to: 640
-        defaultValue: 320
-        stepSize: 10
-    }
-    SizeSlider {
-        target: Config.bar.sizes
-        key: "windowPreviewSize"
-        label: qsTr("Window preview size")
-        from: 200
-        to: 800
-        defaultValue: 400
-        stepSize: 20
+    AdvancedDisclosure {
+        Layout.fillWidth: true
+        session: root.session
+        sectionId: "popup-sizes"
+        title: qsTr("Advanced popup dimensions")
+        summary: qsTr("Fine-tune widths for tray, battery, network, keyboard, and window preview popups.")
+
+        SizeSlider {
+            target: Config.bar.sizes
+            key: "trayMenuWidth"
+            label: qsTr("Tray menu width")
+            from: 200
+            to: 600
+            defaultValue: 300
+            stepSize: 10
+        }
+        SizeSlider {
+            target: Config.bar.sizes
+            key: "batteryWidth"
+            label: qsTr("Battery popup width")
+            from: 200
+            to: 500
+            defaultValue: 250
+            stepSize: 10
+        }
+        SizeSlider {
+            target: Config.bar.sizes
+            key: "networkWidth"
+            label: qsTr("Network popup width")
+            from: 240
+            to: 640
+            defaultValue: 320
+            stepSize: 10
+        }
+        SizeSlider {
+            target: Config.bar.sizes
+            key: "kbLayoutWidth"
+            label: qsTr("Keyboard layout popup width")
+            from: 240
+            to: 640
+            defaultValue: 320
+            stepSize: 10
+        }
+        SizeSlider {
+            target: Config.bar.sizes
+            key: "windowPreviewSize"
+            label: qsTr("Window preview size")
+            from: 200
+            to: 800
+            defaultValue: 400
+            stepSize: 20
+        }
     }
 }

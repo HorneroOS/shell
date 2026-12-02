@@ -6,6 +6,8 @@ JsonObject {
     // any other id resolves through the shared theme registry and must
     // carry a schema-v2 palette (ThemePipeline).
     property string theme: "hornero-signal-night"
+    // Visual Personality: "cozy" (default, Cozy + Signal) | "signal" | "kawaii" | "quiet" | "neo" | "arcade"
+    property string personality: "cozy"
     // Shell-wide accessibility override; external applications keep their theme.
     property bool highContrast: false
     // Shell-wide reduced motion (also follows the system preference).

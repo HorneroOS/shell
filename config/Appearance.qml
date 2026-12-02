@@ -7,12 +7,57 @@ import QtQuick
 // `Config.appearance.xxx`. Motion tokens (RFC 0001 §3.6 + amendment 1)
 // are derived here from the persisted knobs and are not user settings.
 Singleton {
+    id: root
+
     readonly property AppearanceConfig.Rounding rounding: Config.appearance.rounding
     readonly property AppearanceConfig.Spacing spacing: Config.appearance.spacing
     readonly property AppearanceConfig.Padding padding: Config.appearance.padding
     readonly property AppearanceConfig.FontStuff font: Config.appearance.font
+    readonly property Personality personality: Personality {}
     readonly property Motion anim: Motion {}
     readonly property AppearanceConfig.Transparency transparency: Config.appearance.transparency
+
+    function chipStyleFor(pid: string): string {
+        return pid === "kawaii" ? "kawaii" : pid === "quiet" ? "soft" : (pid === "signal" || pid === "neo") ? "bezel" : pid === "arcade" ? "stepped" : "rounded";
+    }
+
+    component Personality: QtObject {
+        id: pers
+
+        readonly property string id: {
+            const raw = Config.appearance.personality;
+            return ["cozy", "signal", "kawaii", "quiet", "neo", "arcade"].includes(raw) ? raw : "cozy";
+        }
+        readonly property real roundingBias: id === "signal" ? 1.0 : id === "kawaii" ? 1.6 : id === "quiet" ? 1.15 : id === "neo" ? 0.75 : id === "arcade" ? 0.5 : 1.25
+        readonly property var effectiveRounding: {
+            const scale = Math.max(0, Config.appearance.rounding.scale);
+            const clampR = base => Math.max(0, Math.round(base * scale * pers.roundingBias));
+            return {
+                "small": clampR(3),
+                "normal": clampR(5),
+                "large": clampR(8),
+                "full": Config.appearance.rounding.full
+            };
+        }
+        readonly property int borderWidth: (id === "arcade" && !Config.appearance.highContrast) ? 2 : 1
+        readonly property string surfaceStyle: id === "signal" ? "instrument" : id === "kawaii" ? "pill" : id === "quiet" ? "minimal" : id === "neo" ? "bezel" : id === "arcade" ? "pixel" : "ceramic"
+        readonly property var atmosphereBias: {
+            if (id === "signal")
+                return { "lamp": 0.65, "grain": 0.6, "scanlines": 0.5, "mascot": 0.85 };
+            if (id === "kawaii")
+                return { "lamp": 1.15, "grain": 0.7, "scanlines": 0.0, "mascot": 1.25 };
+            if (id === "quiet")
+                return { "lamp": 0.45, "grain": 0.0, "scanlines": 0.0, "mascot": 0.5 };
+            if (id === "neo")
+                return { "lamp": 0.8, "grain": 0.4, "scanlines": 0.75, "mascot": 0.6 };
+            if (id === "arcade")
+                return { "lamp": 1.05, "grain": 0.85, "scanlines": 1.0, "mascot": 1.0 };
+            return { "lamp": 1.0, "grain": 1.0, "scanlines": 0.0, "mascot": 1.0 };
+        }
+        readonly property string curveBias: id === "kawaii" ? "lively" : (id === "neo" || id === "arcade") ? "snappy" : "smooth"
+        readonly property string suggestedWorkspaceFace: id === "signal" ? "plate" : id === "quiet" ? "minimal" : id === "neo" ? "trace" : id === "arcade" ? "cockpit" : "morph"
+        readonly property string chipStyle: root.chipStyleFor(id)
+    }
 
     component Curves: QtObject {
         property bool spatial: true
@@ -26,6 +71,11 @@ Singleton {
                 return "snappy";
             const s = Config.appearance.anim.curveStyle;
             const normalized = s === "bouncy" ? "lively" : (["smooth", "snappy", "lively"].includes(s) ? s : "smooth");
+            if (s === "smooth" && normalized === "smooth") {
+                const bias = root.personality.curveBias;
+                if (bias === "lively" || bias === "snappy")
+                    return bias;
+            }
             if (motionProfile === "expressive" && normalized === "smooth")
                 return "lively";
             return normalized;

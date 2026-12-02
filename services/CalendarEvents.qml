@@ -227,10 +227,14 @@ Singleton {
         dirScanProc.running = true;
     }
 
+    function _validSubId(id: var): bool {
+        return typeof id === "string" && /^[A-Za-z0-9_-]+$/.test(id);
+    }
+
     function _refreshSubscriptions(): void {
         root._subGen++;
         const gen = root._subGen;
-        const enabledSubs = root.subscriptions.filter(s => s && s.enabled !== false && s.url);
+        const enabledSubs = root.subscriptions.filter(s => s && s.enabled !== false && s.url && root._validSubId(s.id));
         if (enabledSubs.length === 0) {
             root._pendingSubs = 0;
             root._rebuildMerged();
@@ -241,6 +245,8 @@ Singleton {
 
         for (let i = 0; i < enabledSubs.length; i++) {
             const sub = enabledSubs[i];
+            if (!root._validSubId(sub.id))
+                continue;
             const cachePath = `${root.subscriptionsCacheDir}/${sub.id}.ics`;
             Requests.get(sub.url, text => {
                 if (gen !== root._subGen || !root.subscriptionsEnabled)
@@ -280,7 +286,7 @@ Singleton {
     function _loadCachedSubscriptionsOnly(): void {
         root._subGen++;
         root._pendingSubs = 0;
-        const enabledSubs = root.subscriptions.filter(s => s && s.enabled !== false);
+        const enabledSubs = root.subscriptions.filter(s => s && s.enabled !== false && root._validSubId(s.id));
         if (enabledSubs.length === 0) {
             root._subBuckets = ({});
             root._rebuildMerged();
@@ -289,8 +295,17 @@ Singleton {
         if (subCacheReadProc.running)
             return;
         const pairs = [];
-        for (let i = 0; i < enabledSubs.length; i++)
-            pairs.push(`${enabledSubs[i].id}|${root.subscriptionsCacheDir}/${enabledSubs[i].id}.ics`);
+        for (let i = 0; i < enabledSubs.length; i++) {
+            const id = enabledSubs[i].id;
+            if (!root._validSubId(id))
+                continue;
+            pairs.push(`${id}|${root.subscriptionsCacheDir}/${id}.ics`);
+        }
+        if (pairs.length === 0) {
+            root._subBuckets = ({});
+            root._rebuildMerged();
+            return;
+        }
         subCacheReadProc.out = "";
         subCacheReadProc.command = [
             "sh", "-c",
@@ -401,7 +416,7 @@ Singleton {
                 if (typeof cfg.subscriptionsEnabled === "boolean")
                     root.subscriptionsEnabled = cfg.subscriptionsEnabled;
                 if (Array.isArray(cfg.subscriptions))
-                    root.subscriptions = cfg.subscriptions;
+                    root.subscriptions = cfg.subscriptions.filter(s => s && typeof s === "object" && root._validSubId(s.id));
                 if (typeof cfg.remindersEnabled === "boolean")
                     root.remindersEnabled = cfg.remindersEnabled;
                 root._configLoaded = true;

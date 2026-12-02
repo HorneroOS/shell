@@ -19,7 +19,7 @@ Item {
     required property bool disabled
     required property bool frameVisible
 
-    readonly property var specs: Config.bar.barsFor(screen.name)
+    readonly property var specs: Config.bar.barsFor(screen?.name ?? "")
     readonly property int frameInset: frameVisible ? Config.border.thickness : 0
     property bool isHovered
 

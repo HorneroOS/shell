@@ -17,9 +17,9 @@ StyledRect {
     visible: PreviewTransaction.active && PreviewTransaction.dirty
     Layout.fillWidth: true
     implicitHeight: barRow.implicitHeight + Appearance.padding.normal * 2
-    radius: Appearance.rounding.small
+    radius: Appearance.personality.effectiveRounding.small
     color: Signal.palette.signalWell
-    border.width: 1
+    border.width: Appearance.personality.borderWidth
     border.color: Signal.palette.signal
 
     RowLayout {

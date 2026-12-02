@@ -867,11 +867,154 @@ Item {
 
                         readonly property bool allSectionsExpanded: themesSection.expanded && chromaticSection.expanded && accentSection.expanded && themeEditorSection.expanded && backgroundSection.expanded && lookSection.expanded && atmosphereSection.expanded && transparencySection.expanded && borderSection.expanded && fontsSection.expanded && scalesSection.expanded && animationsSection.expanded && gtkThemeSection.expanded && gtkColorSchemeSection.expanded && iconThemeSection.expanded && healthSection.expanded
 
+                        readonly property var personalities: [
+                            {
+                                id: "cozy",
+                                label: qsTr("Cozy + Signal (Default)"),
+                                blurb: qsTr("Warm ceramic balance with soft corners and gentle lamp glow.")
+                            },
+                            {
+                                id: "signal",
+                                label: qsTr("Signal"),
+                                blurb: qsTr("Crisp instrument precision with balanced corners and clean hairlines.")
+                            },
+                            {
+                                id: "kawaii",
+                                label: qsTr("Kawaii"),
+                                blurb: qsTr("Playful warmth with rounder corners, lively motion, and cozy accents.")
+                            },
+                            {
+                                id: "quiet",
+                                label: qsTr("Quiet"),
+                                blurb: qsTr("Calm minimal look with soft corners, light borders, and less visual chrome.")
+                            },
+                            {
+                                id: "neo",
+                                label: qsTr("Neo"),
+                                blurb: qsTr("Sharp geometric frames with strong outlines and focused accents.")
+                            },
+                            {
+                                id: "arcade",
+                                label: qsTr("Arcade"),
+                                blurb: qsTr("Tactile retro-instrument feel with crisp stepped corners and subtle scanlines.")
+                            }
+                        ]
+
+                        function workspaceFaceLabel(faceId: string): string {
+                            switch (faceId) {
+                            case "plate":
+                                return qsTr("Plate");
+                            case "morph":
+                                return qsTr("Morph");
+                            case "trace":
+                                return qsTr("Trace");
+                            case "cockpit":
+                                return qsTr("Cockpit");
+                            case "minimal":
+                                return qsTr("Minimal");
+                            default:
+                                return faceId;
+                            }
+                        }
+
                         Component.onCompleted: {
                             root.sectionItems = sidebarLayout.sections;
                             root.sectionScroll = sidebarFlickable;
                             if (root.session.active === "appearance" && root.session.requestedSection)
                                 Qt.callLater(() => root.revealSection(root.session.requestedSection));
+                        }
+
+                        SectionContainer {
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: Appearance.spacing.small
+                            contentSpacing: Appearance.spacing.small
+
+                            StyledText {
+                                text: qsTr("Visual personality")
+                                font.pointSize: Appearance.font.size.normal
+                                font.weight: Appearance.font.weight.strong
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Sets corner softness, border weight, and surface feel without changing your theme colours.")
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.inkMuted
+                                wrapMode: Text.WordWrap
+                            }
+
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: Appearance.spacing.small
+
+                                Repeater {
+                                    model: sidebarLayout.personalities
+
+                                    TextButton {
+                                        required property var modelData
+
+                                        text: modelData.label
+                                        toggle: true
+                                        checked: Appearance.personality.id === modelData.id
+                                        type: TextButton.Tonal
+                                        Accessible.name: qsTr("Visual personality: %1. %2").arg(modelData.label).arg(modelData.blurb)
+                                        onClicked: {
+                                            Undo.offerValues("look", qsTr("Personality: %1").arg(modelData.label), [
+                                                {
+                                                    "obj": Config.appearance,
+                                                    "keys": ["personality"]
+                                                }
+                                            ], "");
+                                            Config.appearance.personality = modelData.id;
+                                            Config.save();
+                                        }
+                                    }
+                                }
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: {
+                                    for (const p of sidebarLayout.personalities) {
+                                        if (p.id === Appearance.personality.id)
+                                            return p.blurb;
+                                    }
+                                    return "";
+                                }
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.inkMuted
+                                wrapMode: Text.WordWrap
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                visible: Config.bar.workspaces.face !== Appearance.personality.suggestedWorkspaceFace
+                                spacing: Appearance.spacing.small
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: qsTr("Suggested bar indicator for this personality: %1").arg(sidebarLayout.workspaceFaceLabel(Appearance.personality.suggestedWorkspaceFace))
+                                    font.pointSize: Appearance.font.size.small
+                                    color: Signal.palette.inkMuted
+                                    wrapMode: Text.WordWrap
+                                }
+
+                                TextButton {
+                                    text: qsTr("Use %1 indicator").arg(sidebarLayout.workspaceFaceLabel(Appearance.personality.suggestedWorkspaceFace))
+                                    type: TextButton.Text
+                                    onClicked: {
+                                        const face = Appearance.personality.suggestedWorkspaceFace;
+                                        Undo.offerValues("look", qsTr("Bar indicator: %1").arg(sidebarLayout.workspaceFaceLabel(face)), [
+                                            {
+                                                "obj": Config.bar.workspaces,
+                                                "keys": ["face"]
+                                            }
+                                        ], "");
+                                        Config.bar.workspaces.face = face;
+                                        Config.save();
+                                    }
+                                }
+                            }
                         }
 
                         AppearanceGroupLabel {

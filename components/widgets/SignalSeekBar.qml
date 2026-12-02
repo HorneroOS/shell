@@ -25,9 +25,13 @@ FocusScope {
     property string accessibleName: ""
     property string valueText: ""
     property color waveColor: root.available ? Signal.palette.signal : Signal.palette.inkFaint
-    property color glowColor: Signal.palette.glow
+    property color glowColor: Qt.alpha(Signal.palette.glow, VisualTokens.glowWeight)
     property color trackColor: Signal.palette.ruleStrong
     property real amplitude: 0
+    readonly property real visualStrokeWidth: VisualTokens.strokeWidth
+    readonly property int visualCornerRadius: VisualTokens.cornerRadius
+    readonly property int visualTrackHeight: Math.max(2, Math.round(root.visualStrokeWidth * 1.35))
+    readonly property int visualTrackRadius: (VisualTokens.trackStyle === "stepped" || VisualTokens.trackStyle === "bezel") ? Math.min(1, root.visualCornerRadius) : Math.min(2, root.visualCornerRadius)
 
     signal moved(real value)
 
@@ -181,8 +185,8 @@ FocusScope {
         property real progress: root.fraction
         property real phase: root._wavePhase
         property real amplitude: root.amplitude
-        property real strokeWidth: 2.2
-        property real wavelength: 26.0
+        property real strokeWidth: root.visualStrokeWidth
+        property real wavelength: VisualTokens.trackStyle === "calibrated" ? 24.0 : 26.0
         property real pad: 3.0
         property real available: root.available ? 1.0 : 0.0
     }
@@ -201,8 +205,8 @@ FocusScope {
             x: softwareFallback.pad
             y: Math.round((parent.height - height) / 2)
             width: softwareFallback.span
-            height: 3
-            radius: Math.min(2, Appearance.rounding.small)
+            height: root.visualTrackHeight
+            radius: root.visualTrackRadius
             color: root.trackColor
         }
 
@@ -210,8 +214,8 @@ FocusScope {
             x: softwareFallback.pad
             y: Math.round((parent.height - height) / 2)
             width: Math.round(softwareFallback.span * root.fraction)
-            height: 3
-            radius: Math.min(2, Appearance.rounding.small)
+            height: root.visualTrackHeight
+            radius: root.visualTrackRadius
             visible: root.available && root.fraction > 0.001
             color: root.waveColor
         }
@@ -231,9 +235,9 @@ FocusScope {
         anchors.verticalCenter: parent.verticalCenter
         width: active ? 4 : 2
         height: active ? Math.min(root.height, 14) : Math.min(root.height - 2, 10)
-        radius: Math.min(1, Appearance.rounding.small)
+        radius: VisualTokens.trackStyle === "stepped" ? 0 : Math.min(2, root.visualCornerRadius)
         color: active ? Signal.palette.ink : root.waveColor
-        border.width: active ? 1 : 0
+        border.width: active ? VisualTokens.borderWidth : 0
         border.color: Signal.palette.signal
     }
 
@@ -247,9 +251,9 @@ FocusScope {
         y: -height - 4
         width: readoutLabel.implicitWidth + 10
         height: readoutLabel.implicitHeight + 4
-        radius: Appearance.rounding.small
+        radius: root.visualCornerRadius
         color: Signal.palette.signal
-        border.width: 1
+        border.width: VisualTokens.borderWidth
         border.color: Signal.palette.ruleStrong
         z: 4
 
@@ -267,7 +271,7 @@ FocusScope {
     }
 
     FocusRing {
-        radius: Appearance.rounding.small
+        radius: root.visualCornerRadius
     }
 
     MouseArea {

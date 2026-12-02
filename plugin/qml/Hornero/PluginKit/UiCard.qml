@@ -42,11 +42,38 @@ Rectangle {
     }
 
     color: hostFramed ? "transparent" : Theme.palette.panel
-    radius: Theme.rounding.small
-    border.width: hostFramed ? 0 : 1
-    border.color: Theme.palette.rule
+    radius: Theme.personalityMeta?.cardRadius ?? Theme.rounding.small
+    border.width: hostFramed ? 0 : (Theme.personalityMeta?.borderWidth ?? 1)
+    border.color: Theme.personalityMeta?.borderColor ?? Theme.palette.rule
     implicitWidth: Math.max(header.implicitWidth, container.implicitWidth) + root.padding * 2
     implicitHeight: (root.hasHeader ? header.implicitHeight + Theme.spacing.smaller : 0) + container.implicitHeight + root.padding * 2
+
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.effectiveDuration(160)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Theme.anim.curves.standard
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: root.border.width
+        radius: Math.max(0, root.radius - root.border.width)
+        visible: !root.hostFramed && (Theme.personalityMeta?.accentWash ?? 0) > 0
+        enabled: false
+        Accessible.ignored: true
+        gradient: Gradient {
+            GradientStop {
+                position: 0.0
+                color: Qt.alpha(Theme.palette.signal, (Theme.personalityMeta?.accentWash ?? 0) * 0.55)
+            }
+            GradientStop {
+                position: 0.65
+                color: "transparent"
+            }
+        }
+    }
 
     Row {
         id: header

@@ -128,144 +128,6 @@ CollapsibleSection {
     SectionContainer {
         contentSpacing: Appearance.spacing.small
 
-        SizeSlider {
-            target: root.atmo
-            key: "lamp"
-            label: qsTr("Lamp light")
-            from: 0
-            to: 1.5
-            defaultValue: root.factory.lamp
-            stepSize: 0.05
-            decimals: 2
-            suffix: "×"
-        }
-
-        SizeSlider {
-            target: root.atmo
-            key: "warmth"
-            label: qsTr("Lamp tint (amber to rose)")
-            from: 0
-            to: 1
-            defaultValue: root.factory.warmth
-            stepSize: 0.05
-            decimals: 2
-            suffix: ""
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Appearance.spacing.normal
-
-            Repeater {
-                model: [
-                    {
-                        name: qsTr("Lamp"),
-                        colour: Atmosphere.lamp
-                    },
-                    {
-                        name: qsTr("Blush"),
-                        colour: Atmosphere.blush
-                    }
-                ]
-
-                RowLayout {
-                    required property var modelData
-
-                    spacing: Appearance.spacing.small
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: qsTr("%1 accent colour %2").arg(modelData.name).arg(String(modelData.colour))
-
-                    Rectangle {
-                        implicitWidth: 18
-                        implicitHeight: 18
-                        radius: Appearance.rounding.small
-                        color: parent.modelData.colour
-                        border.width: 1
-                        border.color: Signal.palette.rule
-                    }
-
-                    StyledText {
-                        text: parent.modelData.name
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
-                        Accessible.ignored: true
-                    }
-                }
-            }
-        }
-
-        SizeSlider {
-            target: root.atmo
-            key: "innerLight"
-            label: qsTr("Soft inner highlight")
-            from: 0
-            to: 1.5
-            defaultValue: root.factory.innerLight
-            stepSize: 0.05
-            decimals: 2
-            suffix: "×"
-        }
-
-        SizeSlider {
-            target: root.atmo
-            key: "vignette"
-            label: qsTr("Vignette")
-            from: 0
-            to: 1
-            defaultValue: root.factory.vignette
-            stepSize: 0.05
-            decimals: 2
-            suffix: ""
-        }
-
-        SizeSlider {
-            target: root.atmo
-            key: "grain"
-            label: qsTr("Film grain")
-            from: 0
-            to: 1
-            defaultValue: root.factory.grain
-            stepSize: 0.05
-            decimals: 2
-            suffix: ""
-        }
-
-        SizeSlider {
-            target: root.atmo
-            key: "scanlines"
-            label: qsTr("Scanlines")
-            from: 0
-            to: 1
-            defaultValue: root.factory.scanlines
-            stepSize: 0.05
-            decimals: 2
-            suffix: ""
-        }
-
-        SizeSlider {
-            target: root.atmo
-            key: "plateTracking"
-            label: qsTr("Plate label tracking")
-            from: 0
-            to: 0.3
-            defaultValue: root.factory.plateTracking
-            stepSize: 0.01
-            decimals: 2
-            suffix: " em"
-        }
-
-        StyledText {
-            Layout.fillWidth: true
-            text: qsTr("The lamp shares the glow budget with the on-air bar and scope traces, and day themes keep a softer lamp without vignette or scanlines.")
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.inkMuted
-            wrapMode: Text.WordWrap
-        }
-    }
-
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small
-
         SwitchRow {
             label: qsTr("Hornero mascot")
             checked: root.atmo.mascot
@@ -316,12 +178,157 @@ CollapsibleSection {
         }
     }
 
-    SectionContainer {
-        TextButton {
-            text: qsTr("Reset atmosphere to factory")
-            type: TextButton.Tonal
-            Accessible.name: qsTr("Reset every atmosphere setting to its factory value")
-            onClicked: root.resetAll()
+    AdvancedDisclosure {
+        title: qsTr("Advanced atmosphere tuning")
+        summary: qsTr("Fine-tune lamp brightness, warmth, vignette, film grain, and scanlines")
+        session: root.rootPane?.session ?? null
+        sectionId: "atmosphere-advanced"
+
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
+
+            SizeSlider {
+                target: root.atmo
+                key: "lamp"
+                label: qsTr("Lamp light")
+                from: 0
+                to: 1.5
+                defaultValue: root.factory.lamp
+                stepSize: 0.05
+                decimals: 2
+                suffix: "×"
+            }
+
+            SizeSlider {
+                target: root.atmo
+                key: "warmth"
+                label: qsTr("Lamp tint (amber to rose)")
+                from: 0
+                to: 1
+                defaultValue: root.factory.warmth
+                stepSize: 0.05
+                decimals: 2
+                suffix: ""
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.normal
+
+                Repeater {
+                    model: [
+                        {
+                            name: qsTr("Lamp"),
+                            colour: Atmosphere.lamp
+                        },
+                        {
+                            name: qsTr("Blush"),
+                            colour: Atmosphere.blush
+                        }
+                    ]
+
+                    RowLayout {
+                        required property var modelData
+
+                        spacing: Appearance.spacing.small
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: qsTr("%1 accent colour %2").arg(modelData.name).arg(String(modelData.colour))
+
+                        Rectangle {
+                            implicitWidth: 18
+                            implicitHeight: 18
+                            radius: Appearance.rounding.small
+                            color: parent.modelData.colour
+                            border.width: 1
+                            border.color: Signal.palette.rule
+                        }
+
+                        StyledText {
+                            text: parent.modelData.name
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            Accessible.ignored: true
+                        }
+                    }
+                }
+            }
+
+            SizeSlider {
+                target: root.atmo
+                key: "innerLight"
+                label: qsTr("Soft inner highlight")
+                from: 0
+                to: 1.5
+                defaultValue: root.factory.innerLight
+                stepSize: 0.05
+                decimals: 2
+                suffix: "×"
+            }
+
+            SizeSlider {
+                target: root.atmo
+                key: "vignette"
+                label: qsTr("Vignette")
+                from: 0
+                to: 1
+                defaultValue: root.factory.vignette
+                stepSize: 0.05
+                decimals: 2
+                suffix: ""
+            }
+
+            SizeSlider {
+                target: root.atmo
+                key: "grain"
+                label: qsTr("Film grain")
+                from: 0
+                to: 1
+                defaultValue: root.factory.grain
+                stepSize: 0.05
+                decimals: 2
+                suffix: ""
+            }
+
+            SizeSlider {
+                target: root.atmo
+                key: "scanlines"
+                label: qsTr("Scanlines")
+                from: 0
+                to: 1
+                defaultValue: root.factory.scanlines
+                stepSize: 0.05
+                decimals: 2
+                suffix: ""
+            }
+
+            SizeSlider {
+                target: root.atmo
+                key: "plateTracking"
+                label: qsTr("Plate label tracking")
+                from: 0
+                to: 0.3
+                defaultValue: root.factory.plateTracking
+                stepSize: 0.01
+                decimals: 2
+                suffix: " em"
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: qsTr("The lamp shares the glow budget with the on-air bar and scope traces, and day themes keep a softer lamp without vignette or scanlines.")
+                font.pointSize: Appearance.font.size.small
+                color: Signal.palette.inkMuted
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        SectionContainer {
+            TextButton {
+                text: qsTr("Reset atmosphere to factory")
+                type: TextButton.Tonal
+                Accessible.name: qsTr("Reset every atmosphere setting to its factory value")
+                onClicked: root.resetAll()
+            }
         }
     }
 }

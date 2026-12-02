@@ -20,7 +20,7 @@ Item {
     // thickness, density, groups.
     required property var spec
 
-    readonly property string screenName: screen.name
+    readonly property string screenName: screen?.name ?? ""
     readonly property string position: spec.edge
     readonly property string style: spec.style
     readonly property bool vertical: position === "left" || position === "right"

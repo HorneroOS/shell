@@ -1,6 +1,7 @@
 {
   "appearance": {
     "theme": "hornero-signal-night",
+    "personality": "cozy",
     "highContrast": false,
     "reducedMotion": false,
     "motionProfile": "balanced",

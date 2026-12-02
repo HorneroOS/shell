@@ -24,7 +24,7 @@ StyledRect {
     required property ShellScreen screen
     readonly property alias layout: layout
     readonly property alias expandIcon: expandIcon
-    property bool vertical: Config.bar.isVerticalFor(screen.name)
+    property bool vertical: Config.bar.isVerticalFor(screen?.name ?? "")
     // Clear bars draw no chips, as for the tray.
     property bool clear: false
     property var fallbackSections: []
@@ -48,7 +48,7 @@ StyledRect {
     // it collapses behind the chevron exactly like bar.extensions.compact.
     // The budget is bar.extensions.islandBudget (default 40%). The island is
     // also the overflow sink of the other islands (shell#531).
-    readonly property real configuredLimit: (root.vertical ? root.screen.height : root.screen.width) * Config.bar.extensions.islandBudget / 100
+    readonly property real configuredLimit: (root.vertical ? (root.screen?.height ?? 0) : (root.screen?.width ?? 0)) * Config.bar.extensions.islandBudget / 100
     readonly property real crowdedLimit: root.maxMain >= 0 ? Math.min(configuredLimit, root.maxMain) : configuredLimit
     readonly property bool crowded: !Config.bar.extensions.compact && root.count > 0
         && (root.vertical ? layout.implicitHeight : layout.implicitWidth) + root.padding * 2 > root.crowdedLimit
@@ -205,7 +205,7 @@ StyledRect {
                 barEdge: root.barEdge
                 compact: root.hostCompact
                 thickness: root.hostThickness > 0 ? root.hostThickness : Density.inner
-                screenName: root.hostScreenName !== "" ? root.hostScreenName : root.screen.name
+                screenName: root.hostScreenName !== "" ? root.hostScreenName : (root.screen?.name ?? "")
             }
         }
     }
@@ -261,7 +261,7 @@ StyledRect {
                 barEdge: root.barEdge
                 compact: root.hostCompact
                 thickness: root.hostThickness > 0 ? root.hostThickness : Density.inner
-                screenName: root.hostScreenName !== "" ? root.hostScreenName : root.screen.name
+                screenName: root.hostScreenName !== "" ? root.hostScreenName : (root.screen?.name ?? "")
             }
         }
     }

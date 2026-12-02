@@ -190,17 +190,27 @@ Item {
                     }
                 }
 
-                SectionContainer {
+                AdvancedDisclosure {
                     Layout.fillWidth: true
-                    alignTop: true
+                    session: root.session
+                    sectionId: "bar-geometry"
+                    title: qsTr("Advanced bar geometry")
+                    summary: qsTr("Height, outer margins, inner spacing, and preset edge thickness.")
 
-                    BarGeometryEditor {
+                    SectionContainer {
                         Layout.fillWidth: true
-                        presetName: activePreset.preset?.name ?? ""
+                        alignTop: true
+
+                        BarGeometryEditor {
+                            Layout.fillWidth: true
+                            presetName: activePreset.preset?.name ?? ""
+                        }
                     }
                 }
 
-                PopoutSizes {}
+                PopoutSizes {
+                    session: root.session
+                }
 
                 SectionContainer {
                     Layout.fillWidth: true
@@ -531,29 +541,37 @@ Item {
                                 }
                             }
 
-                            // Needle travel (bar.workspaces.activeTrail): the
-                            // active plate stretches toward the target, then
-                            // lands as one cell. Instant under reduced motion.
-                            SwitchRow {
-                                label: qsTr("Needle travel")
-                                checked: Config.bar.workspaces.activeTrail
-                                onToggled: checked => {
-                                    Config.bar.workspaces.activeTrail = checked;
-                                    Config.save();
-                                }
-                            }
+                            AdvancedDisclosure {
+                                Layout.fillWidth: true
+                                session: root.session
+                                sectionId: "workspaces-advanced"
+                                title: qsTr("Advanced workspace indicator motion")
+                                summary: qsTr("Needle stretch animation and trail ratio.")
 
-                            SizeSlider {
-                                visible: Config.bar.workspaces.activeTrail
-                                target: Config.bar.workspaces
-                                key: "trailRatio"
-                                label: qsTr("Needle trail ratio")
-                                from: 1
-                                to: 2.5
-                                stepSize: 0.1
-                                decimals: 1
-                                suffix: "×"
-                                defaultValue: 1.6
+                                // Needle travel (bar.workspaces.activeTrail): the
+                                // active plate stretches toward the target, then
+                                // lands as one cell. Instant under reduced motion.
+                                SwitchRow {
+                                    label: qsTr("Needle travel")
+                                    checked: Config.bar.workspaces.activeTrail
+                                    onToggled: checked => {
+                                        Config.bar.workspaces.activeTrail = checked;
+                                        Config.save();
+                                    }
+                                }
+
+                                SizeSlider {
+                                    visible: Config.bar.workspaces.activeTrail
+                                    target: Config.bar.workspaces
+                                    key: "trailRatio"
+                                    label: qsTr("Needle trail ratio")
+                                    from: 1
+                                    to: 2.5
+                                    stepSize: 0.1
+                                    decimals: 1
+                                    suffix: "×"
+                                    defaultValue: 1.6
+                                }
                             }
 
                             SwitchRow {
@@ -670,8 +688,12 @@ Item {
                                 }
                             }
 
-                            SectionContainer {
-                                contentSpacing: Appearance.spacing.normal
+                            AdvancedDisclosure {
+                                Layout.fillWidth: true
+                                session: root.session
+                                sectionId: "bar-drag-threshold"
+                                title: qsTr("Advanced gesture threshold")
+                                summary: qsTr("Minimum drag distance before panel gestures trigger.")
 
                                 SliderInput {
                                     Layout.fillWidth: true
@@ -822,37 +844,45 @@ Item {
                                 ]
                             }
 
-                            SizeSlider {
-                                target: Config.bar.extensions
-                                key: "itemMaxWidth"
-                                label: qsTr("Widest indicator")
-                                from: 60
-                                to: 320
-                                defaultValue: 160
-                                stepSize: 10
-                                suffix: "px"
-                            }
+                            AdvancedDisclosure {
+                                Layout.fillWidth: true
+                                session: root.session
+                                sectionId: "extensions-sizing"
+                                title: qsTr("Advanced indicator sizing & budgets")
+                                summary: qsTr("Maximum indicator width and space limits before items overflow.")
 
-                            SizeSlider {
-                                target: Config.bar.extensions
-                                key: "sectionBudget"
-                                label: qsTr("Room per island before indicators move to Extensions")
-                                from: 8
-                                to: 40
-                                defaultValue: 18
-                                stepSize: 1
-                                suffix: "%"
-                            }
+                                SizeSlider {
+                                    target: Config.bar.extensions
+                                    key: "itemMaxWidth"
+                                    label: qsTr("Widest indicator")
+                                    from: 60
+                                    to: 320
+                                    defaultValue: 160
+                                    stepSize: 10
+                                    suffix: "px"
+                                }
 
-                            SizeSlider {
-                                target: Config.bar.extensions
-                                key: "islandBudget"
-                                label: qsTr("Room for the Extensions island before it collapses")
-                                from: 15
-                                to: 60
-                                defaultValue: 40
-                                stepSize: 1
-                                suffix: "%"
+                                SizeSlider {
+                                    target: Config.bar.extensions
+                                    key: "sectionBudget"
+                                    label: qsTr("Room per island before indicators move to Extensions")
+                                    from: 8
+                                    to: 40
+                                    defaultValue: 18
+                                    stepSize: 1
+                                    suffix: "%"
+                                }
+
+                                SizeSlider {
+                                    target: Config.bar.extensions
+                                    key: "islandBudget"
+                                    label: qsTr("Room for the Extensions island before it collapses")
+                                    from: 15
+                                    to: 60
+                                    defaultValue: 40
+                                    stepSize: 1
+                                    suffix: "%"
+                                }
                             }
                         }
                     }

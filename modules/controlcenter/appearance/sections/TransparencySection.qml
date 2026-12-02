@@ -110,10 +110,11 @@ CollapsibleSection {
         }
     }
 
-    CollapsibleSection {
-        title: qsTr("Per-surface alpha")
-        description: qsTr("Override the base alpha per shell surface. Surfaces without an override follow the base slider above.")
-        nested: true
+    AdvancedDisclosure {
+        title: qsTr("Advanced per-surface transparency")
+        summary: qsTr("Override opacity individually for each desktop surface")
+        session: root.rootPane?.session ?? null
+        sectionId: "transparency-elements"
 
         Repeater {
             model: root.surfaces

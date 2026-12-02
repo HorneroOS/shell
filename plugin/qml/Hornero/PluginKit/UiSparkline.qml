@@ -29,6 +29,10 @@ Item {
     readonly property bool glowing: root._wantsGlow && root._granted
     property bool _granted: false
 
+    readonly property real traceStrokeWidth: Theme.personality === "quiet" ? 1.25 : Theme.personality === "arcade" ? 2.0 : 1.5
+    readonly property int traceJoinStyle: Theme.personality === "arcade" ? ShapePath.MiterJoin : ShapePath.RoundJoin
+    readonly property int traceCapStyle: Theme.personality === "arcade" ? ShapePath.SquareCap : ShapePath.RoundCap
+
     implicitWidth: 120
     implicitHeight: 20
 
@@ -93,10 +97,10 @@ Item {
 
         ShapePath {
             strokeColor: root.strokeColor
-            strokeWidth: 1.5
+            strokeWidth: root.traceStrokeWidth
             fillColor: "transparent"
-            joinStyle: ShapePath.RoundJoin
-            capStyle: ShapePath.RoundCap
+            joinStyle: root.traceJoinStyle
+            capStyle: root.traceCapStyle
 
             PathPolyline {
                 path: root._points(root.values, root.width, root.height)

@@ -19,11 +19,11 @@ Item {
     property int window: 30
     property real maxValue: 1.0
     property color lineColor: Signal.palette.phosphor
-    property color fillTopColor: Qt.alpha(root.lineColor, Signal.light ? 0.22 : 0.28)
+    property color fillTopColor: Qt.alpha(root.lineColor, (Signal.light ? 0.22 : 0.28) * (0.7 + 0.3 * VisualTokens.crestContrast))
     property color fillBottomColor: Qt.alpha(root.lineColor, 0.02)
     property color gridColor: Qt.alpha(Signal.palette.ruleStrong, Signal.light ? 0.45 : 0.6)
     property color bgColor: Signal.palette.sunken
-    property real strokeWidth: 1.75
+    property real strokeWidth: Math.max(1.25, VisualTokens.strokeWidth * 0.8)
     property string accessibleName: ""
 
     property real _scrollShift: 0
@@ -153,17 +153,17 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Appearance.rounding.small
+        radius: VisualTokens.cornerRadius
         color: root.bgColor
-        border.width: 1
-        border.color: Signal.palette.rule
+        border.width: VisualTokens.borderWidth
+        border.color: VisualTokens.borderColor
         clip: true
 
         ShaderEffect {
             id: shader
 
             anchors.fill: parent
-            anchors.margins: 1
+            anchors.margins: VisualTokens.borderWidth
             visible: root.useShader
             fragmentShader: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/shaders/historygraph.frag.qsb`)
 
@@ -190,7 +190,7 @@ Item {
             id: softwareFallback
 
             anchors.fill: parent
-            anchors.margins: 1
+            anchors.margins: VisualTokens.borderWidth
             visible: !root.useShader
             clip: true
 
@@ -230,13 +230,51 @@ Item {
                     strokeColor: root.lineColor
                     strokeWidth: root.strokeWidth
                     fillColor: "transparent"
-                    joinStyle: ShapePath.RoundJoin
-                    capStyle: ShapePath.RoundCap
+                    joinStyle: VisualTokens.trackStyle === "stepped" ? ShapePath.MiterJoin : ShapePath.RoundJoin
+                    capStyle: VisualTokens.trackStyle === "stepped" ? ShapePath.SquareCap : ShapePath.RoundCap
 
                     PathPolyline {
                         path: root._fallbackPoints(fallbackShape.width, fallbackShape.height)
                     }
                 }
+            }
+        }
+
+        // Subtle inner top bevel when personality enables structural highlight.
+        Rectangle {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: VisualTokens.borderWidth
+            height: 1
+            visible: VisualTokens.bevelOpacity > 0
+            color: Qt.alpha(Signal.palette.ink, VisualTokens.bevelOpacity * 0.25)
+        }
+
+        // Static scanlines overlay matching VisualTokens (GPU and software).
+        Canvas {
+            id: scanlineCanvas
+
+            anchors.fill: parent
+            anchors.margins: VisualTokens.borderWidth
+            visible: root.visible && VisualTokens.scanlineIntensity > 0
+            renderStrategy: Canvas.Cooperative
+            onWidthChanged: if (visible) requestPaint()
+            onHeightChanged: if (visible) requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            Connections {
+                target: VisualTokens
+                function onScanlineIntensityChanged(): void {
+                    if (scanlineCanvas.visible)
+                        scanlineCanvas.requestPaint();
+                }
+            }
+            onPaint: {
+                const ctx = getContext("2d");
+                ctx.reset();
+                ctx.fillStyle = Qt.alpha(Signal.palette.ink, VisualTokens.scanlineIntensity);
+                for (let y = 0; y < height; y += 3)
+                    ctx.fillRect(0, y, width, 1);
             }
         }
     }

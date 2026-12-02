@@ -223,6 +223,7 @@ Item {
         anchors.fill: parent
         visible: root.hasLeft || root.hasRight
         flickableDirection: Flickable.VerticalFlick
+        boundsBehavior: Flickable.StopAtBounds
         contentWidth: width
         contentHeight: mainCol.implicitHeight
         clip: true
@@ -593,9 +594,9 @@ Item {
 
                         ColumnLayout {
                             Layout.alignment: Qt.AlignTop
-                            Layout.minimumWidth: 128
-                            Layout.preferredWidth: 128
-                            Layout.maximumWidth: 128
+                            Layout.minimumWidth: 144
+                            Layout.preferredWidth: 144
+                            Layout.maximumWidth: 144
                             spacing: Appearance.spacing.small
 
                             Instruments.Well {
@@ -634,6 +635,7 @@ Item {
                                 value: SystemUsage.gpuTempAvailable ? root.displayTemp(SystemUsage.gpuTemp) : (SystemUsage.vramAvailable ? root.fmtKib(SystemUsage.vramUsed) : "")
                                 unit: SystemUsage.gpuTempAvailable ? (Config.services.useFahrenheitPerformance ? "°F" : "°C") : ""
                                 detail: SystemUsage.gpuTempAvailable && SystemUsage.vramAvailable ? root.fmtKib(SystemUsage.vramUsed) : ""
+                                valueSize: (!SystemUsage.gpuTempAvailable && SystemUsage.vramAvailable) ? Appearance.font.size.large : Appearance.font.size.extraLarge * 0.85
                             }
                         }
                     }

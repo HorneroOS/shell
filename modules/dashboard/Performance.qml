@@ -658,6 +658,18 @@ Item {
                             usedLabel: qsTr("%1 used").arg(root.fmtKib(SystemUsage.memUsed))
                         }
 
+                        SignalHistoryGraph {
+                            visible: root.viewMode === "live"
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 48
+
+                            samples: root.memWindowSamples
+                            window: root.sampleWindow
+                            maxValue: 1.0
+                            lineColor: Signal.palette.signal
+                            accessibleName: qsTr("Memory %1%").arg(Math.round(SystemUsage.memPerc * 100))
+                        }
+
                         AnimatedBarChart {
                             visible: root.viewMode === "bars"
                             Layout.fillWidth: true
@@ -1183,17 +1195,15 @@ Item {
             }
         }
 
-        Instruments.ScopeTrace {
+        SignalHistoryGraph {
             Layout.fillWidth: true
             Layout.preferredHeight: 44
 
             samples: ch.history
-            window: Math.max(1, ch.history.length)
+            window: Math.max(2, root.sampleWindow)
             maxValue: ch.peak
-            traceColor: Signal.palette.cue
-
-            Accessible.role: Accessible.StaticText
-            Accessible.name: qsTr("%1 rate trace, now %2, scale %3").arg(ch.label).arg(root.rate(ch.speed)).arg(root.rate(ch.peak))
+            lineColor: Signal.palette.cue
+            accessibleName: qsTr("%1 rate trace, now %2, scale %3").arg(ch.label).arg(root.rate(ch.speed)).arg(root.rate(ch.peak))
         }
 
         StyledText {

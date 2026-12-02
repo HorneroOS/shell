@@ -5,6 +5,7 @@ import qs.components.controls
 import qs.components.motion
 import qs.config
 import qs.services
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -20,12 +21,14 @@ Item {
 
     property bool compact: false
     property bool showClock: true
+    property bool showSecondsArc: true
     property bool showMetrics: true
     property bool showCityHeader: true
     property bool userLinearOverride: false
     property int selectedIndex: -1
     property int hoveredIndex: -1
 
+    property real _sweepAngle: (Time.seconds / 60.0) * Math.PI * 2
     readonly property bool live: Weather.ready
     readonly property var hours: (root.live && Weather.hourlyForecast) ? Weather.hourlyForecast.slice(0, 12) : []
     readonly property int activeIndex: root.hoveredIndex >= 0 ? root.hoveredIndex : root.selectedIndex
@@ -33,9 +36,11 @@ Item {
     readonly property bool inspectingHour: root.activeEntry !== null
     readonly property bool canOrbit: Config.dashboard.orbitalWeather && !Choreography.reducedMotion
     readonly property bool orbitalActive: root.canOrbit && !root.userLinearOverride && root.hours.length > 0
+    readonly property bool secondsArcShaderActive: root.visible && root.showSecondsArc && root.orbitalActive && !Appearance.anim.reduced && GraphicsInfo.api !== GraphicsInfo.Software && GraphicsInfo.api !== GraphicsInfo.Null && secondsArcShader.status !== ShaderEffect.Error
 
     readonly property real ringDiameter: root.compact ? 228 : 268
     readonly property real orbitRadius: root.compact ? 96 : 102
+    readonly property real secondsArcRadius: root.orbitRadius * 0.73
 
     readonly property string activeTempText: {
         if (root.activeEntry) {
@@ -113,6 +118,51 @@ Item {
 
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Temporal clock and hourly weather")
+
+    function _syncSecondsSweep(): void {
+        const targetMod = (Time.seconds / 60.0) * Math.PI * 2;
+        if (!root.secondsArcShaderActive || !Choreography.animated) {
+            secondSweepAnim.stop();
+            root._sweepAngle = targetMod;
+            return;
+        }
+        let delta = targetMod - (root._sweepAngle % (Math.PI * 2));
+        if (delta < 0)
+            delta += Math.PI * 2;
+        if (delta > Math.PI * 1.5 || delta < 0.001) {
+            secondSweepAnim.stop();
+            root._sweepAngle = targetMod;
+            return;
+        }
+        secondSweepAnim.stop();
+        secondSweepAnim.from = root._sweepAngle;
+        secondSweepAnim.to = root._sweepAngle + delta;
+        secondSweepAnim.start();
+    }
+
+    // Resync whenever any gate enabling the seconds arc shader changes.
+    onSecondsArcShaderActiveChanged: {
+        secondSweepAnim.stop();
+        root._sweepAngle = (Time.seconds / 60.0) * Math.PI * 2;
+    }
+
+    Connections {
+        target: Time
+        enabled: root.visible && root.showSecondsArc && root.orbitalActive && !Appearance.anim.reduced
+
+        function onSecondsChanged(): void {
+            root._syncSecondsSweep();
+        }
+    }
+
+    NumberAnimation {
+        id: secondSweepAnim
+
+        target: root
+        property: "_sweepAngle"
+        duration: Choreography.effectiveDuration(220)
+        easing.type: Easing.OutCubic
+    }
 
     ColumnLayout {
         id: bodyCol
@@ -265,6 +315,39 @@ Item {
                         sweepAngle: root.activeIndex >= 0 && root.hours.length > 0 ? ((root.activeIndex / root.hours.length) * 360) : 0
                     }
                 }
+
+                ShapePath {
+                    strokeWidth: 1.5
+                    strokeColor: (root.visible && root.showSecondsArc && !root.secondsArcShaderActive) ? Qt.alpha(Signal.palette.signal, 0.72) : "transparent"
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+
+                    PathAngleArc {
+                        centerX: orbitHost.cx
+                        centerY: orbitHost.cy
+                        radiusX: root.secondsArcRadius
+                        radiusY: root.secondsArcRadius
+                        startAngle: (Time.seconds * 6) - 90 - 30
+                        sweepAngle: 30
+                    }
+                }
+            }
+
+            // Signal radial seconds sweep arc with trailing phosphor glow.
+            ShaderEffect {
+                id: secondsArcShader
+
+                anchors.fill: parent
+                visible: root.secondsArcShaderActive
+                fragmentShader: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/shaders/clocksecondarc.frag.qsb`)
+
+                property color arcColor: Signal.palette.signal
+                property color glowColor: Signal.palette.glow
+                property size size: Qt.size(width, height)
+                property real radius: root.secondsArcRadius
+                property real strokeWidth: 2.0
+                property real headAngle: root._sweepAngle
+                property real trailSpan: Math.PI * 0.25
             }
 
             // Central IBM Plex Mono clock + smoothly transitioning readout

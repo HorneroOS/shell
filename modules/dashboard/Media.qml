@@ -378,22 +378,20 @@ Item {
                     }
                 }
 
-                // Seek: a segmented meter you can click, drag or step.
+                // Seek: a Signal waveform seekbar you can click, drag or step.
                 Item {
                     id: seekBox
 
                     Layout.fillWidth: true
-                    implicitHeight: 12
+                    implicitHeight: 16
 
-                    Instruments.SegmentSlider {
+                    SignalSeekBar {
                         id: seek
 
                         anchors.fill: parent
-                        vertical: false
-                        count: Math.max(8, Math.floor((seekBox.width + 2) / 5))
-                        segmentLength: 12
-                        threshold: 2
                         stepSize: 0.02
+                        playing: root.playing && root.visibilities.dashboard
+                        available: root.timed
                         accessibleName: qsTr("Playback position")
                         valueText: root.timecode(seek.value * (root.player?.length ?? 0))
                         enabled: root.timed && (root.player.canSeek ?? false) && (root.player.positionSupported ?? false)

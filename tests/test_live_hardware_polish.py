@@ -107,7 +107,7 @@ def _run_custom_scene(tmp_path: Path, shell_qml: str, theme: str = "hornero-sign
 
     cfg = json.loads((ROOT / "config" / "shell.default.json").read_text(encoding="utf-8"))
     cfg["appearance"]["theme"] = theme
-    cfg["services"]["weatherLocation"] = "La Plata"
+    cfg["services"]["weatherLocation"] = ""
     cfg["services"]["useTwelveHourClock"] = True
     (xdg / "config" / "hornero" / "shell.json").write_text(json.dumps(cfg), encoding="utf-8")
 
@@ -196,7 +196,11 @@ ShellRoot {
 
     function seedData(coreCount, sunriseIso) {
         SystemUsage.refCount = 0;
-        Config.services.weatherLocation = "La Plata";
+        if (Config.services.weatherLocation !== "La Plata")
+            Config.services.weatherLocation = "La Plata";
+        Weather._requestGeneration += 1;
+        Weather.lastFetchMs = Date.now();
+        Weather.loading = false;
         Config.services.useTwelveHourClock = true;
         Weather.city = "La Plata";
         Weather.cc = {

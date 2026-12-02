@@ -116,77 +116,94 @@ FloatingWindow {
         win._navReady = true;
     }
 
-    AtmosphereTexture {}
+    // Root canvas explicitly tracks win.width x win.height so tiling/resizing
+    // this FloatingWindow (e.g. Hyprland 2500x1580) always expands all chrome,
+    // stages, and atmosphere layers beyond the initial 1080x680 implicit size.
+    Item {
+        id: windowRoot
 
-    ColumnLayout {
-        anchors.fill: parent
-        spacing: 0
+        x: 0
+        y: 0
+        width: win.width > 0 ? win.width : win.implicitWidth
+        height: win.height > 0 ? win.height : win.implicitHeight
 
-        WelcomeChrome {
-            id: chrome
+        AtmosphereTexture {}
 
-            currentMode: Welcome.mode
-            hasUnseenWhatsNew: WelcomeModule.State.hasUnseenRelease
-        }
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
 
-        // Lazy-loaded editorial stage with Signal motion tokens
-        Item {
-            id: stage
+            WelcomeChrome {
+                id: chrome
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
+                currentMode: Welcome.mode
+                hasUnseenWhatsNew: WelcomeModule.State.hasUnseenRelease
+            }
 
-            Loader {
-                id: sceneLoader
+            // Lazy-loaded editorial stage with Signal motion tokens
+            Item {
+                id: stage
 
-                anchors.fill: parent
-                source: Qt.resolvedUrl(win.activeContentSource)
-                asynchronous: false
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
 
-                onLoaded: {
-                    if (item && item.hasOwnProperty("windowActive"))
-                        item.windowActive = Qt.binding(() => win.windowActive);
-                    stageEnter.restart();
+                Loader {
+                    id: sceneLoader
+
+                    anchors.fill: parent
+                    source: Qt.resolvedUrl(win.activeContentSource)
+                    asynchronous: false
+
+                    onLoaded: {
+                        if (item && item.hasOwnProperty("windowActive"))
+                            item.windowActive = Qt.binding(() => win.windowActive);
+                        stageEnter.restart();
+                    }
+                }
+
+                ParallelAnimation {
+                    id: stageEnter
+
+                    NumberAnimation {
+                        target: sceneLoader
+                        property: "opacity"
+                        from: 0.0
+                        to: 1.0
+                        duration: Appearance.anim.reduced
+                            ? Choreography.reducedFadeMs
+                            : Math.max(Choreography.reducedFadeMs, Choreography.effectiveDuration(Choreography.standardMs, Appearance.anim.reduced))
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Choreography.curves.enter
+                    }
+
+                    NumberAnimation {
+                        target: sceneLoader
+                        property: "x"
+                        from: Welcome.navDirection * Choreography.effectiveTravel(Choreography.sceneTravelPx, Appearance.anim.reduced)
+                        to: 0
+                        duration: Choreography.effectiveDuration(Choreography.sceneMs, Appearance.anim.reduced)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Choreography.curves.enter
+                    }
                 }
             }
 
-            ParallelAnimation {
-                id: stageEnter
-
-                NumberAnimation {
-                    target: sceneLoader
-                    property: "opacity"
-                    from: 0.0
-                    to: 1.0
-                    duration: Appearance.anim.reduced
-                        ? Choreography.reducedFadeMs
-                        : Math.max(Choreography.reducedFadeMs, Choreography.effectiveDuration(Choreography.standardMs, Appearance.anim.reduced))
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Choreography.curves.enter
-                }
-
-                NumberAnimation {
-                    target: sceneLoader
-                    property: "x"
-                    from: Welcome.navDirection * Choreography.effectiveTravel(Choreography.sceneTravelPx, Appearance.anim.reduced)
-                    to: 0
-                    duration: Choreography.effectiveDuration(Choreography.sceneMs, Appearance.anim.reduced)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Choreography.curves.enter
-                }
+            FlightRail {
+                currentScene: Welcome.currentScene
+                sceneIndex: Welcome.sceneIndex
             }
         }
 
-        FlightRail {
-            currentScene: Welcome.currentScene
-            sceneIndex: Welcome.sceneIndex
+        AtmosphereLayer {
+            lampOrigin: "topRight"
+            lampReach: 1.0
         }
     }
 
     // Hosted in WelcomeChrome's trailing slot so Close Welcome stays owned by Window.qml.
     IconButton {
-        parent: chrome.trailingSlotTarget ?? win.contentItem
+        parent: chrome.trailingSlotTarget ?? windowRoot
         anchors.centerIn: parent
         implicitWidth: 32
         implicitHeight: 32
@@ -196,10 +213,5 @@ FloatingWindow {
         icon: "x"
         accessibleName: qsTr("Close Welcome")
         onClicked: Welcome.close()
-    }
-
-    AtmosphereLayer {
-        lampOrigin: "topRight"
-        lampReach: 1.0
     }
 }

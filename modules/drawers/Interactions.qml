@@ -18,17 +18,20 @@ CustomMouseArea {
     property bool dashboardShortcutActive
     property bool osdShortcutActive
     property bool utilitiesShortcutActive
+    property bool sidebarShortcutActive
     // Keyboard intent (#84): the drawer may hold the keyboard. Set by
     // explicit opens and by a click inside a hover-opened drawer;
     // survives the shortcut->hover hand-off below and clears on close.
     property bool dashboardKeyboardIntent
     property bool utilitiesKeyboardIntent
+    property bool sidebarKeyboardIntent
     // Previous hover-eval inside-state per auto drawer. Hover acts on
     // EDGES (enter opens, leave closes) so an explicit keyboard or
     // shortcut dismissal sticks while the mouse sits still inside the
     // area; only fresh hover intent reopens (docs/INTERACTION.md).
     property bool dashboardHoverInside
     property bool utilitiesHoverInside
+    property bool sidebarHoverInside
     // Resize-hold & click-latch state: prevents hover-opened panels and
     // popouts from closing when a tab switch, click, or layout animation
     // resizes the surface out from under the pointer.
@@ -36,6 +39,10 @@ CustomMouseArea {
     property bool dashboardPointerVisitedAfterGrace: false
     property bool utilitiesClickLatched: false
     property bool utilitiesPointerVisitedAfterGrace: false
+    property bool sidebarClickLatched: false
+    property bool sidebarPointerVisitedAfterGrace: false
+    property bool _sidebarRevealHovered: false
+    property bool _sidebarOpeningByHover: false
     property bool popoutsHoverInside: false
     property bool popoutsClickLatched: false
     property bool popoutsPointerVisitedAfterGrace: false
@@ -43,6 +50,8 @@ CustomMouseArea {
     property real _dashboardLastH: 0
     property real _utilitiesLastW: 0
     property real _utilitiesLastH: 0
+    property real _sidebarLastW: 0
+    property real _sidebarLastH: 0
     property real _popoutsLastW: 0
     property real _popoutsLastH: 0
     property real _popoutsLastPrefW: 0
@@ -71,6 +80,58 @@ CustomMouseArea {
         if (root.panels.sidebar.width > 0 && root.mouseX >= root.width - root.panels.sidebar.width)
             return false;
         return root.inRightPanel(root.panels.osd, root.mouseX, root.mouseY);
+    }
+
+    function inSidebarRevealStrip(x: real, y: real): bool {
+        if (!Config.sidebar.enabled || !Config.sidebar.showOnHover)
+            return false;
+        if (root.inBarArea(x, y))
+            return false;
+        // Top-right window-close safe zone
+        if (y < 96)
+            return false;
+        // Bottom-right Utilities and middle-right OSD hover zones take priority
+        if (root.inBottomPanel(root.panels.utilities, x, y))
+            return false;
+        if (root.inRightPanel(root.panels.osd, x, y) || root.withinPanelHeight(root.panels.osd, x, y))
+            return false;
+        if (root.panels.sidebar.width > 0)
+            return root.inRightPanel(root.panels.sidebar, x, y);
+        const rightAnchor = root.panels.x + root.panels.sidebar.x;
+        const trigger = Math.max(Config.border.thickness, 6);
+        return x >= rightAnchor - trigger && root.withinPanelHeight(root.panels.sidebar, x, y);
+    }
+
+    function _pointerInSidebarRevealStrip(): bool {
+        return root.containsMouse && root.inSidebarRevealStrip(root.mouseX, root.mouseY);
+    }
+
+    function _pointerInsideSidebar(): bool {
+        if (!root.containsMouse || !Config.sidebar.showOnHover || root.inBarArea(root.mouseX, root.mouseY))
+            return false;
+        if (root.panels.sidebar.width > 0)
+            return root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY);
+        return root.inSidebarRevealStrip(root.mouseX, root.mouseY);
+    }
+
+    function noteSidebarInteraction(): void {
+        if (!root.visibilities.sidebar)
+            return;
+        root.sidebarKeyboardIntent = true;
+        root.sidebarClickLatched = true;
+        root.sidebarPointerVisitedAfterGrace = false;
+        root.sidebarShortcutActive = false;
+        sidebarLeaveTimer.stop();
+        sidebarResizeGraceTimer.restart();
+    }
+
+    function noteSidebarResize(): void {
+        if (!root.visibilities.sidebar)
+            return;
+        sidebarLeaveTimer.stop();
+        if (root.sidebarClickLatched)
+            root.sidebarPointerVisitedAfterGrace = false;
+        sidebarResizeGraceTimer.restart();
     }
 
     function noteDashboardInteraction(): void {
@@ -262,11 +323,42 @@ CustomMouseArea {
         }
     }
 
+    function _onSidebarGraceExpired(): void {
+        if (!root.visibilities.sidebar || root.sidebarShortcutActive)
+            return;
+        if (root._pointerInsideSidebar()) {
+            if (root.sidebarClickLatched)
+                root.sidebarPointerVisitedAfterGrace = true;
+            sidebarLeaveTimer.stop();
+            return;
+        }
+        if (root.sidebarClickLatched && !root.sidebarPointerVisitedAfterGrace)
+            return;
+        if (root.isTextInputFocused(root.panels.sidebar))
+            return;
+        sidebarLeaveTimer.restart();
+    }
+
+    function _commitSidebarHoverLeave(): void {
+        if (!root.visibilities.sidebar || root.sidebarShortcutActive || sidebarResizeGraceTimer.running)
+            return;
+        if (root.sidebarClickLatched && !root.sidebarPointerVisitedAfterGrace)
+            return;
+        if (root.isTextInputFocused(root.panels.sidebar))
+            return;
+        if (root._pointerInsideSidebar())
+            return;
+        root.visibilities.sidebar = false;
+    }
+
     function _stopAllHoverTimers(): void {
         dashboardResizeGraceTimer.stop();
         dashboardLeaveTimer.stop();
         utilitiesResizeGraceTimer.stop();
         utilitiesLeaveTimer.stop();
+        sidebarHoverIntentTimer.stop();
+        sidebarResizeGraceTimer.stop();
+        sidebarLeaveTimer.stop();
         popoutsResizeGraceTimer.stop();
         osdResizeGraceTimer.stop();
         osdLeaveTimer.stop();
@@ -357,6 +449,7 @@ CustomMouseArea {
 
     onPressed: event => {
         dragStart = Qt.point(event.x, event.y);
+        sidebarHoverIntentTimer.stop();
         // Clicking into a hover-opened drawer signals keyboard intent
         // (e.g. the workspace rename field) and engages the grab.
         if (!inBarArea(event.x, event.y)) {
@@ -364,6 +457,8 @@ CustomMouseArea {
                 root.noteDashboardInteraction();
             if (visibilities.utilities && inBottomPanel(panels.utilities, event.x, event.y))
                 root.noteUtilitiesInteraction();
+            if (visibilities.sidebar && inRightPanel(panels.sidebar, event.x, event.y))
+                root.noteSidebarInteraction();
             if (popouts.hasCurrent && !popouts.isDetached && inPopoutPanel(event.x, event.y))
                 root.notePopoutInteraction();
         }
@@ -388,6 +483,14 @@ CustomMouseArea {
         if (!utilitiesShortcutActive && visibilities.utilities) {
             if (!utilitiesResizeGraceTimer.running && (!utilitiesClickLatched || utilitiesPointerVisitedAfterGrace) && !root.isTextInputFocused(panels.utilities))
                 utilitiesLeaveTimer.restart();
+        }
+
+        sidebarHoverIntentTimer.stop();
+        sidebarHoverInside = false;
+        _sidebarRevealHovered = false;
+        if (!sidebarShortcutActive && visibilities.sidebar) {
+            if (!sidebarResizeGraceTimer.running && (!sidebarClickLatched || sidebarPointerVisitedAfterGrace) && !root.isTextInputFocused(panels.sidebar))
+                sidebarLeaveTimer.restart();
         }
 
         popoutsHoverInside = false;
@@ -448,6 +551,20 @@ CustomMouseArea {
             const showOsd = !inBar && inRightPanel(panels.osd, x, y);
             _updateOsdHover(showOsd);
 
+            // Smart right-edge hover intent for Sidebar (excluding top-right close zone, Utilities, OSD, Bar)
+            if (!visibilities.sidebar) {
+                const inReveal = !pressed && !sidebarShortcutActive && inSidebarRevealStrip(x, y);
+                if (inReveal) {
+                    if (!_sidebarRevealHovered && !sidebarHoverIntentTimer.running)
+                        sidebarHoverIntentTimer.restart();
+                } else {
+                    sidebarHoverIntentTimer.stop();
+                }
+                _sidebarRevealHovered = inReveal;
+            } else {
+                sidebarHoverIntentTimer.stop();
+            }
+
             const showSidebar = pressed && dragStart.x > panels.x + panels.sidebar.x;
 
             // Show/hide session on drag
@@ -465,6 +582,8 @@ CustomMouseArea {
                 visibilities.sidebar = true;
             }
         } else {
+            sidebarHoverIntentTimer.stop();
+            _sidebarRevealHovered = false;
             const outOfSidebar = x < width - panels.sidebar.width;
             // Show osd on hover (bar area takes priority over edge panels)
             const showOsd = !inBar && outOfSidebar && inRightPanel(panels.osd, x, y);
@@ -481,6 +600,28 @@ CustomMouseArea {
             // Hide sidebar on drag
             if (pressed && inRightPanel(panels.sidebar, dragStart.x, 0) && dragX > Config.sidebar.dragThreshold)
                 visibilities.sidebar = false;
+        }
+
+        // Hover hold / leave stability for Sidebar (mirrors Dashboard & Utilities)
+        if (visibilities.sidebar) {
+            const inSidebarArea = Config.sidebar.showOnHover && !inBar && (panels.sidebar.width > 0 ? inRightPanel(panels.sidebar, x, y) : inSidebarRevealStrip(x, y));
+            if (!sidebarShortcutActive) {
+                if (inSidebarArea) {
+                    sidebarLeaveTimer.stop();
+                    if (sidebarClickLatched && !sidebarResizeGraceTimer.running)
+                        sidebarPointerVisitedAfterGrace = true;
+                } else if (sidebarHoverInside || (sidebarClickLatched && sidebarPointerVisitedAfterGrace)) {
+                    if (!sidebarResizeGraceTimer.running && !root.isTextInputFocused(panels.sidebar)) {
+                        if (!sidebarClickLatched || sidebarPointerVisitedAfterGrace)
+                            sidebarLeaveTimer.restart();
+                    }
+                }
+            } else if (inSidebarArea) {
+                sidebarShortcutActive = false;
+            }
+            sidebarHoverInside = inSidebarArea;
+        } else {
+            sidebarHoverInside = false;
         }
 
         // Show launcher on hover, or show/hide on drag if hover is disabled
@@ -598,6 +739,8 @@ CustomMouseArea {
                         root.noteDashboardInteraction();
                     if (root.visibilities.utilities && root.inBottomPanel(root.panels.utilities, p.x, p.y))
                         root.noteUtilitiesInteraction();
+                    if (root.visibilities.sidebar && root.inRightPanel(root.panels.sidebar, p.x, p.y))
+                        root.noteSidebarInteraction();
                     if (root.popouts.hasCurrent && !root.popouts.isDetached && root.inPopoutPanel(p.x, p.y))
                         root.notePopoutInteraction();
                 }
@@ -667,6 +810,59 @@ CustomMouseArea {
         running: false
         interval: 220
         onTriggered: root._commitOsdHoverLeave()
+    }
+
+    Timer {
+        id: sidebarHoverIntentTimer
+
+        repeat: false
+        running: false
+        interval: Math.max(0, Config.sidebar.hoverIntentMs)
+        onTriggered: {
+            if (!root.pressed && root._pointerInSidebarRevealStrip() && !root.visibilities.sidebar && Config.sidebar.enabled && Config.sidebar.showOnHover) {
+                root._sidebarOpeningByHover = true;
+                root.sidebarHoverInside = true;
+                root.visibilities.sidebar = true;
+            }
+        }
+    }
+
+    Timer {
+        id: sidebarResizeGraceTimer
+
+        repeat: false
+        running: false
+        interval: 500
+        onTriggered: root._onSidebarGraceExpired()
+    }
+
+    Timer {
+        id: sidebarLeaveTimer
+
+        repeat: false
+        running: false
+        interval: 260
+        onTriggered: root._commitSidebarHoverLeave()
+    }
+
+    Connections {
+        target: root.panels.sidebar
+        ignoreUnknownSignals: true
+
+        function onWidthChanged(): void {
+            const w = root.panels.sidebar.width;
+            if (Math.abs(w - root._sidebarLastW) >= 1) {
+                root._sidebarLastW = w;
+                root.noteSidebarResize();
+            }
+        }
+        function onHeightChanged(): void {
+            const h = root.panels.sidebar.height;
+            if (Math.abs(h - root._sidebarLastH) >= 1) {
+                root._sidebarLastH = h;
+                root.noteSidebarResize();
+            }
+        }
     }
 
     Connections {
@@ -906,6 +1102,37 @@ CustomMouseArea {
                 root.utilitiesPointerVisitedAfterGrace = false;
                 utilitiesResizeGraceTimer.stop();
                 utilitiesLeaveTimer.stop();
+            }
+        }
+
+        function onSidebarChanged() {
+            if (root.visibilities.sidebar) {
+                const openedByHover = root._sidebarOpeningByHover;
+                root._sidebarOpeningByHover = false;
+                root.sidebarClickLatched = false;
+                root.sidebarPointerVisitedAfterGrace = false;
+                sidebarLeaveTimer.stop();
+                sidebarHoverIntentTimer.stop();
+                root._sidebarLastW = root.panels.sidebar.width;
+                root._sidebarLastH = root.panels.sidebar.height;
+                sidebarResizeGraceTimer.restart();
+                if (!openedByHover) {
+                    root.sidebarShortcutActive = true;
+                    root.sidebarKeyboardIntent = true;
+                } else {
+                    root.sidebarHoverInside = true;
+                }
+            } else {
+                root._sidebarOpeningByHover = false;
+                root.sidebarShortcutActive = false;
+                root.sidebarKeyboardIntent = false;
+                root.sidebarHoverInside = false;
+                root.sidebarClickLatched = false;
+                root.sidebarPointerVisitedAfterGrace = false;
+                root._sidebarRevealHovered = root.containsMouse && root.inSidebarRevealStrip(root.mouseX, root.mouseY);
+                sidebarHoverIntentTimer.stop();
+                sidebarResizeGraceTimer.stop();
+                sidebarLeaveTimer.stop();
             }
         }
     }

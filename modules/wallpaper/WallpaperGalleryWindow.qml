@@ -121,13 +121,20 @@ FocusScope {
         : null
 
     readonly property bool portraitMode: gallery.height > gallery.width
-    readonly property real maxCardWByStage: Math.max(180, gallery.width - Appearance.padding.large * 4)
-    readonly property real maxCardHByStage: Math.max(110, (gallery.height - 220) * 0.60)
+    readonly property real stageAvailableH: stage.height > 0 ? stage.height : Math.max(240, gallery.height - 200)
+    readonly property real maxCardWByStage: Math.max(200, gallery.width - Appearance.padding.large * 4)
+    // Reserve headerPill + floatingToolbar clearances so even at 1.18x focus scale the center card never touches chrome.
+    readonly property real maxCardHByStage: Math.max(150, (stageAvailableH - Appearance.padding.normal * 2) / 1.18)
+    readonly property real _targetCardH: portraitMode
+        ? Math.round(Math.min(460, gallery.width * 0.72) * 0.62)
+        : Math.max(210, Math.min(360, stageAvailableH * 0.34))
     readonly property real _targetCardW: portraitMode
-        ? Math.min(380, gallery.width * 0.68)
-        : Math.max(220, Math.min(420, gallery.width * 0.26))
-    readonly property real cardWidth: Math.round(Math.min(_targetCardW, maxCardWByStage, maxCardHByStage * 16 / 9))
-    readonly property real cardHeight: Math.round(cardWidth * 9 / 16)
+        ? Math.min(460, gallery.width * 0.72)
+        : Math.min(620, gallery.width * 0.36, Math.round(_targetCardH * 1.62))
+    readonly property real cardWidth: Math.round(Math.min(_targetCardW, maxCardWByStage, maxCardHByStage * 1.62))
+    readonly property real cardHeight: portraitMode
+        ? Math.round(cardWidth * 0.62)
+        : Math.round(cardWidth / 1.62)
     readonly property real dpr: Math.max(1.0, QsWindow.window?.devicePixelRatio ?? 1.0)
 
     focus: true
@@ -527,8 +534,9 @@ FocusScope {
                     id: ribbon
 
                     readonly property int itemCount: gallery.displayModel.length
-                    readonly property real cardSpacing: Math.round(gallery.cardWidth * 0.08)
-                    readonly property real slotStride: Math.max(1, gallery.cardWidth + cardSpacing)
+                    readonly property real slantInset: Choreography.morph ? (gallery.cardHeight * 0.20) : 0
+                    readonly property real effectiveCardSpan: Math.max(120, gallery.cardWidth - slantInset)
+                    readonly property real slotStride: Math.max(1, Math.round(effectiveCardSpan * 1.01 + 22))
                     readonly property int desiredOddSlots: {
                         const needed = Math.max(3, Math.ceil(Math.max(1, width) / slotStride) + 2);
                         return (needed % 2 === 0) ? (needed + 1) : needed;
@@ -621,8 +629,8 @@ FocusScope {
 
                         width: gallery.cardWidth
                         height: gallery.cardHeight
-                        z: ribbonSlot.index === gallery.selectedIndex ? 3 : 1
-                        opacity: PathView.edgeOpacity ?? 1.0
+                        z: slotCard.z
+                        opacity: (PathView.edgeOpacity ?? 1.0) * slotCard.depthOpacity
 
                         CarouselCard {
                             id: slotCard

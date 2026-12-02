@@ -246,8 +246,12 @@ Item {
     }
 
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: Appearance.padding.large
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.topMargin: Appearance.padding.large
+        anchors.bottomMargin: Appearance.padding.large
+        width: Math.max(320, Math.min(parent.width - Appearance.padding.large * 2, 1440))
         spacing: Appearance.spacing.normal
 
         // Header + Search + Shortcuts quick button
@@ -1011,6 +1015,8 @@ Item {
                 Flow {
                     id: resultsFlow
 
+                    readonly property int columnsCount: width >= 1060 ? 3 : 2
+
                     width: parent.width - Appearance.padding.small
                     spacing: Appearance.spacing.normal
 
@@ -1022,7 +1028,7 @@ Item {
 
                             required property var modelData
 
-                            width: Math.max(280, (resultsFlow.width - Appearance.spacing.normal) / 2)
+                            width: Math.max(280, Math.floor((resultsFlow.width - Appearance.spacing.normal * (resultsFlow.columnsCount - 1)) / resultsFlow.columnsCount))
                             implicitHeight: cardInner.implicitHeight + Appearance.padding.normal * 2
                             radius: Appearance.rounding.small
                             color: Signal.palette.panel

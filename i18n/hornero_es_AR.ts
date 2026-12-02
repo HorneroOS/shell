@@ -13249,6 +13249,10 @@ Snapshot del plugin: %3</translation>
         <translation>Abrir al hacer clic</translation>
     </message>
     <message>
+        <source>Show notification centre on right-edge hover</source>
+        <translation>Mostrar centro de notificaciones al pasar por el borde derecho</translation>
+    </message>
+    <message>
         <source>Placement</source>
         <translation>Ubicación</translation>
     </message>
@@ -17991,6 +17995,18 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Morph</source>
         <translation>Morph</translation>
+    </message>
+    <message>
+        <source>Trace</source>
+        <translation>Trazo</translation>
+    </message>
+    <message>
+        <source>Cockpit</source>
+        <translation>Cockpit</translation>
+    </message>
+    <message>
+        <source>Minimal</source>
+        <translation>Mínimo</translation>
     </message>
     <message>
         <source>Workspace indicator: %1</source>

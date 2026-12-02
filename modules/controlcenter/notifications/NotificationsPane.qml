@@ -180,6 +180,15 @@ Item {
                                 Config.save();
                             }
                         }
+
+                        SwitchRow {
+                            label: qsTr("Show notification centre on right-edge hover")
+                            checked: Config.sidebar.showOnHover
+                            onToggled: checked => {
+                                Config.sidebar.showOnHover = checked;
+                                Config.save();
+                            }
+                        }
                     }
                 }
 

@@ -801,6 +801,8 @@ Singleton {
     function serializeSidebar(): var {
         return {
             enabled: sidebar.enabled,
+            showOnHover: sidebar.showOnHover,
+            hoverIntentMs: sidebar.hoverIntentMs,
             dragThreshold: sidebar.dragThreshold,
             sizes: {
                 width: sidebar.sizes.width

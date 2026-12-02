@@ -800,6 +800,8 @@
   },
   "sidebar": {
     "enabled": true,
+    "showOnHover": true,
+    "hoverIntentMs": 240,
     "dragThreshold": 80,
     "sizes": {
       "width": 430

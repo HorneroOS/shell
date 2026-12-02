@@ -439,6 +439,8 @@ Item {
 
                         // One vertical meter per core, in /proc/stat order (or AnimatedBarChart in bars mode)
                         ColumnLayout {
+                            id: coresColumn
+
                             Layout.fillWidth: true
                             visible: SystemUsage.cpuCores.length > 0
                             spacing: 6
@@ -448,8 +450,18 @@ Item {
                             }
 
                             Row {
+                                id: coresRow
+
+                                readonly property int coreCount: SystemUsage.cpuCores.length
+                                readonly property real availWidth: coresColumn.width > 0 ? coresColumn.width : 528
+                                readonly property bool compactCores: coreCount > 24 || (coreCount * 16 + Math.max(0, coreCount - 1) * 6) > availWidth
+                                readonly property real coreGap: compactCores ? Math.max(1, Math.min(6, Math.floor((availWidth / Math.max(1, coreCount)) * 0.25))) : 6
+                                readonly property real coreBarWidth: compactCores ? Math.max(2, Math.min(14, Math.floor((availWidth - Math.max(0, coreCount - 1) * coreGap) / Math.max(1, coreCount)))) : 14
+                                readonly property int labelStep: compactCores ? Math.max(4, Math.ceil(28 / Math.max(1, coreBarWidth + coreGap))) : 1
+
+                                Layout.fillWidth: true
                                 visible: root.viewMode === "live"
-                                spacing: 6
+                                spacing: coreGap
 
                                 Repeater {
                                     model: SystemUsage.cpuCores
@@ -460,23 +472,29 @@ Item {
                                         required property real modelData
                                         required property int index
 
+                                        readonly property bool showLabel: !coresRow.compactCores || core.index % coresRow.labelStep === 0 || (core.index === coresRow.coreCount - 1 && (core.index % coresRow.labelStep) * (coresRow.coreBarWidth + coresRow.coreGap) >= coreLabel.implicitWidth + Math.max(6, coresRow.coreGap + 4))
+
+                                        width: coresRow.compactCores ? coresRow.coreBarWidth : Math.max(coresRow.coreBarWidth, coreLabel.implicitWidth)
                                         spacing: 4
 
                                         Accessible.role: Accessible.ProgressBar
                                         Accessible.name: qsTr("Core %1 %2%").arg(core.index).arg(Math.round(core.modelData * 100))
 
                                         Instruments.SegmentMeter {
+                                            anchors.horizontalCenter: parent.horizontalCenter
                                             vertical: true
                                             count: 12
                                             segmentWidth: 3
-                                            segmentLength: 14
+                                            segmentLength: coresRow.coreBarWidth
                                             gap: 2
                                             value: core.modelData
                                         }
 
                                         StyledText {
-                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            id: coreLabel
 
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            visible: core.showLabel
                                             mono: true
                                             text: core.index
                                             color: Signal.palette.inkMuted

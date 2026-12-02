@@ -77,7 +77,6 @@ StyledRect {
 
         anchors.fill: parent
         anchors.margins: Appearance.padding.normal
-        anchors.bottomMargin: Appearance.padding.normal + (contentWidth > width ? 8 : 0)
         contentWidth: content.width
         contentHeight: content.height
         flickableDirection: Flickable.HorizontalFlick
@@ -87,13 +86,9 @@ StyledRect {
         T.ScrollBar.horizontal: T.ScrollBar {
             id: hBar
 
-            parent: root
-            anchors.left: root.left
-            anchors.right: root.right
-            anchors.bottom: root.bottom
-            anchors.leftMargin: Appearance.padding.normal
-            anchors.rightMargin: Appearance.padding.normal
-            anchors.bottomMargin: 4
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
             visible: flick.contentWidth > flick.width
             implicitHeight: 4
 
@@ -211,6 +206,7 @@ StyledRect {
     Rectangle {
         anchors.top: flick.top
         anchors.bottom: flick.bottom
+        anchors.bottomMargin: flick.contentWidth > flick.width ? 8 : 0
         anchors.left: flick.left
         width: 24
         visible: flick.contentWidth > flick.width && !flick.atXBeginning
@@ -224,6 +220,7 @@ StyledRect {
     Rectangle {
         anchors.top: flick.top
         anchors.bottom: flick.bottom
+        anchors.bottomMargin: flick.contentWidth > flick.width ? 8 : 0
         anchors.right: flick.right
         width: 24
         visible: flick.contentWidth > flick.width && !flick.atXEnd

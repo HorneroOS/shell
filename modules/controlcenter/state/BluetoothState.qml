@@ -130,6 +130,9 @@ QtObject {
     }
 
     readonly property var pairingRequestView: FileView {
+        // Optional runtime agent request: missing when no pairing is active,
+        // onLoadFailed clears any stale request state.
+        printErrors: false
         path: root.agentRuntimeDir + "/request-current.json"
         watchChanges: true
         onFileChanged: reload()

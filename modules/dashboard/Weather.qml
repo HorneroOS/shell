@@ -184,6 +184,7 @@ Item {
 
                         Instruments.Readout {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             label: qsTr("Humidity")
                             value: String(Weather.humidity)
                             unit: "%"
@@ -191,12 +192,14 @@ Item {
 
                         Instruments.Readout {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             label: qsTr("Feels like")
                             value: Weather.feelsLike
                         }
 
                         Instruments.Readout {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             label: qsTr("Wind")
                             value: Weather.windSpeed > 0 ? String(Config.services.useFahrenheit ? Math.round(Weather.windSpeed * 0.621371) : Math.round(Weather.windSpeed)) : ""
                             unit: Weather.windUnit
@@ -204,18 +207,21 @@ Item {
 
                         Instruments.Readout {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             label: qsTr("Sunrise")
                             value: Weather.sunrise
                         }
 
                         Instruments.Readout {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             label: qsTr("Sunset")
                             value: Weather.sunset
                         }
 
                         Instruments.Readout {
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             label: qsTr("Condition")
                             value: Weather.description
                         }

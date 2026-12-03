@@ -132,7 +132,7 @@ JsonObject {
 
     component ChromaticFallback: JsonObject {
         property string dark: "hornero-signal-night"
-        property string light: "hornero-signal-day"
+        property string light: "hornero-signal-alabaster"
     }
 
     component AccentPrefs: JsonObject {

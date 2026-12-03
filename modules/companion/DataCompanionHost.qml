@@ -320,7 +320,9 @@ Scope {
                 margins.top: py
                 implicitWidth: Math.max(1, habitatW)
                 implicitHeight: Math.max(1, habitatImg.implicitWidth > 0 ? Math.round(habitatW * habitatImg.implicitHeight / habitatImg.implicitWidth) : habitatW)
-                mask: habitatImg
+                mask: Region {
+                    item: habitatImg
+                }
 
                 function placeFromInstance(): void {
                     if (!slot.instance || !slot.targetScreen)

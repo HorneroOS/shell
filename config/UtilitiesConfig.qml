@@ -26,7 +26,7 @@ JsonObject {
         property bool kbLayoutChanged: true
         property bool kbLimit: true
         property bool vpnChanged: true
-        property bool nowPlaying: false
+        property bool nowPlaying: true
         // Set once the one-shot quiet-routine migration has run, so a
         // later opt-in to a routine toast is never reset.
         property bool routineQuiet: false

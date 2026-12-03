@@ -219,7 +219,7 @@ def test_telemetry_is_only_sampled_while_the_pane_watches():
 
 
 def test_store_preferences_are_persisted_validated_and_exposed():
-    for key, default in (("storeRefreshOnOpen", True), ("storeShowCost", True), ("storeLanguage", "auto")):
+    for key, default in (("storeRefreshOnOpen", True), ("storeShowCost", True), ("storeAutoUpdate", True), ("storeLanguage", "auto")):
         assert FACTORY["plugins"][key] == default
         assert f"{key}: plugins.{key}" in SERIALIZER
         assert f'setStoreOption("{key}"' in PANE
@@ -232,10 +232,46 @@ def test_store_preferences_are_persisted_validated_and_exposed():
     assert "readonly property bool es: ExtensionStore.spanish" in PANE
 
 
+def test_update_all_and_auto_update_contracts():
+    # Pure JS filtering: only official installed entries with updates, excluding
+    # user-removed, reauth-required, bad-signature, and third-party plugins.
+    cat = [
+        {"id": "hornero-tailscale", "name": "Tailscale", "state": "installed", "trust": "official", "update_available": True},
+        {"id": "hornero-uptodate", "name": "Up", "state": "installed", "trust": "official", "update_available": False},
+        {"id": "hornero-removed", "name": "Rem", "state": "installed", "trust": "official", "update_available": True, "local": {"user_decision": "removed"}},
+        {"id": "hornero-reauth", "name": "Reauth", "state": "installed", "trust": "official", "update_available": True, "reauth_required": True},
+        {"id": "third-party", "name": "Third", "state": "installed", "trust": "trusted", "update_available": True},
+        {"id": "hornero-avail", "name": "Avail", "state": "available", "trust": "official", "update_available": False},
+    ]
+    inst = [
+        {"id": "hornero-tailscale", "trust": "official"},
+        {"id": "hornero-removed", "trust": "official", "user_decision": "removed"},
+        {"id": "hornero-reauth", "trust": "official", "reauth_required": True},
+        {"id": "third-party", "trust": "trusted"},
+    ]
+    got = run_js("return updatableEntries(D.c, D.i).map(e => e.id);", {"c": cat, "i": inst})
+    assert got == ["hornero-tailscale"]
+
+    # Consent text and batch progress text (no invented percentage).
+    consent_en = run_js("return consentText('update-all', {count: 3}, false);")
+    consent_es = run_js("return consentText('update-all', {count: 3}, true);")
+    assert "3" in consent_en and "SHA-256" in consent_en and "roll back" in consent_en
+    assert "3" in consent_es and "SHA-256" in consent_es and "revertir" in consent_es
+    batch_line = run_js("return progressText('update', 'Tailscale', 4, false, 2, 3);")
+    assert batch_line.startswith("(2/3) Updating Tailscale…") and "%" not in batch_line
+
+    # Service queues sequentially, auto-updates only when storeAutoUpdate && !safeMode.
+    assert "function runUpdateAll(" in STORE
+    assert "autoUpdateStartTimer" in STORE and "autoUpdatePeriodicTimer" in STORE
+    assert "Config.plugins.storeAutoUpdate && !Plugins.safeMode" in STORE
+    assert 'qsTr("Update all…")' in PANE and 'qsTr("Confirm update all")' in PANE
+    assert 'qsTr("Auto-update")' in PANE
+
+
 def test_docs_describe_the_store():
     flat = " ".join(DOCS.split())
     for needle in ("Managing extensions from Control Center", "Confirm remove", "data.error",
-                   "storeRefreshOnOpen", "not measured per extension"):
+                   "storeRefreshOnOpen", "storeAutoUpdate", "not measured per extension"):
         assert needle in flat, needle
 
 

@@ -847,6 +847,7 @@ Singleton {
             safeMode: plugins.safeMode,
             storeRefreshOnOpen: plugins.storeRefreshOnOpen,
             storeShowCost: plugins.storeShowCost,
+            storeAutoUpdate: plugins.storeAutoUpdate,
             storeLanguage: plugins.storeLanguage
         };
     }

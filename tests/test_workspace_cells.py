@@ -75,7 +75,7 @@ def test_clear_and_labels_draw_no_plates():
 
 def test_glyph_controls_are_wired_end_to_end():
     cfg = (ROOT / "config" / "BarConfig.qml").read_text()
-    assert "property int glyphScale: 85" in cfg and "property int maxWindowIcons: 3" in cfg
+    assert "property int glyphScale: 85" in cfg and "property int maxWindowIcons: 4" in cfg
     assert "glyphScale: bar.workspaces.glyphScale" in (ROOT / "config" / "Config.qml").read_text()
     geo = (ROOT / "modules/controlcenter/taskbar/bargeometry.js").read_text()
     assert "glyphScale: { min: 60, max: 120" in geo and "maxWindowIcons: { min: 0, max: 8" in geo

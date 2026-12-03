@@ -47,7 +47,7 @@ function commandFor(verb, pluginId, revision) {
 // What the person sees while a verb runs. horneroctl does not stream
 // progress, so the steps are the real ones it performs, in order, shown
 // as one honest line with elapsed seconds (no invented percentage).
-function progressText(verb, name, seconds, es) {
+function progressText(verb, name, seconds, es, batchIndex, batchTotal) {
     var s = Math.max(0, Math.floor(seconds || 0));
     var steps = {
         "install": es ? "descargando el catálogo, verificando SHA-256, validando y copiando" : "fetching the catalogue, verifying SHA-256, validating, copying",
@@ -61,7 +61,10 @@ function progressText(verb, name, seconds, es) {
     var verbText = es
         ? { "install": "Instalando", "update": "Actualizando", "rollback": "Revirtiendo", "remove": "Quitando", "enable": "Activando", "disable": "Desactivando", "trust": "Confiando en" }
         : { "install": "Installing", "update": "Updating", "rollback": "Rolling back", "remove": "Removing", "enable": "Enabling", "disable": "Disabling", "trust": "Trusting" };
-    return (verbText[verb] || verb) + " " + name + "… " + (steps[verb] || "") + " · " + s + " s";
+    var prefix = (typeof batchTotal === "number" && batchTotal > 1 && typeof batchIndex === "number" && batchIndex > 0)
+        ? "(" + Math.floor(batchIndex) + "/" + Math.floor(batchTotal) + ") "
+        : "";
+    return prefix + (verbText[verb] || verb) + " " + name + "… " + (steps[verb] || "") + " · " + s + " s";
 }
 
 // Guidance per stable horneroctl error code (data.error). The CLI
@@ -211,6 +214,29 @@ function updateText(catalogueEntry, es) {
     if (from === e.version)
         return es ? "Hay una revisión nueva de " + e.version + " en el catálogo" : "A new build of " + e.version + " is in the catalogue";
     return es ? "Actualización disponible: " + from + " → " + e.version : "Update available: " + from + " → " + e.version;
+}
+
+// Official installed extensions eligible for batch/auto update. Never selects
+// user-removed, reauth-required, bad-signature, or non-official extensions.
+function updatableEntries(catalogue, installedEntries) {
+    var catList = asArray(catalogue);
+    var instList = asArray(installedEntries);
+    var instById = {};
+    instList.forEach(function (item) {
+        if (item && typeof item.id === "string" && item.id.length > 0)
+            instById[item.id] = item;
+    });
+    return catList.filter(function (entry) {
+        if (!entry || typeof entry.id !== "string" || entry.id.length === 0)
+            return false;
+        var inst = instById[entry.id] || null;
+        if (entryStatus(entry, inst) !== "update")
+            return false;
+        var trust = String((inst && inst.trust) || entry.trust || "");
+        if (trust !== "official")
+            return false;
+        return true;
+    });
 }
 
 // Who vouches for the code, in words, from horneroctl's signer field and
@@ -513,6 +539,12 @@ function consentText(verb, entry, es) {
         return es
             ? "Actualizar reemplaza los archivos de " + name + " por la versión del catálogo y guarda la actual para poder revertir. Si estaba activada, sigue activada."
             : "Updating replaces " + name + "'s files with the catalogue version and keeps the current one so you can roll back. If it was on, it stays on.";
+    case "update-all": {
+        var count = entry && typeof entry.count === "number" ? Math.max(0, Math.floor(entry.count)) : 0;
+        return es
+            ? "Actualizar todas (" + count + ") reemplaza cada extensión oficial por la versión verificada por SHA-256 del catálogo y guarda la anterior para revertir. Las activadas siguen activadas y las apagadas siguen apagadas."
+            : "Updating all (" + count + ") replaces each official extension with its SHA-256 verified catalogue version and keeps the previous one so you can roll back. Enabled extensions stay on; disabled ones stay off.";
+    }
     case "rollback":
         return es
             ? "Revertir restaura la versión guardada de " + name + " y descarta la actual."

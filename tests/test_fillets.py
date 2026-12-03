@@ -179,8 +179,9 @@ def test_fillet_follows_the_outline_and_the_opening_sheet(renders):
     assert report["top-attached-f6"]["backgrounds"]["dashboard"]["c"] == 0.5
     assert report["top-attached-hc-f6"]["backgrounds"]["dashboard"]["c"] == 1
     assert report["noframe-top-attached-f6"]["backgrounds"]["dashboard"]["c"] == -0.5
-    # A 9 px tall opening sheet (radius 3, rule 0.5) gets at most 5.5 px.
-    assert _f(report, "top-attached-opening-f6", "dashboard") == 5.5
+    # A 9 px tall opening sheet (radius clamped to height/2 = 4.5 under default
+    # cozy VisualTokens.surfaceRadius 14, rule 0.5) gets at most 4 px.
+    assert _f(report, "top-attached-opening-f6", "dashboard") == 4
 
 
 @pytest.mark.skipif(QS is None, reason="NOT RUN: quickshell (qs) is not installed")

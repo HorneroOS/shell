@@ -106,6 +106,12 @@ ChannelPanel {
             }
         }
 
+        SwitchRow {
+            label: qsTr("Keep awake")
+            checked: IdleInhibitor.enabled
+            onToggled: checked => IdleInhibitor.setKeepAwake(checked, true)
+        }
+
         ThresholdRow {
             label: qsTr("Lock after")
             from: 1

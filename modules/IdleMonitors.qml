@@ -5,14 +5,18 @@ import qs.config
 import qs.services
 import Hornero.Internal
 import Quickshell
-import Quickshell.Wayland
+import Quickshell.Wayland as Wayland
 import QtQml
 
 Scope {
     id: root
 
     required property Lock lock
-    readonly property bool enabled: !Config.general.idle.inhibitWhenAudio || !Players.list.some(p => p.isPlaying)
+    readonly property bool audioInhibited: Config.general.idle.inhibitWhenAudio && Players.list.some(p => p.isPlaying)
+    readonly property bool keepAwakeActive: IdleInhibitor.enabled || Experience.idleInhibit || audioInhibited
+    readonly property bool enabled: !keepAwakeActive
+    readonly property alias logindManager: logindManager
+    readonly property alias idleVariants: idleVariants
 
     // Lock-only mode (shell#257): the standalone lock process runs its
     // own IdleMonitors with this true so idle/logind lock requests reach
@@ -48,6 +52,8 @@ Scope {
     LogindManager {
         id: logindManager
 
+        blockIdleSleep: !root.lockOnly && root.keepAwakeActive
+
         onAboutToSleep: {
             if (Config.general.idle.lockBeforeSleep) {
                 if (root.lock.lock.secure) {
@@ -77,9 +83,11 @@ Scope {
     }
 
     Variants {
+        id: idleVariants
+
         model: Config.general.idle.timeouts
 
-        IdleMonitor {
+        Wayland.IdleMonitor {
             required property var modelData
 
             enabled: root.enabled && (modelData.enabled ?? true)

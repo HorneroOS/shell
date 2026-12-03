@@ -34,19 +34,9 @@ Variants {
             property var focusedWindowAtKeyboardIntent: null
             property var lastNiriOutsideClick: null
             readonly property bool hasFullscreen: Compositor.hasFullscreenOnScreen(screen)
-            readonly property int dragMaskPadding: {
-                if (keyboardIntent || panels.popouts.isDetached)
-                    return 0;
-
-                if (Compositor.isSpecialWorkspaceActive(screen, true) || Compositor.activeWorkspaceHasWindows(screen))
-                    return 0;
-
-                const thresholds = [];
-                for (const panel of ["dashboard", "launcher", "session", "sidebar"])
-                    if (Config[panel].enabled)
-                        thresholds.push(Config[panel].dragThreshold);
-                return Math.max(...thresholds);
-            }
+            // Keep edge input masks identical across empty and occupied workspaces
+            // so top-edge hover matches panels.y without an 80px empty-workspace discrepancy.
+            readonly property int dragMaskPadding: 0
 
             onHasFullscreenChanged: {
                 visibilities.launcher = false;

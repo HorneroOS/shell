@@ -54,7 +54,49 @@ LogindManager::LogindManager(QObject* parent)
 }
 
 LogindManager::~LogindManager() {
+    releaseIdleSleepBlockInhibitor();
     releaseSleepInhibitor();
+}
+
+void LogindManager::setBlockIdleSleep(bool active) {
+    if (m_blockIdleSleep == active) {
+        return;
+    }
+    m_blockIdleSleep = active;
+    if (active) {
+        acquireIdleSleepBlockInhibitor();
+    } else {
+        releaseIdleSleepBlockInhibitor();
+    }
+    emit blockIdleSleepChanged();
+}
+
+void LogindManager::acquireIdleSleepBlockInhibitor() {
+    if (m_idleSleepBlockInhibitor.isValid()) {
+        return;
+    }
+
+    auto bus = QDBusConnection::systemBus();
+    if (!bus.isConnected()) {
+        return;
+    }
+
+    QDBusInterface login1("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager", bus);
+    const QDBusReply<QDBusUnixFileDescriptor> reply =
+        login1.call("Inhibit", "idle:sleep", "hornero-shell", "Keep awake enabled", "block");
+    if (!reply.isValid()) {
+        qWarning() << "LogindManager::acquireIdleSleepBlockInhibitor: failed to acquire idle:sleep block inhibitor:"
+            << reply.error().message();
+        return;
+    }
+
+    m_idleSleepBlockInhibitor = reply.value();
+}
+
+void LogindManager::releaseIdleSleepBlockInhibitor() {
+    if (m_idleSleepBlockInhibitor.isValid()) {
+        m_idleSleepBlockInhibitor = QDBusUnixFileDescriptor();
+    }
 }
 
 void LogindManager::acquireSleepInhibitor() {
@@ -95,6 +137,9 @@ void LogindManager::handlePrepareForSleep(bool sleep) {
     } else {
         m_inhibitReleaseTimer.stop();
         acquireSleepInhibitor();
+        if (m_blockIdleSleep) {
+            acquireIdleSleepBlockInhibitor();
+        }
         emit resumed();
     }
 }

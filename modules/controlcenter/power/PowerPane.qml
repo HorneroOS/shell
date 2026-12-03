@@ -259,6 +259,10 @@ Item {
                     }
                 }
 
+                PerformanceProfilePanel {
+                    Layout.fillWidth: true
+                }
+
                 IdleBatteryPanel {}
 
                 // ── Last action result ───────────────────────────────

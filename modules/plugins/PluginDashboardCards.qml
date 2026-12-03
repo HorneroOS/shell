@@ -199,6 +199,7 @@ Item {
                                 readonly property var live: Plugins.entryFor(card.modelData.id) ?? card.modelData
                                 readonly property bool contentReady: card.live.state === "loaded" && pluginLoader.status === Loader.Ready
                                 readonly property int cardContentWidth: Math.min(layoutHelper.contentWidth(card.modelData.sizeClass), Math.max(160, root.availableWidth - Appearance.padding.large * 2))
+                                property bool _destroyed: false
 
                                 Layout.alignment: Qt.AlignTop
                                 Layout.columnSpan: Math.min(layoutHelper.columnSpan(card.modelData.sizeClass, root.columns), section.gridColumns)
@@ -219,6 +220,7 @@ Item {
                                         card.forceActiveFocus();
                                 }
                                 Component.onDestruction: {
+                                    card._destroyed = true;
                                     if (root.cardItems[card.modelData.id] === card)
                                         delete root.cardItems[card.modelData.id];
                                 }
@@ -295,6 +297,8 @@ Item {
                                         asynchronous: true
 
                                         onStatusChanged: {
+                                            if (card._destroyed)
+                                                return;
                                             if (status === Loader.Loading)
                                                 Plugins.markLoading(card.modelData.id);
                                             else if (status === Loader.Ready)

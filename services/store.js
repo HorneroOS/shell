@@ -383,6 +383,18 @@ function _normalizeApp(raw, locale) {
     var setupGuide = String(raw.setup_guide || raw.setupGuide || raw.guide_text || "");
     var setupGuideUrl = String(raw.setup_guide_url || raw.setupGuideUrl || raw.docs_url || raw.homepage || "");
     var pkgbuildUrl = String(raw.pkgbuild_url || raw.pkgbuildUrl || "");
+    var requiresAccount = _parseBool(raw.requires_account !== undefined ? raw.requires_account : raw.requiresAccount, false);
+    var launcherManaged = _parseBool(raw.launcher_managed !== undefined ? raw.launcher_managed : raw.launcherManaged, false);
+    var requiresLauncher = String(raw.requires_launcher || raw.requiresLauncher || "");
+    var antiCheat = String(raw.anti_cheat || raw.antiCheat || raw.anti_cheat_linux_support || raw.antiCheatLinuxSupport || "");
+    var antiCheatProvider = String(raw.anti_cheat_provider || raw.antiCheatProvider || "");
+    var proprietaryConsent = _parseJsonObject(raw.proprietary_consent !== undefined ? raw.proprietary_consent : raw.proprietaryConsent);
+    if (!proprietaryConsent && _parseBool(raw.proprietary_consent_req !== undefined ? raw.proprietary_consent_req : raw.proprietaryConsentReq, false)) {
+        proprietaryConsent = {
+            required: true,
+            reason: String(raw.policy_reason || "")
+        };
+    }
 
     return {
         id: id,
@@ -424,7 +436,13 @@ function _normalizeApp(raw, locale) {
         featured: _parseBool(raw.featured, false),
         aiCategory: String(raw.ai_category || raw.aiCategory || ""),
         externalDetected: _parseBool(raw.external || raw.externally_installed, false),
-        sourceScope: String(raw.scope || (recSrc ? recSrc.scope : "") || "")
+        sourceScope: String(raw.scope || (recSrc ? recSrc.scope : "") || ""),
+        requiresAccount: requiresAccount,
+        launcherManaged: launcherManaged,
+        requiresLauncher: requiresLauncher,
+        antiCheat: antiCheat,
+        antiCheatProvider: antiCheatProvider,
+        proprietaryConsent: proprietaryConsent
     };
 }
 

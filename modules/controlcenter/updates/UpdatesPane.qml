@@ -297,6 +297,13 @@ Item {
                     }
                 }
 
+                KernelManagerSection {
+                    id: kernelManagerSection
+
+                    Layout.fillWidth: true
+                    session: root.session
+                }
+
                 ChannelPanel {
                     title: qsTr("Backups")
                     readoutAvailable: root.backupsError.length === 0

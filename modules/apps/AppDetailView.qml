@@ -78,9 +78,9 @@ StyledRect {
     }
 
     color: Signal.palette.base
-    radius: Appearance.rounding.small
-    border.width: 1
-    border.color: Signal.palette.rule
+    radius: VisualTokens.surfaceRadius
+    border.width: VisualTokens.borderWidth
+    border.color: VisualTokens.softBorderColor
 
     Accessible.role: Accessible.Pane
     Accessible.name: root.app ? qsTr("%1 details").arg(root.app.name) : qsTr("Application details")
@@ -280,6 +280,18 @@ StyledRect {
                                 visible: root.app && (root.app.stability || "") !== ""
                                 text: root.app ? root.app.stability : ""
                                 tone: "muted"
+                            }
+
+                            ProvenancePill {
+                                visible: root.app && (root.app.launcherManaged === true || (root.app.requiresLauncher || "") !== "")
+                                text: (root.app && root.app.requiresLauncher) ? qsTr("Managed via %1").arg(root.app.requiresLauncher) : qsTr("Launcher-managed")
+                                tone: "cue"
+                            }
+
+                            ProvenancePill {
+                                visible: root.app && (root.app.antiCheat || "") !== ""
+                                text: root.app ? root.app.antiCheat : ""
+                                tone: "signal"
                             }
                         }
                     }
@@ -564,6 +576,44 @@ StyledRect {
                                 text: qsTr("Open official instructions")
                                 type: TextButton.Tonal
                                 onClicked: AppsStore.openExternalUrl(root.app.setupGuideUrl)
+                            }
+                        }
+                    }
+
+                    // Launcher-managed & Anti-Cheat transparency card
+                    StyledRect {
+                        visible: root.app && (root.app.launcherManaged === true || (root.app.requiresLauncher || "") !== "" || (root.app.antiCheat || "") !== "")
+                        Layout.fillWidth: true
+                        implicitHeight: acCol.implicitHeight + Appearance.padding.normal * 2
+                        radius: Appearance.rounding.small
+                        color: Signal.palette.sunken
+                        border.width: 1
+                        border.color: Signal.palette.rule
+
+                        ColumnLayout {
+                            id: acCol
+
+                            anchors.fill: parent
+                            anchors.margins: Appearance.padding.normal
+                            spacing: Appearance.spacing.small
+
+                            Eyebrow {
+                                label: qsTr("Launcher & anti-cheat policy")
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: {
+                                    const parts = [];
+                                    if (root.app && (root.app.requiresLauncher || "") !== "")
+                                        parts.push(qsTr("Managed through %1. Sign in directly through the official launcher; Hornero never bypasses authentication or invents deep links.").arg(root.app.requiresLauncher));
+                                    if (root.app && (root.app.antiCheat || "") !== "")
+                                        parts.push(qsTr("Anti-cheat: %1. Online matchmaking depends on upstream publisher acceptance and uses the launcher's supported Proton runtime without forced overrides.").arg(root.app.antiCheat));
+                                    return parts.join(" ");
+                                }
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.smaller
+                                wrapMode: Text.WordWrap
                             }
                         }
                     }

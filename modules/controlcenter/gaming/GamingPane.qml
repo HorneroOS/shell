@@ -3,9 +3,11 @@ pragma ComponentBehavior: Bound
 import ".."
 import "../components"
 import "../components/doctor.js" as Doctor
+import "../power"
 import qs.components
 import qs.components.controls
 import qs.components.containers
+import qs.modules.apps
 import qs.services
 import qs.config
 import Quickshell.Io
@@ -54,6 +56,8 @@ Item {
         { "id": "vkbasalt", "title": "vkBasalt", "note": "" },
         { "id": "obs-studio", "title": "OBS Studio", "note": "" },
         { "id": "heroic-games-launcher", "title": "Heroic Games Launcher", "note": qsTr("Reference-only — not installed") },
+        { "id": "epic-games-launcher", "title": "Epic Games Launcher", "note": qsTr("Proprietary — guided setup, explicit opt-in"), "catalogId": "epic-games-launcher" },
+        { "id": "fortnite", "title": "Fortnite", "note": qsTr("Launcher-managed (Epic Games) · EAC Linux v2 · explicit opt-in"), "catalogId": "fortnite" },
         { "id": "steamvr", "title": "SteamVR", "note": qsTr("Experimental — reference-only") }
     ]
     readonly property var performanceModel: ["power-saver", "balanced", "performance"]
@@ -376,6 +380,58 @@ Item {
                             wrapMode: Text.WordWrap
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small
+                        }
+
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            TextButton {
+                                text: qsTr("Epic Games Launcher in Hornero Apps")
+                                type: TextButton.Tonal
+                                onClicked: AppsStore.open("epic-games-launcher")
+                            }
+
+                            TextButton {
+                                text: qsTr("Fortnite (EAC Linux v2) in Hornero Apps")
+                                type: TextButton.Text
+                                onClicked: AppsStore.open("fortnite")
+                            }
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Epic Games Launcher and launcher-managed Fortnite require explicit proprietary consent and an Epic account. Local gaming readiness never guarantees upstream Epic/EAC server-side acceptance and never overrides Epic's supported Proton runtime.")
+                            wrapMode: Text.WordWrap
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+                    }
+
+                    PerformanceProfilePanel {
+                        Layout.fillWidth: true
+                    }
+
+                    SectionContainer {
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Competitive Gaming & EAC Linux v2")
+                            font.pointSize: Appearance.font.size.large
+                            font.weight: Appearance.font.weight.strong
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Upstream CachyOS EAC Linux v2 artifacts (linux-cachyos-eac, systemd-boot-cachyos-signed) preserve upstream signatures without sbctl re-signing. Inspect or plan kernel changes in Kernel Manager without automatic reboots.")
+                            wrapMode: Text.WordWrap
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.small
+                        }
+
+                        TextButton {
+                            text: qsTr("Open Kernel Manager")
+                            type: TextButton.Tonal
+                            onClicked: root.session.navigateTo("updates", "kernel-manager")
                         }
                     }
 

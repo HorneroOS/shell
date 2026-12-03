@@ -894,6 +894,35 @@ Item {
                         }
                     }
                 }
+
+                SectionCard {
+                    title: qsTr("System performance & kernels")
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: qsTr("Experience modes govern shell behaviour (motion, density, glow, telemetry). Hardware performance profiles (Balanced, Performance, Development, Studio, Gaming, Competitive Gaming, Battery), sched-ext (SCX) schedulers, and kernel switches live in Power and Updates.")
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.inkMuted
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.small
+
+                        TextButton {
+                            text: qsTr("Workstation profiles & SCX")
+                            type: TextButton.Tonal
+                            onClicked: root.session.navigateTo("power", "performance-profiles")
+                        }
+
+                        TextButton {
+                            text: qsTr("Kernel Manager")
+                            type: TextButton.Text
+                            onClicked: root.session.navigateTo("updates", "kernel-manager")
+                        }
+                    }
+                }
             }
         }
     }

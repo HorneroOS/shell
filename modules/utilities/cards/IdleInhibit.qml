@@ -136,7 +136,7 @@ StyledRect {
                 Accessible.name: qsTr("Keep awake")
                 checked: IdleInhibitor.enabled
                 onToggled: {
-                    IdleInhibitor.enabled = checked;
+                    IdleInhibitor.setKeepAwake(checked, true);
                     if (!checked)
                         root._setCaffeine(0, 0);
                 }

@@ -26,6 +26,7 @@ ShellRoot {
     // Instantiates the Language service at startup so the UI language
     // (Config.general.language, docs/I18N.md) is installed before panes open.
     readonly property string uiLanguage: Language.active
+    readonly property bool keepAwakeActive: IdleInhibitor.enabled
 
     Background {}
     Drawers {}

@@ -93,7 +93,7 @@ def test_save_verbs_are_only_create_forms():
 # Commands that cannot be undone from the shell keep a deliberate two-step
 # guard. Settings never do.
 GUARDED = {
-    "power/PowerPane.qml", "updates/UpdatesPane.qml", "components/CtlCard.qml",
+    "power/PowerPane.qml", "updates/UpdatesPane.qml", "updates/KernelManagerSection.qml", "components/CtlCard.qml",
     "studio/StudioPane.qml", "keybinds/KeybindsPane.qml", "experience/ExperiencePane.qml", "bluetooth/PairingDialog.qml",
     "extensions/ExtensionsPane.qml", "profiles/ProfilesPane.qml", "agents/AgentCenterPane.qml",
 }

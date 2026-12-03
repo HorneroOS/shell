@@ -29,11 +29,16 @@ CustomMouseArea {
     property date selectedDate: root.state && root.state.currentDate ? root.state.currentDate : new Date()
     property bool showAgenda: false
     property bool quickAddOpen: false
+    property string editingUid: ""
+    property date editingDate: root.selectedDate
+    property string confirmDeleteUid: ""
     property string quickAddError: ""
     property bool quickAddAllDay: false
     property int _navDir: 1
     property int _lastKey: currYear * 12 + currMonth
     readonly property var selectedDayEvents: root.showAgenda ? CalendarEvents.eventsForDate(root.selectedDate) : []
+
+    onSelectedDateChanged: root.confirmDeleteUid = ""
 
     function goToMonth(year: int, month: int): void {
         const nextKey = year * 12 + month;
@@ -101,7 +106,10 @@ CustomMouseArea {
 
     function toggleQuickAdd(): void {
         root.quickAddError = "";
-        if (!root.quickAddOpen) {
+        root.confirmDeleteUid = "";
+        if (!root.quickAddOpen || root.editingUid !== "") {
+            root.editingUid = "";
+            root.editingDate = root.selectedDate;
             const now = new Date();
             const startHour = (now.getHours() + 1) % 24;
             const endHour = (startHour + 1) % 24;
@@ -113,7 +121,53 @@ CustomMouseArea {
             root.quickAddOpen = true;
             Qt.callLater(() => quickTitleField.forceActiveFocus(Qt.TabFocusReason));
         } else {
+            root.editingUid = "";
             root.quickAddOpen = false;
+        }
+    }
+
+    function startEditEvent(ev: var): void {
+        if (!CalendarEvents.isLocalEvent(ev))
+            return;
+        root.confirmDeleteUid = "";
+        root.quickAddError = "";
+        root.editingUid = String(ev.uid);
+        root.editingDate = ev.allDay ? root.selectedDate : new Date(ev.startMs);
+        root.quickAddAllDay = !!ev.allDay;
+        quickTitleField.text = String(ev.title || "");
+        quickLocationField.text = String(ev.location || "");
+        if (ev.allDay) {
+            quickStartField.text = "09:00";
+            quickEndField.text = "10:00";
+        } else {
+            quickStartField.text = Qt.formatDateTime(new Date(ev.startMs), "HH:mm");
+            quickEndField.text = Qt.formatDateTime(new Date(ev.endMs), "HH:mm");
+        }
+        root.quickAddOpen = true;
+        Qt.callLater(() => quickTitleField.forceActiveFocus(Qt.TabFocusReason));
+    }
+
+    function requestDeleteEvent(ev: var): void {
+        if (!CalendarEvents.isLocalEvent(ev))
+            return;
+        root.confirmDeleteUid = String(ev.uid);
+    }
+
+    function cancelDeleteEvent(): void {
+        root.confirmDeleteUid = "";
+    }
+
+    function confirmDeleteEvent(uid: string): void {
+        const targetUid = String(uid || "").trim();
+        if (!targetUid)
+            return;
+        if (CalendarEvents.deleteLocalEvent(targetUid)) {
+            root.confirmDeleteUid = "";
+            if (root.editingUid === targetUid) {
+                root.editingUid = "";
+                root.quickAddError = "";
+                root.quickAddOpen = false;
+            }
         }
     }
 
@@ -123,9 +177,10 @@ CustomMouseArea {
             root.quickAddError = qsTr("Enter an event title");
             return;
         }
-        const y = root.selectedDate.getFullYear();
-        const m = root.selectedDate.getMonth();
-        const d = root.selectedDate.getDate();
+        const baseDate = root.editingUid !== "" ? root.editingDate : root.selectedDate;
+        const y = baseDate.getFullYear();
+        const m = baseDate.getMonth();
+        const d = baseDate.getDate();
         let startMs = 0;
         let endMs = 0;
         if (root.quickAddAllDay) {
@@ -143,18 +198,22 @@ CustomMouseArea {
             if (endMs <= startMs)
                 endMs = startMs + 3600000;
         }
-        const ok = CalendarEvents.addLocalEvent({
+        const spec = {
             title: title,
             startMs: startMs,
             endMs: endMs,
             allDay: root.quickAddAllDay,
             location: quickLocationField.text.trim(),
             reminderMinutes: 15
-        });
+        };
+        const ok = root.editingUid !== ""
+            ? CalendarEvents.updateLocalEvent(root.editingUid, spec)
+            : CalendarEvents.addLocalEvent(spec);
         if (!ok) {
             root.quickAddError = qsTr("Could not save event");
             return;
         }
+        root.editingUid = "";
         root.quickAddError = "";
         root.quickAddOpen = false;
     }
@@ -512,6 +571,15 @@ CustomMouseArea {
                     anchors.margins: Appearance.padding.small
                     spacing: Appearance.spacing.small
 
+                    StyledText {
+                        visible: root.editingUid !== ""
+                        Layout.fillWidth: true
+                        text: qsTr("Edit local event")
+                        font.pointSize: Appearance.font.size.smaller
+                        font.weight: Appearance.font.weight.medium
+                        color: Signal.palette.signal
+                    }
+
                     StyledRect {
                         Layout.fillWidth: true
                         implicitHeight: quickTitleField.implicitHeight + 8
@@ -643,6 +711,7 @@ CustomMouseArea {
                             horizontalPadding: Appearance.padding.small
                             verticalPadding: 4
                             onClicked: {
+                                root.editingUid = "";
                                 root.quickAddError = "";
                                 root.quickAddOpen = false;
                             }
@@ -650,7 +719,7 @@ CustomMouseArea {
 
                         TextButton {
                             type: TextButton.Filled
-                            text: qsTr("Save")
+                            text: root.editingUid !== "" ? qsTr("Update") : qsTr("Save")
                             horizontalPadding: Appearance.padding.normal
                             verticalPadding: 4
                             onClicked: root.submitQuickAdd()
@@ -759,6 +828,58 @@ CustomMouseArea {
                                         font.pointSize: Math.max(8, Appearance.font.size.smaller - 1)
                                         color: Signal.palette.inkMuted
                                         elide: Text.ElideRight
+                                    }
+                                }
+
+                                RowLayout {
+                                    visible: CalendarEvents.isLocalEvent(evCard.modelData)
+                                    spacing: 2
+
+                                    StyledText {
+                                        visible: root.confirmDeleteUid === evCard.modelData.uid
+                                        text: qsTr("Delete?")
+                                        font.pointSize: Math.max(8, Appearance.font.size.smaller - 1)
+                                        color: Signal.palette.alert
+                                    }
+
+                                    IconButton {
+                                        visible: root.confirmDeleteUid === evCard.modelData.uid
+                                        icon: "check"
+                                        type: IconButton.Tonal
+                                        implicitWidth: 24
+                                        implicitHeight: 24
+                                        accessibleName: qsTr("Confirm delete event %1").arg(evCard.modelData.title || "")
+                                        onClicked: root.confirmDeleteEvent(evCard.modelData.uid)
+                                    }
+
+                                    IconButton {
+                                        visible: root.confirmDeleteUid === evCard.modelData.uid
+                                        icon: "x"
+                                        type: IconButton.Text
+                                        implicitWidth: 24
+                                        implicitHeight: 24
+                                        accessibleName: qsTr("Cancel delete event %1").arg(evCard.modelData.title || "")
+                                        onClicked: root.cancelDeleteEvent()
+                                    }
+
+                                    IconButton {
+                                        visible: root.confirmDeleteUid !== evCard.modelData.uid
+                                        icon: "edit"
+                                        type: IconButton.Text
+                                        implicitWidth: 24
+                                        implicitHeight: 24
+                                        accessibleName: qsTr("Edit local event %1").arg(evCard.modelData.title || "")
+                                        onClicked: root.startEditEvent(evCard.modelData)
+                                    }
+
+                                    IconButton {
+                                        visible: root.confirmDeleteUid !== evCard.modelData.uid
+                                        icon: "trash"
+                                        type: IconButton.Text
+                                        implicitWidth: 24
+                                        implicitHeight: 24
+                                        accessibleName: qsTr("Delete local event %1").arg(evCard.modelData.title || "")
+                                        onClicked: root.requestDeleteEvent(evCard.modelData)
                                     }
                                 }
                             }

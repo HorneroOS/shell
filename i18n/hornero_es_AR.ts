@@ -914,6 +914,14 @@
         <translation>Por %1</translation>
     </message>
     <message>
+        <source>Managed via %1</source>
+        <translation>Gestionado mediante %1</translation>
+    </message>
+    <message>
+        <source>Launcher-managed</source>
+        <translation>Gestionado por lanzador</translation>
+    </message>
+    <message>
         <source>This application is proprietary software (%1). Confirm below to acknowledge its license before installing.</source>
         <translation>Esta aplicación es software propietario (%1). Confirmá abajo para aceptar su licencia antes de instalar.</translation>
     </message>
@@ -1008,6 +1016,18 @@
     <message>
         <source>Open official instructions</source>
         <translation>Abrir instrucciones oficiales</translation>
+    </message>
+    <message>
+        <source>Launcher &amp; anti-cheat policy</source>
+        <translation>Política del lanzador y anti-cheat</translation>
+    </message>
+    <message>
+        <source>Managed through %1. Sign in directly through the official launcher; Hornero never bypasses authentication or invents deep links.</source>
+        <translation>Se gestiona a través de %1. Iniciá sesión directamente desde el lanzador oficial; Hornero nunca omite la autenticación ni inventa enlaces directos.</translation>
+    </message>
+    <message>
+        <source>Anti-cheat: %1. Online matchmaking depends on upstream publisher acceptance and uses the launcher&apos;s supported Proton runtime without forced overrides.</source>
+        <translation>Anti-cheat: %1. El emparejamiento en línea depende de la aceptación del editor y usa el entorno Proton admitido por el lanzador sin sobrescrituras forzadas.</translation>
     </message>
     <message>
         <source>About this application</source>
@@ -4036,6 +4056,10 @@
         <translation>Agregar evento local al calendario</translation>
     </message>
     <message>
+        <source>Edit local event</source>
+        <translation>Editar evento local</translation>
+    </message>
+    <message>
         <source>Event title</source>
         <translation>Título del evento</translation>
     </message>
@@ -4068,12 +4092,36 @@
         <translation>Guardar</translation>
     </message>
     <message>
+        <source>Update</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
         <source>No events on this day</source>
         <translation>Sin eventos para este día</translation>
     </message>
     <message>
         <source>Untitled event</source>
         <translation>Evento sin título</translation>
+    </message>
+    <message>
+        <source>Delete?</source>
+        <translation>¿Eliminar?</translation>
+    </message>
+    <message>
+        <source>Confirm delete event %1</source>
+        <translation>Confirmar eliminación del evento %1</translation>
+    </message>
+    <message>
+        <source>Cancel delete event %1</source>
+        <translation>Cancelar eliminación del evento %1</translation>
+    </message>
+    <message>
+        <source>Edit local event %1</source>
+        <translation>Editar evento local %1</translation>
+    </message>
+    <message>
+        <source>Delete local event %1</source>
+        <translation>Eliminar evento local %1</translation>
     </message>
 </context>
 <context>
@@ -8934,6 +8982,22 @@ Huella de la clave del autor: %3</translation>
         <translation>Pausar la telemetría en pantalla completa</translation>
     </message>
     <message>
+        <source>System performance &amp; kernels</source>
+        <translation>Rendimiento del sistema y kernels</translation>
+    </message>
+    <message>
+        <source>Experience modes govern shell behaviour (motion, density, glow, telemetry). Hardware performance profiles (Balanced, Performance, Development, Studio, Gaming, Competitive Gaming, Battery), sched-ext (SCX) schedulers, and kernel switches live in Power and Updates.</source>
+        <translation>Los modos de experiencia controlan el comportamiento del shell (movimiento, densidad, brillo y telemetría). Los perfiles de rendimiento de hardware (Equilibrado, Rendimiento, Desarrollo, Estudio, Juegos, Juegos Competitivos y Batería), los planificadores sched-ext (SCX) y el cambio de kernel están en Energía y Actualizaciones.</translation>
+    </message>
+    <message>
+        <source>Workstation profiles &amp; SCX</source>
+        <translation>Perfiles de estación de trabajo y SCX</translation>
+    </message>
+    <message>
+        <source>Kernel Manager</source>
+        <translation>Gestor de Kernels</translation>
+    </message>
+    <message>
         <source>Desktop widgets</source>
         <translation>Widgets del escritorio</translation>
     </message>
@@ -10687,6 +10751,14 @@ Snapshot del plugin: %3</translation>
         <translation>Las verificaciones de estado de Gaming no están disponibles ahora.</translation>
     </message>
     <message>
+        <source>Proprietary — guided setup, explicit opt-in</source>
+        <translation>Propietario — configuración guiada, activación explícita</translation>
+    </message>
+    <message>
+        <source>Launcher-managed (Epic Games) · EAC Linux v2 · explicit opt-in</source>
+        <translation>Gestionado por lanzador (Epic Games) · EAC Linux v2 · activación explícita</translation>
+    </message>
+    <message>
         <source>Power profile unavailable right now.</source>
         <translation>El perfil de energía no está disponible ahora.</translation>
     </message>
@@ -10741,6 +10813,30 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Steam is proprietary and always an explicit opt-in. Removing an application from the selection never deletes your files, settings, or games.</source>
         <translation>Steam es propietario y siempre requiere que lo elijas explícitamente. Quitar una aplicación de la selección nunca borra tus archivos, ajustes ni juegos.</translation>
+    </message>
+    <message>
+        <source>Epic Games Launcher in Hornero Apps</source>
+        <translation>Epic Games Launcher en Hornero Apps</translation>
+    </message>
+    <message>
+        <source>Fortnite (EAC Linux v2) in Hornero Apps</source>
+        <translation>Fortnite (EAC Linux v2) en Hornero Apps</translation>
+    </message>
+    <message>
+        <source>Epic Games Launcher and launcher-managed Fortnite require explicit proprietary consent and an Epic account. Local gaming readiness never guarantees upstream Epic/EAC server-side acceptance and never overrides Epic&apos;s supported Proton runtime.</source>
+        <translation>Epic Games Launcher y Fortnite (gestionado por el lanzador) requieren consentimiento propietario explícito y una cuenta de Epic. La preparación local nunca garantiza aceptación del lado del servidor de Epic/EAC ni sobrescribe el entorno Proton admitido por Epic.</translation>
+    </message>
+    <message>
+        <source>Competitive Gaming &amp; EAC Linux v2</source>
+        <translation>Juegos competitivos y EAC Linux v2</translation>
+    </message>
+    <message>
+        <source>Upstream CachyOS EAC Linux v2 artifacts (linux-cachyos-eac, systemd-boot-cachyos-signed) preserve upstream signatures without sbctl re-signing. Inspect or plan kernel changes in Kernel Manager without automatic reboots.</source>
+        <translation>Los artefactos oficiales de CachyOS EAC Linux v2 (linux-cachyos-eac, systemd-boot-cachyos-signed) preservan las firmas originales sin re-firmado con sbctl. Inspeccioná o planificá cambios de kernel en el Gestor de Kernels sin reinicios automáticos.</translation>
+    </message>
+    <message>
+        <source>Open Kernel Manager</source>
+        <translation>Abrir Gestor de Kernels</translation>
     </message>
     <message>
         <source>Performance mode</source>
@@ -11285,6 +11381,10 @@ Snapshot del plugin: %3</translation>
         <translation>Restablecer %1 al valor predeterminado</translation>
     </message>
     <message>
+        <source>Keep awake</source>
+        <translation>Mantener despierto</translation>
+    </message>
+    <message>
         <source>Lock after</source>
         <translation>Bloquear después de</translation>
     </message>
@@ -11620,6 +11720,217 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>XKB supports only 4 layouts at a time</source>
         <translation>XKB admite solo 4 distribuciones a la vez</translation>
+    </message>
+</context>
+<context>
+    <name>KernelManagerSection</name>
+    <message>
+        <source>Running kernel cannot be removed.</source>
+        <translation>No se puede quitar el kernel en ejecución.</translation>
+    </message>
+    <message>
+        <source>Last remaining bootable kernel cannot be removed.</source>
+        <translation>No se puede quitar el último kernel arrancable.</translation>
+    </message>
+    <message>
+        <source>Removal blocked by kernel safety guard.</source>
+        <translation>Eliminación bloqueada por la guarda de seguridad de kernels.</translation>
+    </message>
+    <message>
+        <source>DKMS ready (%1)</source>
+        <translation>DKMS listo (%1)</translation>
+    </message>
+    <message>
+        <source>NVIDIA module check required</source>
+        <translation>Se requiere verificar el módulo de NVIDIA</translation>
+    </message>
+    <message>
+        <source>Kernel Manager backend is unavailable.</source>
+        <translation>El backend del Gestor de Kernels no está disponible.</translation>
+    </message>
+    <message>
+        <source>Kernel Manager is unavailable (horneroctl kernel exited %1).</source>
+        <translation>El Gestor de Kernels no está disponible (horneroctl kernel salió con %1).</translation>
+    </message>
+    <message>
+        <source>Could not compute kernel transaction plan.</source>
+        <translation>No se pudo calcular el plan de transacción del kernel.</translation>
+    </message>
+    <message>
+        <source>Kernel transaction plan failed (exit %1).</source>
+        <translation>Falló el plan de transacción del kernel (salida %1).</translation>
+    </message>
+    <message>
+        <source>Kernel action failed.</source>
+        <translation>Falló la acción sobre el kernel.</translation>
+    </message>
+    <message>
+        <source>Kernel operation completed. Restart from the Power menu when ready.</source>
+        <translation>Operación de kernel completada. Reiniciá desde el menú de Energía cuando estés listo.</translation>
+    </message>
+    <message>
+        <source>Kernel command failed (exit %1).</source>
+        <translation>Falló el comando de kernel (salida %1).</translation>
+    </message>
+    <message>
+        <source>Kernel Manager</source>
+        <translation>Gestor de Kernels</translation>
+    </message>
+    <message>
+        <source>Running: %1 (%2)</source>
+        <translation>En ejecución: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>kernel</source>
+        <translation>kernel</translation>
+    </message>
+    <message>
+        <source>Inspect installed Arch &amp; CachyOS kernels</source>
+        <translation>Inspeccionar kernels de Arch y CachyOS instalados</translation>
+    </message>
+    <message>
+        <source>Bootloader: %1</source>
+        <translation>Gestor de arranque: %1</translation>
+    </message>
+    <message>
+        <source>ESP free: %1 MiB</source>
+        <translation>ESP libre: %1 MiB</translation>
+    </message>
+    <message>
+        <source>CachyOS repo: %1</source>
+        <translation>Repo CachyOS: %1</translation>
+    </message>
+    <message>
+        <source>NVIDIA modules: %1</source>
+        <translation>Módulos NVIDIA: %1</translation>
+    </message>
+    <message>
+        <source>Official Arch Linux kernels and opt-in CachyOS variants are managed declaratively without auto-rebooting.</source>
+        <translation>Los kernels oficiales de Arch Linux y las variantes opcionales de CachyOS se gestionan de forma declarativa sin reinicios automáticos.</translation>
+    </message>
+    <message>
+        <source>Checking…</source>
+        <translation>Verificando…</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>Reboot required for pending kernel switch</source>
+        <translation>Reinicio necesario para el cambio de kernel pendiente</translation>
+    </message>
+    <message>
+        <source>Restart from the Power menu when ready. Hornero never reboots automatically.</source>
+        <translation>Reiniciá desde el menú de Energía cuando estés listo. Hornero nunca reinicia automáticamente.</translation>
+    </message>
+    <message>
+        <source>Recommended for this hardware: %1</source>
+        <translation>Recomendado para este hardware: %1</translation>
+    </message>
+    <message>
+        <source>Kernel Manager unavailable</source>
+        <translation>Gestor de Kernels no disponible</translation>
+    </message>
+    <message>
+        <source>Kernel update recorded</source>
+        <translation>Cambio de kernel registrado</translation>
+    </message>
+    <message>
+        <source>Kernel action could not be completed</source>
+        <translation>No se pudo completar la acción sobre el kernel</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>En ejecución</translation>
+    </message>
+    <message>
+        <source>Installed</source>
+        <translation>Instalado</translation>
+    </message>
+    <message>
+        <source>Next boot</source>
+        <translation>Próximo arranque</translation>
+    </message>
+    <message>
+        <source>EAC signed</source>
+        <translation>Firmado para EAC</translation>
+    </message>
+    <message>
+        <source>NVIDIA prebuilt/DKMS caution</source>
+        <translation>Precaución con módulo NVIDIA precompilado/DKMS</translation>
+    </message>
+    <message>
+        <source>Plan Install</source>
+        <translation>Planificar instalación</translation>
+    </message>
+    <message>
+        <source>Plan Switch</source>
+        <translation>Planificar cambio</translation>
+    </message>
+    <message>
+        <source>Next Boot</source>
+        <translation>Próximo arranque</translation>
+    </message>
+    <message>
+        <source>Plan Remove</source>
+        <translation>Planificar eliminación</translation>
+    </message>
+    <message>
+        <source>Kernel transaction plan preview</source>
+        <translation>Vista previa del plan de transacción del kernel</translation>
+    </message>
+    <message>
+        <source>Computing transaction plan for %1…</source>
+        <translation>Calculando plan de transacción para %1…</translation>
+    </message>
+    <message>
+        <source>Checking packages, headers, NVIDIA module coherence, and ESP free space.</source>
+        <translation>Verificando paquetes, headers, coherencia de módulos NVIDIA y espacio libre en la ESP.</translation>
+    </message>
+    <message>
+        <source>Plan failed</source>
+        <translation>Falló el plan</translation>
+    </message>
+    <message>
+        <source>%1 %2 — %3</source>
+        <translation>%1 %2 — %3</translation>
+    </message>
+    <message>
+        <source>Headers: %1</source>
+        <translation>Headers: %1</translation>
+    </message>
+    <message>
+        <source>NVIDIA coherence: %1</source>
+        <translation>Coherencia NVIDIA: %1</translation>
+    </message>
+    <message>
+        <source>NVIDIA warning: %1</source>
+        <translation>Advertencia NVIDIA: %1</translation>
+    </message>
+    <message>
+        <source>ESP space: %1 MiB free / %2 MiB required</source>
+        <translation>Espacio ESP: %1 MiB libres / %2 MiB requeridos</translation>
+    </message>
+    <message>
+        <source>ESP warning: %1</source>
+        <translation>Advertencia ESP: %1</translation>
+    </message>
+    <message>
+        <source>Reboot required after completion (no automatic reboot).</source>
+        <translation>Requiere reinicio al finalizar (sin reinicio automático).</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Click again to confirm</source>
+        <translation>Hacé clic otra vez para confirmar</translation>
+    </message>
+    <message>
+        <source>Confirm %1</source>
+        <translation>Confirmar %1</translation>
     </message>
 </context>
 <context>
@@ -12201,6 +12512,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Idle &amp; locking</source>
         <translation>Inactividad y bloqueo</translation>
+    </message>
+    <message>
+        <source>Keep awake (prevent lock, screen off, and sleep)</source>
+        <translation>Mantener despierto (evitar bloqueo, apagado de pantalla y suspensión)</translation>
     </message>
     <message>
         <source>Lock before sleep</source>
@@ -14157,8 +14472,32 @@ Snapshot del plugin: %3</translation>
         <translation>Energía</translation>
     </message>
     <message>
-        <source>Battery and power behavior</source>
-        <translation>Batería y comportamiento de energía</translation>
+        <source>Performance profiles, sched-ext, battery, and power actions</source>
+        <translation>Perfiles de rendimiento, sched-ext, batería y acciones de energía</translation>
+    </message>
+    <message>
+        <source>Gaming readiness, EAC Linux v2, performance profiles, and launchers</source>
+        <translation>Preparación para juegos, EAC Linux v2, perfiles de rendimiento y lanzadores</translation>
+    </message>
+    <message>
+        <source>System updates, Kernel Manager, and config backups</source>
+        <translation>Actualizaciones del sistema, Gestor de Kernels y copias de seguridad</translation>
+    </message>
+    <message>
+        <source>Kernel Manager</source>
+        <translation>Gestor de Kernels</translation>
+    </message>
+    <message>
+        <source>Workstation performance profiles &amp; sched-ext</source>
+        <translation>Perfiles de rendimiento de estación de trabajo y sched-ext</translation>
+    </message>
+    <message>
+        <source>Gaming readiness &amp; EAC Linux v2</source>
+        <translation>Preparación para juegos y EAC Linux v2</translation>
+    </message>
+    <message>
+        <source>Keep awake &amp; idle sleep inhibition</source>
+        <translation>Mantener despierto e inhibición de suspensión por inactividad</translation>
     </message>
     <message>
         <source>Capture</source>
@@ -14197,10 +14536,6 @@ Snapshot del plugin: %3</translation>
         <translation>Gaming</translation>
     </message>
     <message>
-        <source>Gaming readiness, profiles, and gaming mode</source>
-        <translation>Preparación para juegos, perfiles y modo de juego</translation>
-    </message>
-    <message>
         <source>Terminal</source>
         <translation>Terminal</translation>
     </message>
@@ -14223,10 +14558,6 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Updates</source>
         <translation>Actualizaciones</translation>
-    </message>
-    <message>
-        <source>Review available system updates</source>
-        <translation>Revisá las actualizaciones del sistema disponibles</translation>
     </message>
     <message>
         <source>Session</source>
@@ -14757,6 +15088,189 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>scale 0–%1</source>
         <translation>escala 0–%1</translation>
+    </message>
+</context>
+<context>
+    <name>PerformanceProfilePanel</name>
+    <message>
+        <source>Balanced</source>
+        <translation>Equilibrado</translation>
+    </message>
+    <message>
+        <source>Performance</source>
+        <translation>Rendimiento</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Desarrollo</translation>
+    </message>
+    <message>
+        <source>Studio</source>
+        <translation>Estudio</translation>
+    </message>
+    <message>
+        <source>Gaming</source>
+        <translation>Juegos</translation>
+    </message>
+    <message>
+        <source>Competitive Gaming (EAC)</source>
+        <translation>Juegos competitivos (EAC)</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>Batería</translation>
+    </message>
+    <message>
+        <source>Performance profile %1</source>
+        <translation>Perfil de rendimiento %1</translation>
+    </message>
+    <message>
+        <source>Undo returns to %1.</source>
+        <translation>Deshacer vuelve a %1.</translation>
+    </message>
+    <message>
+        <source>Scheduler %1</source>
+        <translation>Planificador %1</translation>
+    </message>
+    <message>
+        <source>Undo restores native EEVDF scheduler.</source>
+        <translation>Deshacer restaura el planificador nativo EEVDF.</translation>
+    </message>
+    <message>
+        <source>Native EEVDF scheduler</source>
+        <translation>Planificador nativo EEVDF</translation>
+    </message>
+    <message>
+        <source>Undo restores %1.</source>
+        <translation>Deshacer restaura %1.</translation>
+    </message>
+    <message>
+        <source>Reboot required for EAC kernel</source>
+        <translation>Requiere reinicio para el kernel EAC</translation>
+    </message>
+    <message>
+        <source>Reboot to sched-ext kernel required for SCX</source>
+        <translation>Requiere reiniciar a un kernel con sched-ext para SCX</translation>
+    </message>
+    <message>
+        <source>Applies at runtime</source>
+        <translation>Se aplica en tiempo de ejecución</translation>
+    </message>
+    <message>
+        <source>Workstation performance profiles unavailable.</source>
+        <translation>Los perfiles de rendimiento de la estación de trabajo no están disponibles.</translation>
+    </message>
+    <message>
+        <source>Performance profile status unavailable (update horneroctl for 7-profile controls).</source>
+        <translation>Estado del perfil de rendimiento no disponible (actualizá horneroctl para los controles de 7 perfiles).</translation>
+    </message>
+    <message>
+        <source>Failed to apply performance setting.</source>
+        <translation>No se pudo aplicar el ajuste de rendimiento.</translation>
+    </message>
+    <message>
+        <source>%1 was not applied</source>
+        <translation>No se aplicó %1</translation>
+    </message>
+    <message>
+        <source>Performance command failed (exit %1).</source>
+        <translation>Falló el comando de rendimiento (salida %1).</translation>
+    </message>
+    <message>
+        <source>Workstation performance profiles</source>
+        <translation>Perfiles de rendimiento de estación de trabajo</translation>
+    </message>
+    <message>
+        <source>Active profile: %1</source>
+        <translation>Perfil activo: %1</translation>
+    </message>
+    <message>
+        <source>7 hardware-aware profiles (Runtime vs Reboot-required)</source>
+        <translation>7 perfiles adaptados al hardware (en vivo vs reinicio requerido)</translation>
+    </message>
+    <message>
+        <source>Scheduler: %1</source>
+        <translation>Planificador: %1</translation>
+    </message>
+    <message>
+        <source>Power: %1</source>
+        <translation>Energía: %1</translation>
+    </message>
+    <message>
+        <source>Slice: %1</source>
+        <translation>Slice: %1</translation>
+    </message>
+    <message>
+        <source>Applies runtime scheduler, power profile, and systemd resource slice policies without running conflicting daemons.</source>
+        <translation>Aplica políticas de planificador en vivo, perfil de energía y slices de systemd sin ejecutar servicios en conflicto.</translation>
+    </message>
+    <message>
+        <source>Checking…</source>
+        <translation>Verificando…</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>Reboot required for kernel-level switch</source>
+        <translation>Reinicio necesario para cambio a nivel de kernel</translation>
+    </message>
+    <message>
+        <source>Runtime tuning is active; restart from the Power menu when ready for kernel changes.</source>
+        <translation>El ajuste en vivo está activo; reiniciá desde el menú de Energía cuando estés listo para cambios de kernel.</translation>
+    </message>
+    <message>
+        <source>Performance backend unavailable</source>
+        <translation>Backend de rendimiento no disponible</translation>
+    </message>
+    <message>
+        <source>Could not switch performance setting</source>
+        <translation>No se pudo cambiar el ajuste de rendimiento</translation>
+    </message>
+    <message>
+        <source>%1 (Active)</source>
+        <translation>%1 (Activo)</translation>
+    </message>
+    <message>
+        <source>native EEVDF</source>
+        <translation>EEVDF nativo</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Activo</translation>
+    </message>
+    <message>
+        <source>Switch</source>
+        <translation>Cambiar</translation>
+    </message>
+    <message>
+        <source>sched-ext (SCX) scheduler</source>
+        <translation>Planificador sched-ext (SCX)</translation>
+    </message>
+    <message>
+        <source>Kernel sched_ext support: available</source>
+        <translation>Soporte de sched_ext en el kernel: disponible</translation>
+    </message>
+    <message>
+        <source>Kernel sched_ext support: unavailable on running kernel (reboot required)</source>
+        <translation>Soporte de sched_ext en el kernel: no disponible en el kernel actual (requiere reinicio)</translation>
+    </message>
+    <message>
+        <source>Only one scheduler runs at a time; fallback to native Linux EEVDF is always one click away.</source>
+        <translation>Solo se ejecuta un planificador a la vez; volver al EEVDF nativo de Linux está siempre a un clic.</translation>
+    </message>
+    <message>
+        <source>Disable SCX (EEVDF)</source>
+        <translation>Desactivar SCX (EEVDF)</translation>
+    </message>
+    <message>
+        <source>Active SCX scheduler</source>
+        <translation>Planificador SCX activo</translation>
+    </message>
+    <message>
+        <source>Switch runtime sched-ext policy immediately when supported by the running kernel.</source>
+        <translation>Cambiá la política de sched-ext en vivo al instante cuando el kernel en ejecución lo soporte.</translation>
     </message>
 </context>
 <context>
@@ -17359,8 +17873,12 @@ Snapshot del plugin: %3</translation>
         <translation>Foco en pantalla completa sin distracciones</translation>
     </message>
     <message>
-        <source>Gaming mode pauses background shell glow and holds popups during fullscreen play. Check Gamescope and MangoHud readiness honestly before launching.</source>
-        <translation>El modo Gaming pausa los brillos del shell y retiene avisos mientras jugás en pantalla completa. Revisá el estado real de Gamescope y MangoHud antes de lanzar.</translation>
+        <source>Gaming mode pauses background shell glow and holds popups during fullscreen play. Check Gamescope, MangoHud, and EAC Linux v2 readiness honestly before launching, or browse launchers in Hornero Apps.</source>
+        <translation>El modo de juegos pausa el brillo de fondo del shell y retiene ventanas emergentes en pantalla completa. Revisá con honestidad la preparación de Gamescope, MangoHud y EAC Linux v2 antes de iniciar, o explorá lanzadores en Hornero Apps.</translation>
+    </message>
+    <message>
+        <source>Browse Gaming Apps</source>
+        <translation>Explorar apps de juegos</translation>
     </message>
     <message>
         <source>Auto fullscreen gaming</source>
@@ -18250,8 +18768,16 @@ Snapshot del plugin: %3</translation>
         <translation>Perfil de rendimiento</translation>
     </message>
     <message>
-        <source>CPU frequency and power mode</source>
-        <translation>Frecuencia de la CPU y modo de energía</translation>
+        <source>7 workstation profiles &amp; sched-ext (SCX) scheduler</source>
+        <translation>7 perfiles de estación de trabajo y planificador sched-ext (SCX)</translation>
+    </message>
+    <message>
+        <source>Kernel Manager</source>
+        <translation>Gestor de Kernels</translation>
+    </message>
+    <message>
+        <source>Arch &amp; CachyOS kernels, transaction plans &amp; boot selection</source>
+        <translation>Kernels de Arch y CachyOS, planes de transacción y selección de arranque</translation>
     </message>
     <message>
         <source>GTK theme</source>

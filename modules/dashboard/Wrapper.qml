@@ -38,22 +38,14 @@ Item {
     // Plain snapshot of the content height: PropertyChanges binds to this
     // instead of chasing content.implicitHeight directly (launcher pattern).
     property int contentHeight: 0
+    // Cache last known loaded content width so closing/reopening never jumps
+    // horizontally from a forced 720px placeholder; closed-trigger fallback
+    // lives in Interactions.inTopPanel() when panel.width === 0.
+    property real cachedContentWidth: 0
 
     visible: height > 0
     implicitHeight: 0
-    implicitWidth: content.implicitWidth
-
-    onContentHeightChanged: {
-        if (state === "visible")
-            implicitHeight = contentHeight;
-    }
-
-    onStateChanged: {
-        if (state === "visible" && timer.running) {
-            timer.triggered();
-            timer.stop();
-        }
-    }
+    implicitWidth: content.active && content.implicitWidth > 0 ? content.implicitWidth : root.cachedContentWidth
 
     states: State {
         name: "visible"
@@ -88,25 +80,19 @@ Item {
         }
     ]
 
-    Timer {
-        id: timer
-
-        running: true
-        interval: Appearance.anim.durations.scan
-        onTriggered: {
-            content.active = Qt.binding(() => (root.visibilities.dashboard && Config.dashboard.enabled) || root.visible);
-            content.visible = true;
-        }
-    }
-
     Loader {
         id: content
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
 
-        visible: false
-        active: true
+        visible: true
+        active: (root.visibilities.dashboard && Config.dashboard.enabled) || root.visible
+
+        onImplicitWidthChanged: {
+            if (active && item && implicitWidth > 0)
+                root.cachedContentWidth = implicitWidth;
+        }
 
         sourceComponent: Content {
             visibilities: root.visibilities

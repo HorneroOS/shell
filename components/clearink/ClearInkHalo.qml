@@ -39,7 +39,7 @@ ShaderEffect {
     property real shadowAlpha: Math.min(1.0, root.fx.shadowAlpha * root._contrastWeight)
     property real shadowDy: root.fx.shadowDy
 
-    visible: root.active && root.sourceItem !== null && root.fx.enabled
+    visible: root.active && root.sourceItem !== null && root.fx.enabled && GraphicsInfo.api !== GraphicsInfo.Software && root.status !== ShaderEffect.Error
     x: -root.pad
     y: -root.pad
     z: -1

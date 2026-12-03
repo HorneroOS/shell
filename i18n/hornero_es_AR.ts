@@ -9686,6 +9686,10 @@ Ajustes que guarda: %5</translation>
         <translation>Ver permisos</translation>
     </message>
     <message>
+        <source>Updates</source>
+        <translation>Actualizaciones</translation>
+    </message>
+    <message>
         <source>Re-authorize</source>
         <translation>Reautorizar</translation>
     </message>
@@ -9760,10 +9764,6 @@ Ajustes que guarda: %5</translation>
     <message>
         <source>Hidden, no room on the desktop: %1. Move or resize other widgets (Edit widgets) to bring them back.</source>
         <translation>Oculto, no hay lugar en el escritorio: %1. Mové o cambiá el tamaño de otros widgets (Editar widgets) para que vuelvan a aparecer.</translation>
-    </message>
-    <message>
-        <source>Updates (%1)</source>
-        <translation>Actualizaciones (%1)</translation>
     </message>
     <message>
         <source>Update all…</source>

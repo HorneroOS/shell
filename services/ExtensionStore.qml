@@ -127,6 +127,21 @@ Singleton {
         compositionProc.running = true;
     }
 
+    // Single job launcher: every horneroctl lifecycle verb runs through here,
+    // strictly one process at a time.
+    function _launchJob(verb: string, pluginId: string, name: string, argv: var): void {
+        root.clearOutcome(pluginId);
+        root.job = {
+            verb: verb,
+            id: pluginId,
+            name: name || pluginId,
+            startedAtMs: Date.now()
+        };
+        root.jobSeconds = 0;
+        jobProc.command = argv;
+        jobProc.running = true;
+    }
+
     // Run one guarded verb. Returns false (and runs nothing) while another
     // verb is in flight or when the verb/id is not one horneroctl accepts.
     function run(verb: string, pluginId: string, name: string): bool {
@@ -139,16 +154,7 @@ Singleton {
         if (argv.length === 0)
             return false;
         root._clearBatchState();
-        root.clearOutcome(pluginId);
-        root.job = {
-            verb: verb,
-            id: pluginId,
-            name: name || pluginId,
-            startedAtMs: Date.now()
-        };
-        root.jobSeconds = 0;
-        jobProc.command = argv;
-        jobProc.running = true;
+        root._launchJob(verb, pluginId, name, argv);
         return true;
     }
 
@@ -216,16 +222,7 @@ Singleton {
             nextAttempted[item.id] = root._batchRevision;
             root._autoAttempted = nextAttempted;
         }
-        root.clearOutcome(item.id);
-        root.job = {
-            verb: "update",
-            id: item.id,
-            name: item.name,
-            startedAtMs: Date.now()
-        };
-        root.jobSeconds = 0;
-        jobProc.command = argv;
-        jobProc.running = true;
+        root._launchJob("update", item.id, item.name, argv);
     }
 
     function _finishBatch(): void {

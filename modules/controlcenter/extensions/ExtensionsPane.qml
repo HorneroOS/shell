@@ -667,7 +667,7 @@ Item {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: qsTr("Updates (%1)").arg(root.updateEntries().length)
+                            text: `${qsTr("Updates")} (${root.updateEntries().length})`
                             font.pointSize: Appearance.font.size.normal
                             font.weight: Appearance.font.weight.strong
                         }

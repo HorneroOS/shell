@@ -53,9 +53,9 @@ StyledRect {
     }
 
     color: Signal.surface(Signal.palette.panel, "notifications")
-    radius: Appearance.rounding.small
-    border.width: 1
-    border.color: root.critical ? Signal.palette.alert : Signal.palette.rule
+    radius: VisualTokens.cardRadius
+    border.width: VisualTokens.borderWidth
+    border.color: root.critical ? Signal.palette.alert : VisualTokens.softBorderColor
     implicitWidth: Config.notifs.sizes.width
     implicitHeight: nonAnimHeight
     clip: true

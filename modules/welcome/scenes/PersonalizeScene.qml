@@ -31,7 +31,7 @@ Item {
             layoutPreset: "hornero-left",
             experienceMode: "everyday",
             workspaceFace: "morph",
-            wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-night/signal-grid-night.png"
+            wallpaperPath: "/usr/share/hornero/wallpapers/sierras/condorito-sierra-panorama.jpg"
         },
         {
             id: "kawaii-desktop",
@@ -60,10 +60,10 @@ Item {
         {
             id: "professional-light",
             name: qsTr("Professional Light"),
-            subtitle: qsTr("Quiet White Ceramic"),
+            subtitle: qsTr("Quiet Signal Alabaster"),
             icon: "sun",
             personality: "quiet",
-            themeId: "hornero-signal-day",
+            themeId: "hornero-signal-alabaster",
             layoutPreset: "hornero-left",
             experienceMode: "focus",
             workspaceFace: "minimal",
@@ -193,21 +193,21 @@ Item {
                     spacing: 4
 
                     StyledText {
-                        text: qsTr("DESKTOP BUILDER")
+                        text: qsTr("FIRST FLIGHT")
                         mono: true
                         font.pointSize: Appearance.font.size.small
                         color: Signal.palette.signal
                     }
 
                     StyledText {
-                        text: qsTr("Shape your look and feel")
+                        text: qsTr("Make yourself at home.")
                         font.pointSize: Appearance.font.size.extraLarge * 0.78
                         font.weight: Appearance.font.weight.strong
                     }
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: qsTr("Start with a curated Nest composition or mix personality, palette, wallpaper, and layout live.")
+                        text: qsTr("Choose how you want your desktop to feel — start with a Nest or mix personality, theme, wallpaper, and layout live.")
                         font.pointSize: Appearance.font.size.smaller
                         color: Signal.palette.inkMuted
                         wrapMode: Text.WordWrap

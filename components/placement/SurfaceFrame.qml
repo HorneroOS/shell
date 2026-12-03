@@ -33,8 +33,8 @@ Item {
     // Registration tick (keyboard focus inside the surface).
     property bool focused: false
     property color fill: Signal.palette.panel
-    property color rule: Signal.palette.rule
-    property real radius: Appearance.rounding.small
+    property color rule: VisualTokens.softBorderColor
+    property real radius: VisualTokens.surfaceRadius
     // 0 none, 2 panel, 4 lifted (visual language §7.2).
     property int elevation: 2
 
@@ -76,7 +76,7 @@ Item {
             anchors.rightMargin: root.attached && root.edge === "right" ? -root._cut : 0
             color: root.fill
             radius: root.radius
-            border.width: 1
+            border.width: VisualTokens.borderWidth
             border.color: root.rule
             antialiasing: true
         }

@@ -72,7 +72,7 @@ Item {
     property int travelDuration: Choreography.brief
     property int elevation: 2
     property color fill: Signal.palette.panel
-    property real radius: Appearance.rounding.small
+    property real radius: VisualTokens.surfaceRadius
     // Machined fillet at an attached junction (SurfaceFrame), 0 = flush,
     // and the junction outline's offset from the anchor line.
     property real fillet: 0

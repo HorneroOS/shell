@@ -19,7 +19,7 @@ ShapePath {
     readonly property real utilsWidthDiff: panels.utilities.width - wrapper.width
     readonly property real utilsRoundingX: utilsWidthDiff < rounding * 2 ? utilsWidthDiff / 2 : rounding
 
-    readonly property real r: Math.min(Appearance.rounding.small, wrapper.width / 2, wrapper.height / 2)
+    readonly property real r: Math.min(VisualTokens.surfaceRadius, wrapper.width / 2, wrapper.height / 2)
     readonly property bool open: wrapper.width > 0 && wrapper.height > 0
 
     // Machined fillet at the top junction with the right frame (see
@@ -36,8 +36,8 @@ ShapePath {
     // away from the anchor edge. The `*RoundingX`
     // properties above stay because the notification host still derives its
     // own geometry from them; they no longer shape this sheet.
-    strokeWidth: open ? 1 : -1
-    strokeColor: Signal.palette.rule
+    strokeWidth: open ? VisualTokens.borderWidth : -1
+    strokeColor: VisualTokens.softBorderColor
     fillColor: open ? Signal.surface(Signal.palette.panel, "sidebar") : "transparent"
 
     PathMove {

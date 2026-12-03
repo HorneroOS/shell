@@ -1267,6 +1267,14 @@
         <translation>Mínimo</translation>
     </message>
     <message>
+        <source>Cozy</source>
+        <translation>Cozy</translation>
+    </message>
+    <message>
+        <source>Pixel</source>
+        <translation>Pixel</translation>
+    </message>
+    <message>
         <source>Visual personality</source>
         <translation>Personalidad visual</translation>
     </message>
@@ -14793,8 +14801,8 @@ Snapshot del plugin: %3</translation>
         <translation>Claro profesional</translation>
     </message>
     <message>
-        <source>Quiet White Ceramic</source>
-        <translation>Cerámica blanca tranquila</translation>
+        <source>Quiet Signal Alabaster</source>
+        <translation>Signal Alabaster sereno</translation>
     </message>
     <message>
         <source>Studio</source>
@@ -14949,16 +14957,16 @@ Snapshot del plugin: %3</translation>
         <translation>Suave</translation>
     </message>
     <message>
-        <source>DESKTOP BUILDER</source>
-        <translation>ARMADO DE ESCRITORIO</translation>
+        <source>FIRST FLIGHT</source>
+        <translation>PRIMER VUELO</translation>
     </message>
     <message>
-        <source>Shape your look and feel</source>
-        <translation>Dale forma a tu escritorio</translation>
+        <source>Make yourself at home.</source>
+        <translation>Sentite como en casa.</translation>
     </message>
     <message>
-        <source>Start with a curated Nest composition or mix personality, palette, wallpaper, and layout live.</source>
-        <translation>Empezá con un Nido armado o combiná en vivo personalidad, paleta, fondo de pantalla y layout.</translation>
+        <source>Choose how you want your desktop to feel — start with a Nest or mix personality, theme, wallpaper, and layout live.</source>
+        <translation>Elegí cómo querés que se sienta tu escritorio — arrancá con un Nido o combiná personalidad, tema, fondo y diseño en vivo.</translation>
     </message>
     <message>
         <source>Quick Compositions (Nests)</source>
@@ -18446,6 +18454,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Minimal</source>
         <translation>Mínimo</translation>
+    </message>
+    <message>
+        <source>Cozy</source>
+        <translation>Cozy</translation>
+    </message>
+    <message>
+        <source>Pixel</source>
+        <translation>Pixel</translation>
     </message>
     <message>
         <source>Workspace indicator: %1</source>

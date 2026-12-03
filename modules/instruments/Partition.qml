@@ -25,7 +25,7 @@ Item {
     readonly property real cacheFrac: available && cache > 0 ? Math.max(0, Math.min(1 - usedFrac, cache / total)) : 0
     readonly property real _usedSpanPx: Math.round(usedFrac * dim.width)
     readonly property real _filledEndPx: Math.round((usedFrac + cacheFrac) * dim.width)
-    readonly property bool _usedFitsInSpan: usedLabel !== "" && _usedSpanPx > 0 && (usedFallbackMeasure.implicitWidth + 12 < _usedSpanPx)
+    readonly property bool _usedFitsInSpan: usedLabel !== "" && _usedSpanPx > 0 && (usedFallbackMeasure.implicitWidth + 20 < _usedSpanPx)
     readonly property bool _usedNeedsFallback: usedLabel !== "" && !_usedFitsInSpan
     readonly property bool _usedFitsInUnfilledTrack: _usedNeedsFallback && (dim.width - _filledEndPx >= usedFallbackMeasure.implicitWidth + 6)
 
@@ -35,26 +35,30 @@ Item {
     Rectangle {
         id: bar
 
+        readonly property bool pillBar: VisualTokens.meterStyle === "pill"
+
         width: parent.width
-        height: 12
-        color: "transparent"
-        border.width: 1
+        height: pillBar ? 10 : 12
+        color: pillBar ? Qt.alpha(Signal.palette.rule, 0.35) : "transparent"
+        border.width: pillBar ? 0 : 1
         border.color: Signal.palette.rule
-        radius: 1
+        radius: pillBar ? height / 2 : VisualTokens.meterStyle === "hairline" ? 3 : 1
+        clip: true
 
         Rectangle {
-            x: 1
-            y: 1
-            width: Math.round((bar.width - 2) * root.usedFrac)
-            height: bar.height - 2
-            color: Signal.palette.ink
+            x: bar.pillBar ? 0 : 1
+            y: bar.pillBar ? 0 : 1
+            width: Math.round((bar.width - (bar.pillBar ? 0 : 2)) * root.usedFrac)
+            height: bar.height - (bar.pillBar ? 0 : 2)
+            radius: bar.pillBar ? height / 2 : 0
+            color: bar.pillBar ? Signal.palette.signal : Signal.palette.ink
         }
 
         Rectangle {
-            x: 1 + Math.round((bar.width - 2) * root.usedFrac)
-            y: 1
-            width: Math.round((bar.width - 2) * root.cacheFrac)
-            height: bar.height - 2
+            x: (bar.pillBar ? 0 : 1) + Math.round((bar.width - (bar.pillBar ? 0 : 2)) * root.usedFrac)
+            y: bar.pillBar ? 0 : 1
+            width: Math.round((bar.width - (bar.pillBar ? 0 : 2)) * root.cacheFrac)
+            height: bar.height - (bar.pillBar ? 0 : 2)
             color: Signal.palette.inkFaint
         }
     }
@@ -83,18 +87,21 @@ Item {
             height: dim.height
 
             Rectangle {
+                visible: VisualTokens.showDimensionTicks
                 y: Math.round(span.height / 2)
                 width: parent.width
                 height: 1
                 color: Signal.palette.inkFaint
             }
             Rectangle {
+                visible: VisualTokens.showDimensionTicks
                 y: Math.round(span.height / 2) - 4
                 width: 1
                 height: 9
                 color: Signal.palette.inkFaint
             }
             Rectangle {
+                visible: VisualTokens.showDimensionTicks
                 x: parent.width - 1
                 y: Math.round(span.height / 2) - 4
                 width: 1
@@ -105,14 +112,14 @@ Item {
                 anchors.centerIn: parent
                 width: spanLabel.implicitWidth + 8
                 height: spanLabel.implicitHeight
-                color: root.knockout
-                visible: spanLabel.implicitWidth + 12 < span.width
+                color: VisualTokens.showDimensionTicks ? root.knockout : "transparent"
+                visible: spanLabel.implicitWidth + 20 < span.width
 
                 StyledText {
                     id: spanLabel
 
                     anchors.centerIn: parent
-                    mono: true
+                    mono: VisualTokens.monoEyebrows
                     text: span.label
                     color: Signal.palette.inkMuted
                     font.pointSize: Appearance.font.size.small
@@ -137,7 +144,7 @@ Item {
             id: usedFallbackMeasure
 
             visible: false
-            mono: true
+            mono: VisualTokens.monoEyebrows
             text: root.usedLabel
             font.pointSize: Appearance.font.size.small
         }
@@ -149,14 +156,14 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: usedTrackLabel.implicitWidth + 4
             height: usedTrackLabel.implicitHeight
-            color: root.knockout
+            color: VisualTokens.showDimensionTicks ? root.knockout : "transparent"
 
             StyledText {
                 id: usedTrackLabel
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                mono: true
+                mono: VisualTokens.monoEyebrows
                 text: root.usedLabel
                 color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
@@ -172,7 +179,7 @@ Item {
         anchors.top: dim.bottom
         anchors.topMargin: 2
         anchors.right: parent.right
-        mono: true
+        mono: VisualTokens.monoEyebrows
         text: root.usedLabel
         color: Signal.palette.inkMuted
         font.pointSize: Appearance.font.size.small

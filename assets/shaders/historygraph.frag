@@ -31,11 +31,11 @@ layout(std140, binding = 0) uniform buf {
 
 float getSample(int idx)
 {
-    int clamped = clamp(idx, 0, 63);
-    int m = clamped >> 4;
-    int rem = clamped & 15;
-    int r = rem >> 2;
-    int c = rem & 3;
+    int clamped = int(clamp(float(idx), 0.0, 63.0));
+    int m = clamped / 16;
+    int rem = clamped - m * 16;
+    int r = rem / 4;
+    int c = rem - r * 4;
     if (m == 0) return clamp(samples0[c][r], 0.0, 1.0);
     if (m == 1) return clamp(samples1[c][r], 0.0, 1.0);
     if (m == 2) return clamp(samples2[c][r], 0.0, 1.0);
@@ -84,7 +84,7 @@ void main()
 
         // Continuous index at pos.x: x(i) = rightX - (float(n - 1 - i) - sh) * stepX
         float fIdx = float(n - 1) - sh - (rightX - pos.x) / stepX;
-        int i0 = clamp(int(floor(fIdx)), 0, n - 2);
+        int i0 = int(clamp(floor(fIdx), 0.0, float(n - 2)));
         int i1 = i0 + 1;
 
         float x0 = rightX - (float(n - 1 - i0) - sh) * stepX;

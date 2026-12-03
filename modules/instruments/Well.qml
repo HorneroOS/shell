@@ -7,7 +7,7 @@ import QtQuick
 // `rule` border, radius `small`.
 StyledRect {
     color: Signal.palette.sunken
-    radius: Appearance.rounding.small
-    border.width: 1
-    border.color: Signal.palette.rule
+    radius: VisualTokens.wellRadius
+    border.width: VisualTokens.borderWidth
+    border.color: VisualTokens.softBorderColor
 }

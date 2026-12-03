@@ -120,7 +120,6 @@ Item {
         // Keyboard help is noise for pointer users: shown only while the
         // last input was the keyboard (FocusMode), collapsed otherwise.
         visible: root.hasPlugins && FocusMode.keyboard
-        height: visible ? implicitHeight : 0
         text: qsTr("Arrows move between cards · Ctrl+arrows reorder · P pins · S resizes")
         font.pointSize: Appearance.font.size.smaller
         color: Signal.palette.inkMuted
@@ -130,7 +129,7 @@ Item {
         id: scroll
 
         visible: root.hasPlugins
-        anchors.top: hint.bottom
+        anchors.top: hint.visible ? hint.bottom : parent.top
         anchors.topMargin: hint.visible ? Appearance.spacing.small : 0
         width: root.availableWidth
         height: Math.min(sections.implicitHeight, root.maxViewportHeight)

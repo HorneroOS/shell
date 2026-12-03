@@ -522,6 +522,14 @@ Item {
                                         {
                                             id: "minimal",
                                             label: qsTr("Minimal")
+                                        },
+                                        {
+                                            id: "cozy",
+                                            label: qsTr("Cozy")
+                                        },
+                                        {
+                                            id: "pixel",
+                                            label: qsTr("Pixel")
                                         }
                                     ]
 

@@ -105,7 +105,7 @@ Rectangle {
     y: vertical ? startEdge + cells.y : 0
     implicitWidth: vertical ? root.crossSize - root.inset * 2 : length
     implicitHeight: vertical ? length : root.crossSize - root.inset * 2
-    radius: 0
+    radius: 0 // fixed: pixel arcade corners
     antialiasing: false
     color: root.clear ? "transparent" : (root.receded ? Qt.alpha(Signal.palette.raised, 0.45) : Qt.tint(Signal.palette.raised, Qt.alpha(root.pixelAccent, 0.22)))
     border.width: 2
@@ -117,7 +117,7 @@ Rectangle {
         y: 2
         width: 3
         height: 3
-        radius: 0
+        radius: 0 // fixed: pixel arcade pip
         antialiasing: false
         color: root.pixelAccent
     }
@@ -127,7 +127,7 @@ Rectangle {
         y: parent.height - 5
         width: 3
         height: 3
-        radius: 0
+        radius: 0 // fixed: pixel arcade pip
         antialiasing: false
         color: root.pixelAccent
     }

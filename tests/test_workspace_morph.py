@@ -31,7 +31,7 @@ def test_face_is_optional_and_defaults_to_plate():
     assert 'property string face: "plate"' in BARCFG
     assert "face: bar.workspaces.face" in (ROOT / "config" / "Config.qml").read_text()
     # Strip selects Morph only for the exact opt-in; default stays plate.
-    assert '["plate", "morph", "trace", "cockpit", "minimal"].includes(Config.bar.workspaces.face)' in STRIP
+    assert '["plate", "morph", "trace", "cockpit", "minimal", "cozy", "pixel"].includes(Config.bar.workspaces.face)' in STRIP
     assert 'root.activeFace === "morph"' in STRIP
     assert "MorphIndicator" in STRIP and "ActiveIndicator" in STRIP
 

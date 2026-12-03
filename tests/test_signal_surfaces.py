@@ -22,7 +22,7 @@ def test_instrument_kit_pieces_exist():
 
 def test_eyebrow_is_mono_uppercase_tracked_muted():
     src = (KIT / "Eyebrow.qml").read_text()
-    assert "mono: true" in src
+    assert "mono: VisualTokens.monoEyebrows" in src
     assert "Font.AllUppercase" in src
     assert "0.08" in src
     assert "Signal.palette.inkMuted" in src
@@ -47,8 +47,8 @@ def test_scope_glow_is_rationed():
         assert float(alpha) <= 0.4
     # Persistence is the previous real window at 22 %.
     assert "0.22" in src
-    # Graticule: 10 x 4 divisions.
-    assert "model: 9" in src and "/ 10" in src and "/ 4" in src
+    # Graticule: 10 x 4 divisions (personality-gated via VisualTokens).
+    assert "VisualTokens.showGraticule ? 9 : 0" in src and "/ 10" in src and "/ 4" in src
 
 
 def test_redesigned_surfaces_drop_pills():
@@ -66,7 +66,7 @@ def test_attached_sheets_have_no_concave_wings():
                 "modules/session/Background.qml"):
         src = _read(rel)
         assert "PathMove" in src, rel
-        assert "Signal.palette.rule" in src, rel
+        assert ("Signal.palette.rule" in src or "VisualTokens.softBorderColor" in src), rel
         assert "Signal.palette.panel" in src, rel
 
 

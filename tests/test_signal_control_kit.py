@@ -51,7 +51,7 @@ def test_on_air_chip_is_signal_fill():
 
 def test_eyebrow_is_tracked_mono_uppercase():
     src = _src(COMPONENTS / "Eyebrow.qml")
-    assert "mono: true" in src
+    assert "mono: VisualTokens.monoEyebrows" in src
     assert "Font.AllUppercase" in src
     assert "0.08" in src  # +8 % tracking
     assert "Signal.palette.inkMuted" in src

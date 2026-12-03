@@ -422,7 +422,7 @@ Item {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: qsTr("Upstream CachyOS EAC Linux v2 artifacts (linux-cachyos-eac, systemd-boot-cachyos-signed) preserve upstream signatures without sbctl re-signing. Inspect or plan kernel changes in Kernel Manager without automatic reboots.")
+                            text: qsTr("Competitive anti-cheat support uses the signed CachyOS EAC Linux v2 kernel and boot loader images, keeping upstream signatures intact without re-signing. Inspect or plan kernel changes in Kernel Manager without automatic reboots.")
                             wrapMode: Text.WordWrap
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small
@@ -529,7 +529,7 @@ Item {
 
                             StyledText {
                                 Layout.fillWidth: true
-                                text: qsTr("The experimental Gamescope session is chosen at the greeter (login screen), not launched from here. It fails closed when gamescope or Steam is missing; check the doctor above for both. Kernel-level anti-cheat is unsupported; EAC/BattlEye depend on publisher Proton enablement.")
+                                text: qsTr("The experimental Gamescope session is chosen at the greeter (login screen), not launched from here. It fails closed when gamescope or Steam is missing; check the doctor above for both. For competitive anti-cheat, EAC Linux v2 requires upstream CachyOS signed artifacts (linux-cachyos-eac, systemd-boot-cachyos-signed) without sbctl re-signing, Secure Boot, and TPM 2.0; EAC/BattlEye still depend on publisher Proton enablement and upstream Epic server-side acceptance.")
                                 wrapMode: Text.WordWrap
                                 color: Signal.palette.inkMuted
                                 font.pointSize: Appearance.font.size.small

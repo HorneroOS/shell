@@ -29,6 +29,7 @@ ColumnLayout {
     property string runningKernel: ""
     property string runningRelease: ""
     property string bootloader: ""
+    property string defaultBootKernel: ""
     property bool kernelRebootRequired: false
     property string kernelRebootReason: ""
     property bool fallbackPresent: false
@@ -85,6 +86,19 @@ ColumnLayout {
         return fallback;
     }
 
+    function _matchesDefaultBootKernel(kernelId: string, defaultBoot: string): bool {
+        const k = String(kernelId || "").trim();
+        const d = String(defaultBoot || "").trim();
+        if (k === "" || d === "")
+            return false;
+        if (d === k)
+            return true;
+        const stripped = d.replace(/^\*+|\*+$/g, "").replace(/\.conf$/i, "");
+        if (stripped === k)
+            return true;
+        return stripped.endsWith("_" + k) || stripped.endsWith("-" + k);
+    }
+
     function _normalizeKernel(raw: var): var {
         if (!raw || typeof raw !== "object")
             return null;
@@ -93,7 +107,7 @@ ColumnLayout {
             return null;
         const installed = root._parseBool(raw.installed, false);
         const running = root._parseBool(raw.running, false) || (root.runningKernel !== "" && id === root.runningKernel);
-        const nextBoot = root._parseBool(raw.is_default !== undefined ? raw.is_default : (raw.next_boot !== undefined ? raw.next_boot : raw.nextBoot), false);
+        const nextBoot = root._parseBool(raw.next_boot !== undefined ? raw.next_boot : raw.nextBoot, false);
         const canRemoveRaw = raw.can_remove !== undefined ? raw.can_remove : raw.canRemove;
         const canRemove = canRemoveRaw !== undefined ? root._parseBool(canRemoveRaw, true) : (!running && installed);
         return {
@@ -212,6 +226,7 @@ ColumnLayout {
                 root.runningKernel = String(d.running_pkgbase || d.running_kernel || d.running || "");
                 root.runningRelease = String(d.running_release || d.release || "");
                 root.bootloader = String(d.bootloader || "");
+                root.defaultBootKernel = String(d.default_boot_kernel || d.default_kernel || "").trim();
                 root.kernelRebootRequired = root._parseBool(d.reboot_required, false);
                 root.kernelRebootReason = String(d.reboot_reason || "");
                 root.fallbackPresent = root._parseBool(d.fallback_present, false);
@@ -312,16 +327,19 @@ ColumnLayout {
                 }
                 const d = env.data || {};
                 const planEspKb = Number(d.esp_free_kb);
+                const rawFreeMib = d.esp_free_mib !== undefined && d.esp_free_mib !== null ? String(d.esp_free_mib).trim() : "";
+                const rawReqMib = d.esp_required_mib !== undefined && d.esp_required_mib !== null ? String(d.esp_required_mib).trim() : "";
                 root.activePlan = {
                     "action": String(d.operation || d.action || root.planAction),
                     "kernelId": String(d.kernel || d.kernel_id || root.planKernelId),
                     "packages": root._parseArray(d.packages),
-                    "headers": String(d.headers || d.command_line || ""),
+                    "headers": String(d.headers || ""),
+                    "commandLine": String(d.command_line || ""),
                     "repoLevel": String(d.repo_level !== undefined ? d.repo_level : (d.repository_level !== undefined ? d.repository_level : "")),
                     "nvidiaCoherence": String(d.nvidia_coherence || d.nvidia_status || d.nvidia_module || ""),
                     "nvidiaWarning": String(d.nvidia_warning || ""),
-                    "espFreeMiB": String(d.esp_free_mib || (!isNaN(planEspKb) && planEspKb > 0 ? Math.round(planEspKb / 1024) : "")),
-                    "espRequiredMiB": String(d.esp_required_mib || ""),
+                    "espFreeMiB": rawFreeMib !== "" ? rawFreeMib : (d.esp_free_kb !== undefined && !isNaN(planEspKb) && planEspKb >= 0 ? String(Math.round(planEspKb / 1024)) : ""),
+                    "espRequiredMiB": rawReqMib,
                     "espWarning": String(d.esp_warning || ""),
                     "rebootRequired": root._parseBool(d.reboot_required, root.planAction !== "remove"),
                     "safe": root._parseBool(d.safe, true),
@@ -436,13 +454,15 @@ ColumnLayout {
             delegate: SettingRow {
                 required property var modelData
 
+                readonly property bool isNextBoot: modelData.nextBoot || (modelData.installed && root._matchesDefaultBootKernel(modelData.id, root.defaultBootKernel))
+
                 label: {
                     const tags = [];
                     if (modelData.running)
                         tags.push(qsTr("Running"));
                     else if (modelData.installed)
                         tags.push(qsTr("Installed"));
-                    if (modelData.nextBoot)
+                    if (isNextBoot)
                         tags.push(qsTr("Next boot"));
                     if (modelData.eacSigned)
                         tags.push(qsTr("EAC signed"));
@@ -533,12 +553,18 @@ ColumnLayout {
                 const lines = [];
                 if (p.headers !== "")
                     lines.push(qsTr("Headers: %1").arg(p.headers));
+                if (p.commandLine !== "")
+                    lines.push(qsTr("Command: %1").arg(p.commandLine));
                 if (p.nvidiaCoherence !== "")
                     lines.push(qsTr("NVIDIA coherence: %1").arg(p.nvidiaCoherence));
                 if (p.nvidiaWarning !== "")
                     lines.push(qsTr("NVIDIA warning: %1").arg(p.nvidiaWarning));
-                if (p.espFreeMiB !== "" || p.espRequiredMiB !== "")
-                    lines.push(qsTr("ESP space: %1 MiB free / %2 MiB required").arg(p.espFreeMiB || "?").arg(p.espRequiredMiB || "?"));
+                if (p.espFreeMiB !== "" && p.espRequiredMiB !== "")
+                    lines.push(qsTr("ESP space: %1 MiB free / %2 MiB required").arg(p.espFreeMiB).arg(p.espRequiredMiB));
+                else if (p.espFreeMiB !== "")
+                    lines.push(qsTr("ESP free: %1 MiB").arg(p.espFreeMiB));
+                else if (p.espRequiredMiB !== "")
+                    lines.push(qsTr("ESP required: %1 MiB").arg(p.espRequiredMiB));
                 if (p.espWarning !== "")
                     lines.push(qsTr("ESP warning: %1").arg(p.espWarning));
                 if (p.warnings.length > 0)

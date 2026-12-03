@@ -46,6 +46,21 @@ def test_kernel_manager_ui_contract():
     for forbidden in ("systemctl reboot", "pacman ", "pkexec "):
         assert forbidden not in km, forbidden
 
+    # Gate 2B/2C contract regressions:
+    # - Never fall back d.headers || d.command_line under Headers:
+    assert "d.headers || d.command_line" not in km
+    assert 'String(d.headers || "")' in km
+    assert "d.esp_free_mib" in km
+    assert "d.esp_required_mib" in km
+    # - Map default_boot_kernel (never catalogue raw.is_default) to Next boot:
+    assert "raw.is_default" not in km
+    assert "d.default_boot_kernel" in km
+    assert "_matchesDefaultBootKernel" in km
+    # - UpdatesPane honors session.requestedSection === "kernel-manager":
+    assert 'section !== "kernel-manager"' in updates
+    assert "session.requestedSection" in updates
+    assert "revealSection" in updates
+
 
 def test_seven_performance_profiles_and_scx_contract():
     perf = _read("modules/controlcenter/power/PerformanceProfilePanel.qml")
@@ -82,6 +97,17 @@ def test_seven_performance_profiles_and_scx_contract():
     assert "Applies at runtime" in perf
     assert "Reboot required for EAC kernel" in perf
 
+    # Gate 2B/2C contract regressions:
+    # - Native EEVDF ("eevdf (native)" / "eevdf" / "") detected cleanly for Disable button & Undo:
+    assert "_isNativeEevdf" in perf
+    assert '"eevdf (native)"' in perf
+    assert "!root._isNativeEevdf(root.activeScheduler)" in perf
+    assert "!root._isNativeEevdf(prev)" in perf
+    # - mutProc preserves reboot_required / reboot_actions / systemd_slice before refresh:
+    mut_block = perf.split("id: mutProc", 1)[1].split("ChannelPanel {", 1)[0]
+    for key in ("d.reboot_required", "d.reboot_actions", "d.systemd_slice"):
+        assert key in mut_block, f"mutProc must read {key} before refreshing"
+
 
 def test_gaming_epic_and_fortnite_contract():
     gaming = _read("modules/controlcenter/gaming/GamingPane.qml")
@@ -94,6 +120,13 @@ def test_gaming_epic_and_fortnite_contract():
     assert 'AppsStore.open("fortnite")' in gaming
     assert "never guarantees upstream Epic/EAC server-side acceptance" in gaming
     assert "never overrides Epic's supported Proton runtime" in gaming
+
+    # Gate 2B/2C GamingPane disclosure & EAC copy alignment:
+    essentials, advanced = gaming.split("AdvancedDisclosure {", 1)
+    assert "systemd-boot-cachyos-signed" not in essentials
+    assert "systemd-boot-cachyos-signed" in advanced
+    assert "linux-cachyos-eac" in advanced
+    assert "Kernel-level anti-cheat is unsupported" not in gaming
 
     assert "launcherManaged" in detail
     assert "requiresLauncher" in detail

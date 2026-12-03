@@ -27,6 +27,7 @@ ColumnLayout {
     property string rebootReason: ""
     property string activeSlice: ""
     property string powerProfile: ""
+    property string _rebootStateProfile: ""
 
     readonly property var fallbackProfiles: [
         { "id": "balanced", "title": qsTr("Balanced"), "scxScheduler": "", "powerProfile": "balanced", "systemdSlice": "user.slice", "requiresRebootForEac": false },
@@ -75,6 +76,31 @@ ColumnLayout {
         return fallback;
     }
 
+    function _isNativeEevdf(sched: string): bool {
+        const s = String(sched || "").trim().toLowerCase();
+        return s === "" || s === "eevdf" || s === "eevdf (native)";
+    }
+
+    function _extractScheduler(d: var): string {
+        if (!d || typeof d !== "object")
+            return "";
+        const scx = String(d.active_scx_scheduler || "").trim();
+        if (scx !== "")
+            return scx;
+        const eff = String(d.effective_scheduler || d.active || d.scheduler || d.scx_scheduler || "").trim();
+        if (eff === "eevdf" || eff === "eevdf (native)")
+            return "eevdf (native)";
+        return eff;
+    }
+
+    function _findProfile(profileId: string): var {
+        for (let i = 0; i < root.profiles.length; i++) {
+            if (root.profiles[i].id === profileId)
+                return root.profiles[i];
+        }
+        return null;
+    }
+
     function refresh(): void {
         if (statusProc.running || listProc.running || schedStatusProc.running || schedListProc.running)
             return;
@@ -106,25 +132,25 @@ ColumnLayout {
         root.busy = true;
         root.actionError = "";
         mutProc.pendingLabel = qsTr("Scheduler %1").arg(schedId);
-        mutProc.undoPrevArgv = prev !== "" && prev !== "eevdf"
+        mutProc.undoPrevArgv = !root._isNativeEevdf(prev)
             ? ["horneroctl", "--json", "perf", "scheduler", "set", prev, "--yes"]
             : ["horneroctl", "--json", "perf", "scheduler", "disable", "--yes"];
-        mutProc.undoSummary = prev !== "" ? qsTr("Undo returns to %1.").arg(prev) : qsTr("Undo restores native EEVDF scheduler.");
+        mutProc.undoSummary = !root._isNativeEevdf(prev) ? qsTr("Undo returns to %1.").arg(prev) : qsTr("Undo restores native EEVDF scheduler.");
         mutProc.command = ["horneroctl", "--json", "perf", "scheduler", "set", schedId, "--yes"];
         mutProc.running = true;
     }
 
     function disableScheduler(): void {
-        if (root.busy)
+        if (root.busy || root._isNativeEevdf(root.activeScheduler))
             return;
         const prev = root.activeScheduler;
         root.busy = true;
         root.actionError = "";
         mutProc.pendingLabel = qsTr("Native EEVDF scheduler");
-        mutProc.undoPrevArgv = prev !== "" && prev !== "eevdf"
+        mutProc.undoPrevArgv = !root._isNativeEevdf(prev)
             ? ["horneroctl", "--json", "perf", "scheduler", "set", prev, "--yes"]
             : [];
-        mutProc.undoSummary = prev !== "" ? qsTr("Undo restores %1.").arg(prev) : "";
+        mutProc.undoSummary = !root._isNativeEevdf(prev) ? qsTr("Undo restores %1.").arg(prev) : "";
         mutProc.command = ["horneroctl", "--json", "perf", "scheduler", "disable", "--yes"];
         mutProc.running = true;
     }
@@ -162,12 +188,32 @@ ColumnLayout {
                 }
                 const d = env.data || {};
                 root.currentProfile = String(d.active_profile || d.profile || d.current || "");
-                root.activeScheduler = String(d.active_scx_scheduler || d.effective_scheduler || d.scheduler || d.scx_scheduler || "");
+                root.activeScheduler = root._extractScheduler(d);
                 root.schedExtSupported = root._parseBool(d.sched_ext_supported, true);
-                root.rebootRequired = root._parseBool(d.reboot_required, false);
-                root.rebootReason = String(d.reboot_reason || "");
-                root.activeSlice = String(d.systemd_slice || d.slice || "");
                 root.powerProfile = String(d.power_profile || "");
+                if (d.systemd_slice !== undefined || d.slice !== undefined) {
+                    root.activeSlice = String(d.systemd_slice || d.slice || "");
+                } else if (root._rebootStateProfile !== root.currentProfile || root.activeSlice === "") {
+                    const matchedSliceProfile = root._findProfile(root.currentProfile);
+                    root.activeSlice = matchedSliceProfile ? String(matchedSliceProfile.systemdSlice || "") : "";
+                }
+                if (d.reboot_required !== undefined) {
+                    root.rebootRequired = root._parseBool(d.reboot_required, false);
+                    root.rebootReason = String(d.reboot_reason || d.reboot_actions || "");
+                } else if (root._rebootStateProfile !== root.currentProfile) {
+                    root._rebootStateProfile = "";
+                    const matched = root._findProfile(root.currentProfile);
+                    const pkgbase = String(d.running_pkgbase || "");
+                    const eacNeedsReboot = matched !== null && matched.requiresRebootForEac === true && pkgbase !== "" && pkgbase !== "linux-cachyos-eac";
+                    const scxNeedsReboot = matched !== null && matched.scxScheduler !== "" && !root.schedExtSupported;
+                    root.rebootRequired = eacNeedsReboot || scxNeedsReboot;
+                    if (eacNeedsReboot)
+                        root.rebootReason = qsTr("Competitive gaming EAC readiness requires booting linux-cachyos-eac.");
+                    else if (scxNeedsReboot)
+                        root.rebootReason = qsTr("Running kernel lacks sched_ext; boot a sched-ext kernel to activate %1.").arg(matched.scxScheduler);
+                    else
+                        root.rebootReason = "";
+                }
             }
         }
         onExited: (exitCode, exitStatus) => {
@@ -203,8 +249,14 @@ ColumnLayout {
                         });
                     }
                 }
-                if (parsed.length > 0)
+                if (parsed.length > 0) {
                     root.profiles = parsed;
+                    if (root.activeSlice === "" && root.currentProfile !== "") {
+                        const matched = root._findProfile(root.currentProfile);
+                        if (matched)
+                            root.activeSlice = String(matched.systemdSlice || "");
+                    }
+                }
             }
         }
     }
@@ -219,8 +271,9 @@ ColumnLayout {
                 if (!env || env.ok !== true || !env.data)
                     return;
                 const d = env.data;
-                if (d.active_scx_scheduler || d.effective_scheduler || d.active || d.scheduler)
-                    root.activeScheduler = String(d.active_scx_scheduler || d.effective_scheduler || d.active || d.scheduler);
+                const extracted = root._extractScheduler(d);
+                if (extracted !== "")
+                    root.activeScheduler = extracted;
                 if (d.sched_ext_supported !== undefined)
                     root.schedExtSupported = root._parseBool(d.sched_ext_supported, root.schedExtSupported);
                 const avail = root._parseArray(d.available !== undefined ? d.available : d.schedulers);
@@ -264,6 +317,28 @@ ColumnLayout {
                         Undo.report("workstation-perf-profile", qsTr("%1 was not applied").arg(mutProc.pendingLabel), errMsg);
                     root.refresh();
                     return;
+                }
+                const d = env.data || {};
+                if (d.profile !== undefined)
+                    root.currentProfile = String(d.profile || "");
+                if (d.power_profile !== undefined)
+                    root.powerProfile = String(d.power_profile || "");
+                if (d.systemd_slice !== undefined || d.slice !== undefined)
+                    root.activeSlice = String(d.systemd_slice || d.slice || "");
+                if (d.reboot_required !== undefined) {
+                    root.rebootRequired = root._parseBool(d.reboot_required, false);
+                    root.rebootReason = String(d.reboot_reason || d.reboot_actions || "");
+                    root._rebootStateProfile = String(d.profile || root.currentProfile);
+                }
+                if (d.scx_scheduler !== undefined) {
+                    const scx = String(d.scx_scheduler || "").trim();
+                    root.activeScheduler = scx !== "" ? scx : "eevdf (native)";
+                } else if (d.scheduler !== undefined) {
+                    const scx = String(d.scheduler || "").trim();
+                    root.activeScheduler = root._isNativeEevdf(scx) ? "eevdf (native)" : scx;
+                } else if (d.fallback !== undefined) {
+                    const fb = String(d.fallback || "").trim();
+                    root.activeScheduler = root._isNativeEevdf(fb) ? "eevdf (native)" : fb;
                 }
                 if (mutProc.undoPrevArgv.length > 0)
                     Undo.offerCommand("workstation-perf-profile", mutProc.pendingLabel, mutProc.undoPrevArgv, mutProc.undoSummary);
@@ -368,7 +443,7 @@ ColumnLayout {
             TextButton {
                 text: qsTr("Disable SCX (EEVDF)")
                 type: TextButton.Text
-                enabled: !root.busy && root.backendError === "" && root.activeScheduler !== "" && root.activeScheduler !== "eevdf"
+                enabled: !root.busy && root.backendError === "" && !root._isNativeEevdf(root.activeScheduler)
                 onClicked: root.disableScheduler()
             }
         }

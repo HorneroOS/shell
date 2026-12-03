@@ -10831,8 +10831,12 @@ Snapshot del plugin: %3</translation>
         <translation>Juegos competitivos y EAC Linux v2</translation>
     </message>
     <message>
-        <source>Upstream CachyOS EAC Linux v2 artifacts (linux-cachyos-eac, systemd-boot-cachyos-signed) preserve upstream signatures without sbctl re-signing. Inspect or plan kernel changes in Kernel Manager without automatic reboots.</source>
-        <translation>Los artefactos oficiales de CachyOS EAC Linux v2 (linux-cachyos-eac, systemd-boot-cachyos-signed) preservan las firmas originales sin re-firmado con sbctl. Inspeccioná o planificá cambios de kernel en el Gestor de Kernels sin reinicios automáticos.</translation>
+        <source>Competitive anti-cheat support uses the signed CachyOS EAC Linux v2 kernel and boot loader images, keeping upstream signatures intact without re-signing. Inspect or plan kernel changes in Kernel Manager without automatic reboots.</source>
+        <translation>El soporte competitivo de anti-cheat usa el kernel y las imágenes del gestor de arranque firmadas de CachyOS EAC Linux v2, manteniendo intactas las firmas originales sin re-firmar. Inspeccioná o planificá cambios de kernel en el Gestor de Kernels sin reinicios automáticos.</translation>
+    </message>
+    <message>
+        <source>The experimental Gamescope session is chosen at the greeter (login screen), not launched from here. It fails closed when gamescope or Steam is missing; check the doctor above for both. For competitive anti-cheat, EAC Linux v2 requires upstream CachyOS signed artifacts (linux-cachyos-eac, systemd-boot-cachyos-signed) without sbctl re-signing, Secure Boot, and TPM 2.0; EAC/BattlEye still depend on publisher Proton enablement and upstream Epic server-side acceptance.</source>
+        <translation>La sesión experimental de Gamescope se elige en el greeter (pantalla de inicio de sesión), no se lanza desde acá. Si falta gamescope o Steam, no arranca; revisá ambos en el doctor de arriba. Para anti-cheat competitivo, EAC Linux v2 requiere los artefactos oficiales firmados de CachyOS (linux-cachyos-eac, systemd-boot-cachyos-signed) sin re-firmado con sbctl, Arranque Seguro y TPM 2.0; EAC y BattlEye siguen dependiendo de la habilitación de Proton por parte del publisher y de la aceptación del lado del servidor de Epic.</translation>
     </message>
     <message>
         <source>Open Kernel Manager</source>
@@ -10881,10 +10885,6 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Gaming session</source>
         <translation>Sesión de Gaming</translation>
-    </message>
-    <message>
-        <source>The experimental Gamescope session is chosen at the greeter (login screen), not launched from here. It fails closed when gamescope or Steam is missing; check the doctor above for both. Kernel-level anti-cheat is unsupported; EAC/BattlEye depend on publisher Proton enablement.</source>
-        <translation>La sesión experimental de Gamescope se elige en el greeter (pantalla de inicio de sesión), no se lanza desde acá. Si falta gamescope o Steam, no arranca; revisá ambos en el doctor de arriba. El anti-cheat a nivel de kernel no tiene soporte; EAC/BattlEye dependen de que el publisher los habilite en Proton.</translation>
     </message>
 </context>
 <context>
@@ -11901,6 +11901,10 @@ Snapshot del plugin: %3</translation>
         <translation>Headers: %1</translation>
     </message>
     <message>
+        <source>Command: %1</source>
+        <translation>Comando: %1</translation>
+    </message>
+    <message>
         <source>NVIDIA coherence: %1</source>
         <translation>Coherencia NVIDIA: %1</translation>
     </message>
@@ -11911,6 +11915,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>ESP space: %1 MiB free / %2 MiB required</source>
         <translation>Espacio ESP: %1 MiB libres / %2 MiB requeridos</translation>
+    </message>
+    <message>
+        <source>ESP required: %1 MiB</source>
+        <translation>ESP requerido: %1 MiB</translation>
     </message>
     <message>
         <source>ESP warning: %1</source>
@@ -15159,6 +15167,14 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Workstation performance profiles unavailable.</source>
         <translation>Los perfiles de rendimiento de la estación de trabajo no están disponibles.</translation>
+    </message>
+    <message>
+        <source>Competitive gaming EAC readiness requires booting linux-cachyos-eac.</source>
+        <translation>La preparación para juegos competitivos con EAC requiere arrancar con linux-cachyos-eac.</translation>
+    </message>
+    <message>
+        <source>Running kernel lacks sched_ext; boot a sched-ext kernel to activate %1.</source>
+        <translation>El kernel en ejecución no tiene sched_ext; arrancá con un kernel con sched-ext para activar %1.</translation>
     </message>
     <message>
         <source>Performance profile status unavailable (update horneroctl for 7-profile controls).</source>

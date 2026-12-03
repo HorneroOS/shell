@@ -222,7 +222,7 @@ DeviceDetails {
                 property: "scale"
                 from: Choreography.spatial ? 0.7 : 1
                 to: 1
-                duration: Choreography.spatial ? Choreography.settleFast : Choreography.fade
+                duration: Choreography.spatial ? Choreography.settleFast : 0
                 easing.bezierCurve: Choreography.spatial ? Choreography.curves.settleFast : Choreography.curves.standard
             }
         }
@@ -237,7 +237,7 @@ DeviceDetails {
                 property: "scale"
                 from: 1
                 to: Choreography.spatial ? 0.7 : 1
-                duration: Choreography.spatial ? Choreography.settleFast : Choreography.fade
+                duration: Choreography.spatial ? Choreography.settleFast : 0
                 easing.bezierCurve: Choreography.spatial ? Choreography.curves.settleFast : Choreography.curves.standard
             }
         }

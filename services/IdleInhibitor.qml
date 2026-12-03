@@ -12,6 +12,14 @@ Singleton {
     property alias enabled: props.enabled
     readonly property alias enabledSince: props.enabledSince
 
+    function setKeepAwake(value: bool, persistConfig: bool): void {
+        props.enabled = value;
+        if (persistConfig && Config.general.idle.keepAwake !== value) {
+            Config.general.idle.keepAwake = value;
+            Config.save();
+        }
+    }
+
     onEnabledChanged: {
         if (enabled)
             props.enabledSince = new Date();
@@ -20,6 +28,14 @@ Singleton {
     Component.onCompleted: {
         if (props.enabled && isNaN(props.enabledSince.getTime()))
             props.enabledSince = new Date();
+    }
+
+    Connections {
+        target: Config.general.idle
+
+        function onKeepAwakeChanged(): void {
+            props.enabled = Config.general.idle.keepAwake;
+        }
     }
 
     PersistentProperties {
@@ -34,8 +50,12 @@ Singleton {
     IdleInhibitor {
         enabled: props.enabled
         window: PanelWindow {
-            implicitWidth: 0
-            implicitHeight: 0
+            visible: props.enabled
+            implicitWidth: 1
+            implicitHeight: 1
+            exclusionMode: ExclusionMode.Ignore
+            aboveWindows: false
+            focusable: false
             color: "transparent"
             mask: Region {}
         }

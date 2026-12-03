@@ -57,6 +57,7 @@ Item {
     // click runs. Any other click path resets.
     property string armedAction: ""
     property string snapshotIdField: ""
+    property string _pendingRevealSection: ""
 
     function envelope(text: string): var {
         try {
@@ -94,7 +95,42 @@ Item {
         mutProc.running = true;
     }
 
-    Component.onCompleted: root.refresh()
+    function revealSection(section: string): void {
+        if (section !== "kernel-manager")
+            return;
+        root._pendingRevealSection = section;
+        Qt.callLater(() => {
+            if (root._pendingRevealSection !== "kernel-manager")
+                return;
+            if (flick.height <= 0 || kernelManagerSection.y <= 0)
+                return;
+            const maxY = Math.max(0, flick.contentHeight - flick.height);
+            flick.contentY = Math.min(maxY, Math.max(0, kernelManagerSection.y - Appearance.padding.normal));
+            root._pendingRevealSection = "";
+            if (root.session.requestedSection === section)
+                root.session.requestedSection = "";
+        });
+    }
+
+    Connections {
+        target: root.session
+
+        function onRequestedSectionChanged(): void {
+            if (root.session.active === "updates" && root.session.requestedSection)
+                root.revealSection(root.session.requestedSection);
+        }
+
+        function onActiveChanged(): void {
+            if (root.session.active === "updates" && root.session.requestedSection)
+                root.revealSection(root.session.requestedSection);
+        }
+    }
+
+    Component.onCompleted: {
+        root.refresh();
+        if (root.session.active === "updates" && root.session.requestedSection)
+            root.revealSection(root.session.requestedSection);
+    }
 
     Process {
         id: updatesProc
@@ -209,6 +245,10 @@ Item {
             anchors.rightMargin: Appearance.padding.large
             flickableDirection: Flickable.VerticalFlick
             contentHeight: content.implicitHeight
+            onHeightChanged: if (root._pendingRevealSection !== "")
+                root.revealSection(root._pendingRevealSection)
+            onContentHeightChanged: if (root._pendingRevealSection !== "")
+                root.revealSection(root._pendingRevealSection)
 
             StyledScrollBar.vertical: StyledScrollBar {
                 flickable: flick
@@ -295,6 +335,15 @@ Item {
                             labelMono: true
                         }
                     }
+                }
+
+                KernelManagerSection {
+                    id: kernelManagerSection
+
+                    Layout.fillWidth: true
+                    session: root.session
+                    onYChanged: if (root._pendingRevealSection === "kernel-manager")
+                        root.revealSection("kernel-manager")
                 }
 
                 ChannelPanel {

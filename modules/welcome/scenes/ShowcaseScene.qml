@@ -234,7 +234,7 @@ Item {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: qsTr("Gaming mode pauses background shell glow and holds popups during fullscreen play. Check Gamescope and MangoHud readiness honestly before launching.")
+                        text: qsTr("Gaming mode pauses background shell glow and holds popups during fullscreen play. Check Gamescope, MangoHud, and EAC Linux v2 readiness honestly before launching, or browse launchers in Hornero Apps.")
                         font.pointSize: Appearance.font.size.smaller
                         color: Signal.palette.inkMuted
                         wrapMode: Text.WordWrap
@@ -249,11 +249,23 @@ Item {
 
                     Item { Layout.fillHeight: true }
 
-                    TextButton {
+                    RowLayout {
                         Layout.fillWidth: true
-                        type: TextButton.Tonal
-                        text: qsTr("Gaming Readiness")
-                        onClicked: Actions.openControlCenter("gaming", false)
+                        spacing: Appearance.spacing.small
+
+                        TextButton {
+                            Layout.fillWidth: true
+                            type: TextButton.Tonal
+                            text: qsTr("Gaming Readiness")
+                            onClicked: Actions.openControlCenter("gaming", false)
+                        }
+
+                        TextButton {
+                            Layout.fillWidth: true
+                            type: TextButton.Text
+                            text: qsTr("Browse Gaming Apps")
+                            onClicked: Actions.openApps("collections")
+                        }
                     }
                 }
             }

@@ -393,7 +393,8 @@ function makeOccurrence(ev, startMs, endMs, occIndex) {
         recurring: !!ev.rrule,
         reminderOffsetMs: ev.reminderOffsetMs,
         reminderAtMs: reminderMs,
-        status: ev.status
+        status: ev.status,
+        editable: ev.calendarId === "local"
     };
 }
 
@@ -656,7 +657,11 @@ function formatDateOnlyIcs(ms) {
     return String(d.getFullYear()) + pad2(d.getMonth() + 1) + pad2(d.getDate());
 }
 
-function appendLocalEvent(existingIcs, spec) {
+function isLocalEvent(event) {
+    return !!(event && event.calendarId === "local" && String(event.uid || "").trim().length > 0);
+}
+
+function _buildLocalVeventBlock(spec, uidOverride) {
     var title = String((spec && spec.title) || "").trim();
     if (!title)
         return null;
@@ -668,7 +673,9 @@ function appendLocalEvent(existingIcs, spec) {
     if (isNaN(endMs) || endMs <= startMs)
         endMs = allDay ? (startMs + 86400000) : (startMs + 3600000);
 
-    var uid = String((spec && spec.uid) || ("hornero-evt-" + startMs + "-" + Math.floor(Math.random() * 100000)));
+    var uid = String(uidOverride || (spec && spec.uid) || ("hornero-evt-" + startMs + "-" + Math.floor(Math.random() * 100000))).trim();
+    if (!uid)
+        return null;
     var lines = [
         "BEGIN:VEVENT",
         "UID:" + uid,
@@ -689,6 +696,13 @@ function appendLocalEvent(existingIcs, spec) {
         lines.push("END:VALARM");
     }
     lines.push("END:VEVENT");
+    return lines;
+}
+
+function appendLocalEvent(existingIcs, spec) {
+    var lines = _buildLocalVeventBlock(spec, "");
+    if (!lines)
+        return null;
     var block = lines.join("\r\n");
 
     var base = typeof existingIcs === "string" ? existingIcs.trim() : "";
@@ -705,4 +719,79 @@ function appendLocalEvent(existingIcs, spec) {
     }
     var idx = base.lastIndexOf("END:VCALENDAR");
     return base.slice(0, idx).replace(/\s+$/, "") + "\r\n" + block + "\r\nEND:VCALENDAR\r\n";
+}
+
+function _rewriteLocalEvent(existingIcs, uid, replacementLines) {
+    var cleanUid = String(uid || "").trim();
+    if (!cleanUid || typeof existingIcs !== "string" || !existingIcs.trim())
+        return null;
+    var lines = unfoldLines(existingIcs);
+    var out = [];
+    var inEvent = false;
+    var inAlarm = false;
+    var block = [];
+    var blockUid = "";
+    var matched = false;
+
+    for (var i = 0; i < lines.length; i++) {
+        var raw = lines[i];
+        var trimmed = raw.trim();
+        var upper = trimmed.toUpperCase();
+
+        if (upper === "BEGIN:VEVENT") {
+            inEvent = true;
+            inAlarm = false;
+            block = [raw];
+            blockUid = "";
+            continue;
+        }
+        if (inEvent) {
+            block.push(raw);
+            if (upper === "BEGIN:VALARM") {
+                inAlarm = true;
+            } else if (upper === "END:VALARM") {
+                inAlarm = false;
+            } else if (upper === "END:VEVENT") {
+                if (!matched && blockUid === cleanUid) {
+                    matched = true;
+                    if (replacementLines && replacementLines.length > 0) {
+                        for (var j = 0; j < replacementLines.length; j++)
+                            out.push(replacementLines[j]);
+                    }
+                } else {
+                    for (var k = 0; k < block.length; k++)
+                        out.push(block[k]);
+                }
+                inEvent = false;
+                inAlarm = false;
+                block = [];
+                blockUid = "";
+            } else if (!inAlarm && !blockUid) {
+                var prop = parsePropLine(trimmed);
+                if (prop && prop.name === "UID")
+                    blockUid = unescapeText(prop.value).trim();
+            }
+            continue;
+        }
+        if (trimmed.length > 0)
+            out.push(raw);
+    }
+
+    if (!matched)
+        return null;
+    return out.join("\r\n") + "\r\n";
+}
+
+function updateLocalEvent(existingIcs, uid, spec) {
+    var cleanUid = String(uid || "").trim();
+    if (!cleanUid)
+        return null;
+    var lines = _buildLocalVeventBlock(spec, cleanUid);
+    if (!lines)
+        return null;
+    return _rewriteLocalEvent(existingIcs, cleanUid, lines);
+}
+
+function deleteLocalEvent(existingIcs, uid) {
+    return _rewriteLocalEvent(existingIcs, uid, null);
 }

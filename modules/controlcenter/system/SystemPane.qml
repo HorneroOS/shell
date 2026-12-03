@@ -417,8 +417,16 @@ Item {
                             Layout.fillWidth: true
                             icon: "bolt"
                             label: qsTr("Performance profile")
-                            description: qsTr("CPU frequency and power mode")
-                            action: () => root.run(["auto-cpufreq-gtk"])
+                            description: qsTr("7 workstation profiles & sched-ext (SCX) scheduler")
+                            action: () => Actions.openControlCenter("power")
+                        }
+
+                        ActionTile {
+                            Layout.fillWidth: true
+                            icon: "cpu"
+                            label: qsTr("Kernel Manager")
+                            description: qsTr("Arch & CachyOS kernels, transaction plans & boot selection")
+                            action: () => Actions.openControlCenterSection("updates", "kernel-manager")
                         }
 
                         ActionTile {

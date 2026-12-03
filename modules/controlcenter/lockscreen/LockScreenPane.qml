@@ -166,6 +166,12 @@ Item {
                         spacing: Appearance.spacing.small
 
                         SwitchRow {
+                            label: qsTr("Keep awake (prevent lock, screen off, and sleep)")
+                            checked: IdleInhibitor.enabled
+                            onToggled: checked => IdleInhibitor.setKeepAwake(checked, true)
+                        }
+
+                        SwitchRow {
                             label: qsTr("Lock before sleep")
                             checked: Config.general.idle.lockBeforeSleep
                             onToggled: checked => {

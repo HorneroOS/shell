@@ -525,8 +525,12 @@ Singleton {
     Wayland.IdleInhibitor {
         enabled: root.idleInhibit
         window: PanelWindow {
-            implicitWidth: 0
-            implicitHeight: 0
+            visible: root.idleInhibit
+            implicitWidth: 1
+            implicitHeight: 1
+            exclusionMode: ExclusionMode.Ignore
+            aboveWindows: false
+            focusable: false
             color: "transparent"
             mask: Region {}
         }

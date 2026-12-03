@@ -618,3 +618,196 @@ ShellRoot {
     assert rep["latched"] is True, rep
     assert rep["closedImmediately"] is True, rep
     assert rep["latchCleared"] is True, rep
+
+
+def test_interactions_uses_hoverhandler_and_wrapper_avoids_startup_race():
+    inter = _read("modules/drawers/Interactions.qml")
+    assert "HoverHandler {" in inter
+    assert "id: pointerTracker" in inter
+    assert "PointerDevice.Mouse | PointerDevice.TouchPad" in inter
+    assert "root.containsMouse" not in inter
+    assert "root.mouseX" not in inter
+    assert "root.mouseY" not in inter
+    assert "onContainsMouseChanged" not in inter
+    assert "panel === panels.dashboard ? 720 : 0" in inter
+
+    wrapper = _read("modules/dashboard/Wrapper.qml")
+    assert "onContentHeightChanged" not in wrapper
+    assert "cachedContentWidth" in wrapper
+    assert "interval: Appearance.anim.durations.scan" not in wrapper
+    assert "active: (root.visibilities.dashboard && Config.dashboard.enabled) || root.visible" in wrapper
+
+    drawers = _read("modules/drawers/Drawers.qml")
+    assert "readonly property int dragMaskPadding: 0" in drawers
+
+    toasts = _read("modules/utilities/toasts/Toasts.qml")
+    assert "visible: height > 0" in toasts
+    assert "Math.max(0, h)" in toasts
+
+
+@requires_qs
+def test_dashboard_hover_cycles_and_empty_toasts_stability(tmp_path):
+    shell_qml = """import QtQuick
+import QtQuick.Window
+import Quickshell
+import qs.config
+import qs.services
+import qs.modules.drawers as Drawers
+import qs.modules.utilities.toasts as Toasts
+
+ShellRoot {
+    id: shell
+
+    property var report: ({
+        cyclesCompleted: 0,
+        prematureCloses: 0,
+        cachedWidths: [],
+        toastsEmptyHeight: -1,
+        toastsEmptyVisible: true,
+        closedCenterHit: false,
+        closedEdgeMiss: true
+    })
+    property int cycle: 0
+    property int phase: 0
+
+    PersistentProperties {
+        id: vis
+        property bool bar: false
+        property bool osd: false
+        property bool session: false
+        property bool launcher: false
+        property bool dashboard: false
+        property bool utilities: false
+        property bool sidebar: false
+        property bool layoutPicker: false
+        reloadableId: "hoverCyclesVis"
+    }
+
+    Window {
+        id: win
+        width: 1280
+        height: 800
+        visible: true
+
+        Item {
+            id: barMock
+            anchors.fill: parent
+            readonly property var specs: []
+            readonly property int marginLeft: 0
+            readonly property int marginRight: 0
+            readonly property int marginTop: 0
+            readonly property int marginBottom: 0
+            readonly property var visualRects: []
+            property bool isHovered: false
+            readonly property bool shouldBeVisible: false
+            readonly property Item primary: null
+            function containsVisualPoint(x, y) { return false; }
+            function checkPopout(x, y) {}
+            function closeTray() {}
+            function handleWheel(x, y, d) {}
+            function barAt(x, y) { return null; }
+            function openOn(edge) { return false; }
+            function filletOn(edge) { return 0; }
+            function filletRule(edge) { return 0; }
+        }
+
+        Drawers.Panels {
+            id: panels
+            screen: Quickshell.screens[0]
+            visibilities: vis
+            bar: barMock
+        }
+
+        Drawers.Interactions {
+            id: interactions
+            screen: Quickshell.screens[0]
+            popouts: panels.popouts
+            visibilities: vis
+            panels: panels
+            bar: barMock
+        }
+
+        Toasts.Toasts {
+            id: emptyToasts
+        }
+    }
+
+    Timer {
+        id: driver
+        interval: 180
+        running: true
+        onTriggered: {
+            if (shell.cycle === 0 && shell.phase === 0) {
+                Config.dashboard.enabled = true;
+                Config.dashboard.showOnHover = true;
+                shell.report.toastsEmptyHeight = emptyToasts.height;
+                shell.report.toastsEmptyVisible = emptyToasts.visible;
+                shell.report.closedCenterHit = interactions.inTopPanel(panels.dashboard, 640, 0);
+                shell.report.closedEdgeMiss = interactions.inTopPanel(panels.dashboard, 50, 0);
+                shell.phase = 1;
+            }
+            if (shell.phase === 1) {
+                // Hover in along top edge
+                interactions._updateHoverAt(640, 0);
+                shell.phase = 2;
+                driver.interval = 320;
+                driver.restart();
+            } else if (shell.phase === 2) {
+                // Verify dashboard opened and remained stable even past leave-timer interval (220ms)
+                if (!vis.dashboard)
+                    shell.report.prematureCloses++;
+                // Switch tab inside dashboard and keep pointer inside past the 500ms resize grace
+                const targetTab = (shell.cycle % 2 === 0) ? 2 : 0;
+                panels.dashboard.dashState.currentTab = targetTab;
+                panels.dashboard.dashState.currentTabKey = targetTab === 2 ? "performance" : "dash";
+                shell.phase = 3;
+                driver.interval = 560;
+                driver.restart();
+            } else if (shell.phase === 3) {
+                if (!vis.dashboard)
+                    shell.report.prematureCloses++;
+                // Pointer still inside panel after resize grace marks post-grace presence, then moves out
+                interactions._updateHoverAt(640, 100);
+                shell.report.cachedWidths.push(Math.round(panels.dashboard.cachedContentWidth));
+                // Hover out (well outside centered dashboard horizontally & vertically)
+                interactions._updateHoverAt(10, 780);
+                interactions.handlePointerLeave();
+                shell.phase = 4;
+                driver.interval = 850;
+                driver.restart();
+            } else if (shell.phase === 4) {
+                if (!vis.dashboard) {
+                    shell.report.cyclesCompleted++;
+                } else {
+                    shell.report.stuckDebug = {
+                        cycle: shell.cycle,
+                        h: panels.dashboard.height,
+                        shortcut: interactions.dashboardShortcutActive,
+                        latch: interactions.dashboardClickLatched,
+                        visited: interactions.dashboardPointerVisitedAfterGrace,
+                        inside: interactions.dashboardHoverInside,
+                        focus: interactions.isTextInputFocused(panels.dashboard)
+                    };
+                }
+                shell.cycle++;
+                if (shell.cycle < 5) {
+                    shell.phase = 1;
+                    driver.interval = 60;
+                    driver.restart();
+                } else {
+                    console.log("HOVER_CYCLES " + JSON.stringify(shell.report));
+                    Qt.quit();
+                }
+            }
+        }
+    }
+}
+"""
+    rep = _run_qs_probe(tmp_path / "cycles", shell_qml, "HOVER_CYCLES")
+    assert rep["toastsEmptyHeight"] == 0, rep
+    assert rep["toastsEmptyVisible"] is False, rep
+    assert rep["closedCenterHit"] is True, rep
+    assert rep["closedEdgeMiss"] is False, rep
+    assert rep["prematureCloses"] == 0, rep
+    assert rep["cyclesCompleted"] == 5, rep
+    assert all(w >= 720 for w in rep["cachedWidths"]), rep

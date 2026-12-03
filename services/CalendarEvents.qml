@@ -83,8 +83,11 @@ Singleton {
             root._loadCachedSubscriptionsOnly();
     }
 
-    function addLocalEvent(spec: var): bool {
-        const nextText = Model.appendLocalEvent(root._localRaw, spec);
+    function isLocalEvent(event: var): bool {
+        return Model.isLocalEvent(event);
+    }
+
+    function _applyLocalIcs(nextText: string): bool {
         if (!nextText)
             return false;
         root._localRaw = nextText;
@@ -102,6 +105,32 @@ Singleton {
         root._localEvents = parsed.events;
         root._rebuildMerged();
         return true;
+    }
+
+    function addLocalEvent(spec: var): bool {
+        return root._applyLocalIcs(Model.appendLocalEvent(root._localRaw, spec));
+    }
+
+    function updateLocalEvent(uid: string, spec: var): bool {
+        const cleanUid = String(uid || "").trim();
+        if (!cleanUid || !root._localEvents.some(e => e && e.uid === cleanUid))
+            return false;
+        return root._applyLocalIcs(Model.updateLocalEvent(root._localRaw, cleanUid, spec));
+    }
+
+    function editLocalEvent(uid: string, spec: var): bool {
+        return root.updateLocalEvent(uid, spec);
+    }
+
+    function deleteLocalEvent(uid: string): bool {
+        const cleanUid = String(uid || "").trim();
+        if (!cleanUid || !root._localEvents.some(e => e && e.uid === cleanUid))
+            return false;
+        return root._applyLocalIcs(Model.deleteLocalEvent(root._localRaw, cleanUid));
+    }
+
+    function removeLocalEvent(uid: string): bool {
+        return root.deleteLocalEvent(uid);
     }
 
     function setSubscriptionsEnabled(enabled: bool): void {

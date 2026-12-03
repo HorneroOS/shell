@@ -64,10 +64,10 @@ StyledRect {
     Accessible.onPressAction: root.selected(app.id)
 
     implicitHeight: Math.max(128, cardLayout.implicitHeight + Appearance.padding.normal * 2)
-    radius: Appearance.rounding.small
+    radius: VisualTokens.cardRadius
     color: cardInteractive.containsMouse ? Signal.palette.raised : Signal.palette.panel
-    border.width: 1
-    border.color: cardInteractive.activeFocus ? Signal.palette.focus : Signal.palette.rule
+    border.width: VisualTokens.borderWidth
+    border.color: cardInteractive.activeFocus ? Signal.palette.focus : VisualTokens.softBorderColor
 
     Behavior on color {
         CAnim {}

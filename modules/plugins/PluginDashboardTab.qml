@@ -30,6 +30,9 @@ Item {
     // panes choose theirs (968, Dash console ~1064).
     property int availableWidth: 0
     readonly property var live: Plugins.entryFor(root.tab.pluginId) ?? null
+    property bool _destroyed: false
+
+    Component.onDestruction: _destroyed = true
 
     implicitWidth: pluginLoader.item ? pluginLoader.item.implicitWidth : 968
     implicitHeight: {
@@ -68,6 +71,8 @@ Item {
         asynchronous: true
 
         onStatusChanged: {
+            if (root._destroyed)
+                return;
             if (status === Loader.Loading)
                 Plugins.markLoading(root.tab.pluginId);
             else if (status === Loader.Ready)

@@ -167,7 +167,7 @@ QtObject {
             readonly property string component: "lockscreen/LockScreenPane.qml"
             readonly property string category: "desktop"
             readonly property string description: qsTr("Lock screen privacy, fingerprint and idle locking")
-            readonly property list<string> keywords: ["lock", "fingerprint", "privacy", "idle", "sleep"]
+            readonly property list<string> keywords: ["lock", "fingerprint", "privacy", "idle", "sleep", "keep awake", "caffeine"]
         },
         QtObject {
             readonly property string id: "audio"
@@ -236,8 +236,8 @@ QtObject {
             readonly property string icon: "power"
             readonly property string component: "power/PowerPane.qml"
             readonly property string category: "devices"
-            readonly property string description: qsTr("Battery and power behavior")
-            readonly property list<string> keywords: ["battery", "sleep", "suspend", "shutdown"]
+            readonly property string description: qsTr("Performance profiles, sched-ext, battery, and power actions")
+            readonly property list<string> keywords: ["battery", "sleep", "suspend", "shutdown", "performance", "profiles", "sched-ext", "scx", "balanced", "competitive-gaming", "keep awake", "caffeine"]
         },
         QtObject {
             readonly property string id: "capture"
@@ -286,8 +286,8 @@ QtObject {
             readonly property string icon: "device-gamepad-2"
             readonly property string component: "gaming/GamingPane.qml"
             readonly property string category: "apps"
-            readonly property string description: qsTr("Gaming readiness, profiles, and gaming mode")
-            readonly property list<string> keywords: ["gaming", "games", "steam", "proton", "gamescope", "gamemode", "controllers"]
+            readonly property string description: qsTr("Gaming readiness, EAC Linux v2, performance profiles, and launchers")
+            readonly property list<string> keywords: ["gaming", "games", "steam", "proton", "gamescope", "gamemode", "controllers", "epic", "fortnite", "eac", "scx", "sched-ext"]
         },
         QtObject {
             readonly property string id: "terminal"
@@ -326,8 +326,8 @@ QtObject {
             readonly property string icon: "device-mobile-down"
             readonly property string component: "updates/UpdatesPane.qml"
             readonly property string category: "system"
-            readonly property string description: qsTr("Review available system updates")
-            readonly property list<string> keywords: ["upgrade", "packages", "maintenance", "dependencies", "snapshots", "backup"]
+            readonly property string description: qsTr("System updates, Kernel Manager, and config backups")
+            readonly property list<string> keywords: ["upgrade", "packages", "maintenance", "dependencies", "snapshots", "backup", "kernel", "cachyos", "eac", "linux-lts", "linux-zen"]
         },
         QtObject {
             readonly property string id: "session"
@@ -373,7 +373,11 @@ QtObject {
         QtObject { readonly property string id: "compositor-layout"; readonly property string title: qsTr("Compositor layout & animations"); readonly property string pane: "displays"; readonly property string section: "compositor-layout"; readonly property string icon: "keyframes"; readonly property string keywords: "hyprland layout scrolling dwindle master animation profile" },
         QtObject { readonly property string id: "input-restore"; readonly property string title: qsTr("Restore input defaults"); readonly property string pane: "input"; readonly property string section: ""; readonly property string icon: "reload"; readonly property string keywords: "restore defaults keyboard pointer cursor reset" },
         QtObject { readonly property string id: "diagnostics"; readonly property string title: qsTr("Diagnostics"); readonly property string pane: "system"; readonly property string section: "diagnostics"; readonly property string icon: "stethoscope"; readonly property string keywords: "doctor diagnostics logs config validate health" },
-        QtObject { readonly property string id: "dependencies-recovery"; readonly property string title: qsTr("Dependencies & recovery"); readonly property string pane: "updates"; readonly property string section: "dependencies-recovery"; readonly property string icon: "tools"; readonly property string keywords: "dependencies snapshots restore backup schedule deps" }
+        QtObject { readonly property string id: "dependencies-recovery"; readonly property string title: qsTr("Dependencies & recovery"); readonly property string pane: "updates"; readonly property string section: "dependencies-recovery"; readonly property string icon: "tools"; readonly property string keywords: "dependencies snapshots restore backup schedule deps" },
+        QtObject { readonly property string id: "kernel-manager"; readonly property string title: qsTr("Kernel Manager"); readonly property string pane: "updates"; readonly property string section: "kernel-manager"; readonly property string icon: "cpu"; readonly property string keywords: "kernel cachyos eac linux linux-lts linux-zen nvidia dkms esp boot" },
+        QtObject { readonly property string id: "workstation-performance"; readonly property string title: qsTr("Workstation performance profiles & sched-ext"); readonly property string pane: "power"; readonly property string section: "performance-profiles"; readonly property string icon: "bolt"; readonly property string keywords: "performance balanced development studio gaming competitive-gaming battery scx sched-ext eevdf" },
+        QtObject { readonly property string id: "gaming-readiness"; readonly property string title: qsTr("Gaming readiness & EAC Linux v2"); readonly property string pane: "gaming"; readonly property string section: ""; readonly property string icon: "device-gamepad-2"; readonly property string keywords: "gaming doctor eac epic fortnite steam secure boot tpm2" },
+        QtObject { readonly property string id: "keep-awake"; readonly property string title: qsTr("Keep awake & idle sleep inhibition"); readonly property string pane: "power"; readonly property string section: ""; readonly property string icon: "coffee"; readonly property string keywords: "keep awake caffeine prevent sleep idle lock dpms suspend inhibit" }
     ]
 
     readonly property int count: panes.length

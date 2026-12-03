@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components
+import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell
@@ -62,17 +63,17 @@ Item {
             border.color: modelData.source === "user" ? Signal.palette.cue : Signal.palette.ruleStrong
 
             Behavior on x {
-                enabled: !Appearance.anim.reduced
-                NumberAnimation {
-                    duration: Appearance.anim.durations.short
-                    easing.type: Easing.OutCubic
+                enabled: Choreography.animated && !Choreography.reducedMotion
+                MotionAnim {
+                    kind: "enter"
+                    speed: "brief"
                 }
             }
             Behavior on y {
-                enabled: !Appearance.anim.reduced
-                NumberAnimation {
-                    duration: Appearance.anim.durations.short
-                    easing.type: Easing.OutCubic
+                enabled: Choreography.animated && !Choreography.reducedMotion
+                MotionAnim {
+                    kind: "enter"
+                    speed: "brief"
                 }
             }
 

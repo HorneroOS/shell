@@ -43,6 +43,8 @@ CustomMouseArea {
     property bool sidebarPointerVisitedAfterGrace: false
     property bool _sidebarRevealHovered: false
     property bool _sidebarOpeningByHover: false
+    property bool _dashboardOpeningByHover: false
+    property bool _utilitiesOpeningByHover: false
     property bool popoutsHoverInside: false
     property bool popoutsClickLatched: false
     property bool popoutsPointerVisitedAfterGrace: false
@@ -59,6 +61,43 @@ CustomMouseArea {
     property real _osdLastW: 0
     property real _osdLastH: 0
 
+    // Passive pointer tracker independent of child MouseArea hover grabs.
+    // Child MouseAreas inside Dashboard/Utilities/Sidebar/Popouts must never
+    // steal hover from Interactions and trigger false pointer-leave oscillation.
+    readonly property bool _pointerHovered: pointerTracker.hovered
+    readonly property real _pointerX: pointerTracker.point.position.x
+    readonly property real _pointerY: pointerTracker.point.position.y
+    property bool _hasLastHoverPos: false
+    property real _lastHoverX: -1
+    property real _lastHoverY: -1
+
+    HoverHandler {
+        id: pointerTracker
+
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onHoveredChanged: {
+            if (hovered) {
+                root._hasLastHoverPos = true;
+                root._lastHoverX = point.position.x;
+                root._lastHoverY = point.position.y;
+                root._updateHoverAt(point.position.x, point.position.y);
+            } else {
+                root._hasLastHoverPos = false;
+                root.handlePointerLeave();
+            }
+        }
+        onPointChanged: {
+            if (!hovered)
+                return;
+            if (root._hasLastHoverPos && Math.abs(point.position.x - root._lastHoverX) < 0.1 && Math.abs(point.position.y - root._lastHoverY) < 0.1)
+                return;
+            root._hasLastHoverPos = true;
+            root._lastHoverX = point.position.x;
+            root._lastHoverY = point.position.y;
+            root._updateHoverAt(point.position.x, point.position.y);
+        }
+    }
+
     function isTextInputFocused(container: Item): bool {
         const active = root.Window.activeFocusItem;
         if (!active || !container || !FocusMode.contains(container, active))
@@ -67,19 +106,19 @@ CustomMouseArea {
     }
 
     function _pointerInsideDashboard(): bool {
-        return root.containsMouse && Config.dashboard.showOnHover && !root.inBarArea(root.mouseX, root.mouseY) && root.inTopPanel(root.panels.dashboard, root.mouseX, root.mouseY);
+        return root._pointerHovered && Config.dashboard.showOnHover && !root.inBarArea(root._pointerX, root._pointerY) && root.inTopPanel(root.panels.dashboard, root._pointerX, root._pointerY);
     }
 
     function _pointerInsideUtilities(): bool {
-        return root.containsMouse && !root.inBarArea(root.mouseX, root.mouseY) && root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY);
+        return root._pointerHovered && !root.inBarArea(root._pointerX, root._pointerY) && root.inBottomPanel(root.panels.utilities, root._pointerX, root._pointerY);
     }
 
     function _pointerInsideOsd(): bool {
-        if (!root.containsMouse || root.inBarArea(root.mouseX, root.mouseY))
+        if (!root._pointerHovered || root.inBarArea(root._pointerX, root._pointerY))
             return false;
-        if (root.panels.sidebar.width > 0 && root.mouseX >= root.width - root.panels.sidebar.width)
+        if (root.panels.sidebar.width > 0 && root._pointerX >= root.width - root.panels.sidebar.width)
             return false;
-        return root.inRightPanel(root.panels.osd, root.mouseX, root.mouseY);
+        return root.inRightPanel(root.panels.osd, root._pointerX, root._pointerY);
     }
 
     function inSidebarRevealStrip(x: real, y: real): bool {
@@ -103,15 +142,15 @@ CustomMouseArea {
     }
 
     function _pointerInSidebarRevealStrip(): bool {
-        return root.containsMouse && root.inSidebarRevealStrip(root.mouseX, root.mouseY);
+        return root._pointerHovered && root.inSidebarRevealStrip(root._pointerX, root._pointerY);
     }
 
     function _pointerInsideSidebar(): bool {
-        if (!root.containsMouse || !Config.sidebar.showOnHover || root.inBarArea(root.mouseX, root.mouseY))
+        if (!root._pointerHovered || !Config.sidebar.showOnHover || root.inBarArea(root._pointerX, root._pointerY))
             return false;
         if (root.panels.sidebar.width > 0)
-            return root.inRightPanel(root.panels.sidebar, root.mouseX, root.mouseY);
-        return root.inSidebarRevealStrip(root.mouseX, root.mouseY);
+            return root.inRightPanel(root.panels.sidebar, root._pointerX, root._pointerY);
+        return root.inSidebarRevealStrip(root._pointerX, root._pointerY);
     }
 
     function noteSidebarInteraction(): void {
@@ -149,8 +188,6 @@ CustomMouseArea {
         if (!root.visibilities.dashboard)
             return;
         dashboardLeaveTimer.stop();
-        if (root.dashboardClickLatched)
-            root.dashboardPointerVisitedAfterGrace = false;
         dashboardResizeGraceTimer.restart();
     }
 
@@ -259,13 +296,13 @@ CustomMouseArea {
             root.popouts.holdOpen();
             return;
         }
-        if (root.containsMouse && !root.inBarArea(root.mouseX, root.mouseY) && root.inPopoutPanel(root.mouseX, root.mouseY)) {
+        if (root._pointerHovered && !root.inBarArea(root._pointerX, root._pointerY) && root.inPopoutPanel(root._pointerX, root._pointerY)) {
             if (root.popoutsClickLatched)
                 root.popoutsPointerVisitedAfterGrace = true;
             root.popouts.holdOpen();
             return;
         }
-        if (root.containsMouse && root.inBarArea(root.mouseX, root.mouseY)) {
+        if (root._pointerHovered && root.inBarArea(root._pointerX, root._pointerY)) {
             root.popouts.holdOpen();
             return;
         }
@@ -418,8 +455,9 @@ CustomMouseArea {
     }
 
     function withinPanelWidth(panel: Item, x: real, y: real): bool {
-        const panelX = panels.x + panel.x;
-        return x >= panelX - Config.border.rounding && x <= panelX + panel.width + Config.border.rounding;
+        const effectiveWidth = panel.width > 0 ? panel.width : (panel === panels.dashboard ? 720 : 0);
+        const panelX = panels.x + (panel.width > 0 ? panel.x : panel.x - effectiveWidth / 2);
+        return x >= panelX - Config.border.rounding && x <= panelX + effectiveWidth + Config.border.rounding;
     }
 
     function inLeftPanel(panel: Item, x: real, y: real): bool {
@@ -431,7 +469,12 @@ CustomMouseArea {
     }
 
     function inTopPanel(panel: Item, x: real, y: real): bool {
-        return y < panels.y + panel.y + panel.height && withinPanelWidth(panel, x, y);
+        const effectiveWidth = panel.width > 0 ? panel.width : (panel === panels.dashboard ? 720 : 0);
+        if (effectiveWidth <= 0)
+            return false;
+        const panelX = panels.x + (panel.width > 0 ? panel.x : panel.x - effectiveWidth / 2);
+        const effectiveBottom = panel.height > 0 ? (panels.y + panel.y + panel.height) : Math.max(panels.y + panel.y, 1);
+        return y < effectiveBottom && x >= panelX - Config.border.rounding && x <= panelX + effectiveWidth + Config.border.rounding;
     }
 
     function inBottomPanel(panel: Item, x: real, y: real): bool {
@@ -514,19 +557,10 @@ CustomMouseArea {
             bar.isHovered = false;
     }
 
-    onContainsMouseChanged: {
-        if (!containsMouse)
-            root.handlePointerLeave();
-    }
-
-    onPositionChanged: event => {
+    function _updateHoverAt(x: real, y: real): void {
         if (popouts.isDetached)
             return;
 
-        const x = event.x;
-        const y = event.y;
-        const dragX = x - dragStart.x;
-        const dragY = y - dragStart.y;
         // The visible bar wins over edge-panel hover regions: for top/bottom
         // bar layouts those regions would otherwise overlap the bar strip and
         // steal hover from bar popouts (audio, network, tray, ...).
@@ -535,16 +569,6 @@ CustomMouseArea {
         // Show bar in non-exclusive mode on hover
         if (!visibilities.bar && Config.bar.showOnHover && inBarRevealArea(x, y))
             bar.isHovered = true;
-
-        // Show/hide bar on drag (cross-axis drag from the bar's edge)
-        if (pressed && (inBarArea(dragStart.x, dragStart.y) || (!bar.shouldBeVisible && inBarRevealArea(dragStart.x, dragStart.y)))) {
-            const dragEdge = (bar.barAt(dragStart.x, dragStart.y) ?? bar.primary)?.position ?? "left";
-            const crossDrag = dragEdge === "left" ? dragX : dragEdge === "right" ? -dragX : dragEdge === "top" ? dragY : -dragY;
-            if (crossDrag > Config.bar.dragThreshold)
-                visibilities.bar = true;
-            else if (crossDrag < -Config.bar.dragThreshold)
-                visibilities.bar = false;
-        }
 
         if (panels.sidebar.width === 0) {
             // Show osd on hover (bar area takes priority over edge panels)
@@ -564,23 +588,6 @@ CustomMouseArea {
             } else {
                 sidebarHoverIntentTimer.stop();
             }
-
-            const showSidebar = pressed && dragStart.x > panels.x + panels.sidebar.x;
-
-            // Show/hide session on drag
-            if (pressed && inRightPanel(panels.session, dragStart.x, dragStart.y) && withinPanelHeight(panels.session, x, y)) {
-                if (dragX < -Config.session.dragThreshold)
-                    visibilities.session = true;
-                else if (dragX > Config.session.dragThreshold)
-                    visibilities.session = false;
-
-                // Show sidebar on drag if in session area and session is nearly fully visible
-                if (showSidebar && panels.session.width >= panels.session.nonAnimWidth && dragX < -Config.sidebar.dragThreshold)
-                    visibilities.sidebar = true;
-            } else if (showSidebar && dragX < -Config.sidebar.dragThreshold) {
-                // Show sidebar on drag if not in session area
-                visibilities.sidebar = true;
-            }
         } else {
             sidebarHoverIntentTimer.stop();
             _sidebarRevealHovered = false;
@@ -588,18 +595,6 @@ CustomMouseArea {
             // Show osd on hover (bar area takes priority over edge panels)
             const showOsd = !inBar && outOfSidebar && inRightPanel(panels.osd, x, y);
             _updateOsdHover(showOsd);
-
-            // Show/hide session on drag
-            if (pressed && outOfSidebar && inRightPanel(panels.session, dragStart.x, dragStart.y) && withinPanelHeight(panels.session, x, y)) {
-                if (dragX < -Config.session.dragThreshold)
-                    visibilities.session = true;
-                else if (dragX > Config.session.dragThreshold)
-                    visibilities.session = false;
-            }
-
-            // Hide sidebar on drag
-            if (pressed && inRightPanel(panels.sidebar, dragStart.x, 0) && dragX > Config.sidebar.dragThreshold)
-                visibilities.sidebar = false;
         }
 
         // Hover hold / leave stability for Sidebar (mirrors Dashboard & Utilities)
@@ -624,15 +619,10 @@ CustomMouseArea {
             sidebarHoverInside = false;
         }
 
-        // Show launcher on hover, or show/hide on drag if hover is disabled
+        // Show launcher on hover
         if (Config.launcher.showOnHover) {
             if (!visibilities.launcher && !inBar && inBottomPanel(panels.launcher, x, y))
                 visibilities.launcher = true;
-        } else if (pressed && inBottomPanel(panels.launcher, dragStart.x, dragStart.y) && withinPanelWidth(panels.launcher, x, y)) {
-            if (dragY < -Config.launcher.dragThreshold)
-                visibilities.launcher = true;
-            else if (dragY > Config.launcher.dragThreshold)
-                visibilities.launcher = false;
         }
 
         // Show dashboard on hover (bar area takes priority). Edge
@@ -645,9 +635,17 @@ CustomMouseArea {
                 dashboardLeaveTimer.stop();
                 if (dashboardClickLatched && !dashboardResizeGraceTimer.running)
                     dashboardPointerVisitedAfterGrace = true;
-                if (!dashboardHoverInside)
+                if (!dashboardHoverInside) {
+                    root._dashboardOpeningByHover = true;
                     visibilities.dashboard = true;
-            } else if (visibilities.dashboard && (dashboardHoverInside || (dashboardClickLatched && dashboardPointerVisitedAfterGrace))) {
+                }
+            } else if (visibilities.dashboard && (dashboardHoverInside || dashboardClickLatched)) {
+                const d = panels.dashboard;
+                const farOutside = x < panels.x + d.x - 64 || x > panels.x + d.x + d.width + 64 || y > panels.y + d.y + Math.max(d.height, 260) + 64;
+                if (dashboardClickLatched && farOutside) {
+                    dashboardClickLatched = false;
+                    dashboardPointerVisitedAfterGrace = false;
+                }
                 if (!dashboardResizeGraceTimer.running && !root.isTextInputFocused(panels.dashboard)) {
                     if (!dashboardClickLatched || dashboardPointerVisitedAfterGrace)
                         dashboardLeaveTimer.restart();
@@ -659,14 +657,6 @@ CustomMouseArea {
         }
         dashboardHoverInside = inDashboardArea;
 
-        // Show/hide dashboard on drag (for touchscreen devices)
-        if (pressed && inTopPanel(panels.dashboard, dragStart.x, dragStart.y) && withinPanelWidth(panels.dashboard, x, y)) {
-            if (dragY > Config.dashboard.dragThreshold)
-                visibilities.dashboard = true;
-            else if (dragY < -Config.dashboard.dragThreshold)
-                visibilities.dashboard = false;
-        }
-
         // Show utilities on hover (bar area takes priority). Edge
         // triggered like the dashboard above: explicit dismissal
         // survives a parked mouse; only fresh hover reopens.
@@ -677,8 +667,10 @@ CustomMouseArea {
                 utilitiesLeaveTimer.stop();
                 if (utilitiesClickLatched && !utilitiesResizeGraceTimer.running)
                     utilitiesPointerVisitedAfterGrace = true;
-                if (!utilitiesHoverInside)
+                if (!utilitiesHoverInside) {
+                    root._utilitiesOpeningByHover = true;
                     visibilities.utilities = true;
+                }
             } else if (visibilities.utilities && (utilitiesHoverInside || (utilitiesClickLatched && utilitiesPointerVisitedAfterGrace))) {
                 if (!utilitiesResizeGraceTimer.running && !root.isTextInputFocused(panels.utilities)) {
                     if (!utilitiesClickLatched || utilitiesPointerVisitedAfterGrace)
@@ -719,6 +711,75 @@ CustomMouseArea {
                 popouts.hoverLeave();
                 bar.closeTray();
             }
+        }
+    }
+
+    onPositionChanged: event => {
+        if (popouts.isDetached || !pressed)
+            return;
+
+        const x = event.x;
+        const y = event.y;
+        const dragX = x - dragStart.x;
+        const dragY = y - dragStart.y;
+
+        // Show/hide bar on drag (cross-axis drag from the bar's edge)
+        if (inBarArea(dragStart.x, dragStart.y) || (!bar.shouldBeVisible && inBarRevealArea(dragStart.x, dragStart.y))) {
+            const dragEdge = (bar.barAt(dragStart.x, dragStart.y) ?? bar.primary)?.position ?? "left";
+            const crossDrag = dragEdge === "left" ? dragX : dragEdge === "right" ? -dragX : dragEdge === "top" ? dragY : -dragY;
+            if (crossDrag > Config.bar.dragThreshold)
+                visibilities.bar = true;
+            else if (crossDrag < -Config.bar.dragThreshold)
+                visibilities.bar = false;
+        }
+
+        if (panels.sidebar.width === 0) {
+            const showSidebar = dragStart.x > panels.x + panels.sidebar.x;
+
+            // Show/hide session on drag
+            if (inRightPanel(panels.session, dragStart.x, dragStart.y) && withinPanelHeight(panels.session, x, y)) {
+                if (dragX < -Config.session.dragThreshold)
+                    visibilities.session = true;
+                else if (dragX > Config.session.dragThreshold)
+                    visibilities.session = false;
+
+                // Show sidebar on drag if in session area and session is nearly fully visible
+                if (showSidebar && panels.session.width >= panels.session.nonAnimWidth && dragX < -Config.sidebar.dragThreshold)
+                    visibilities.sidebar = true;
+            } else if (showSidebar && dragX < -Config.sidebar.dragThreshold) {
+                // Show sidebar on drag if not in session area
+                visibilities.sidebar = true;
+            }
+        } else {
+            const outOfSidebar = x < width - panels.sidebar.width;
+
+            // Show/hide session on drag
+            if (outOfSidebar && inRightPanel(panels.session, dragStart.x, dragStart.y) && withinPanelHeight(panels.session, x, y)) {
+                if (dragX < -Config.session.dragThreshold)
+                    visibilities.session = true;
+                else if (dragX > Config.session.dragThreshold)
+                    visibilities.session = false;
+            }
+
+            // Hide sidebar on drag
+            if (inRightPanel(panels.sidebar, dragStart.x, 0) && dragX > Config.sidebar.dragThreshold)
+                visibilities.sidebar = false;
+        }
+
+        // Show/hide launcher on drag if hover is disabled
+        if (!Config.launcher.showOnHover && inBottomPanel(panels.launcher, dragStart.x, dragStart.y) && withinPanelWidth(panels.launcher, x, y)) {
+            if (dragY < -Config.launcher.dragThreshold)
+                visibilities.launcher = true;
+            else if (dragY > Config.launcher.dragThreshold)
+                visibilities.launcher = false;
+        }
+
+        // Show/hide dashboard on drag (for touchscreen devices)
+        if (inTopPanel(panels.dashboard, dragStart.x, dragStart.y) && withinPanelWidth(panels.dashboard, x, y)) {
+            if (dragY > Config.dashboard.dragThreshold)
+                visibilities.dashboard = true;
+            else if (dragY < -Config.dashboard.dragThreshold)
+                visibilities.dashboard = false;
         }
     }
 
@@ -971,7 +1032,7 @@ CustomMouseArea {
                 root.popoutsClickLatched = false;
                 root.popoutsPointerVisitedAfterGrace = false;
                 popoutsResizeGraceTimer.stop();
-                if (!root.containsMouse && Config.bar.showOnHover)
+                if (!root._pointerHovered && Config.bar.showOnHover)
                     root.bar.isHovered = false;
             }
         }
@@ -1023,8 +1084,8 @@ CustomMouseArea {
                 root.utilitiesShortcutActive = false;
 
                 // Also hide dashboard and OSD if they're not being hovered
-                const inDashboardArea = root.containsMouse && root.inTopPanel(root.panels.dashboard, root.mouseX, root.mouseY);
-                const inOsdArea = root.containsMouse && root.inRightPanel(root.panels.osd, root.mouseX, root.mouseY);
+                const inDashboardArea = root._pointerHovered && root.inTopPanel(root.panels.dashboard, root._pointerX, root._pointerY);
+                const inOsdArea = root._pointerHovered && root.inRightPanel(root.panels.osd, root._pointerX, root._pointerY);
 
                 if (!inDashboardArea && !root.dashboardClickLatched && !dashboardResizeGraceTimer.running) {
                     root.visibilities.dashboard = false;
@@ -1038,6 +1099,8 @@ CustomMouseArea {
 
         function onDashboardChanged() {
             if (root.visibilities.dashboard) {
+                const openedByHover = root._dashboardOpeningByHover;
+                root._dashboardOpeningByHover = false;
                 root.dashboardClickLatched = false;
                 root.dashboardPointerVisitedAfterGrace = false;
                 dashboardLeaveTimer.stop();
@@ -1045,13 +1108,14 @@ CustomMouseArea {
                 root._dashboardLastH = root.panels.dashboard.height;
                 dashboardResizeGraceTimer.restart();
                 // Dashboard became visible, immediately check if this should be shortcut mode
-                const inDashboardArea = root.containsMouse && root.inTopPanel(root.panels.dashboard, root.mouseX, root.mouseY);
+                const inDashboardArea = openedByHover || (root._pointerHovered && root.inTopPanel(root.panels.dashboard, root._pointerX, root._pointerY));
                 if (!inDashboardArea) {
                     root.dashboardShortcutActive = true;
                     root.dashboardKeyboardIntent = true;
                 }
             } else {
                 // Dashboard hidden, clear shortcut, latch, and intent flags
+                root._dashboardOpeningByHover = false;
                 root.dashboardShortcutActive = false;
                 root.dashboardKeyboardIntent = false;
                 root.dashboardClickLatched = false;
@@ -1068,7 +1132,7 @@ CustomMouseArea {
                 root._osdLastH = root.panels.osd.height;
                 osdResizeGraceTimer.restart();
                 // OSD became visible, immediately check if this should be shortcut mode
-                const inOsdArea = root.containsMouse && root.inRightPanel(root.panels.osd, root.mouseX, root.mouseY);
+                const inOsdArea = root._pointerHovered && root.inRightPanel(root.panels.osd, root._pointerX, root._pointerY);
                 if (!inOsdArea) {
                     root.osdShortcutActive = true;
                 }
@@ -1082,6 +1146,8 @@ CustomMouseArea {
 
         function onUtilitiesChanged() {
             if (root.visibilities.utilities) {
+                const openedByHover = root._utilitiesOpeningByHover;
+                root._utilitiesOpeningByHover = false;
                 root.utilitiesClickLatched = false;
                 root.utilitiesPointerVisitedAfterGrace = false;
                 utilitiesLeaveTimer.stop();
@@ -1089,13 +1155,14 @@ CustomMouseArea {
                 root._utilitiesLastH = root.panels.utilities.height;
                 utilitiesResizeGraceTimer.restart();
                 // Utilities became visible, immediately check if this should be shortcut mode
-                const inUtilitiesArea = root.containsMouse && root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY);
+                const inUtilitiesArea = openedByHover || (root._pointerHovered && root.inBottomPanel(root.panels.utilities, root._pointerX, root._pointerY));
                 if (!inUtilitiesArea) {
                     root.utilitiesShortcutActive = true;
                     root.utilitiesKeyboardIntent = true;
                 }
             } else {
                 // Utilities hidden, clear shortcut, latch, and intent flags
+                root._utilitiesOpeningByHover = false;
                 root.utilitiesShortcutActive = false;
                 root.utilitiesKeyboardIntent = false;
                 root.utilitiesClickLatched = false;
@@ -1129,7 +1196,7 @@ CustomMouseArea {
                 root.sidebarHoverInside = false;
                 root.sidebarClickLatched = false;
                 root.sidebarPointerVisitedAfterGrace = false;
-                root._sidebarRevealHovered = root.containsMouse && root.inSidebarRevealStrip(root.mouseX, root.mouseY);
+                root._sidebarRevealHovered = root._pointerHovered && root.inSidebarRevealStrip(root._pointerX, root._pointerY);
                 sidebarHoverIntentTimer.stop();
                 sidebarResizeGraceTimer.stop();
                 sidebarLeaveTimer.stop();

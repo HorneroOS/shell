@@ -9444,6 +9444,10 @@ Huella de la clave del autor: %3</translation>
 <context>
     <name>ExtensionStore</name>
     <message>
+        <source>Extensions updated</source>
+        <translation>Extensiones actualizadas</translation>
+    </message>
+    <message>
         <source>Catalogue unavailable (network or horneroctl).</source>
         <translation>Catálogo no disponible (red o horneroctl).</translation>
     </message>
@@ -9682,10 +9686,6 @@ Ajustes que guarda: %5</translation>
         <translation>Ver permisos</translation>
     </message>
     <message>
-        <source>Updates</source>
-        <translation>Actualizaciones</translation>
-    </message>
-    <message>
         <source>Re-authorize</source>
         <translation>Reautorizar</translation>
     </message>
@@ -9760,6 +9760,18 @@ Ajustes que guarda: %5</translation>
     <message>
         <source>Hidden, no room on the desktop: %1. Move or resize other widgets (Edit widgets) to bring them back.</source>
         <translation>Oculto, no hay lugar en el escritorio: %1. Mové o cambiá el tamaño de otros widgets (Editar widgets) para que vuelvan a aparecer.</translation>
+    </message>
+    <message>
+        <source>Updates (%1)</source>
+        <translation>Actualizaciones (%1)</translation>
+    </message>
+    <message>
+        <source>Update all…</source>
+        <translation>Actualizar todas…</translation>
+    </message>
+    <message>
+        <source>Confirm update all</source>
+        <translation>Confirmar actualizar todas</translation>
     </message>
     <message>
         <source>Search installed plugins</source>
@@ -9930,6 +9942,14 @@ SHA-256 esperado del contenido: %2</translation>
     <message>
         <source>Refreshing catalogue…</source>
         <translation>Actualizando catálogo…</translation>
+    </message>
+    <message>
+        <source>Auto-update</source>
+        <translation>Actualización automática</translation>
+    </message>
+    <message>
+        <source>Automatically update official extensions from the catalogue</source>
+        <translation>Actualizar automáticamente las extensiones oficiales del catálogo</translation>
     </message>
     <message>
         <source>Fetch on open</source>

@@ -2,6 +2,7 @@ pragma Singleton
 
 import "extensionstore.js" as Store
 import qs.config
+import Hornero
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -47,10 +48,26 @@ Singleton {
     property var job: null
     property int jobSeconds: 0
     readonly property bool busy: job !== null
+    // Sequential batch update state (used by "Update all" and background
+    // auto-update; still runs strictly one horneroctl process at a time).
+    property var _batchQueue: []
+    property string _batchRevision: ""
+    property int batchTotal: 0
+    property int batchDone: 0
+    property int _batchUpdated: 0
+    property int _batchFailed: 0
+    property bool batchAuto: false
+    property string lastBatchSummary: ""
+    property bool _autoCheckPending: false
+    property var _autoAttempted: ({})
     // Last outcome per id: {verb, ok, message, code, guidance, atMs}.
     property var outcomes: ({})
 
+    readonly property var updatable: Store.updatableEntries(root.catalogue, Plugins.entries)
+    readonly property int updatableCount: root.updatable.length
+
     signal finished(string verb, string pluginId, bool ok)
+    signal batchFinished(int updated, int failed, bool autoTriggered)
 
     // Language of the store's own lines (consent, guidance, progress) and
     // of the catalogue's bilingual permission text: the shell UI language
@@ -121,6 +138,7 @@ Singleton {
         const argv = Store.commandFor(verb, pluginId, needsRevision ? root.catalogueRevision : "");
         if (argv.length === 0)
             return false;
+        root._clearBatchState();
         root.clearOutcome(pluginId);
         root.job = {
             verb: verb,
@@ -134,8 +152,137 @@ Singleton {
         return true;
     }
 
+    // Sequentially update a list of official catalogue entries, one verb at a
+    // time, pinned to the currently loaded catalogue revision.
+    function runUpdateAll(entries: var, isAuto: bool): bool {
+        if (root.busy || root.catalogueRevision.length === 0)
+            return false;
+        const list = Store.asArray(entries).filter(e => e && typeof e.id === "string" && e.id.length > 0);
+        if (list.length === 0)
+            return false;
+        const rev = root.catalogueRevision;
+        const queue = [];
+        for (const item of list) {
+            if (isAuto && root._autoAttempted[item.id] === rev)
+                continue;
+            const argv = Store.commandFor("update", item.id, rev);
+            if (argv.length === 0)
+                continue;
+            queue.push({
+                id: item.id,
+                name: String(item.name || item.id)
+            });
+        }
+        if (queue.length === 0)
+            return false;
+        root._batchQueue = queue;
+        root._batchRevision = rev;
+        root.batchTotal = queue.length;
+        root.batchDone = 0;
+        root._batchUpdated = 0;
+        root._batchFailed = 0;
+        root.batchAuto = !!isAuto;
+        root._startNextBatchItem();
+        return true;
+    }
+
+    function _clearBatchState(): void {
+        root._batchQueue = [];
+        root._batchRevision = "";
+        root.batchTotal = 0;
+        root.batchDone = 0;
+        root._batchUpdated = 0;
+        root._batchFailed = 0;
+        root.batchAuto = false;
+    }
+
+    function _startNextBatchItem(): void {
+        if (root._batchQueue.length === 0)
+            return;
+        const item = root._batchQueue[0];
+        root._batchQueue = root._batchQueue.slice(1);
+        const argv = Store.commandFor("update", item.id, root._batchRevision);
+        if (argv.length === 0) {
+            root.batchDone += 1;
+            root._batchFailed += 1;
+            if (root._batchQueue.length > 0)
+                root._startNextBatchItem();
+            else
+                root._finishBatch();
+            return;
+        }
+        if (root.batchAuto) {
+            const nextAttempted = Object.assign({}, root._autoAttempted);
+            nextAttempted[item.id] = root._batchRevision;
+            root._autoAttempted = nextAttempted;
+        }
+        root.clearOutcome(item.id);
+        root.job = {
+            verb: "update",
+            id: item.id,
+            name: item.name,
+            startedAtMs: Date.now()
+        };
+        root.jobSeconds = 0;
+        jobProc.command = argv;
+        jobProc.running = true;
+    }
+
+    function _finishBatch(): void {
+        const updated = root._batchUpdated;
+        const failed = root._batchFailed;
+        const wasAuto = root.batchAuto;
+        root._clearBatchState();
+        if (updated > 0 && failed === 0) {
+            root.lastBatchSummary = wasAuto
+                ? (root.isSpanish()
+                    ? (updated === 1 ? "Se actualizó automáticamente 1 extensión oficial." : `Se actualizaron automáticamente ${updated} extensiones oficiales.`)
+                    : (updated === 1 ? "Automatically updated 1 official extension." : `Automatically updated ${updated} official extensions.`))
+                : (root.isSpanish()
+                    ? (updated === 1 ? "Se actualizó 1 extensión oficial." : `Se actualizaron ${updated} extensiones oficiales.`)
+                    : (updated === 1 ? "Updated 1 official extension." : `Updated ${updated} official extensions.`));
+            Toaster.toast(
+                qsTr("Extensions updated"),
+                root.lastBatchSummary,
+                "puzzle"
+            );
+        } else if (updated > 0 && failed > 0) {
+            root.lastBatchSummary = root.isSpanish()
+                ? `Se actualizaron ${updated} extensiones; ${failed} fallaron.`
+                : `Updated ${updated} extensions; ${failed} failed.`;
+        } else if (failed > 0 && !wasAuto) {
+            root.lastBatchSummary = root.isSpanish()
+                ? `No se pudieron actualizar ${failed} extensiones.`
+                : `Could not update ${failed} extension(s).`;
+        }
+        Plugins.reload();
+        root.refreshCatalogue();
+        root.batchFinished(updated, failed, wasAuto);
+    }
+
+    function _maybeRunAutoUpdate(): void {
+        if (!Config.plugins.storeAutoUpdate || Plugins.safeMode || root.busy)
+            return;
+        if (root.catalogueOffline || root.catalogueRevision.length === 0)
+            return;
+        const candidates = Store.updatableEntries(root.catalogue, Plugins.entries);
+        if (candidates.length > 0)
+            root.runUpdateAll(candidates, true);
+    }
+
+    function triggerAutoUpdateCheck(): void {
+        if (!Config.loaded || !Config.plugins.storeAutoUpdate || Plugins.safeMode || root.busy)
+            return;
+        root._autoCheckPending = true;
+        if (!catalogueProc.running)
+            root.refreshCatalogue();
+    }
+
     function progressText(): string {
-        return root.job ? Store.progressText(root.job.verb, root.job.name, root.jobSeconds, root.isSpanish()) : "";
+        if (!root.job)
+            return "";
+        const idx = root.batchTotal > 1 ? Math.min(root.batchTotal, root.batchDone + 1) : 0;
+        return Store.progressText(root.job.verb, root.job.name, root.jobSeconds, root.isSpanish(), idx, root.batchTotal);
     }
 
     function _record(verb: string, pluginId: string, env: var): void {
@@ -161,6 +308,8 @@ Singleton {
         }
         onExited: (exitCode, exitStatus) => {
             const env = Store.parseEnvelope(catalogueOut.text, exitCode);
+            const autoPending = root._autoCheckPending;
+            root._autoCheckPending = false;
             if (env.ok) {
                 try {
                     root.catalogue = JSON.parse(env.data.plugins || "[]");
@@ -171,6 +320,8 @@ Singleton {
                 root.catalogueSource = String(env.data.source || "");
                 root.catalogueOffline = env.data.offline === true || env.data.offline === "true";
                 root.catalogueLoaded = true;
+                if (autoPending)
+                    root._maybeRunAutoUpdate();
             } else {
                 root.catalogueRevision = "";
                 root.catalogueSource = "";
@@ -221,6 +372,20 @@ Singleton {
             if (!job)
                 return;
             root._record(job.verb, job.id, env);
+            root.finished(job.verb, job.id, env.ok);
+            if (root.batchTotal > 0) {
+                root.batchDone += 1;
+                if (env.ok)
+                    root._batchUpdated += 1;
+                else
+                    root._batchFailed += 1;
+                if (root._batchQueue.length > 0) {
+                    root._startNextBatchItem();
+                    return;
+                }
+                root._finishBatch();
+                return;
+            }
             // Re-read state from its owners: the shell's plugin host,
             // composition state, and the catalogue.
             Plugins.reload();
@@ -228,7 +393,6 @@ Singleton {
                 root.refreshCatalogue();
             else
                 root.refreshComposition();
-            root.finished(job.verb, job.id, env.ok);
         }
     }
 
@@ -237,5 +401,25 @@ Singleton {
         repeat: true
         interval: 1000
         onTriggered: root.jobSeconds = root.job ? Math.floor((Date.now() - root.job.startedAtMs) / 1000) : 0
+    }
+
+    // Background auto-update check: runs once 45 s after session start (zero
+    // startup impact) and then every 6 hours while storeAutoUpdate is enabled.
+    Timer {
+        id: autoUpdateStartTimer
+
+        running: Config.loaded && Config.plugins.storeAutoUpdate && !Plugins.safeMode
+        repeat: false
+        interval: 45000
+        onTriggered: root.triggerAutoUpdateCheck()
+    }
+
+    Timer {
+        id: autoUpdatePeriodicTimer
+
+        running: Config.loaded && Config.plugins.storeAutoUpdate && !Plugins.safeMode
+        repeat: true
+        interval: 21600000
+        onTriggered: root.triggerAutoUpdateCheck()
     }
 }

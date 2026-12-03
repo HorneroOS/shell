@@ -38,6 +38,7 @@ Item {
     // "update:<id>", "rollback:<id>" or "remove:<id>" while that verb's
     // first step (the consent text) is showing.
     property string pendingCatalogAction: ""
+    property bool pendingUpdateAll: false
     readonly property var catalogEntries: ExtensionStore.catalogue
     readonly property string catalogError: ExtensionStore.catalogueError
     readonly property string catalogRevision: ExtensionStore.catalogueRevision
@@ -67,6 +68,7 @@ Item {
         root.pendingTrust = "";
         root.pendingInstall = "";
         root.pendingCatalogAction = "";
+        root.pendingUpdateAll = false;
         searchField.forceActiveFocus();
     }
 
@@ -443,7 +445,14 @@ Item {
     function runCatalogAction(action, pluginId) {
         root.pendingInstall = "";
         root.pendingCatalogAction = "";
+        root.pendingUpdateAll = false;
         ExtensionStore.run(action, pluginId, root.nameOf(pluginId));
+    }
+
+    function runUpdateAll() {
+        root.pendingUpdateAll = false;
+        root.pendingCatalogAction = "";
+        ExtensionStore.runUpdateAll(ExtensionStore.updatable, false);
     }
 
     // Second step of a guarded lifecycle verb: enable, disable, trust,
@@ -644,17 +653,68 @@ Item {
                 }
 
                 // Updates strip: only when the catalogue reports an
-                // update; each row jumps to the installed card, where
-                // the existing two-step Update verb lives.
+                // update; offers a two-step Update all for official
+                // catalogue updates plus per-row quick jump.
                 ColumnLayout {
                     Layout.fillWidth: true
-                    visible: root.updateEntries().length > 0
+                    visible: root.updateEntries().length > 0 || ExtensionStore.lastBatchSummary.length > 0
                     spacing: Appearance.spacing.small
 
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: root.updateEntries().length > 0
+                        spacing: Appearance.spacing.small
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Updates (%1)").arg(root.updateEntries().length)
+                            font.pointSize: Appearance.font.size.normal
+                            font.weight: Appearance.font.weight.strong
+                        }
+
+                        TextButton {
+                            visible: ExtensionStore.updatableCount > 0 && !root.pendingUpdateAll
+                            enabled: !ExtensionStore.busy && root.catalogRevision.length > 0
+                            text: qsTr("Update all…")
+                            type: TextButton.Tonal
+                            onClicked: root.pendingUpdateAll = true
+                        }
+
+                        TextButton {
+                            visible: root.pendingUpdateAll && ExtensionStore.updatableCount > 0
+                            enabled: !ExtensionStore.busy && root.catalogRevision.length > 0
+                            text: qsTr("Confirm update all")
+                            type: TextButton.Filled
+                            onClicked: root.runUpdateAll()
+                        }
+
+                        TextButton {
+                            visible: root.pendingUpdateAll
+                            enabled: !ExtensionStore.busy
+                            text: qsTr("Cancel")
+                            type: TextButton.Text
+                            onClicked: root.pendingUpdateAll = false
+                        }
+                    }
+
                     StyledText {
-                        text: qsTr("Updates")
-                        font.pointSize: Appearance.font.size.normal
-                        font.weight: Appearance.font.weight.strong
+                        Layout.fillWidth: true
+                        visible: root.pendingUpdateAll && ExtensionStore.updatableCount > 0
+                        text: Store.consentText("update-all", {
+                            count: ExtensionStore.updatableCount
+                        }, root.es)
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.ink
+                        wrapMode: Text.Wrap
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        visible: ExtensionStore.lastBatchSummary.length > 0
+                        text: ExtensionStore.lastBatchSummary
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.phosphor
+                        wrapMode: Text.Wrap
                     }
 
                     Repeater {
@@ -1524,9 +1584,9 @@ Item {
                     }
                 }
 
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true
-                    spacing: Appearance.spacing.small
+                    spacing: Appearance.spacing.normal
 
                     TextButton {
                         text: ExtensionStore.catalogueLoading ? qsTr("Refreshing catalogue…") : qsTr("Refresh catalogue")
@@ -1535,32 +1595,58 @@ Item {
                         onClicked: root.refreshCatalog()
                     }
 
-                    Item {
-                        Layout.fillWidth: true
+                    Row {
+                        spacing: Appearance.spacing.small
+
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Auto-update")
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                        }
+
+                        StyledSwitch {
+                            anchors.verticalCenter: parent.verticalCenter
+                            Accessible.name: qsTr("Automatically update official extensions from the catalogue")
+                            checked: Config.plugins.storeAutoUpdate
+                            onToggled: Config.plugins.setStoreOption("storeAutoUpdate", checked)
+                        }
                     }
 
-                    StyledText {
-                        text: qsTr("Fetch on open")
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
+                    Row {
+                        spacing: Appearance.spacing.small
+
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Fetch on open")
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                        }
+
+                        StyledSwitch {
+                            anchors.verticalCenter: parent.verticalCenter
+                            Accessible.name: qsTr("Fetch the catalogue when this pane opens")
+                            checked: Config.plugins.storeRefreshOnOpen
+                            onToggled: Config.plugins.setStoreOption("storeRefreshOnOpen", checked)
+                        }
                     }
 
-                    StyledSwitch {
-                        Accessible.name: qsTr("Fetch the catalogue when this pane opens")
-                        checked: Config.plugins.storeRefreshOnOpen
-                        onToggled: Config.plugins.setStoreOption("storeRefreshOnOpen", checked)
-                    }
+                    Row {
+                        spacing: Appearance.spacing.small
 
-                    StyledText {
-                        text: qsTr("Show cost")
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
-                    }
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Show cost")
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                        }
 
-                    StyledSwitch {
-                        Accessible.name: qsTr("Show measured extension cost")
-                        checked: Config.plugins.storeShowCost
-                        onToggled: Config.plugins.setStoreOption("storeShowCost", checked)
+                        StyledSwitch {
+                            anchors.verticalCenter: parent.verticalCenter
+                            Accessible.name: qsTr("Show measured extension cost")
+                            checked: Config.plugins.storeShowCost
+                            onToggled: Config.plugins.setStoreOption("storeShowCost", checked)
+                        }
                     }
                 }
 

@@ -83,7 +83,7 @@
       },
       "fallback": {
         "dark": "hornero-signal-night",
-        "light": "hornero-signal-day"
+        "light": "hornero-signal-alabaster"
       },
       "transition": "smooth"
     },
@@ -291,9 +291,9 @@
       "statusIcons": true
     },
     "workspaces": {
-      "face": "plate",
+      "face": "cozy",
       "shown": 5,
-      "maxWindowIcons": 3,
+      "maxWindowIcons": 4,
       "glyphScale": 85,
       "activeIndicator": true,
       "occupiedBg": true,
@@ -789,7 +789,7 @@
       "kbLayoutChanged": true,
       "kbLimit": true,
       "vpnChanged": true,
-      "nowPlaying": false,
+      "nowPlaying": true,
       "routineQuiet": true
     },
     "vpn": {
@@ -814,8 +814,8 @@
     "useFahrenheitPerformance": false,
     "gpuType": "",
     "visualiserBars": 45,
-    "audioIncrement": 0.1,
-    "brightnessIncrement": 0.1,
+    "audioIncrement": 0.05,
+    "brightnessIncrement": 0.05,
     "maxVolume": 1.0,
     "smartScheme": true,
     "defaultPlayer": "Spotify",
@@ -840,6 +840,7 @@
     "safeMode": false,
     "storeRefreshOnOpen": true,
     "storeShowCost": true,
+    "storeAutoUpdate": true,
     "storeLanguage": "auto"
   },
   "experience": {

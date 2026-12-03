@@ -48,12 +48,17 @@ JsonObject {
     // the shell UI language, Language.active; see ExtensionStore).
     property bool storeRefreshOnOpen: true
     property bool storeShowCost: true
+    // Automatically update installed official catalogue extensions in the
+    // background (SHA-256 verified, rollback payload preserved, enabled state
+    // kept unchanged). Third-party or locally modified extensions are never
+    // touched automatically.
+    property bool storeAutoUpdate: true
     property string storeLanguage: "auto"
     readonly property var allowedStoreLanguages: ["auto", "en", "es"]
     signal saveRequested
 
     function setStoreOption(key: string, value: var): bool {
-        if (key === "storeRefreshOnOpen" || key === "storeShowCost") {
+        if (key === "storeRefreshOnOpen" || key === "storeShowCost" || key === "storeAutoUpdate") {
             if (typeof value !== "boolean" || this[key] === value)
                 return false;
         } else if (key === "storeLanguage") {

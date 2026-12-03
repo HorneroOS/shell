@@ -1471,6 +1471,7 @@ Preferences, next to Refresh catalogue (`plugins` in `shell.json`):
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `storeRefreshOnOpen` | `true` | Fetch the catalogue when the pane opens. Off: only on Refresh catalogue, so opening the pane makes no network request. |
+| `storeAutoUpdate` | `true` | Automatically update installed official catalogue extensions in the background (SHA-256 verified, rollback copy preserved, enabled state kept). Use Update all in the Updates strip to run all pending updates on demand. |
 | `storeShowCost` | `true` | Show the load-time chip and the cost lines. |
 | `storeLanguage` | `"auto"` | Language of the store's own lines and the catalogue permission text: `auto` (the shell UI language, docs/I18N.md), `en` or `es`. |
 

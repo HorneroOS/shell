@@ -199,6 +199,7 @@ def test_factory_values_match_code_defaults():
         ("appearance.anim.sessionGifSpeed", 0.7),
         ("appearance.transparency.enabled", False),
         ("appearance.transparency.base", 0.85),
+        ("appearance.chromatic.fallback.light", "hornero-signal-alabaster"),
         # general (GeneralConfig.qml; qsTr() yields the plain source string)
         ("general.apps.terminal", ["kitty"]),
         ("general.idle.lockBeforeSleep", True),
@@ -233,8 +234,9 @@ def test_factory_values_match_code_defaults():
         ("bar.bars.0.groups.end.2.id", "tray"),
         ("bar.bars.0.groups.end.3.id", "extensions"),  # shell#441 island
         ("bar.bars.0.groups.end.4.id", "power"),
+        ("bar.workspaces.face", "cozy"),
         ("bar.workspaces.shown", 5),
-        ("bar.workspaces.maxWindowIcons", 3),
+        ("bar.workspaces.maxWindowIcons", 4),
         ("bar.workspaces.glyphScale", 85),
         ("bar.activeWindow.inverted", False),
         ("bar.tray.hiddenIcons", []),
@@ -304,18 +306,21 @@ def test_factory_values_match_code_defaults():
         ("lock.hideNotifs", True),
         ("lock.sizes.centerWidth", 600),
         ("utilities.maxToasts", 4),
-        ("utilities.toasts.nowPlaying", False),
+        ("utilities.toasts.nowPlaying", True),
         ("utilities.toasts.kbLimit", True),
         ("utilities.vpn.provider", ["netbird"]),
         ("sidebar.sizes.width", 430),
         # services (ServiceConfig.qml; useTwelveHourClock intentionally
         # absent because it is locale-computed)
         ("services.visualiserBars", 45),
-        ("services.audioIncrement", 0.1),
+        ("services.audioIncrement", 0.05),
+        ("services.brightnessIncrement", 0.05),
         ("services.maxVolume", 1.0),
         ("services.smartScheme", True),
         ("services.defaultPlayer", "Spotify"),
         ("services.playerAliases.0.to", "YT Music"),
+        # plugins (PluginsConfig.qml)
+        ("plugins.storeAutoUpdate", True),
         # paths (UserPaths.qml; wallpaperDir intentionally absent, XDG-aware)
         ("paths.sessionGif", "root:/assets/kurukuru.gif"),
         ("paths.mediaGif", "root:/assets/bongocat.gif"),

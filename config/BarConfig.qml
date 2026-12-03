@@ -166,13 +166,13 @@ JsonObject {
     }
 
     component Workspaces: JsonObject {
-        // Active-indicator face: "plate" (default needle plate), "morph",
-        // "trace", "cockpit", "minimal", "cozy", or "pixel". Unknown values
-        // read as "plate" in Workspaces.qml.
-        property string face: "plate"
+        // Active-indicator face: "cozy" (default warm ceramic pill matching the
+        // Cozy personality), "plate", "morph", "trace", "cockpit", "minimal",
+        // or "pixel". Unknown values read as "plate" in Workspaces.qml.
+        property string face: "cozy"
         property int shown: 5
         // Window glyphs per cell before the +N overflow mark (0..8).
-        property int maxWindowIcons: 3
+        property int maxWindowIcons: 4
         // Window glyph size as a percentage of the numeral size (60..120):
         // the default keeps glyphs at numeral x-height scale.
         property int glyphScale: 85

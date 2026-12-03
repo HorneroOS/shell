@@ -92,9 +92,9 @@ StyledClippingRect {
     // Clear's strip) it stays invisible and only lends its travelling
     // geometry to the active underline: foreground only.
     readonly property bool needleActive: Config.bar.workspaces.activeIndicator
-    // Supported faces: "plate" (default), "morph", "trace", "cockpit", "minimal".
+    // Supported faces: "plate" (default), "morph", "trace", "cockpit", "minimal", "cozy", "pixel".
     // Any unknown value keeps the default "plate".
-    readonly property string activeFace: ["plate", "morph", "trace", "cockpit", "minimal"].includes(Config.bar.workspaces.face)
+    readonly property string activeFace: ["plate", "morph", "trace", "cockpit", "minimal", "cozy", "pixel"].includes(Config.bar.workspaces.face)
         ? Config.bar.workspaces.face
         : "plate"
     readonly property bool morphFace: activeFace === "morph"
@@ -111,8 +111,7 @@ StyledClippingRect {
 
     // Cockpit Clear draws no fill behind any foreground group.
     color: labels || clear ? "transparent" : Signal.tPalette.panel
-    // Signal Bezel §5: rectangular strip housing fixed cells, never a pill.
-    radius: Appearance.rounding.small
+    radius: VisualTokens.wellRadius
 
     Item {
         id: strip
@@ -162,7 +161,49 @@ StyledClippingRect {
                         ? cockpitComponent
                         : root.activeFace === "minimal"
                             ? minimalComponent
-                            : plateComponent
+                            : root.activeFace === "cozy"
+                                ? cozyComponent
+                                : root.activeFace === "pixel"
+                                    ? pixelComponent
+                                    : plateComponent
+        }
+
+        Component {
+            id: cozyComponent
+
+            CozyIndicator {
+                screen: root.screen
+                vertical: root.vertical
+                edge: root.edge
+                tone: root.tone
+                clear: root.clear
+                receded: root.receded
+                visible: !root.labels
+                inset: root.activeInset
+                crossSize: root.cross
+                activeWsId: root.activeWsId
+                workspaces: workspaces
+                cells: layout
+            }
+        }
+
+        Component {
+            id: pixelComponent
+
+            PixelIndicator {
+                screen: root.screen
+                vertical: root.vertical
+                edge: root.edge
+                tone: root.tone
+                clear: root.clear
+                receded: root.receded
+                visible: !root.labels
+                inset: root.activeInset
+                crossSize: root.cross
+                activeWsId: root.activeWsId
+                workspaces: workspaces
+                cells: layout
+            }
         }
 
         Component {

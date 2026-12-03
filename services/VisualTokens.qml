@@ -94,6 +94,107 @@ Singleton {
 
     readonly property int cornerRadius: effectiveRounding.small
 
+    // Distinct per-personality surface, card, and well radii so switching
+    // personality visibly reshapes desktop geometry (Cozy warm ceramic,
+    // Kawaii plush rounded, Signal crisp bezel, Quiet architectural,
+    // Neo sharp chamfer, Arcade crisp pixel) while scaling with rounding.scale.
+    readonly property int surfaceRadius: {
+        const s = Math.max(0, Config.appearance.rounding.scale);
+        switch (personalityId) {
+        case "signal":
+            return Math.round(3 * s);
+        case "kawaii":
+            return Math.round(18 * s);
+        case "quiet":
+            return Math.round(10 * s);
+        case "neo":
+            return Math.round(2 * s);
+        case "arcade":
+            return 0;
+        default: // "cozy"
+            return Math.round(14 * s);
+        }
+    }
+
+    readonly property int cardRadius: {
+        const s = Math.max(0, Config.appearance.rounding.scale);
+        switch (personalityId) {
+        case "signal":
+            return Math.round(3 * s);
+        case "kawaii":
+            return Math.round(16 * s);
+        case "quiet":
+            return Math.round(8 * s);
+        case "neo":
+            return Math.round(2 * s);
+        case "arcade":
+            return 0;
+        default: // "cozy"
+            return Math.round(12 * s);
+        }
+    }
+
+    readonly property int wellRadius: {
+        const s = Math.max(0, Config.appearance.rounding.scale);
+        switch (personalityId) {
+        case "signal":
+            return Math.round(3 * s);
+        case "kawaii":
+            return Math.round(12 * s);
+        case "quiet":
+            return Math.round(6 * s);
+        case "neo":
+            return Math.round(2 * s);
+        case "arcade":
+            return 0;
+        default: // "cozy"
+            return Math.round(8 * s);
+        }
+    }
+
+    // Typography & instrumentation chrome semantics: Signal / Neo / Arcade
+    // keep technical monospace channel eyebrows and discrete instrumentation;
+    // Cozy / Kawaii / Quiet adopt warm, human, distraction-free language.
+    readonly property bool isTechnical: personalityId === "signal" || personalityId === "neo" || personalityId === "arcade"
+    readonly property bool showChannelNumbers: isTechnical
+    readonly property bool uppercaseEyebrows: isTechnical
+    readonly property bool monoEyebrows: isTechnical
+    readonly property bool showRegistrationTick: isTechnical
+    readonly property bool showDimensionTicks: isTechnical
+
+    readonly property string meterStyle: {
+        switch (personalityId) {
+        case "signal":
+        case "neo":
+            return "segments";
+        case "arcade":
+            return "stepped";
+        case "quiet":
+            return "hairline";
+        default: // "cozy", "kawaii"
+            return "pill";
+        }
+    }
+
+    readonly property bool showGraticule: personalityId !== "quiet" && personalityId !== "kawaii"
+    readonly property real graticuleOpacity: {
+        if (!showGraticule)
+            return 0.0;
+        return personalityId === "cozy" ? 0.25 : 0.70;
+    }
+
+    readonly property string headerAccentGlyph: (!Config.appearance.highContrast && personalityId === "kawaii") ? "✦ " : ""
+
+    readonly property color softBorderColor: {
+        if (Config.appearance.highContrast || personalityId === "neo" || personalityId === "arcade")
+            return Signal.palette.ruleStrong;
+        if (personalityId === "kawaii")
+            return Qt.tint(Signal.palette.rule, Qt.alpha(Signal.palette.signal, 0.28));
+        if (personalityId === "cozy")
+            return Qt.tint(Signal.palette.rule, Qt.alpha(Signal.palette.signal, 0.12));
+        return Signal.palette.rule;
+    }
+
     readonly property real scanlineIntensity: {
         if (Config.appearance.highContrast || Signal.light || !Atmosphere.allowed || Atmosphere.lowPower)
             return 0.0;

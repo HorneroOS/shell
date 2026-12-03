@@ -912,6 +912,10 @@ Item {
                                 return qsTr("Cockpit");
                             case "minimal":
                                 return qsTr("Minimal");
+                            case "cozy":
+                                return qsTr("Cozy");
+                            case "pixel":
+                                return qsTr("Pixel");
                             default:
                                 return faceId;
                             }

@@ -111,7 +111,7 @@ Elevation {
 
                     required property int index
                     required property MenuItem modelData
-                    readonly property bool active: modelData === root.active
+                    readonly property bool active: item.modelData !== null && item.modelData === root.active
 
                     Layout.fillWidth: true
                     implicitWidth: menuOptionRow.implicitWidth + Appearance.padding.normal * 2
@@ -121,9 +121,11 @@ Elevation {
 
                     StateLayer {
                         color: item.active ? Signal.palette.onCueWell : Signal.palette.ink
-                        disabled: !root.expanded
+                        disabled: !root.expanded || item.modelData === null
 
                         function onClicked(): void {
+                            if (!item.modelData)
+                                return;
                             root.itemSelected(item.modelData);
                             root.active = item.modelData;
                             root.expanded = false;
@@ -139,24 +141,24 @@ Elevation {
 
                         Glyph {
                             Layout.alignment: Qt.AlignVCenter
-                            name: item.modelData.icon
+                            name: item.modelData?.icon ?? ""
                             color: item.active ? Signal.palette.onCueWell : Signal.palette.inkMuted
                         }
 
                         StyledText {
                             Layout.alignment: Qt.AlignVCenter
                             Layout.fillWidth: true
-                            text: item.modelData.text
+                            text: item.modelData?.text ?? ""
                             color: item.active ? Signal.palette.onCueWell : Signal.palette.ink
                         }
 
                         Loader {
                             Layout.alignment: Qt.AlignVCenter
-                            active: item.modelData.trailingIcon.length > 0
+                            active: (item.modelData?.trailingIcon ?? "").length > 0
                             visible: active
 
                             sourceComponent: Glyph {
-                                name: item.modelData.trailingIcon
+                                name: item.modelData?.trailingIcon ?? ""
                                 color: item.active ? Signal.palette.onCueWell : Signal.palette.ink
                             }
                         }

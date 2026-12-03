@@ -13,12 +13,20 @@ StyledText {
     property string channel: ""
     property string label: ""
 
-    mono: true
-    text: root.channel !== "" ? `${root.channel} · ${root.label}` : root.label
-    color: Signal.palette.inkMuted
-    font.pointSize: Appearance.font.size.small
-    font.capitalization: Font.AllUppercase
-    font.letterSpacing: Appearance.font.size.small * 0.08
+    mono: VisualTokens.monoEyebrows
+    text: {
+        if (root.channel !== "" && VisualTokens.showChannelNumbers)
+            return `${root.channel} · ${root.label}`;
+        if (root.channel !== "" && VisualTokens.headerAccentGlyph !== "")
+            return `${VisualTokens.headerAccentGlyph}${root.label}`;
+        return root.label;
+    }
+    color: VisualTokens.isTechnical ? Signal.palette.inkMuted : Signal.palette.ink
+    opacity: VisualTokens.isTechnical ? 1.0 : 0.78
+    font.pointSize: VisualTokens.isTechnical ? Appearance.font.size.small : Appearance.font.size.normal
+    font.weight: VisualTokens.isTechnical ? Font.Normal : Font.Medium
+    font.capitalization: VisualTokens.uppercaseEyebrows ? Font.AllUppercase : Font.MixedCase
+    font.letterSpacing: VisualTokens.uppercaseEyebrows ? Appearance.font.size.small * 0.08 : 0
     elide: Text.ElideRight
     Accessible.ignored: true
 }

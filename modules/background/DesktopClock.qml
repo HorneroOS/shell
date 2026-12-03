@@ -65,11 +65,11 @@ Item {
 
             visible: root.bgEnabled
             anchors.fill: parent
-            radius: Appearance.rounding.small
+            radius: VisualTokens.surfaceRadius
             opacity: Config.background.desktopClock.background.opacity
             color: Signal.palette.base
-            border.width: 1
-            border.color: Signal.palette.rule
+            border.width: VisualTokens.borderWidth
+            border.color: VisualTokens.softBorderColor
 
             layer.enabled: root.blurEnabled
         }
@@ -130,12 +130,14 @@ Item {
                 }
             }
 
-            // The accent: a 2 px `signal` rule, square ends.
+            // Accent divider: sharp 2 px Signal rule in technical personalities,
+            // soft rounded pill rule in Cozy/Kawaii/Quiet.
             Rectangle {
                 Layout.fillHeight: true
-                Layout.preferredWidth: 2
+                Layout.preferredWidth: VisualTokens.isTechnical ? 2 : 3
                 Layout.topMargin: Appearance.spacing.larger * root.scale
                 Layout.bottomMargin: Appearance.spacing.larger * root.scale
+                radius: VisualTokens.isTechnical ? 0 : 2
                 color: root.safeAccent
             }
 
@@ -144,10 +146,10 @@ Item {
 
                 StyledText {
                     text: Time.format("MMMM")
-                    mono: true
-                    font.capitalization: Font.AllUppercase
+                    mono: VisualTokens.monoEyebrows
+                    font.capitalization: VisualTokens.uppercaseEyebrows ? Font.AllUppercase : Font.MixedCase
                     font.pointSize: Appearance.font.size.normal * root.scale
-                    font.letterSpacing: Appearance.font.size.normal * 0.08 * root.scale
+                    font.letterSpacing: VisualTokens.uppercaseEyebrows ? Appearance.font.size.normal * 0.08 * root.scale : 0
                     color: root.safeMuted
                 }
 
@@ -162,10 +164,10 @@ Item {
 
                 StyledText {
                     text: Time.format("dddd")
-                    mono: true
-                    font.capitalization: Font.AllUppercase
+                    mono: VisualTokens.monoEyebrows
+                    font.capitalization: VisualTokens.uppercaseEyebrows ? Font.AllUppercase : Font.MixedCase
                     font.pointSize: Appearance.font.size.small * root.scale
-                    font.letterSpacing: Appearance.font.size.small * 0.08 * root.scale
+                    font.letterSpacing: VisualTokens.uppercaseEyebrows ? Appearance.font.size.small * 0.08 * root.scale : 0
                     color: root.safeMuted
                 }
             }

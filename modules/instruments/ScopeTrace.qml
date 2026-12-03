@@ -58,9 +58,9 @@ Well {
         return out;
     }
 
-    // Graticule: 10 × 4 divisions in `rule`.
+    // Graticule: 10 × 4 divisions in `rule` (personality-scaled via VisualTokens).
     Repeater {
-        model: 9
+        model: VisualTokens.showGraticule ? 9 : 0
 
         Rectangle {
             required property int index
@@ -69,12 +69,12 @@ Well {
             width: 1
             height: root.height
             color: Signal.palette.rule
-            opacity: 0.7
+            opacity: VisualTokens.graticuleOpacity
         }
     }
 
     Repeater {
-        model: 3
+        model: VisualTokens.showGraticule ? 3 : 0
 
         Item {
             id: hline
@@ -90,7 +90,7 @@ Well {
                 visible: !hline.centre
                 anchors.fill: parent
                 color: Signal.palette.rule
-                opacity: 0.7
+                opacity: VisualTokens.graticuleOpacity
             }
 
             // Centre line dashed 2/3.

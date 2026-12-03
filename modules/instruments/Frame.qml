@@ -21,12 +21,12 @@ StyledRect {
     property int padding: Appearance.padding.large
 
     color: Signal.palette.panel
-    radius: Appearance.rounding.small
-    border.width: 1
-    border.color: Signal.palette.rule
+    radius: VisualTokens.cardRadius
+    border.width: VisualTokens.borderWidth
+    border.color: VisualTokens.softBorderColor
 
     RegistrationTick {
-        visible: root.active
+        visible: root.active && VisualTokens.showRegistrationTick
         x: 0
         y: 0
     }

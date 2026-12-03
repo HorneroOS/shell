@@ -20,13 +20,13 @@ ShapePath {
     property real fillet: 0
     property real rule: 0
     readonly property real rounding: Config.border.rounding
-    readonly property real r: Math.min(Appearance.rounding.small, wrapper.height / 2, wrapper.width / 2)
+    readonly property real r: Math.min(VisualTokens.surfaceRadius, wrapper.height / 2, wrapper.width / 2)
     readonly property bool open: wrapper.width > 0 && wrapper.height > 0
     readonly property real c: fillet > 0 ? rule : 0
     readonly property real f: Fillet.fit(fillet, wrapper.height, r, c)
 
-    strokeWidth: open ? 1 : -1
-    strokeColor: Signal.palette.rule
+    strokeWidth: open ? VisualTokens.borderWidth : -1
+    strokeColor: VisualTokens.softBorderColor
     fillColor: open ? Signal.surface(Signal.palette.panel, "launcher") : "transparent"
 
     PathMove {

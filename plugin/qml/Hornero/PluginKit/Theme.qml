@@ -79,8 +79,10 @@ QtObject {
         const id = root.personality;
         const p = Appearance.personality;
         const bias = p?.roundingBias ?? (id === "signal" ? 1.0 : id === "kawaii" ? 1.6 : id === "quiet" ? 1.15 : id === "neo" ? 0.75 : id === "arcade" ? 0.5 : 1.25);
+        const rScale = Math.max(0, Config.appearance?.rounding?.scale ?? 1.0);
         const chipRadius = p?.effectiveRounding?.small ?? Math.max(0, Math.round(root.rounding.small * bias));
-        const cardRadius = p?.effectiveRounding?.normal ?? Math.max(0, Math.round(root.rounding.normal * bias));
+        const fallbackCardRadius = Math.max(0, Math.round(root.rounding.normal * bias));
+        const cardRadius = p ? Math.round((id === "kawaii" ? 16 : id === "cozy" ? 12 : id === "quiet" ? 8 : id === "signal" ? 3 : id === "neo" ? 2 : 0) * rScale) : fallbackCardRadius;
         const borderWidth = root.highContrast ? 1 : (p?.borderWidth ?? (id === "arcade" ? 2 : 1));
         const borderColor = (root.highContrast || id === "neo" || id === "arcade") ? root.palette.ruleStrong : root.palette.rule;
         const accentWash = root.highContrast ? 0.0 : (id === "kawaii" ? 0.09 : id === "cozy" ? 0.06 : id === "arcade" ? 0.08 : id === "neo" ? 0.06 : id === "signal" ? 0.04 : 0.02);

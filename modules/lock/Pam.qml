@@ -18,6 +18,19 @@ Scope {
     property string buffer
 
     signal flashMsg
+    signal authenticationSucceeded
+
+    function completeAuthentication(): void {
+        root.buffer = "";
+        root.state = "";
+        root.fprintState = "";
+        root.lockMessage = "";
+        errorRetry.stop();
+        stateReset.stop();
+        fprintStateReset.stop();
+        fprint.abort();
+        authenticationSucceeded();
+    }
 
     function handleKey(event: KeyEvent): void {
         if (passwd.active || state === "max")
@@ -59,7 +72,7 @@ Scope {
 
         onCompleted: res => {
             if (res === PamResult.Success)
-                return root.lock.unlock();
+                return root.completeAuthentication();
 
             if (res === PamResult.Error)
                 root.state = "error";
@@ -99,7 +112,7 @@ Scope {
                 return;
 
             if (res === PamResult.Success)
-                return root.lock.unlock();
+                return root.completeAuthentication();
 
             if (res === PamResult.Error) {
                 root.fprintState = "error";
@@ -178,17 +191,6 @@ Scope {
                 root.fprintState = "";
                 root.lockMessage = "";
             }
-        }
-
-        function onUnlock(): void {
-            root.buffer = "";
-            root.state = "";
-            root.fprintState = "";
-            root.lockMessage = "";
-            errorRetry.stop();
-            stateReset.stop();
-            fprintStateReset.stop();
-            fprint.abort();
         }
     }
 

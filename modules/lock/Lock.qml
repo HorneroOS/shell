@@ -62,8 +62,6 @@ Scope {
     WlSessionLock {
         id: lock
 
-        signal unlock
-
         LockSurface {
             lock: lock
             pam: pam
@@ -83,7 +81,7 @@ Scope {
     }
 
     // No shortcut or IPC unlock path: unlocking requires PAM success
-    // inside Pam.qml (passwd/fprint onCompleted -> lock.unlock()).
+    // inside Pam.qml (passwd/fprint onCompleted -> Pam.completeAuthentication).
     // Quickshell IPC is reachable by any same-user process, so an
     // `unlock` IPC/shortcut would be unauthenticated unlock (shell#257).
     IpcHandler {

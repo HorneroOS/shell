@@ -128,11 +128,15 @@ cockpit preset and Signal Night theme itself).
 | `welcome` | `modules/Shortcuts.qml` (controller `modules/welcome/Welcome.qml`) | `open([page])`, `close()`, `status()` |
 | `toaster` | `modules/Shortcuts.qml` | `info/success/warn/error(title, message, icon)` |
 | `picker` | `modules/areapicker/AreaPicker.qml` | `open()`, `openFreeze()` (+ close variants per file) |
-| `lock` | `modules/lock/Lock.qml` | `lock()`, `unlock()` |
+| `lock` | `modules/lock/Lock.qml` | `lock()`, `isLocked()` |
 | `companion` | `modules/companion/CompanionHost.qml` | `summon()`, `hide()`, `toggle()`, `say(text, timeoutMs)`, `tip()`, `play(animation)`, `setState(state)`, `setSkin(skin)`, `resetPosition()`, `status()`, `ask(text)`, `askStop()`, `workbench()`, `workbenchDraft(text)`, `react(kind, text)`, `reactStatus()` |
 | `plugincommands` | `modules/plugins/PluginCommandHost.qml` | `list()` (JSON of every extension command), `run(pluginId, commandId, args)` (`ok` or a one-line error) |
 | `plugins` | `modules/plugins/PluginHost.qml` | `status()`, `reload()`, `reloadPlugin(id)`, `editDesktop()`, `doneDesktop()`, `toggleEditDesktop()`, `telemetry()` |
 | `debug` (first output), `debug.<output>` (every other output) | `modules/drawers/Drawers.qml` | `borders()`, `bars()`, `dump()`, `focusState()` (debug only) |
+
+`debug` (`modules/drawers/Drawers.qml`) and `lock` (`modules/lock/Lock.qml`):
+the `lock` IPC target can request locking and report lock state. Unlocking
+is only available after successful PAM authentication at the lock surface.
 
 `debug bars()` returns bar geometry for every connected screen. Each entry has
 a `screen` name; bar, island, group, and visual rectangle coordinates are local

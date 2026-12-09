@@ -51,7 +51,7 @@ def test_lock_card_is_large_calm_and_never_crossed_by_the_hairline():
 
 def test_lock_pam_clears_buffer_and_stops_retry_on_unlock():
     pam = (ROOT / "modules" / "lock" / "Pam.qml").read_text()
-    unlock_block = pam.split("function onUnlock(): void {", 1)[1].split("}", 1)[0]
+    unlock_block = pam.split("function completeAuthentication(): void {", 1)[1].split("}", 1)[0]
     for needle in (
         'root.buffer = ""',
         'root.state = ""',

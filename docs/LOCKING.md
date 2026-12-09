@@ -10,8 +10,8 @@ Hornero ships two session lockers with different owners:
 
 - Shell lock (`modules/lock/`, `WlSessionLock`): the in-shell lock
   surface with PAM, notifications dock, media, and weather. Engaged by
-  idle timeouts and logind signals (`modules/IdleMonitors.qml`), the
-  `lock` shortcut, and `qs ipc call lock lock`.
+  idle timeouts and logind lock requests (`modules/IdleMonitors.qml`),
+  the `lock` shortcut, and `qs ipc call lock lock`.
 - hyprlock (external backend): engaged by `horneroctl lock now` and
   `horneroctl power lock` (Settings and power tiles).
 
@@ -33,12 +33,19 @@ No other file may write `locked = true`. The regression test
 (`tests/test_lock_ownership.py`) enforces the single acquisition
 point structurally.
 
-Unlocking requires PAM success inside `Pam.qml` (password or
-fingerprint `onCompleted`). There is deliberately no IPC or shortcut
+Unlock is authentication-gated. Only successful password or fingerprint
+PAM completion in `Pam.qml` (`completeAuthentication()`) emits the PAM
+component's internal `authenticationSucceeded` signal, which
+`LockSurface.qml` handles (`onAuthenticationSucceeded`) to start the
+surface exit animation and then clear `locked` without calling
+`WlSessionLock.unlock()`. There is deliberately no IPC or shortcut
 unlock path: Quickshell IPC is reachable by any same-user process,
 so an `unlock` IPC function would be unauthenticated unlock
-(shell#257). The lock IPC target exposes only `lock` (request) and
-`isLocked` (read-only state).
+(shell#257). Idle `returnAction: "unlock"` is refused, and logind's
+`UnlockRequested` event leaves the authentication surface in place
+(`onUnlockRequested: {}`); neither event proves the user's identity.
+The `lock` IPC target exposes only `lock` (request) and `isLocked`
+(read-only state).
 
 ## Standalone lock process (opt-in)
 

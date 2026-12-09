@@ -68,7 +68,9 @@ Scope {
         }
         onResumed: root.pendingSleepLock = false
         onLockRequested: root.lock.requestLock()
-        onUnlockRequested: root.lock.lock.unlock()
+        // logind cannot authenticate the user and must never clear the lock.
+        // Keep the current authentication surface in place for the user.
+        onUnlockRequested: {}
     }
 
     Connections {

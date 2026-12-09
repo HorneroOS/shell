@@ -14,7 +14,7 @@
 IPC targets on shell main: `idleInhibitor, welcome (open/close/status),
 companion, notifs, appearance, controlCenter (open only), drawers
 (bar/osd/session/launcher/dashboard/utilities/sidebar/layoutPicker),
-hypr, toaster, gameMode, debug, lock (lock/unlock/isLocked), wallpaper,
+hypr, toaster, gameMode, debug, lock (lock/isLocked), wallpaper,
 brightness, mpris, colours, picker`.
 
 Drawers (layer-shell, toggle via IPC): `bar, osd, session, launcher,

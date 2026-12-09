@@ -27,9 +27,9 @@ WlSessionLockSurface {
     color: Signal.palette.ground
 
     Connections {
-        target: root.lock
+        target: root.pam
 
-        function onUnlock(): void {
+        function onAuthenticationSucceeded(): void {
             initAnim.stop();
             contentInitAnim.stop();
             unlockAnim.restart();

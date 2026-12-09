@@ -51,3 +51,14 @@ jobs:
           commit_email: ${{ secrets.AUR_EMAIL }}
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: Release ${{ github.ref_name }}
+
+  create-release:
+    needs: aur-publish
+    # yamllint disable rule:line-length
+    uses: HorneroOS/.github/.github/workflows/pkg-release.yml@de17481e917d9ff942fa95d601a2dee4f69edc2e  # governance-v1.11
+    # yamllint enable rule:line-length
+    with:
+      pkgname: hornero-shell
+      display-name: Hornero Shell
+    permissions:
+      contents: write

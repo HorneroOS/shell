@@ -59,7 +59,7 @@ ColumnLayout {
             }
 
             StyledText {
-                text: qsTr("%1").arg(Nmcli.ethernetDevices.length)
+                text: qsTr("%1").arg(Network.ethernetDevices.length)
                 color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
             }
@@ -70,7 +70,7 @@ ColumnLayout {
             }
 
             StyledText {
-                text: qsTr("%1").arg(Nmcli.ethernetDevices.filter(d => d.connected).length)
+                text: qsTr("%1").arg(Network.ethernetDevices.filter(d => d.connected).length)
                 color: Signal.palette.inkMuted
                 font.pointSize: Appearance.font.size.small
             }

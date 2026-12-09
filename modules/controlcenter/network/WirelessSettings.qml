@@ -33,9 +33,9 @@ ColumnLayout {
     SectionContainer {
         ToggleRow {
             label: qsTr("WiFi enabled")
-            checked: Nmcli.wifiEnabled
+            checked: Network.wifiEnabled
             toggle.onToggled: {
-                Nmcli.enableWifi(checked);
+                Network.enableWifi(checked);
             }
         }
     }
@@ -51,26 +51,26 @@ ColumnLayout {
 
         PropertyRow {
             label: qsTr("Connected network")
-            value: Nmcli.active ? Nmcli.active.ssid : qsTr("Not connected")
+            value: Network.active ? Network.active.ssid : qsTr("Not connected")
         }
 
         PropertyRow {
             showTopMargin: true
             label: qsTr("Signal strength")
-            level: Nmcli.active ? Nmcli.active.strength / 100 : -1
-            value: Nmcli.active ? qsTr("%1%").arg(Nmcli.active.strength) : ""
+            level: Network.active ? Network.active.strength / 100 : -1
+            value: Network.active ? qsTr("%1%").arg(Network.active.strength) : ""
         }
 
         PropertyRow {
             showTopMargin: true
             label: qsTr("Security")
-            value: Nmcli.active ? (Nmcli.active.isSecure ? qsTr("Secured") : qsTr("Open")) : ""
+            value: Network.active ? (Network.active.isSecure ? qsTr("Secured") : qsTr("Open")) : ""
         }
 
         PropertyRow {
             showTopMargin: true
             label: qsTr("Frequency")
-            value: Nmcli.active ? qsTr("%1 MHz").arg(Nmcli.active.frequency) : ""
+            value: Network.active ? qsTr("%1 MHz").arg(Network.active.frequency) : ""
         }
     }
 }

@@ -75,7 +75,7 @@ def test_network_popout_qualifies_signal_shape_center_and_rescan_label():
     assert "centerY: signalShape.height / 2" in shape_block
 
     rescan_block = net.split("id: rescanBtn", 1)[1].split("FocusRing {", 1)[0]
-    assert "opacity: Nmcli.scanning ? 0 : 1" not in rescan_block
+    assert "opacity: Network.scanning ? 0 : 1" not in rescan_block
     assert 'qsTr("Scanning networks…")' in rescan_block
     assert 'qsTr("Rescan networks")' in rescan_block
     assert "implicitSize: 14" in rescan_block

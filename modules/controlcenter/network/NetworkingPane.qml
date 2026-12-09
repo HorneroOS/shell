@@ -60,7 +60,7 @@ Item {
                         }
 
                         ToggleButton {
-                            toggled: Nmcli.wifiEnabled
+                            toggled: Network.wifiEnabled
                             icon: "wifi"
                             accent: "phosphor"
                             iconSize: Appearance.font.size.normal
@@ -69,12 +69,12 @@ Item {
                             tooltip: qsTr("Toggle WiFi")
 
                             onClicked: {
-                                Nmcli.toggleWifi(null);
+                                Network.toggleWifi(null);
                             }
                         }
 
                         ToggleButton {
-                            toggled: Nmcli.scanning
+                            toggled: Network.scanning
                             icon: "wifi"
                             accent: "cue"
                             iconSize: Appearance.font.size.normal
@@ -83,7 +83,7 @@ Item {
                             tooltip: qsTr("Scan for networks")
 
                             onClicked: {
-                                Nmcli.rescanWifi();
+                                Network.rescanWifi();
                             }
                         }
 
@@ -101,10 +101,10 @@ Item {
                                     root.session.ethernet.active = null;
                                     root.session.network.active = null;
                                 } else {
-                                    if (Nmcli.ethernetDevices.length > 0) {
-                                        root.session.ethernet.active = Nmcli.ethernetDevices[0];
-                                    } else if (Nmcli.networks.length > 0) {
-                                        root.session.network.active = Nmcli.networks[0];
+                                    if (Network.ethernetDevices.length > 0) {
+                                        root.session.ethernet.active = Network.ethernetDevices[0];
+                                    } else if (Network.networks.length > 0) {
+                                        root.session.network.active = Network.networks[0];
                                     }
                                 }
                             }

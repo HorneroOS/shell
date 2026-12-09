@@ -3,7 +3,7 @@
 1. Network popout: an orange CircularIndicator arc lingered in the
    popout after scanning ended. The Completing animation must always
    reach Stopped (explicit start, never a 0 duration), and the rescan
-   spinner only paints while Nmcli.scanning, inside the Rescan button.
+   spinner only paints while Network.scanning, inside the Rescan button.
 2. VinylDisc: 'Delegate must be of Item type' x9+ per session — a
    Repeater lived inside a Shape with a ShapePath delegate (same
    pattern fixed for RadarOrbit in #779). Grooves are Shape Items.
@@ -58,8 +58,8 @@ def test_rescan_spinner_only_paints_while_scanning():
     src = read("modules/bar/popouts/Network.qml")
     rescan = src[src.index("CircularIndicator {", src.index("id: rescanSurface")):]
     rescan = rescan[:rescan.index("}")]
-    assert "visible: Nmcli.scanning" in rescan
-    assert "running: Nmcli.scanning" in rescan
+    assert "visible: Network.scanning" in rescan
+    assert "running: Network.scanning" in rescan
 
 
 # ---------- 2. VinylDisc ----------

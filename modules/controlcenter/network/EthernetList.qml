@@ -15,11 +15,11 @@ DeviceList {
 
     required property Session session
 
-    title: qsTr("Devices (%1)").arg(Nmcli.ethernetDevices.length)
+    title: qsTr("Devices (%1)").arg(Network.ethernetDevices.length)
     description: qsTr("All available ethernet devices")
     activeItem: session.ethernet.active
 
-    model: Nmcli.ethernetDevices
+    model: Network.ethernetDevices
 
     headerComponent: Component {
         RowLayout {
@@ -157,9 +157,9 @@ DeviceList {
 
                         function onClicked(): void {
                             if (modelData.connected && modelData.connection) {
-                                Nmcli.disconnectEthernet(modelData.connection, () => {});
+                                Network.disconnectEthernet(modelData.connection, () => {});
                             } else {
-                                Nmcli.connectEthernet(modelData.connection || "", modelData.interface || "", () => {});
+                                Network.connectEthernet(modelData.connection || "", modelData.interface || "", () => {});
                             }
                         }
                     }

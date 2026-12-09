@@ -19,13 +19,13 @@ DeviceList {
 
     required property Session session
 
-    title: qsTr("Networks (%1)").arg(Nmcli.networks.length)
+    title: qsTr("Networks (%1)").arg(Network.networks.length)
     description: qsTr("All available WiFi networks")
     activeItem: session.network.active
 
     titleSuffix: Component {
         StyledText {
-            visible: Nmcli.scanning
+            visible: Network.scanning
             text: qsTr("Scanning...")
             color: Signal.palette.signal
             font.pointSize: Appearance.font.size.small
@@ -33,7 +33,7 @@ DeviceList {
     }
 
     model: ScriptModel {
-        values: [...Nmcli.networks].sort((a, b) => {
+        values: [...Network.networks].sort((a, b) => {
             if (a.active !== b.active)
                 return b.active - a.active;
             return b.strength - a.strength;
@@ -54,7 +54,7 @@ DeviceList {
             }
 
             ToggleButton {
-                toggled: Nmcli.wifiEnabled
+                toggled: Network.wifiEnabled
                 icon: "wifi"
                 accent: "phosphor"
                 iconSize: Appearance.font.size.normal
@@ -63,12 +63,12 @@ DeviceList {
                 tooltip: qsTr("Toggle Wi-Fi")
 
                 onClicked: {
-                    Nmcli.toggleWifi(null);
+                    Network.toggleWifi(null);
                 }
             }
 
             ToggleButton {
-                toggled: Nmcli.scanning
+                toggled: Network.scanning
                 icon: "wifi"
                 accent: "cue"
                 iconSize: Appearance.font.size.normal
@@ -77,7 +77,7 @@ DeviceList {
                 tooltip: qsTr("Scan for networks")
 
                 onClicked: {
-                    Nmcli.rescanWifi();
+                    Network.rescanWifi();
                 }
             }
 
@@ -227,7 +227,7 @@ DeviceList {
                     Interactive {
                         function onClicked(): void {
                             if (modelData.active) {
-                                Nmcli.disconnectFromNetwork();
+                                Network.disconnectFromNetwork();
                             } else {
                                 NetworkConnection.handleConnect(modelData, root.session, null);
                             }
@@ -257,7 +257,7 @@ DeviceList {
 
     function checkSavedProfileForNetwork(ssid: string): void {
         if (ssid && ssid.length > 0) {
-            Nmcli.loadSavedConnections(() => {});
+            Network.loadSavedConnections(() => {});
         }
     }
 }

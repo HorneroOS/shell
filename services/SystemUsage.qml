@@ -1,5 +1,6 @@
 pragma Singleton
 
+import Hornero.Internal
 import qs.config
 import Quickshell
 import Quickshell.Io
@@ -7,6 +8,19 @@ import QtQuick
 
 Singleton {
     id: root
+
+    SystemTelemetry {
+        id: telemetry
+    }
+
+    Component.onCompleted: {
+        if (!Config.services.gpuType) {
+            if (telemetry.hasNvidiaSmi())
+                nvidiaGpuCheck.running = true;
+            else
+                root.autoGpuType = telemetry.hasDrmBusyPercent() ? "GENERIC" : "NONE";
+        }
+    }
 
     // CPU properties
     property string cpuName: ""
@@ -101,15 +115,13 @@ Singleton {
         };
     }
 
-    // Tiered refresh (shell#651). Only the cheap reads (/proc/stat and
+    // Tiered refresh (shell#651). Cheap proc reads (/proc/stat and
     // /proc/meminfo, two FileViews) follow the experience cadence (1 Hz
     // everyday, 2 Hz signal, paused under fullscreen when the mode asks).
-    // The probes that fork a process (`sensors`, the GPU read, `lsblk`)
-    // run on their own, slower budget: temperatures move over seconds and
-    // disk usage over minutes, so spawning three processes on every 500 ms
-    // tick (and re-parsing `lsblk` each time) was the dominant main-thread
-    // cost of Signal mode. Both budgets are user settings
-    // (Control Center > Dashboard) and never run faster than the cadence.
+    // Native C++ sysfs/statvfs telemetry probes (GPU/VRAM, hwmon sensors,
+    // power_supply/hwmon, mounted disks, and opt-in NVIDIA fallback) run on
+    // their own slower budget. Both budgets are user settings (Control Center
+    // > Dashboard) and never run faster than the cadence.
     readonly property int sensorIntervalMs: Math.max(Experience.telemetryIntervalMs, Config.dashboard.sensorUpdateInterval)
     readonly property int diskIntervalMs: Math.max(root.sensorIntervalMs, Config.dashboard.diskUpdateInterval)
     property double _lastSensorsAt: 0
@@ -133,15 +145,58 @@ Singleton {
             const now = Date.now();
             if (root.due(root._lastSensorsAt, now, root.sensorIntervalMs)) {
                 root._lastSensorsAt = now;
-                gpuUsage.running = true;
-                sensors.running = true;
-                powerUsage.running = true;
+                root.probeGpu();
+                root.probeSensors();
+                root.probePower();
             }
             if (root.due(root._lastDisksAt, now, root.diskIntervalMs)) {
                 root._lastDisksAt = now;
-                storage.running = true;
+                root.probeDisks();
             }
         }
+    }
+
+    function probeDisks(): void {
+        const next = telemetry.sampleDisks();
+        // Same array contents: keep the old one so nothing bound
+        // to `disks` (storage meters, PluginKit) re-evaluates.
+        if (JSON.stringify(next) !== JSON.stringify(root.disks))
+            root.disks = next;
+    }
+
+    function probeGpu(): void {
+        if (root.gpuType === "NVIDIA") {
+            nvidiaGpuUsage.running = true;
+            return;
+        }
+        if (root.gpuType === "GENERIC") {
+            const g = telemetry.sampleGenericGpu();
+            root.gpuPerc = g.gpuPerc ?? 0;
+            root.vramUsed = g.vramUsed ?? 0;
+            root.vramTotal = g.vramTotal ?? 0;
+            return;
+        }
+        root.gpuPerc = 0;
+        root.gpuTemp = 0;
+        root.gpuTempAvailable = false;
+        root.vramUsed = 0;
+        root.vramTotal = 0;
+    }
+
+    function probeSensors(): void {
+        const s = telemetry.sampleSensors(root.gpuType);
+        root.cpuTemp = s.cpuTemp ?? 0;
+        root.cpuTempAvailable = !!s.cpuTempAvailable;
+        if (root.gpuType === "GENERIC") {
+            root.gpuTemp = s.gpuTemp ?? 0;
+            root.gpuTempAvailable = !!s.gpuTempAvailable;
+        }
+    }
+
+    function probePower(): void {
+        const p = telemetry.samplePower();
+        root.powerWatts = p.powerWatts ?? 0;
+        root.powerAvailable = !!p.powerAvailable;
     }
 
     // One-time CPU info detection (name)
@@ -220,88 +275,6 @@ Singleton {
         }
     }
 
-    Process {
-        id: storage
-
-        // Physical disks with the usage of every filesystem mounted from
-        // them. PKNAME walks partitions, LUKS (crypt), LVM and RAID nodes up
-        // to their disk (shell#464): matching partition names only missed
-        // encrypted roots, and unmounted disks counted 0 used against their
-        // whole size, so the total read ~0%.
-        command: ["lsblk", "-b", "-o", "NAME,PKNAME,SIZE,TYPE,FSUSED,FSSIZE", "-P"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const next = root.parseDisks(text);
-                // Same array contents: keep the old one so nothing bound
-                // to `disks` (storage meters, PluginKit) re-evaluates.
-                if (JSON.stringify(next) !== JSON.stringify(root.disks))
-                    root.disks = next;
-            }
-        }
-    }
-
-    // Parses `lsblk -b -P -o NAME,PKNAME,SIZE,TYPE,FSUSED,FSSIZE` into
-    // [{ mount, used, total, free, perc }] (KiB), one entry per physical disk
-    // that has at least one mounted filesystem.
-    function parseDisks(text: string): var {
-        const nodes = {};
-        const order = [];
-        for (const line of text.split("\n")) {
-            // One pass per line: every KEY="value" pair, not one RegExp
-            // built and run per key.
-            const pairs = {};
-            const pairRe = /(?:^|\s)([A-Z]+)="([^"]*)"/g;
-            let m;
-            while ((m = pairRe.exec(line)) !== null)
-                pairs[m[1]] = m[2];
-            const field = key => pairs[key] ?? "";
-            const name = field("NAME");
-            if (name === "")
-                continue;
-            nodes[name] = {
-                parent: field("PKNAME"),
-                type: field("TYPE"),
-                used: parseInt(field("FSUSED") || "0", 10) || 0,
-                size: parseInt(field("FSSIZE") || "0", 10) || 0
-            };
-            order.push(name);
-        }
-
-        const diskOf = name => {
-            let cur = name;
-            for (let hops = 0; hops < 16 && nodes[cur]; hops++) {
-                if (nodes[cur].type === "disk")
-                    return cur;
-                cur = nodes[cur].parent;
-            }
-            return "";
-        };
-
-        const usage = {};
-        for (const name of order) {
-            const node = nodes[name];
-            if (node.size <= 0)
-                continue;
-            const disk = diskOf(name);
-            if (disk === "" || disk.startsWith("zram"))
-                continue;
-            usage[disk] = usage[disk] || { used: 0, total: 0 };
-            usage[disk].used += node.used;
-            usage[disk].total += node.size;
-        }
-
-        return Object.keys(usage).sort().map(disk => {
-            const u = usage[disk];
-            return {
-                mount: disk,
-                used: u.used / 1024,
-                total: u.total / 1024,
-                free: (u.total - u.used) / 1024,
-                perc: u.total > 0 ? u.used / u.total : 0
-            };
-        });
-    }
-
     // GPU name detection (one-time)
     Process {
         id: gpuNameDetect
@@ -332,152 +305,57 @@ Singleton {
         }
     }
 
+    // Opt-in NVIDIA verification only when `nvidia-smi` executable is present.
     Process {
-        id: gpuTypeCheck
+        id: nvidiaGpuCheck
 
-        running: !Config.services.gpuType
-        command: ["sh", "-c", "if command -v nvidia-smi &>/dev/null && nvidia-smi -L &>/dev/null; then echo NVIDIA; elif ls /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | grep -q .; then echo GENERIC; else echo NONE; fi"]
-        stdout: StdioCollector {
-            onStreamFinished: root.autoGpuType = text.trim()
+        command: ["nvidia-smi", "-L"]
+        onExited: exitCode => {
+            if (exitCode === 0)
+                root.autoGpuType = "NVIDIA";
+            else
+                root.autoGpuType = telemetry.hasDrmBusyPercent() ? "GENERIC" : "NONE";
         }
     }
 
+    // Opt-in proprietary NVIDIA GPU telemetry probe (AMD/Intel use native sysfs via SystemTelemetry).
     Process {
-        id: gpuUsage
+        id: nvidiaGpuUsage
 
-        command: root.gpuType === "GENERIC" ? ["sh", "-c", 'for c in /sys/class/drm/card*/device; do [ -r "$c/gpu_busy_percent" ] && printf "%s|%s|%s\\n" "$(cat "$c/gpu_busy_percent" 2>/dev/null)" "$(cat "$c/mem_info_vram_used" 2>/dev/null || echo 0)" "$(cat "$c/mem_info_vram_total" 2>/dev/null || echo 0)"; done'] : root.gpuType === "NVIDIA" ? ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"] : ["echo"]
+        command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (root.gpuType === "GENERIC") {
-                    const lines = text.trim().split("\n").filter(l => l.trim().length > 0);
-                    let pSum = 0;
-                    let pCount = 0;
-                    let vUsed = 0;
-                    let vTotal = 0;
-                    for (const line of lines) {
-                        const parts = line.split("|");
-                        const p = parseFloat(parts[0]);
-                        if (isFinite(p)) {
-                            pSum += p;
-                            pCount++;
-                        }
-                        const ub = parseFloat(parts[1]);
-                        const tb = parseFloat(parts[2]);
-                        if (isFinite(ub) && isFinite(tb) && tb > 0) {
-                            vUsed += ub / 1024;
-                            vTotal += tb / 1024;
-                        }
+                const lines = text.trim().split("\n").filter(l => l.trim().length > 0);
+                let uSum = 0;
+                let uCount = 0;
+                let tSum = 0;
+                let tCount = 0;
+                let vUsed = 0;
+                let vTotal = 0;
+                for (const line of lines) {
+                    const parts = line.split(",").map(s => s.trim());
+                    const u = parseFloat(parts[0]);
+                    const t = parseFloat(parts[1]);
+                    const mu = parseFloat(parts[2]);
+                    const mt = parseFloat(parts[3]);
+                    if (isFinite(u)) {
+                        uSum += u;
+                        uCount++;
                     }
-                    root.gpuPerc = pCount > 0 ? pSum / pCount / 100 : 0;
-                    root.vramUsed = vTotal > 0 ? vUsed : 0;
-                    root.vramTotal = vTotal > 0 ? vTotal : 0;
-                } else if (root.gpuType === "NVIDIA") {
-                    const lines = text.trim().split("\n").filter(l => l.trim().length > 0);
-                    let uSum = 0;
-                    let uCount = 0;
-                    let tSum = 0;
-                    let tCount = 0;
-                    let vUsed = 0;
-                    let vTotal = 0;
-                    for (const line of lines) {
-                        const parts = line.split(",").map(s => s.trim());
-                        const u = parseFloat(parts[0]);
-                        const t = parseFloat(parts[1]);
-                        const mu = parseFloat(parts[2]);
-                        const mt = parseFloat(parts[3]);
-                        if (isFinite(u)) {
-                            uSum += u;
-                            uCount++;
-                        }
-                        if (isFinite(t)) {
-                            tSum += t;
-                            tCount++;
-                        }
-                        if (isFinite(mu) && isFinite(mt) && mt > 0) {
-                            vUsed += mu * 1024;
-                            vTotal += mt * 1024;
-                        }
+                    if (isFinite(t)) {
+                        tSum += t;
+                        tCount++;
                     }
-                    root.gpuPerc = uCount > 0 ? uSum / uCount / 100 : 0;
-                    root.gpuTemp = tCount > 0 ? tSum / tCount : 0;
-                    root.gpuTempAvailable = tCount > 0;
-                    root.vramUsed = vTotal > 0 ? vUsed : 0;
-                    root.vramTotal = vTotal > 0 ? vTotal : 0;
-                } else {
-                    root.gpuPerc = 0;
-                    root.gpuTemp = 0;
-                    root.gpuTempAvailable = false;
-                    root.vramUsed = 0;
-                    root.vramTotal = 0;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: powerUsage
-
-        command: ["sh", "-c", 'for p in /sys/class/power_supply/BAT*/power_now /sys/class/power_supply/AC*/power_now /sys/class/power_supply/ACAD*/power_now; do [ -r "$p" ] && v="$(cat "$p" 2>/dev/null)" && [ "${v:-0}" -gt 0 ] 2>/dev/null && echo "$v" && exit 0; done; for b in /sys/class/power_supply/BAT*; do if [ -r "$b/current_now" ] && [ -r "$b/voltage_now" ]; then c="$(cat "$b/current_now" 2>/dev/null)"; v="$(cat "$b/voltage_now" 2>/dev/null)"; if [ "${c:-0}" -gt 0 ] 2>/dev/null && [ "${v:-0}" -gt 0 ] 2>/dev/null; then res="$((c * v / 1000000))"; [ "$res" -gt 0 ] 2>/dev/null && echo "$res" && exit 0; fi; fi; done; for h in /sys/class/hwmon/hwmon*/power1_input /sys/class/hwmon/hwmon*/power1_average; do [ -r "$h" ] && v="$(cat "$h" 2>/dev/null)" && [ "${v:-0}" -gt 0 ] 2>/dev/null && echo "$v" && exit 0; done']
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const raw = parseFloat(text.trim());
-                if (isFinite(raw) && raw > 0) {
-                    root.powerWatts = raw / 1e6;
-                    root.powerAvailable = true;
-                } else {
-                    root.powerWatts = 0;
-                    root.powerAvailable = false;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: sensors
-
-        command: ["sensors"]
-        environment: ({
-                LANG: "C.UTF-8",
-                LC_ALL: "C.UTF-8"
-            })
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let cpuTemp = text.match(/(?:Package id [0-9]+|Tdie):\s+((\+|-)[0-9.]+)(°| )C/);
-                if (!cpuTemp)
-                    // If AMD Tdie pattern failed, try fallback on Tctl
-                    cpuTemp = text.match(/Tctl:\s+((\+|-)[0-9.]+)(°| )C/);
-
-                if (cpuTemp)
-                    root.cpuTemp = parseFloat(cpuTemp[1]);
-                root.cpuTempAvailable = !!cpuTemp;
-
-                if (root.gpuType !== "GENERIC")
-                    return;
-
-                let eligible = false;
-                let sum = 0;
-                let count = 0;
-
-                for (const line of text.trim().split("\n")) {
-                    if (line === "Adapter: PCI adapter")
-                        eligible = true;
-                    else if (line === "")
-                        eligible = false;
-                    else if (eligible) {
-                        let match = line.match(/^(temp[0-9]+|GPU core|edge)+:\s+\+([0-9]+\.[0-9]+)(°| )C/);
-                        if (!match)
-                            // Fall back to junction/mem if GPU doesn't have edge temp (for AMD GPUs)
-                            match = line.match(/^(junction|mem)+:\s+\+([0-9]+\.[0-9]+)(°| )C/);
-
-                        if (match) {
-                            sum += parseFloat(match[2]);
-                            count++;
-                        }
+                    if (isFinite(mu) && isFinite(mt) && mt > 0) {
+                        vUsed += mu * 1024;
+                        vTotal += mt * 1024;
                     }
                 }
-
-                root.gpuTemp = count > 0 ? sum / count : 0;
-                root.gpuTempAvailable = count > 0;
+                root.gpuPerc = uCount > 0 ? uSum / uCount / 100 : 0;
+                root.gpuTemp = tCount > 0 ? tSum / tCount : 0;
+                root.gpuTempAvailable = tCount > 0;
+                root.vramUsed = vTotal > 0 ? vUsed : 0;
+                root.vramTotal = vTotal > 0 ? vTotal : 0;
             }
         }
     }

@@ -37,13 +37,13 @@ ColumnLayout {
 
         PropertyRow {
             label: qsTr("Total devices")
-            value: qsTr("%1").arg(Nmcli.ethernetDevices.length)
+            value: qsTr("%1").arg(Network.ethernetDevices.length)
         }
 
         PropertyRow {
             showTopMargin: true
             label: qsTr("Connected devices")
-            value: qsTr("%1").arg(Nmcli.ethernetDevices.filter(d => d.connected).length)
+            value: qsTr("%1").arg(Network.ethernetDevices.filter(d => d.connected).length)
         }
     }
 
@@ -56,9 +56,9 @@ ColumnLayout {
     SectionContainer {
         ToggleRow {
             label: qsTr("WiFi enabled")
-            checked: Nmcli.wifiEnabled
+            checked: Network.wifiEnabled
             toggle.onToggled: {
-                Nmcli.enableWifi(checked);
+                Network.enableWifi(checked);
             }
         }
     }
@@ -113,29 +113,29 @@ ColumnLayout {
 
         PropertyRow {
             label: qsTr("Network")
-            value: Nmcli.active ? Nmcli.active.ssid : (Nmcli.activeEthernet ? Nmcli.activeEthernet.interface : qsTr("Not connected"))
+            value: Network.active ? Network.active.ssid : (Network.activeEthernet ? Network.activeEthernet.interface : qsTr("Not connected"))
         }
 
         PropertyRow {
             showTopMargin: true
-            visible: Nmcli.active !== null
+            visible: Network.active !== null
             label: qsTr("Signal strength")
-            level: Nmcli.active ? Nmcli.active.strength / 100 : -1
-            value: Nmcli.active ? qsTr("%1%").arg(Nmcli.active.strength) : ""
+            level: Network.active ? Network.active.strength / 100 : -1
+            value: Network.active ? qsTr("%1%").arg(Network.active.strength) : ""
         }
 
         PropertyRow {
             showTopMargin: true
-            visible: Nmcli.active !== null
+            visible: Network.active !== null
             label: qsTr("Security")
-            value: Nmcli.active ? (Nmcli.active.isSecure ? qsTr("Secured") : qsTr("Open")) : ""
+            value: Network.active ? (Network.active.isSecure ? qsTr("Secured") : qsTr("Open")) : ""
         }
 
         PropertyRow {
             showTopMargin: true
-            visible: Nmcli.active !== null
+            visible: Network.active !== null
             label: qsTr("Frequency")
-            value: Nmcli.active ? qsTr("%1 MHz").arg(Nmcli.active.frequency) : ""
+            value: Network.active ? qsTr("%1 MHz").arg(Network.active.frequency) : ""
         }
     }
 

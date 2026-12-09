@@ -22,15 +22,15 @@ ColumnLayout {
     property var passwordNetwork: null
     property bool showPasswordDialog: false
 
-    readonly property var sortedNetworks: [...Nmcli.networks].sort((a, b) => {
+    readonly property var sortedNetworks: [...Network.networks].sort((a, b) => {
         if (a.active !== b.active)
             return b.active - a.active;
         return b.strength - a.strength;
     })
-    readonly property int activeSignal: (Nmcli.wifiEnabled && Nmcli.active) ? Math.max(0, Math.min(100, Nmcli.active.strength)) : 0
+    readonly property int activeSignal: (Network.wifiEnabled && Network.active) ? Math.max(0, Math.min(100, Network.active.strength)) : 0
     property real shownSignal: activeSignal
     readonly property var radarNodes: {
-        if (root.view !== "wireless" || !Nmcli.wifiEnabled)
+        if (root.view !== "wireless" || !Network.wifiEnabled)
             return [];
         const list = root.sortedNetworks.slice(0, 6);
         const out = [];
@@ -62,10 +62,10 @@ ColumnLayout {
     }
 
     function activateNetwork(ap: var): void {
-        if (!ap || !Nmcli.wifiEnabled)
+        if (!ap || !Network.wifiEnabled)
             return;
         if (ap.active) {
-            Nmcli.disconnectFromNetwork();
+            Network.disconnectFromNetwork();
             return;
         }
         root.connectingToSsid = ap.ssid;
@@ -108,7 +108,7 @@ ColumnLayout {
         radius: Appearance.rounding.normal
         color: Signal.palette.sunken
         border.width: 1
-        border.color: (Nmcli.wifiEnabled && Nmcli.active) ? Qt.alpha(Signal.palette.signal, 0.45) : Signal.palette.rule
+        border.color: (Network.wifiEnabled && Network.active) ? Qt.alpha(Signal.palette.signal, 0.45) : Signal.palette.rule
 
         RowLayout {
             id: wirelessHeaderRow
@@ -123,7 +123,7 @@ ColumnLayout {
 
                 RadarOrbit {
                     anchors.fill: parent
-                    scanning: root.visible && root.view === "wireless" && Nmcli.wifiEnabled && Nmcli.scanning && !Appearance.anim.reduced && Choreography.ambientIntensity > 0
+                    scanning: root.visible && root.view === "wireless" && Network.wifiEnabled && Network.scanning && !Appearance.anim.reduced && Choreography.ambientIntensity > 0
                     nodes: root.radarNodes
                     ringCount: 3
                     accessibleName: qsTr("Wi-Fi signal radar")
@@ -138,7 +138,7 @@ ColumnLayout {
                     id: signalShape
 
                     anchors.fill: parent
-                    visible: Nmcli.wifiEnabled && Nmcli.active !== null
+                    visible: Network.wifiEnabled && Network.active !== null
                     preferredRendererType: Shape.CurveRenderer
                     asynchronous: true
 
@@ -164,14 +164,14 @@ ColumnLayout {
                     width: 34
                     height: 34
                     radius: width / 2
-                    color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.signalWell : Signal.palette.panel
+                    color: (Network.wifiEnabled && Network.active) ? Signal.palette.signalWell : Signal.palette.panel
                     border.width: 1
-                    border.color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.signal : Signal.palette.ruleStrong
+                    border.color: (Network.wifiEnabled && Network.active) ? Signal.palette.signal : Signal.palette.ruleStrong
 
                     Glyph {
                         anchors.centerIn: parent
-                        name: !Nmcli.wifiEnabled ? "wifi-off" : Nmcli.active ? Icons.getNetworkIcon(Nmcli.active.strength) : (Nmcli.scanning ? "radar" : "wifi")
-                        color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.onSignalWell : Signal.palette.inkMuted
+                        name: !Network.wifiEnabled ? "wifi-off" : Network.active ? Icons.getNetworkIcon(Network.active.strength) : (Network.scanning ? "radar" : "wifi")
+                        color: (Network.wifiEnabled && Network.active) ? Signal.palette.onSignalWell : Signal.palette.inkMuted
                         size: Appearance.font.size.normal
                     }
                 }
@@ -183,14 +183,14 @@ ColumnLayout {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: !Nmcli.wifiEnabled ? qsTr("Wi-Fi is off") : (Nmcli.active ? Nmcli.active.ssid : (Nmcli.scanning ? qsTr("Scanning networks…") : qsTr("Not connected")))
+                    text: !Network.wifiEnabled ? qsTr("Wi-Fi is off") : (Network.active ? Network.active.ssid : (Network.scanning ? qsTr("Scanning networks…") : qsTr("Not connected")))
                     font.weight: Appearance.font.weight.medium
-                    color: (Nmcli.wifiEnabled && Nmcli.active) ? Signal.palette.ink : Signal.palette.inkMuted
+                    color: (Network.wifiEnabled && Network.active) ? Signal.palette.ink : Signal.palette.inkMuted
                     wrapMode: Text.Wrap
                 }
 
                 RowLayout {
-                    visible: Nmcli.wifiEnabled && Nmcli.active !== null
+                    visible: Network.wifiEnabled && Network.active !== null
                     Layout.fillWidth: true
                     spacing: Appearance.spacing.small
 
@@ -205,11 +205,11 @@ ColumnLayout {
                     }
 
                     StyledText {
-                        visible: root.bandLabel(Nmcli.active?.frequency ?? 0).length > 0
+                        visible: root.bandLabel(Network.active?.frequency ?? 0).length > 0
                         mono: true
                         font.pointSize: Appearance.font.size.small
                         color: Signal.palette.inkMuted
-                        text: root.bandLabel(Nmcli.active?.frequency ?? 0)
+                        text: root.bandLabel(Network.active?.frequency ?? 0)
                     }
 
                     StyledText {
@@ -217,17 +217,17 @@ ColumnLayout {
                         mono: true
                         font.pointSize: Appearance.font.size.small
                         color: Signal.palette.inkFaint
-                        text: Nmcli.active?.isSecure ? (Nmcli.active.security || qsTr("Secured")) : qsTr("Open")
+                        text: Network.active?.isSecure ? (Network.active.security || qsTr("Secured")) : qsTr("Open")
                         wrapMode: Text.Wrap
                     }
                 }
 
                 StyledText {
-                    visible: !Nmcli.wifiEnabled || Nmcli.active === null
+                    visible: !Network.wifiEnabled || Network.active === null
                     Layout.fillWidth: true
                     font.pointSize: Appearance.font.size.small
                     color: Signal.palette.inkFaint
-                    text: !Nmcli.wifiEnabled ? qsTr("Enable Wi-Fi to scan") : (Nmcli.scanning ? qsTr("Listening for access points") : qsTr("Select a network below"))
+                    text: !Network.wifiEnabled ? qsTr("Enable Wi-Fi to scan") : (Network.scanning ? qsTr("Listening for access points") : qsTr("Select a network below"))
                     wrapMode: Text.Wrap
                 }
 
@@ -235,11 +235,11 @@ ColumnLayout {
                     id: wifiQuickDiscBtn
 
                     Layout.topMargin: Appearance.spacing.small / 2
-                    visible: Nmcli.wifiEnabled && Nmcli.active !== null
+                    visible: Network.wifiEnabled && Network.active !== null
                     interactive: true
                     enabled: visible
                     activeFocusOnTab: visible && enabled
-                    accessibleName: Nmcli.active ? qsTr("Disconnect from %1").arg(Nmcli.active.ssid) : ""
+                    accessibleName: Network.active ? qsTr("Disconnect from %1").arg(Network.active.ssid) : ""
                     implicitWidth: wifiDiscRow.implicitWidth + Appearance.padding.normal * 2
                     implicitHeight: Math.max(24, wifiDiscRow.implicitHeight + Appearance.padding.small * 2)
                     onActiveFocusChanged: {
@@ -256,7 +256,7 @@ ColumnLayout {
                         wifiQuickDiscBtn.clicked();
                         event.accepted = true;
                     }
-                    onClicked: Nmcli.disconnectFromNetwork()
+                    onClicked: Network.disconnectFromNetwork()
 
                     StyledRect {
                         anchors.fill: parent
@@ -297,8 +297,8 @@ ColumnLayout {
         visible: root.view === "wireless"
         Layout.preferredHeight: visible ? implicitHeight : 0
         label: qsTr("Enabled")
-        checked: Nmcli.wifiEnabled
-        toggle.onToggled: Nmcli.enableWifi(checked)
+        checked: Network.wifiEnabled
+        toggle.onToggled: Network.enableWifi(checked)
     }
 
     StyledText {
@@ -306,7 +306,7 @@ ColumnLayout {
         Layout.preferredHeight: visible ? implicitHeight : 0
         Layout.topMargin: visible ? Appearance.spacing.small : 0
         Layout.rightMargin: Appearance.padding.small
-        text: qsTr("%1 networks available").arg(Nmcli.networks.length)
+        text: qsTr("%1 networks available").arg(Network.networks.length)
         color: Signal.palette.inkMuted
         font.pointSize: Appearance.font.size.small
     }
@@ -320,7 +320,7 @@ ColumnLayout {
         RowLayout {
             id: networkItem
 
-            required property Nmcli.AccessPoint modelData
+            required property Network.AccessPoint modelData
             readonly property bool isConnecting: root.connectingToSsid === modelData.ssid
             readonly property bool loading: networkItem.isConnecting
 
@@ -366,7 +366,7 @@ ColumnLayout {
                 implicitHeight: netConnectRect.implicitHeight
                 pressed: netStateLayer.pressed
                 hovered: netStateLayer.containsMouse
-                enabled: !networkItem.loading && Nmcli.wifiEnabled
+                enabled: !networkItem.loading && Network.wifiEnabled
                 activeFocusOnTab: root.view === "wireless" && enabled
                 accessibleName: networkItem.modelData.active ? qsTr("Disconnect from %1").arg(networkItem.modelData.ssid) : qsTr("Connect to %1").arg(networkItem.modelData.ssid)
                 onActiveFocusChanged: {
@@ -403,7 +403,7 @@ ColumnLayout {
                         id: netStateLayer
 
                         color: networkItem.modelData.active ? Signal.palette.onSignal : Signal.palette.ink
-                        disabled: networkItem.loading || !Nmcli.wifiEnabled
+                        disabled: networkItem.loading || !Network.wifiEnabled
 
                         function onClicked(): void {
                             root.activateNetwork(networkItem.modelData);
@@ -447,7 +447,7 @@ ColumnLayout {
         Layout.fillWidth: true
         pressed: rescanStateLayer.pressed
         hovered: rescanStateLayer.containsMouse
-        enabled: !Nmcli.scanning && Nmcli.wifiEnabled
+        enabled: !Network.scanning && Network.wifiEnabled
         activeFocusOnTab: visible && enabled
         accessibleName: qsTr("Rescan networks")
         onActiveFocusChanged: {
@@ -458,12 +458,12 @@ ColumnLayout {
         Keys.onBacktabPressed: event => FocusMode.handleTab(rescanTactile, event, true)
         Keys.onReturnPressed: event => {
             if (enabled)
-                Nmcli.rescanWifi();
+                Network.rescanWifi();
             event.accepted = true;
         }
         Keys.onSpacePressed: event => {
             if (enabled)
-                Nmcli.rescanWifi();
+                Network.rescanWifi();
             event.accepted = true;
         }
 
@@ -480,10 +480,10 @@ ColumnLayout {
                 id: rescanStateLayer
 
                 color: Signal.palette.onSignalWell
-                disabled: Nmcli.scanning || !Nmcli.wifiEnabled
+                disabled: Network.scanning || !Network.wifiEnabled
 
                 function onClicked(): void {
-                    Nmcli.rescanWifi();
+                    Network.rescanWifi();
                 }
             }
 
@@ -502,15 +502,15 @@ ColumnLayout {
                     // The rescan spinner only ever paints while a scan is
                     // really running, and only here inside the Rescan
                     // button: a completing arc must not linger in the
-                    // popout after Nmcli.scanning drops.
-                    visible: Nmcli.scanning
-                    running: Nmcli.scanning
+                    // popout after Network.scanning drops.
+                    visible: Network.scanning
+                    running: Network.scanning
                 }
 
                 Glyph {
                     id: scanIcon
 
-                    visible: !Nmcli.scanning
+                    visible: !Network.scanning
                     Layout.topMargin: Math.round(fontInfo.pointSize * 0.0575)
                     animate: true
                     name: "wifi"
@@ -519,7 +519,7 @@ ColumnLayout {
 
                 StyledText {
                     Layout.topMargin: -Math.round(scanIcon.fontInfo.pointSize * 0.0575)
-                    text: Nmcli.scanning ? qsTr("Scanning networks…") : qsTr("Rescan networks")
+                    text: Network.scanning ? qsTr("Scanning networks…") : qsTr("Rescan networks")
                     color: Signal.palette.onSignalWell
                 }
             }
@@ -548,7 +548,7 @@ ColumnLayout {
         radius: Appearance.rounding.normal
         color: Signal.palette.sunken
         border.width: 1
-        border.color: Nmcli.activeEthernet ? Qt.alpha(Signal.palette.phosphor, 0.45) : Signal.palette.rule
+        border.color: Network.activeEthernet ? Qt.alpha(Signal.palette.phosphor, 0.45) : Signal.palette.rule
 
         RowLayout {
             id: ethHeaderRow
@@ -561,14 +561,14 @@ ColumnLayout {
                 width: 44
                 height: 44
                 radius: width / 2
-                color: Nmcli.activeEthernet ? Signal.palette.phosphorWell : Signal.palette.panel
+                color: Network.activeEthernet ? Signal.palette.phosphorWell : Signal.palette.panel
                 border.width: 1
-                border.color: Nmcli.activeEthernet ? Signal.palette.phosphor : Signal.palette.ruleStrong
+                border.color: Network.activeEthernet ? Signal.palette.phosphor : Signal.palette.ruleStrong
 
                 Glyph {
                     anchors.centerIn: parent
-                    name: Nmcli.activeEthernet ? "plug-connected" : "plug-off"
-                    color: Nmcli.activeEthernet ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted
+                    name: Network.activeEthernet ? "plug-connected" : "plug-off"
+                    color: Network.activeEthernet ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted
                 }
             }
 
@@ -578,20 +578,20 @@ ColumnLayout {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: Nmcli.activeEthernet ? (Nmcli.activeEthernet.interface || qsTr("Ethernet")) : qsTr("Ethernet disconnected")
+                    text: Network.activeEthernet ? (Network.activeEthernet.interface || qsTr("Ethernet")) : qsTr("Ethernet disconnected")
                     font.weight: Appearance.font.weight.medium
-                    color: Nmcli.activeEthernet ? Signal.palette.ink : Signal.palette.inkMuted
+                    color: Network.activeEthernet ? Signal.palette.ink : Signal.palette.inkMuted
                     wrapMode: Text.Wrap
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     font.pointSize: Appearance.font.size.small
-                    color: Nmcli.activeEthernet ? Signal.palette.phosphor : Signal.palette.inkFaint
+                    color: Network.activeEthernet ? Signal.palette.phosphor : Signal.palette.inkFaint
                     text: {
-                        if (!Nmcli.activeEthernet)
+                        if (!Network.activeEthernet)
                             return qsTr("No active wired link");
-                        const speed = Nmcli.ethernetDeviceDetails?.speed ?? "";
+                        const speed = Network.activeEthernet?.speed || Network.ethernetDeviceDetails?.speed || "";
                         return speed ? qsTr("Connected · %1").arg(speed) : qsTr("Connected");
                     }
                     wrapMode: Text.Wrap
@@ -605,7 +605,7 @@ ColumnLayout {
         Layout.preferredHeight: visible ? implicitHeight : 0
         Layout.topMargin: visible ? Appearance.spacing.small : 0
         Layout.rightMargin: Appearance.padding.small
-        text: qsTr("%1 devices available").arg(Nmcli.ethernetDevices.length)
+        text: qsTr("%1 devices available").arg(Network.ethernetDevices.length)
         color: Signal.palette.inkMuted
         font.pointSize: Appearance.font.size.small
     }
@@ -613,7 +613,7 @@ ColumnLayout {
     Repeater {
         visible: root.view === "ethernet"
         model: ScriptModel {
-            values: [...Nmcli.ethernetDevices].sort((a, b) => {
+            values: [...Network.ethernetDevices].sort((a, b) => {
                 if (a.connected !== b.connected)
                     return b.connected - a.connected;
                 return (a.interface || "").localeCompare(b.interface || "");
@@ -630,9 +630,9 @@ ColumnLayout {
                 if (ethernetItem.loading)
                     return;
                 if (ethernetItem.modelData.connected && ethernetItem.modelData.connection) {
-                    Nmcli.disconnectEthernet(ethernetItem.modelData.connection, () => {});
+                    Network.disconnectEthernet(ethernetItem.modelData.connection, () => {});
                 } else {
-                    Nmcli.connectEthernet(ethernetItem.modelData.connection || "", ethernetItem.modelData.interface || "", () => {});
+                    Network.connectEthernet(ethernetItem.modelData.connection || "", ethernetItem.modelData.interface || "", () => {});
                 }
             }
 
@@ -735,13 +735,13 @@ ColumnLayout {
     }
 
     Connections {
-        target: Nmcli
+        target: Network
 
         function onActiveChanged(): void {
-            if (Nmcli.active && root.connectingToSsid === Nmcli.active.ssid) {
+            if (Network.active && root.connectingToSsid === Network.active.ssid) {
                 root.connectingToSsid = "";
                 // Close password dialog if we successfully connected
-                if (root.showPasswordDialog && root.passwordNetwork && Nmcli.active.ssid === root.passwordNetwork.ssid) {
+                if (root.showPasswordDialog && root.passwordNetwork && Network.active.ssid === root.passwordNetwork.ssid) {
                     root.showPasswordDialog = false;
                     root.passwordNetwork = null;
                     if (root.wrapper.currentName === "wirelesspassword") {

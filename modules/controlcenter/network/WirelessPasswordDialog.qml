@@ -388,7 +388,7 @@ Item {
                                 text = qsTr("Connect");
                                 passwordContainer.passwordBuffer = "";
                                 if (root.network && root.network.ssid) {
-                                    Nmcli.forgetNetwork(root.network.ssid);
+                                    Network.forgetNetwork(root.network.ssid);
                                 }
                             } else {
                                 connectionMonitor.stop();
@@ -398,7 +398,7 @@ Item {
                                 text = qsTr("Connect");
                                 passwordContainer.passwordBuffer = "";
                                 if (root.network && root.network.ssid) {
-                                    Nmcli.forgetNetwork(root.network.ssid);
+                                    Network.forgetNetwork(root.network.ssid);
                                 }
                             }
                         });
@@ -415,14 +415,14 @@ Item {
             return;
         }
 
-        const isConnected = root.network && Nmcli.active && Nmcli.active.ssid && Nmcli.active.ssid.toLowerCase().trim() === root.network.ssid.toLowerCase().trim();
+        const isConnected = root.network && Network.active && Network.active.ssid && Network.active.ssid.toLowerCase().trim() === root.network.ssid.toLowerCase().trim();
 
         if (isConnected) {
             connectionSuccessTimer.start();
             return;
         }
 
-        if (Nmcli.pendingConnection === null && connectButton.connecting) {
+        if (Network.pendingConnection === null && connectButton.connecting) {
             if (connectionMonitor.repeatCount > 10) {
                 connectionMonitor.stop();
                 connectButton.connecting = false;
@@ -431,7 +431,7 @@ Item {
                 connectButton.text = qsTr("Connect");
                 passwordContainer.passwordBuffer = "";
                 if (root.network && root.network.ssid) {
-                    Nmcli.forgetNetwork(root.network.ssid);
+                    Network.forgetNetwork(root.network.ssid);
                 }
             }
         }
@@ -460,8 +460,8 @@ Item {
         id: connectionSuccessTimer
         interval: 500
         onTriggered: {
-            if (root.visible && Nmcli.active && Nmcli.active.ssid) {
-                const stillConnected = Nmcli.active.ssid.toLowerCase().trim() === root.network.ssid.toLowerCase().trim();
+            if (root.visible && Network.active && Network.active.ssid) {
+                const stillConnected = Network.active.ssid.toLowerCase().trim() === root.network.ssid.toLowerCase().trim();
                 if (stillConnected) {
                     connectionMonitor.stop();
                     connectButton.connecting = false;
@@ -473,7 +473,7 @@ Item {
     }
 
     Connections {
-        target: Nmcli
+        target: Network
         function onActiveChanged() {
             if (root.visible) {
                 checkConnectionStatus();
@@ -487,7 +487,7 @@ Item {
                 connectButton.enabled = true;
                 connectButton.text = qsTr("Connect");
                 passwordContainer.passwordBuffer = "";
-                Nmcli.forgetNetwork(ssid);
+                Network.forgetNetwork(ssid);
             }
         }
     }

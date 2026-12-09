@@ -231,7 +231,7 @@ def test_control_center_bt_net_idle_and_a11y_regressions():
     wd = _read("modules/controlcenter/network/WirelessDetails.qml")
     timer_block = wd.split("id: connectionUpdateTimer", 1)[1].split("function updateDeviceDetails", 1)[0]
     assert "root.visible &&" in timer_block
-    assert "!Nmcli.wirelessDeviceDetails" in timer_block
+    assert "!Network.wirelessDeviceDetails" in timer_block
     assert timer_block.count("connectionUpdateTimer.stop()") >= 3
 
     for rel in (

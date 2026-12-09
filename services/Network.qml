@@ -1,17 +1,47 @@
 pragma Singleton
 
+import Hornero.Internal
 import Quickshell
 import Quickshell.Networking
 import QtQml
 import QtQuick
-import qs.services
 
 Singleton {
     id: root
 
-    // Native D-Bus networking via Quickshell.Networking (>= 0.3), falling back
-    // to Nmcli.qml when NetworkManager backend is unavailable or for saved-profile,
-    // password-authenticated connections, and detailed IP/DNS/gateway metadata.
+    // Native networking combining Quickshell.Networking (>= 0.3) with direct
+    // Qt6 D-Bus NetworkManager integration (Hornero.Internal.NetworkManagerBackend)
+    // for saved profiles, PSK/SAE authentication, locale-independent NM state/reason
+    // handling, and IPv4/gateway/DNS/MAC/speed metadata — with zero `nmcli` CLI calls.
+    NetworkManagerBackend {
+        id: nmBackend
+
+        onNetworksChanged: Qt.callLater(root.syncNetworks)
+        onConnectionCompleted: (ssid, success, needsPassword, error) => {
+            const pending = root.pendingConnection;
+            root.pendingConnection = null;
+            if (!success && !needsPassword && error && error.length > 0)
+                root.connectionFailed(ssid);
+
+            if (pending && pending.callback && pending.ssid.toLowerCase().trim() === ssid.toLowerCase().trim()) {
+                pending.callback({
+                    success: success,
+                    needsPassword: needsPassword,
+                    error: error
+                });
+            }
+            Qt.callLater(root.syncNetworks);
+        }
+        onEthernetActionCompleted: success => {
+            const pending = root._pendingEthernetCallback;
+            root._pendingEthernetCallback = null;
+            if (pending)
+                pending({ success: success });
+        }
+    }
+
+    property var _pendingEthernetCallback: null
+
     readonly property bool nativeAvailable: Networking.backend !== NetworkBackendType.None
     readonly property var nativeDevices: nativeAvailable ? Networking.devices.values : []
     readonly property var nativeWifiDevices: nativeDevices.filter(d => d && d.type === DeviceType.Wifi)
@@ -19,60 +49,50 @@ Singleton {
     readonly property var primaryWifiDevice: nativeWifiDevices.find(d => d.connected) ?? nativeWifiDevices[0] ?? null
 
     Component.onCompleted: {
-        Nmcli.loadSavedConnections(() => {
-            root.savedConnections = Nmcli.savedConnections;
-            root.savedConnectionSsids = Nmcli.savedConnectionSsids;
-        });
-        if (root.nativeAvailable) {
-            Qt.callLater(root.syncNativeNetworks);
-        } else {
-            Qt.callLater(() => {
-                root.getEthernetDevices();
-            });
-            Nmcli.getWifiStatus(enabled => {
-                root.wifiEnabled = enabled;
-            });
-            Qt.callLater(root.syncNetworksFromNmcli);
-        }
+        nmBackend.refresh();
+        Qt.callLater(root.syncNetworks);
     }
 
-    onNativeAvailableChanged: {
-        if (root.nativeAvailable) {
-            Qt.callLater(root.syncNativeNetworks);
-        } else {
-            root.syncNetworksFromNmcli();
-            root.getEthernetDevices();
-        }
-    }
-
-    onNativeWifiDevicesChanged: {
-        if (root.nativeAvailable)
-            Qt.callLater(root.syncNativeNetworks);
-    }
+    onNativeAvailableChanged: Qt.callLater(root.syncNetworks)
+    onNativeWifiDevicesChanged: Qt.callLater(root.syncNetworks)
 
     readonly property list<AccessPoint> networks: []
     readonly property AccessPoint active: networks.find(n => n.active) ?? null
-    property bool wifiEnabled: nativeAvailable ? Networking.wifiEnabled : Nmcli.wifiEnabled
-    readonly property bool scanning: nativeAvailable ? (nativeWifiDevices.some(d => d && d.scannerEnabled) || Nmcli.scanning) : Nmcli.scanning
+    readonly property bool wifiEnabled: nativeAvailable ? Networking.wifiEnabled : nmBackend.wifiEnabled
+    readonly property bool scanning: nativeAvailable ? (nativeWifiDevices.some(d => d && d.scannerEnabled) || nmBackend.scanning) : nmBackend.scanning
 
-    property list<var> fallbackEthernetDevices: []
+    readonly property list<string> savedConnections: nmBackend.savedConnections
+    readonly property list<string> savedConnectionSsids: nmBackend.savedConnectionSsids
+
     readonly property list<var> ethernetDevices: {
+        const dbusEth = nmBackend.ethernetDevices ?? [];
         if (!root.nativeAvailable)
-            return root.fallbackEthernetDevices;
-        return root.nativeWiredDevices.map(d => ({
-                    interface: d.name ?? "",
-                    type: "ethernet",
-                    state: ConnectionState.toString(d.state),
-                    connection: d.network?.name ?? "",
-                    connected: !!d.connected,
-                    ipAddress: "",
-                    gateway: "",
-                    dns: [],
-                    subnet: "",
-                    macAddress: d.address ?? "",
-                    speed: d.linkSpeed > 0 ? `${d.linkSpeed} Mb/s` : "",
-                    hasLink: !!d.hasLink
-                }));
+            return dbusEth;
+
+        const dbusByIface = new Map();
+        for (const d of dbusEth) {
+            if (d && d.interface)
+                dbusByIface.set(d.interface, d);
+        }
+
+        return root.nativeWiredDevices.map(d => {
+            const iface = d.name ?? "";
+            const meta = dbusByIface.get(iface);
+            return {
+                interface: iface,
+                type: "ethernet",
+                state: ConnectionState.toString(d.state),
+                connection: meta?.connection || d.network?.name || "",
+                connected: !!d.connected,
+                ipAddress: meta?.ipAddress ?? "",
+                gateway: meta?.gateway ?? "",
+                dns: meta?.dns ?? [],
+                subnet: meta?.subnet ?? "",
+                macAddress: d.address || meta?.macAddress || "",
+                speed: d.linkSpeed > 0 ? `${d.linkSpeed} Mb/s` : (meta?.speed ?? ""),
+                hasLink: !!d.hasLink
+            };
+        });
     }
     readonly property var activeEthernet: ethernetDevices.find(d => d.connected) ?? null
     readonly property int ethernetDeviceCount: ethernetDevices.length
@@ -96,33 +116,21 @@ Singleton {
     }
 
     function enableWifi(enabled: bool): void {
-        if (root.nativeAvailable) {
+        if (root.nativeAvailable)
             Networking.wifiEnabled = enabled;
-            return;
-        }
-        Nmcli.enableWifi(enabled, result => {
-            if (result.success) {
-                root.getWifiStatus();
-                Nmcli.getNetworks(() => {
-                    syncNetworksFromNmcli();
-                });
-            }
-        });
+        else
+            nmBackend.setWifiEnabled(enabled);
     }
 
-    function toggleWifi(): void {
-        if (root.nativeAvailable) {
-            Networking.wifiEnabled = !Networking.wifiEnabled;
-            return;
-        }
-        Nmcli.toggleWifi(result => {
-            if (result.success) {
-                root.getWifiStatus();
-                Nmcli.getNetworks(() => {
-                    syncNetworksFromNmcli();
-                });
-            }
-        });
+    function toggleWifi(callback): void {
+        const target = !root.wifiEnabled;
+        if (root.nativeAvailable)
+            Networking.wifiEnabled = target;
+        else
+            nmBackend.setWifiEnabled(target);
+
+        if (callback)
+            callback({ success: true });
     }
 
     function rescanWifi(): void {
@@ -132,9 +140,8 @@ Singleton {
                     dev.scannerEnabled = true;
             }
             scanStopTimer.restart();
-            return;
         }
-        Nmcli.rescanWifi();
+        nmBackend.rescanWifi();
     }
 
     Timer {
@@ -160,7 +167,7 @@ Singleton {
         return ap ? ap.nativeNetwork : null;
     }
 
-    function connectToNetwork(ssid: string, password: string, bssid: string, callback: var): void {
+    function connectToNetwork(ssid: string, password: string, bssid: string, callback): void {
         const hasPassword = password !== undefined && password !== null && password.length > 0;
         const hasBssid = bssid !== undefined && bssid !== null && bssid.length > 0;
         if (root.nativeAvailable && !hasPassword && !hasBssid && !callback) {
@@ -171,57 +178,29 @@ Singleton {
             }
         }
 
-        // Set up pending connection tracking if callback provided
-        if (callback) {
-            root.pendingConnection = {
-                ssid: ssid,
-                bssid: hasBssid ? bssid : "",
-                callback: callback
-            };
-        }
-
-        Nmcli.connectToNetwork(ssid, password, bssid, result => {
-            if (result && result.success) {
-                if (callback)
-                    callback(result);
-                root.pendingConnection = null;
-            } else if (result && result.needsPassword) {
-                if (callback)
-                    callback(result);
-            } else {
-                if (result && result.error)
-                    root.connectionFailed(ssid);
-                if (callback)
-                    callback(result);
-                root.pendingConnection = null;
-            }
-        });
-    }
-
-    function connectToNetworkWithPasswordCheck(ssid: string, isSecure: bool, callback: var, bssid: string): void {
-        const hasBssid = bssid !== undefined && bssid !== null && bssid.length > 0;
         root.pendingConnection = {
             ssid: ssid,
             bssid: hasBssid ? bssid : "",
-            callback: callback
+            callback: callback ?? null
         };
+        nmBackend.connectToNetwork(ssid, password || "", hasBssid ? bssid : "");
+    }
 
-        Nmcli.connectToNetworkWithPasswordCheck(ssid, isSecure, result => {
-            if (result && result.success) {
-                if (callback)
-                    callback(result);
-                root.pendingConnection = null;
-            } else if (result && result.needsPassword) {
-                if (callback)
-                    callback(result);
-            } else {
-                if (result && result.error)
-                    root.connectionFailed(ssid);
-                if (callback)
-                    callback(result);
-                root.pendingConnection = null;
+    function connectToNetworkWithPasswordCheck(ssid: string, isSecure: bool, callback, bssid: string): void {
+        const ap = root.networks.find(n => n.ssid === ssid);
+        const isOwe = ap && ap.security === "OWE";
+        if (isSecure && !isOwe && !root.hasSavedProfile(ssid)) {
+            root.pendingConnection = null;
+            if (callback) {
+                callback({
+                    success: false,
+                    needsPassword: true,
+                    error: ""
+                });
             }
-        }, bssid);
+            return;
+        }
+        root.connectToNetwork(ssid, "", bssid || "", callback);
     }
 
     function disconnectFromNetwork(): void {
@@ -229,51 +208,22 @@ Singleton {
             root.active.nativeNetwork.disconnect();
             return;
         }
-        Nmcli.disconnectFromNetwork();
-        Nmcli.getNetworks(() => {
-            syncNetworksFromNmcli();
-        });
+        nmBackend.disconnectWifi();
     }
 
     function forgetNetwork(ssid: string): void {
         if (root.nativeAvailable) {
             const nativeNet = root.findNativeNetwork(ssid);
-            if (nativeNet && nativeNet.known) {
+            if (nativeNet && nativeNet.known)
                 nativeNet.forget();
-                Nmcli.loadSavedConnections(() => {});
-                return;
-            }
         }
-        Nmcli.forgetNetwork(ssid, result => {
-            if (result.success) {
-                Nmcli.getNetworks(() => {
-                    syncNetworksFromNmcli();
-                });
-            }
-        });
+        nmBackend.forgetNetwork(ssid);
     }
 
-    property list<string> savedConnections: []
-    property list<string> savedConnectionSsids: []
-
-    Connections {
-        target: Nmcli
-        function onSavedConnectionsChanged() {
-            root.savedConnections = Nmcli.savedConnections;
-        }
-        function onSavedConnectionSsidsChanged() {
-            root.savedConnectionSsids = Nmcli.savedConnectionSsids;
-        }
-        function onNetworksChanged() {
-            if (root.nativeAvailable)
-                root.syncNativeNetworks();
-            else
-                root.syncNetworksFromNmcli();
-        }
-        function onEthernetDevicesChanged() {
-            if (!root.nativeAvailable)
-                root.fallbackEthernetDevices = Nmcli.ethernetDevices;
-        }
+    function loadSavedConnections(callback): void {
+        nmBackend.loadSavedConnections();
+        if (callback)
+            callback(root.savedConnections);
     }
 
     Instantiator {
@@ -283,38 +233,38 @@ Singleton {
             required property var modelData
             readonly property var nets: modelData?.networks?.values ?? []
 
-            onNetsChanged: Qt.callLater(root.syncNativeNetworks)
+            onNetsChanged: Qt.callLater(root.syncNetworks)
         }
     }
 
-    function syncNativeNetworks(): void {
-        if (!root.nativeAvailable)
-            return;
+    function syncNetworks(): void {
+        const dbusBySsid = new Map();
+        for (const dn of (nmBackend.networks ?? [])) {
+            if (dn && dn.ssid)
+                dbusBySsid.set(dn.ssid, dn);
+        }
 
-        const bySsid = new Map();
-        for (const dev of root.nativeWifiDevices) {
-            if (!dev || !dev.networks)
-                continue;
-            for (const net of dev.networks.values) {
-                if (!net || !net.name || net.name.length === 0)
+        const nativeBySsid = new Map();
+        if (root.nativeAvailable) {
+            for (const dev of root.nativeWifiDevices) {
+                if (!dev || !dev.networks)
                     continue;
-                const existing = bySsid.get(net.name);
-                if (!existing) {
-                    bySsid.set(net.name, net);
-                } else if (net.connected && !existing.connected) {
-                    bySsid.set(net.name, net);
-                } else if (!net.connected && !existing.connected && net.signalStrength > existing.signalStrength) {
-                    bySsid.set(net.name, net);
+                for (const net of dev.networks.values) {
+                    if (!net || !net.name || net.name.length === 0)
+                        continue;
+                    const existing = nativeBySsid.get(net.name);
+                    if (!existing) {
+                        nativeBySsid.set(net.name, net);
+                    } else if (net.connected && !existing.connected) {
+                        nativeBySsid.set(net.name, net);
+                    } else if (!net.connected && !existing.connected && net.signalStrength > existing.signalStrength) {
+                        nativeBySsid.set(net.name, net);
+                    }
                 }
             }
         }
 
-        const nmBySsid = new Map();
-        for (const nn of Nmcli.networks) {
-            if (nn && nn.ssid)
-                nmBySsid.set(nn.ssid, nn.lastIpcObject);
-        }
-
+        const mergedSsids = new Set([...dbusBySsid.keys(), ...nativeBySsid.keys()]);
         const rNetworks = root.networks;
         const existingMap = new Map();
         for (const rn of rNetworks) {
@@ -322,7 +272,7 @@ Singleton {
         }
 
         for (const [ssid, network] of existingMap) {
-            if (!bySsid.has(ssid)) {
+            if (!mergedSsids.has(ssid)) {
                 const index = rNetworks.indexOf(network);
                 if (index >= 0) {
                     rNetworks.splice(index, 1);
@@ -331,15 +281,18 @@ Singleton {
             }
         }
 
-        for (const [ssid, nativeNet] of bySsid) {
-            const ipcMeta = nmBySsid.get(ssid) ?? ({
-                    ssid: ssid,
-                    bssid: "",
-                    strength: root.nativeStrength(nativeNet.signalStrength),
-                    frequency: 0,
-                    active: !!nativeNet.connected,
-                    security: root.nativeSecurity(nativeNet.security)
-                });
+        for (const ssid of mergedSsids) {
+            const nativeNet = nativeBySsid.get(ssid) ?? null;
+            const dbusMeta = dbusBySsid.get(ssid) ?? null;
+            const ipcMeta = dbusMeta ?? ({
+                ssid: ssid,
+                bssid: "",
+                strength: nativeNet ? root.nativeStrength(nativeNet.signalStrength) : 0,
+                frequency: 0,
+                active: nativeNet ? !!nativeNet.connected : false,
+                security: nativeNet ? root.nativeSecurity(nativeNet.security) : ""
+            });
+
             const existing = existingMap.get(ssid);
             if (existing) {
                 existing.nativeNetwork = nativeNet;
@@ -348,48 +301,6 @@ Singleton {
                 rNetworks.push(apComp.createObject(root, {
                     nativeNetwork: nativeNet,
                     lastIpcObject: ipcMeta
-                }));
-            }
-        }
-    }
-
-    function syncNetworksFromNmcli(): void {
-        if (root.nativeAvailable)
-            return;
-        const rNetworks = root.networks;
-        const nNetworks = Nmcli.networks;
-
-        const existingMap = new Map();
-        for (const rn of rNetworks) {
-            const key = `${rn.frequency}:${rn.ssid}:${rn.bssid}`;
-            existingMap.set(key, rn);
-        }
-
-        const newMap = new Map();
-        for (const nn of nNetworks) {
-            const key = `${nn.frequency}:${nn.ssid}:${nn.bssid}`;
-            newMap.set(key, nn);
-        }
-
-        for (const [key, network] of existingMap) {
-            if (!newMap.has(key)) {
-                const index = rNetworks.indexOf(network);
-                if (index >= 0) {
-                    rNetworks.splice(index, 1);
-                    network.destroy();
-                }
-            }
-        }
-
-        for (const [key, nNetwork] of newMap) {
-            const existing = existingMap.get(key);
-            if (existing) {
-                existing.nativeNetwork = null;
-                existing.lastIpcObject = nNetwork.lastIpcObject;
-            } else {
-                rNetworks.push(apComp.createObject(root, {
-                    nativeNetwork: null,
-                    lastIpcObject: nNetwork.lastIpcObject
                 }));
             }
         }
@@ -406,7 +317,7 @@ Singleton {
         readonly property int frequency: lastIpcObject?.frequency ?? 0
         readonly property bool active: nativeNetwork ? !!nativeNetwork.connected : !!(lastIpcObject?.active)
         readonly property string security: nativeNetwork ? root.nativeSecurity(nativeNetwork.security) : (lastIpcObject?.security ?? "")
-        readonly property bool known: nativeNetwork ? !!nativeNetwork.known : false
+        readonly property bool known: nativeNetwork ? !!nativeNetwork.known : !!(lastIpcObject?.known)
         readonly property bool isSecure: security.length > 0
 
         readonly property Connections nativeEvents: Connections {
@@ -431,70 +342,60 @@ Singleton {
             if (root.networks.some(ap => ap.ssid && ap.ssid.toLowerCase().trim() === ssidLower && ap.known))
                 return true;
         }
-        return Nmcli.hasSavedProfile(ssid);
+        return nmBackend.hasSavedProfile(ssid);
     }
 
-    function getWifiStatus(): void {
-        if (root.nativeAvailable)
-            return;
-        Nmcli.getWifiStatus(enabled => {
-            root.wifiEnabled = enabled;
-        });
+    function getWifiStatus(callback): void {
+        nmBackend.refresh();
+        if (callback)
+            callback(root.wifiEnabled);
     }
 
     function getEthernetDevices(): void {
-        if (root.nativeAvailable)
-            return;
-        root.ethernetProcessRunning = true;
-        Nmcli.getEthernetInterfaces(interfaces => {
-            root.fallbackEthernetDevices = Nmcli.ethernetDevices;
-            root.ethernetProcessRunning = false;
+        nmBackend.refresh();
+    }
+
+    function connectEthernet(connectionName: string, interfaceName: string, callback): void {
+        root._pendingEthernetCallback = callback ?? null;
+        nmBackend.connectEthernet(connectionName || "", interfaceName || "");
+    }
+
+    function disconnectEthernet(connectionName: string, callback): void {
+        root._pendingEthernetCallback = callback ?? null;
+        const dev = root.ethernetDevices.find(d => d && d.connection === connectionName);
+        nmBackend.disconnectEthernet(connectionName || "", dev?.interface || "");
+        Qt.callLater(() => {
+            root.ethernetDeviceDetails = null;
         });
     }
 
-    function connectEthernet(connectionName: string, interfaceName: string): void {
-        Nmcli.connectEthernet(connectionName, interfaceName, result => {
-            if (result.success) {
-                getEthernetDevices();
-                const activeDevice = root.ethernetDevices.find(d => d.connected);
-                if (activeDevice && activeDevice.interface)
-                    updateEthernetDeviceDetails(activeDevice.interface);
-            }
-        });
+    function getEthernetDeviceDetails(interfaceName: string, callback): void {
+        const details = nmBackend.getDeviceDetails(interfaceName || "", true);
+        root.ethernetDeviceDetails = details;
+        if (callback)
+            callback(details);
     }
 
-    function disconnectEthernet(connectionName: string): void {
-        Nmcli.disconnectEthernet(connectionName, result => {
-            if (result.success) {
-                getEthernetDevices();
-                Qt.callLater(() => {
-                    root.ethernetDeviceDetails = null;
-                });
-            }
-        });
+    function getWirelessDeviceDetails(interfaceName: string, callback): void {
+        const details = nmBackend.getDeviceDetails(interfaceName || "", false);
+        root.wirelessDeviceDetails = details;
+        if (callback)
+            callback(details);
     }
 
     function updateEthernetDeviceDetails(interfaceName: string): void {
-        Nmcli.getEthernetDeviceDetails(interfaceName, details => {
-            root.ethernetDeviceDetails = details;
-        });
+        root.getEthernetDeviceDetails(interfaceName, null);
     }
 
     function updateWirelessDeviceDetails(): void {
-        Nmcli.getWirelessDeviceDetails("", details => {
-            root.wirelessDeviceDetails = details;
-        });
+        root.getWirelessDeviceDetails("", null);
     }
 
     function cidrToSubnetMask(cidr: string): string {
-        const cidrNum = parseInt(cidr);
-        if (isNaN(cidrNum) || cidrNum < 0 || cidrNum > 32) {
+        const cidrNum = parseInt(cidr, 10);
+        if (isNaN(cidrNum) || cidrNum < 0 || cidrNum > 32)
             return "";
-        }
-
         const mask = (0xffffffff << (32 - cidrNum)) >>> 0;
-        const octets = [(mask >>> 24) & 0xff, (mask >>> 16) & 0xff, (mask >>> 8) & 0xff, mask & 0xff];
-
-        return octets.join(".");
+        return [(mask >>> 24) & 0xff, (mask >>> 16) & 0xff, (mask >>> 8) & 0xff, mask & 0xff].join(".");
     }
 }

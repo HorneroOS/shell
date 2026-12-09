@@ -139,14 +139,16 @@ def test_system_usage_probes_run_on_their_own_budget():
     timers = list(_blocks(src, "Timer"))
     assert len(timers) == 1
     handler = timers[0]
-    # The cheap reads follow the cadence; every process-spawning probe sits
-    # behind a `due()` check, never directly in the per-tick handler.
-    for probe in ("gpuUsage", "sensors", "storage"):
-        needle = f"{probe}.running = true"
-        assert needle in handler, probe
-        before = handler[: handler.index(needle)]
+    # The cheap reads follow the cadence; telemetry probes (native C++ sysfs/statvfs
+    # or opt-in NVIDIA fallback) sit behind a `due()` check, never directly in the tick handler.
+    for probe in ("root.probeGpu()", "root.probeSensors()", "root.probePower()", "root.probeDisks()"):
+        assert probe in handler, probe
+        before = handler[: handler.index(probe)]
         gate = before.rfind("if (root.due(")
         assert gate >= 0 and "}" not in before[gate:], f"{probe} must be started under `if (root.due(...))`"
+    assert "SystemTelemetry" in src
+    assert "lsblk" not in src
+    assert '["sensors"]' not in src
     assert "Config.dashboard.sensorUpdateInterval" in src
     assert "Config.dashboard.diskUpdateInterval" in src
 

@@ -29,8 +29,8 @@ DeviceDetails {
     onNetworkChanged: {
         connectionUpdateTimer.stop();
         if (root.visible && network && network.ssid) {
-            const isActive = network.active || (Nmcli.active && Nmcli.active.ssid === network.ssid);
-            if (isActive && !Nmcli.wirelessDeviceDetails)
+            const isActive = network.active || (Network.active && Network.active.ssid === network.ssid);
+            if (isActive && !Network.wirelessDeviceDetails)
                 connectionUpdateTimer.start();
         }
         updateDeviceDetails();
@@ -39,19 +39,19 @@ DeviceDetails {
 
     function checkSavedProfile(): void {
         if (network && network.ssid) {
-            Nmcli.loadSavedConnections(() => {});
+            Network.loadSavedConnections(() => {});
         }
     }
 
     Connections {
-        target: Nmcli
+        target: Network
         function onActiveChanged() {
             updateDeviceDetails();
         }
         function onWirelessDeviceDetailsChanged() {
             if (network && network.ssid) {
-                const isActive = network.active || (Nmcli.active && Nmcli.active.ssid === network.ssid);
-                if (isActive && Nmcli.wirelessDeviceDetails && Nmcli.wirelessDeviceDetails !== null) {
+                const isActive = network.active || (Network.active && Network.active.ssid === network.ssid);
+                if (isActive && Network.wirelessDeviceDetails && Network.wirelessDeviceDetails !== null) {
                     connectionUpdateTimer.stop();
                 }
             }
@@ -62,19 +62,19 @@ DeviceDetails {
         id: connectionUpdateTimer
         interval: 500
         repeat: true
-        running: root.visible && !!(network && network.ssid && (network.active || (Nmcli.active && Nmcli.active.ssid === network.ssid)) && !Nmcli.wirelessDeviceDetails)
+        running: root.visible && !!(network && network.ssid && (network.active || (Network.active && Network.active.ssid === network.ssid)) && !Network.wirelessDeviceDetails)
         onTriggered: {
             if (network) {
-                const isActive = network.active || (Nmcli.active && Nmcli.active.ssid === network.ssid);
+                const isActive = network.active || (Network.active && Network.active.ssid === network.ssid);
                 if (isActive) {
-                    if (!Nmcli.wirelessDeviceDetails || Nmcli.wirelessDeviceDetails === null) {
-                        Nmcli.getWirelessDeviceDetails("", () => {});
+                    if (!Network.wirelessDeviceDetails || Network.wirelessDeviceDetails === null) {
+                        Network.getWirelessDeviceDetails("", () => {});
                     } else {
                         connectionUpdateTimer.stop();
                     }
                 } else {
-                    if (Nmcli.wirelessDeviceDetails !== null) {
-                        Nmcli.wirelessDeviceDetails = null;
+                    if (Network.wirelessDeviceDetails !== null) {
+                        Network.wirelessDeviceDetails = null;
                     }
                     connectionUpdateTimer.stop();
                 }
@@ -86,14 +86,14 @@ DeviceDetails {
 
     function updateDeviceDetails(): void {
         if (network && network.ssid) {
-            const isActive = network.active || (Nmcli.active && Nmcli.active.ssid === network.ssid);
+            const isActive = network.active || (Network.active && Network.active.ssid === network.ssid);
             if (isActive) {
-                Nmcli.getWirelessDeviceDetails("");
+                Network.getWirelessDeviceDetails("");
             } else {
-                Nmcli.wirelessDeviceDetails = null;
+                Network.wirelessDeviceDetails = null;
             }
         } else {
-            Nmcli.wirelessDeviceDetails = null;
+            Network.wirelessDeviceDetails = null;
         }
     }
 
@@ -122,7 +122,7 @@ DeviceDetails {
                             if (checked) {
                                 NetworkConnection.handleConnect(root.network, root.session, null);
                             } else {
-                                Nmcli.disconnectFromNetwork();
+                                Network.disconnectFromNetwork();
                             }
                         }
                     }
@@ -135,7 +135,7 @@ DeviceDetails {
                             if (!root.network || !root.network.ssid) {
                                 return false;
                             }
-                            return Nmcli.hasSavedProfile(root.network.ssid);
+                            return Network.hasSavedProfile(root.network.ssid);
                         }
                         inactiveColour: Signal.palette.signalWell
                         inactiveOnColour: Signal.palette.onSignalWell
@@ -144,9 +144,9 @@ DeviceDetails {
                         onClicked: {
                             if (root.network && root.network.ssid) {
                                 if (root.network.active) {
-                                    Nmcli.disconnectFromNetwork();
+                                    Network.disconnectFromNetwork();
                                 }
-                                Nmcli.forgetNetwork(root.network.ssid);
+                                Network.forgetNetwork(root.network.ssid);
                             }
                         }
                     }
@@ -208,7 +208,7 @@ DeviceDetails {
 
                 SectionContainer {
                     ConnectionInfoSection {
-                        deviceDetails: Nmcli.wirelessDeviceDetails
+                        deviceDetails: Network.wirelessDeviceDetails
                     }
                 }
             }

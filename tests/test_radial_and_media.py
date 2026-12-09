@@ -45,10 +45,10 @@ def test_network_radial_signal_panel_honest_states():
 
     # Radial signal header using RadarOrbit + real signal strength arc + AnimatedNumber.
     assert "RadarOrbit {" in net
-    assert "scanning: root.visible && root.view === \"wireless\" && Nmcli.wifiEnabled && Nmcli.scanning && !Appearance.anim.reduced && Choreography.ambientIntensity > 0" in net
+    assert "scanning: root.visible && root.view === \"wireless\" && Network.wifiEnabled && Network.scanning && !Appearance.anim.reduced && Choreography.ambientIntensity > 0" in net
     assert "PathAngleArc {" in net
     assert "AnimatedNumber {" in net
-    assert "Nmcli.active.strength" in net
+    assert "Network.active.strength" in net
     assert "bandLabel(" in net
     assert "TactileLayer {" in net
     # Ethernet delegate focus/keyboard parity and >=24px connect targets.
@@ -61,7 +61,7 @@ def test_network_radial_signal_panel_honest_states():
     assert 'qsTr("Wi-Fi is off")' in net
     assert 'qsTr("Not connected")' in net
     assert 'qsTr("Ethernet disconnected")' in net
-    assert "Nmcli.activeEthernet" in net
+    assert "Network.activeEthernet" in net
 
 
 def test_battery_circular_ring_and_no_false_low_flash():

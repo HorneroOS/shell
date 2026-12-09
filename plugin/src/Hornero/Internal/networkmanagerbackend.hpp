@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QDBusContext>
+#include <QDBusObjectPath>
+#include <QList>
 #include <QMap>
 #include <QObject>
 #include <QString>
@@ -60,6 +62,15 @@ public:
         const QString& ssid, const QString& password, const QString& bssid, bool saeOnly = false);
     static NMConnectionMap buildEthernetConnectionMap(
         const QString& connectionName, const QString& interfaceName);
+    static QList<QDBusObjectPath> demarshalObjectPathList(const QVariant& value);
+
+    // Pending-attempt state transitions (exposed for unit tests).
+    quint64 beginPendingConnection(const QString& ssid, const QString& devicePath);
+    bool handleActivationReplySuccess(quint64 requestId, const QString& activeConnPath);
+    bool handleActivationReplyError(
+        quint64 requestId, const QString& ssid, const QString& errorName, const QString& errorMessage);
+    [[nodiscard]] QString pendingSsid() const { return m_pendingSsid; }
+    [[nodiscard]] QString pendingActiveConnPath() const { return m_pendingActiveConnPath; }
 
 signals:
     void availableChanged();
@@ -97,6 +108,7 @@ private:
     QVariantList m_networks;
     QVariantList m_ethernetDevices;
 
+    quint64 m_pendingRequestId = 0;
     QString m_pendingSsid;
     QString m_pendingDevicePath;
     QString m_pendingActiveConnPath;

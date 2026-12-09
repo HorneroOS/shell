@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDBusContext>
 #include <QMap>
 #include <QObject>
 #include <QString>
@@ -13,7 +14,7 @@ namespace hornero::internal {
 
 using NMConnectionMap = QMap<QString, QVariantMap>;
 
-class NetworkManagerBackend : public QObject {
+class NetworkManagerBackend : public QObject, protected QDBusContext {
     Q_OBJECT
     QML_ELEMENT
 

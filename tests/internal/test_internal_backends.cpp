@@ -181,10 +181,11 @@ private slots:
         QCOMPARE(NetworkManagerBackend::formatSecurityFlags(0x1, 0, 0), QStringLiteral("WEP"));
         QCOMPARE(NetworkManagerBackend::formatSecurityFlags(0, 0, 0), QString());
 
-        QVERIFY(NetworkManagerBackend::isNoSecretsDeviceReason(60, 0));
+        QVERIFY(!NetworkManagerBackend::isNoSecretsDeviceReason(60, 0));
         QVERIFY(NetworkManagerBackend::isNoSecretsDeviceReason(120, 7));
         QVERIFY(!NetworkManagerBackend::isNoSecretsDeviceReason(120, 4));
-        QVERIFY(NetworkManagerBackend::isNoSecretsActiveConnReason(4, 6));
+        QVERIFY(NetworkManagerBackend::isNoSecretsActiveConnReason(4, 9));
+        QVERIFY(!NetworkManagerBackend::isNoSecretsActiveConnReason(4, 6));
         QVERIFY(!NetworkManagerBackend::isNoSecretsActiveConnReason(4, 2));
 
         const NMConnectionMap wifi = NetworkManagerBackend::buildWifiConnectionMap(

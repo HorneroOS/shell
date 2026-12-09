@@ -187,7 +187,9 @@ Singleton {
     }
 
     function connectToNetworkWithPasswordCheck(ssid: string, isSecure: bool, callback, bssid: string): void {
-        if (isSecure && !root.hasSavedProfile(ssid)) {
+        const ap = root.networks.find(n => n.ssid === ssid);
+        const isOwe = ap && ap.security === "OWE";
+        if (isSecure && !isOwe && !root.hasSavedProfile(ssid)) {
             root.pendingConnection = null;
             if (callback) {
                 callback({

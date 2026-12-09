@@ -39,14 +39,14 @@ constexpr const char* DBUS_PROPS_IFACE = "org.freedesktop.DBus.Properties";
 constexpr quint32 NM_DEVICE_TYPE_ETHERNET = 1;
 constexpr quint32 NM_DEVICE_TYPE_WIFI = 2;
 
-constexpr quint32 NM_DEVICE_STATE_NEED_AUTH = 60;
 constexpr quint32 NM_DEVICE_STATE_ACTIVATED = 100;
 constexpr quint32 NM_DEVICE_STATE_FAILED = 120;
 constexpr quint32 NM_DEVICE_STATE_REASON_NO_SECRETS = 7;
 
 constexpr quint32 NM_ACTIVE_STATE_ACTIVATED = 2;
 constexpr quint32 NM_ACTIVE_STATE_DEACTIVATED = 4;
-constexpr quint32 NM_ACTIVE_REASON_NO_SECRETS = 6;
+// NMActiveConnectionStateReason: 9 = NM_ACTIVE_CONNECTION_STATE_REASON_NO_SECRETS.
+constexpr quint32 NM_ACTIVE_REASON_NO_SECRETS = 9;
 
 constexpr quint32 NM_AP_FLAGS_PRIVACY = 0x1;
 constexpr quint32 NM_AP_SEC_KEY_MGMT_PSK = 0x100;
@@ -232,7 +232,8 @@ void NetworkManagerBackend::handlePropertiesChanged(
 
 void NetworkManagerBackend::handleDeviceStateChanged(quint32 newState, quint32 oldState, quint32 reason) {
     Q_UNUSED(oldState);
-    if (!m_pendingSsid.isEmpty()) {
+    const QString sigPath = calledFromDBus() ? message().path() : QString();
+    if (!m_pendingSsid.isEmpty() && (m_pendingDevicePath.isEmpty() || sigPath == m_pendingDevicePath)) {
         if (newState == NM_DEVICE_STATE_ACTIVATED) {
             const QString ssid = m_pendingSsid;
             m_pendingTimeoutTimer.stop();
@@ -260,7 +261,9 @@ void NetworkManagerBackend::handleDeviceStateChanged(quint32 newState, quint32 o
 }
 
 void NetworkManagerBackend::handleActiveConnectionStateChanged(quint32 state, quint32 reason) {
-    if (!m_pendingSsid.isEmpty()) {
+    const QString sigPath = calledFromDBus() ? message().path() : QString();
+    if (!m_pendingSsid.isEmpty() &&
+        (m_pendingActiveConnPath.isEmpty() || sigPath == m_pendingActiveConnPath)) {
         if (state == NM_ACTIVE_STATE_ACTIVATED) {
             const QString ssid = m_pendingSsid;
             m_pendingTimeoutTimer.stop();
@@ -696,13 +699,20 @@ void NetworkManagerBackend::connectEthernet(const QString& connectionName, const
                 continue;
             const QString id = conn.value(QStringLiteral("id")).toString();
             const QString ifname = conn.value(QStringLiteral("interface-name")).toString();
-            if ((!connectionName.isEmpty() && id == connectionName) ||
-                (!interfaceName.isEmpty() && ifname == interfaceName) ||
-                targetConnPath.isEmpty()) {
-                targetConnPath = connObj.path();
-                if ((!connectionName.isEmpty() && id == connectionName) ||
-                    (!interfaceName.isEmpty() && ifname == interfaceName))
+            const bool ifaceMatches =
+                ifname.isEmpty() || interfaceName.isEmpty() || ifname == interfaceName;
+            if (!ifaceMatches)
+                continue;
+            if (!connectionName.isEmpty()) {
+                if (id == connectionName) {
+                    targetConnPath = connObj.path();
                     break;
+                }
+            } else if (!interfaceName.isEmpty() && ifname == interfaceName) {
+                targetConnPath = connObj.path();
+                break;
+            } else if (targetConnPath.isEmpty() && ifname.isEmpty()) {
+                targetConnPath = connObj.path();
             }
         }
     }
@@ -965,8 +975,8 @@ QString NetworkManagerBackend::findAccessPointPath(
 QStringList NetworkManagerBackend::findSavedConnectionPathsBySsid(const QString& ssid) const {
     QStringList out;
     auto bus = QDBusConnection::systemBus();
-    const QString target = ssid.trimmed().toLower();
-    if (target.isEmpty() || !m_available || !bus.isConnected())
+    const QString trimmedSsid = ssid.trimmed();
+    if (trimmedSsid.isEmpty() || !m_available || !bus.isConnected())
         return out;
 
     QDBusInterface settingsIface(
@@ -980,10 +990,13 @@ QStringList NetworkManagerBackend::findSavedConnectionPathsBySsid(const QString&
         const QVariantMap conn = settings.value(QStringLiteral("connection"));
         if (conn.value(QStringLiteral("type")).toString() != QLatin1String("802-11-wireless"))
             continue;
-        const QString id = conn.value(QStringLiteral("id")).toString().trimmed().toLower();
-        const QString cfgSsid = extractSsidFromSettings(settings).trimmed().toLower();
-        if (cfgSsid == target || id == target)
+        const QString cfgSsid = extractSsidFromSettings(settings);
+        if (!cfgSsid.isEmpty()) {
+            if (cfgSsid == ssid.trimmed())
+                out.append(connObj.path());
+        } else if (conn.value(QStringLiteral("id")).toString().trimmed() == ssid.trimmed()) {
             out.append(connObj.path());
+        }
     }
     return out;
 }
@@ -1039,8 +1052,7 @@ QString NetworkManagerBackend::formatSecurityFlags(quint32 flags, quint32 wpaFla
 }
 
 bool NetworkManagerBackend::isNoSecretsDeviceReason(quint32 newState, quint32 reason) {
-    return newState == NM_DEVICE_STATE_NEED_AUTH ||
-           (newState == NM_DEVICE_STATE_FAILED && reason == NM_DEVICE_STATE_REASON_NO_SECRETS);
+    return newState == NM_DEVICE_STATE_FAILED && reason == NM_DEVICE_STATE_REASON_NO_SECRETS;
 }
 
 bool NetworkManagerBackend::isNoSecretsActiveConnReason(quint32 state, quint32 reason) {

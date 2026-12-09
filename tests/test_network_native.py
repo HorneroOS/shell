@@ -26,6 +26,8 @@ def test_nmcli_wrapper_retired_with_zero_cli_spawning():
     assert "Nmcli" not in NETWORK
     assert 'command: ["nmcli"' not in NETWORK
     assert "org.freedesktop.NetworkManager" in CPP_BACKEND
+    assert "QProcess" not in CPP_BACKEND
+    assert '"nmcli"' not in CPP_BACKEND.lower()
     for fn in ("enableWifi", "toggleWifi", "rescanWifi", "disconnectFromNetwork", "hasSavedProfile"):
         idx = NETWORK.index(f"function {fn}(")
         body = NETWORK[idx:idx + 450]

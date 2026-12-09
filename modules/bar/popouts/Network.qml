@@ -591,7 +591,7 @@ ColumnLayout {
                     text: {
                         if (!Network.activeEthernet)
                             return qsTr("No active wired link");
-                        const speed = Network.ethernetDeviceDetails?.speed ?? "";
+                        const speed = Network.activeEthernet?.speed || Network.ethernetDeviceDetails?.speed || "";
                         return speed ? qsTr("Connected · %1").arg(speed) : qsTr("Connected");
                     }
                     wrapMode: Text.Wrap

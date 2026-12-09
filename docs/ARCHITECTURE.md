@@ -67,7 +67,10 @@ are never downloaded automatically. See
 `PaneRegistry.qml` is the canonical Control Center destination registry. It
 provides labels, categories, searchable metadata, and pane components. Shell IPC
 opens destinations from Welcome, the CLI, keyboard shortcuts, and in-product
-links. Appearance section metadata lives with Appearance Settings.
+links. Appearance section metadata lives with Appearance Settings. The
+placement boundary between quick-settings popouts and the full Control Center
+window is defined in
+[ADR 005 — Quick-settings popouts vs Settings window](adr/005-quick-settings-vs-settings-window.md).
 
 ## Validation
 

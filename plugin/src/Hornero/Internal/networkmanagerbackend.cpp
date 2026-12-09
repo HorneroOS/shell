@@ -453,8 +453,8 @@ void NetworkManagerBackend::loadSavedConnections() {
         }
     }
 
-    std::sort(names.begin(), names.end(), Qt::CaseInsensitive);
-    std::sort(ssids.begin(), ssids.end(), Qt::CaseInsensitive);
+    names.sort(Qt::CaseInsensitive);
+    ssids.sort(Qt::CaseInsensitive);
 
     if (m_savedConnections != names) {
         m_savedConnections = names;

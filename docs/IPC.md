@@ -19,6 +19,7 @@ other HorneroOS components script against; renames must update
 | `signal` | `services/Signal.qml` | `reload()` (re-read the live scheme), `mode()` (`dark`/`light`), `theme()` (applied theme id), `previewing()` (true while a Chromatic candidate is shown in memory) |
 | `keybinds` | `modules/keybinds/KeybindsOverlay.qml` | `toggle()`, `open(query)`, `close()`, `isOpen()` — the keybinding overlay ([docs/KEYBINDINGS.md](KEYBINDINGS.md)); also the `hornero:keybinds` global shortcut |
 | `clipboard` | `modules/clipboard/ClipboardHost.qml` | `toggle()`, `open()`, `close()`, `pause()`, `clearUnpinned()`, `status()` — Hornero Clipboard manager; also the `hornero:clipboard` global shortcut |
+| `overview` | `modules/overview/OverviewHost.qml` | `toggle()`, `open()`, `close()`, `status()` — Visual Window Overview; also the `hornero:overview` global shortcut |
 | `brightness` | `services/Brightness.qml` | `get()`, `getFor(query)`, `set(value)` (+ `setFor` per file) |
 
 ## Experience modes

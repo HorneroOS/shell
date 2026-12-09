@@ -540,6 +540,52 @@ void NetworkManagerBackend::rescanWifi() {
     }
 }
 
+QList<QDBusObjectPath> NetworkManagerBackend::demarshalObjectPathList(const QVariant& value) {
+    if (value.canConvert<QDBusArgument>()) {
+        QList<QDBusObjectPath> out;
+        const auto arg = value.value<QDBusArgument>();
+        arg.beginArray();
+        while (!arg.atEnd()) {
+            QDBusObjectPath path;
+            arg >> path;
+            out.append(path);
+        }
+        arg.endArray();
+        return out;
+    }
+    return value.value<QList<QDBusObjectPath>>();
+}
+
+quint64 NetworkManagerBackend::beginPendingConnection(const QString& ssid, const QString& devicePath) {
+    ++m_pendingRequestId;
+    m_pendingSsid = ssid;
+    m_pendingDevicePath = devicePath;
+    m_pendingActiveConnPath.clear();
+    m_pendingTimeoutTimer.start();
+    return m_pendingRequestId;
+}
+
+bool NetworkManagerBackend::handleActivationReplySuccess(quint64 requestId, const QString& activeConnPath) {
+    if (requestId == 0 || m_pendingRequestId != requestId || m_pendingSsid.isEmpty())
+        return false;
+    m_pendingActiveConnPath = activeConnPath;
+    scheduleRefresh();
+    return true;
+}
+
+bool NetworkManagerBackend::handleActivationReplyError(
+    quint64 requestId, const QString& ssid, const QString& errorName, const QString& errorMessage) {
+    if (requestId == 0 || m_pendingRequestId != requestId || m_pendingSsid != ssid)
+        return false;
+    const bool needsPwd = isSecretsErrorMessage(errorName, errorMessage);
+    m_pendingTimeoutTimer.stop();
+    m_pendingSsid.clear();
+    m_pendingDevicePath.clear();
+    m_pendingActiveConnPath.clear();
+    emit connectionCompleted(ssid, false, needsPwd, errorMessage);
+    return true;
+}
+
 void NetworkManagerBackend::connectToNetwork(const QString& ssid, const QString& password, const QString& bssid) {
     const QString trimmedSsid = ssid.trimmed();
     if (trimmedSsid.isEmpty())
@@ -561,10 +607,7 @@ void NetworkManagerBackend::connectToNetwork(const QString& ssid, const QString&
     const QString apPath = findAccessPointPath(wifiDevicePath, trimmedSsid, bssid, &saeOnly);
     const QString specificObject = apPath.isEmpty() ? QStringLiteral("/") : apPath;
 
-    m_pendingSsid = trimmedSsid;
-    m_pendingDevicePath = wifiDevicePath;
-    m_pendingActiveConnPath.clear();
-    m_pendingTimeoutTimer.start();
+    const quint64 requestId = beginPendingConnection(trimmedSsid, wifiDevicePath);
 
     const QStringList existingPaths = findSavedConnectionPathsBySsid(trimmedSsid);
 
@@ -577,23 +620,17 @@ void NetworkManagerBackend::connectToNetwork(const QString& ssid, const QString&
             << QVariant::fromValue(QDBusObjectPath(specificObject));
         const QDBusPendingCall call = bus.asyncCall(msg);
         auto* watcher = new QDBusPendingCallWatcher(call, this);
-        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, trimmedSsid](QDBusPendingCallWatcher* w) {
-            const QDBusPendingReply<QDBusObjectPath> reply = *w;
-            w->deleteLater();
-            if (reply.isError()) {
-                const QDBusError err = reply.error();
-                const bool needsPwd = isSecretsErrorMessage(err.name(), err.message());
-                if (m_pendingSsid == trimmedSsid) {
-                    m_pendingTimeoutTimer.stop();
-                    m_pendingSsid.clear();
-                    m_pendingDevicePath.clear();
-                    m_pendingActiveConnPath.clear();
+        connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this, requestId, trimmedSsid](QDBusPendingCallWatcher* w) {
+                const QDBusPendingReply<QDBusObjectPath> reply = *w;
+                w->deleteLater();
+                if (reply.isError()) {
+                    const QDBusError err = reply.error();
+                    handleActivationReplyError(requestId, trimmedSsid, err.name(), err.message());
+                } else {
+                    handleActivationReplySuccess(requestId, reply.value().path());
                 }
-                emit connectionCompleted(trimmedSsid, false, needsPwd, err.message());
-            } else {
-                m_pendingActiveConnPath = reply.value().path();
-            }
-        });
+            });
         return;
     }
 
@@ -616,24 +653,17 @@ void NetworkManagerBackend::connectToNetwork(const QString& ssid, const QString&
 
     const QDBusPendingCall call = bus.asyncCall(msg);
     auto* watcher = new QDBusPendingCallWatcher(call, this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, trimmedSsid](QDBusPendingCallWatcher* w) {
-        const QDBusPendingReply<QDBusObjectPath, QDBusObjectPath> reply = *w;
-        w->deleteLater();
-        if (reply.isError()) {
-            const QDBusError err = reply.error();
-            const bool needsPwd = isSecretsErrorMessage(err.name(), err.message());
-            if (m_pendingSsid == trimmedSsid) {
-                m_pendingTimeoutTimer.stop();
-                m_pendingSsid.clear();
-                m_pendingDevicePath.clear();
-                m_pendingActiveConnPath.clear();
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+        [this, requestId, trimmedSsid](QDBusPendingCallWatcher* w) {
+            const QDBusPendingReply<QDBusObjectPath, QDBusObjectPath> reply = *w;
+            w->deleteLater();
+            if (reply.isError()) {
+                const QDBusError err = reply.error();
+                handleActivationReplyError(requestId, trimmedSsid, err.name(), err.message());
+            } else {
+                handleActivationReplySuccess(requestId, reply.argumentAt<1>().path());
             }
-            emit connectionCompleted(trimmedSsid, false, needsPwd, err.message());
-        } else {
-            m_pendingActiveConnPath = reply.argumentAt<1>().path();
-            scheduleRefresh();
-        }
-    });
+        });
 }
 
 void NetworkManagerBackend::disconnectWifi() {
@@ -760,7 +790,7 @@ void NetworkManagerBackend::disconnectEthernet(const QString& connectionName, co
     if (!connectionName.isEmpty()) {
         const QVariant rawActive = readDbusProperty(
             bus, QLatin1String(NM_PATH), QLatin1String(NM_IFACE), QStringLiteral("ActiveConnections"));
-        const QList<QDBusObjectPath> paths = rawActive.value<QList<QDBusObjectPath>>();
+        const QList<QDBusObjectPath> paths = demarshalObjectPathList(rawActive);
         for (const QDBusObjectPath& p : paths) {
             const QString id = readDbusProperty(bus, p.path(), QLatin1String(NM_ACTIVE_CONN_IFACE), QStringLiteral("Id")).toString();
             if (id == connectionName) {

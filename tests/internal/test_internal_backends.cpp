@@ -1,12 +1,40 @@
 #include "networkmanagerbackend.hpp"
 #include "systemtelemetry.hpp"
 
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusError>
+#include <QDBusMessage>
+#include <QDBusMetaType>
+#include <QDBusObjectPath>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusServer>
+#include <QDBusVariant>
 #include <QDir>
 #include <QFile>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
 
 using namespace hornero::internal;
+
+class FakeActiveConnHost : public QObject {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.hornero.TestNM")
+    Q_PROPERTY(QList<QDBusObjectPath> ActiveConnections READ activeConnections CONSTANT)
+
+public:
+    explicit FakeActiveConnHost(QObject* parent = nullptr)
+        : QObject(parent) {}
+
+    [[nodiscard]] QList<QDBusObjectPath> activeConnections() const {
+        return {
+            QDBusObjectPath(QStringLiteral("/org/freedesktop/NetworkManager/ActiveConnection/1")),
+            QDBusObjectPath(QStringLiteral("/org/freedesktop/NetworkManager/ActiveConnection/2")),
+        };
+    }
+};
 
 namespace {
 
@@ -194,6 +222,90 @@ private slots:
         QCOMPARE(wifi.value(QStringLiteral("802-11-wireless-security")).value(QStringLiteral("key-mgmt")).toString(),
             QStringLiteral("sae"));
         QCOMPARE(wifi.value(QStringLiteral("802-11-wireless")).value(QStringLiteral("bssid")).toByteArray().size(), 6);
+    }
+
+    void testDemarshalActiveConnectionsObjectPaths() {
+        qDBusRegisterMetaType<QList<QDBusObjectPath>>();
+        QCOMPARE(NetworkManagerBackend::demarshalObjectPathList(QVariant()), QList<QDBusObjectPath>{});
+
+        const QList<QDBusObjectPath> directList = {
+            QDBusObjectPath(QStringLiteral("/org/freedesktop/NetworkManager/ActiveConnection/1")),
+            QDBusObjectPath(QStringLiteral("/org/freedesktop/NetworkManager/ActiveConnection/2")),
+        };
+        QCOMPARE(NetworkManagerBackend::demarshalObjectPathList(QVariant::fromValue(directList)), directList);
+
+        // Verify real Qt6 wire demarshaling where signature `ao` arrives wrapped as QDBusArgument.
+        QDBusServer server;
+        server.setAnonymousAuthenticationAllowed(true);
+        QVERIFY2(server.isConnected(), qPrintable(server.lastError().message()));
+
+        FakeActiveConnHost host;
+        QList<QDBusConnection> serverConns;
+        connect(&server, &QDBusServer::newConnection, this, [&](const QDBusConnection& conn) {
+            QDBusConnection c = conn;
+            c.registerObject(QStringLiteral("/nm"), &host, QDBusConnection::ExportAllProperties);
+            serverConns.append(c);
+        });
+
+        QDBusConnection client = QDBusConnection::connectToPeer(server.address(), QStringLiteral("test_nm_ao"));
+        QVERIFY2(client.isConnected(), qPrintable(client.lastError().message()));
+
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            QString(), QStringLiteral("/nm"), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
+        msg << QStringLiteral("org.hornero.TestNM") << QStringLiteral("ActiveConnections");
+
+        auto* watcher = new QDBusPendingCallWatcher(client.asyncCall(msg), this);
+        QSignalSpy spy(watcher, &QDBusPendingCallWatcher::finished);
+        if (spy.isEmpty())
+            QVERIFY(spy.wait(2000));
+
+        const QDBusPendingReply<QVariant> reply = *watcher;
+        watcher->deleteLater();
+        QVERIFY2(!reply.isError(), qPrintable(reply.error().message()));
+
+        QVariant raw = reply.value();
+        if (raw.userType() == qMetaTypeId<QDBusVariant>())
+            raw = raw.value<QDBusVariant>().variant();
+        QVERIFY(raw.canConvert<QDBusArgument>());
+
+        const QList<QDBusObjectPath> parsed = NetworkManagerBackend::demarshalObjectPathList(raw);
+        QCOMPARE(parsed, directList);
+
+        QDBusConnection::disconnectFromPeer(QStringLiteral("test_nm_ao"));
+    }
+
+    void testStaleActivationReplyDoesNotClobberPending() {
+        NetworkManagerBackend backend;
+        QSignalSpy completedSpy(&backend, &NetworkManagerBackend::connectionCompleted);
+
+        // Supersede attempt 1 (different SSID) with attempt 2.
+        const quint64 req1 = backend.beginPendingConnection(QStringLiteral("FirstNet"), QStringLiteral("/dev/wlan0"));
+        const quint64 req2 = backend.beginPendingConnection(QStringLiteral("SecondNet"), QStringLiteral("/dev/wlan0"));
+
+        QVERIFY(!backend.handleActivationReplySuccess(req1, QStringLiteral("/Active/1")));
+        QCOMPARE(backend.pendingSsid(), QStringLiteral("SecondNet"));
+        QVERIFY(backend.pendingActiveConnPath().isEmpty());
+
+        QVERIFY(!backend.handleActivationReplyError(
+            req1, QStringLiteral("FirstNet"), QStringLiteral("org.freedesktop.DBus.Error.Failed"), QStringLiteral("stale")));
+        QCOMPARE(completedSpy.count(), 0);
+        QCOMPARE(backend.pendingSsid(), QStringLiteral("SecondNet"));
+
+        QVERIFY(backend.handleActivationReplySuccess(req2, QStringLiteral("/Active/2")));
+        QCOMPARE(backend.pendingActiveConnPath(), QStringLiteral("/Active/2"));
+
+        // Supersede attempt 3 with attempt 4 for the SAME SSID.
+        const quint64 req3 = backend.beginPendingConnection(QStringLiteral("FirstNet"), QStringLiteral("/dev/wlan0"));
+        const quint64 req4 = backend.beginPendingConnection(QStringLiteral("FirstNet"), QStringLiteral("/dev/wlan0"));
+
+        QVERIFY(!backend.handleActivationReplySuccess(req3, QStringLiteral("/Active/stale")));
+        QVERIFY(backend.pendingActiveConnPath().isEmpty());
+        QVERIFY(!backend.handleActivationReplyError(
+            req3, QStringLiteral("FirstNet"), QStringLiteral("org.freedesktop.DBus.Error.Failed"), QStringLiteral("stale")));
+        QCOMPARE(completedSpy.count(), 0);
+
+        QVERIFY(backend.handleActivationReplySuccess(req4, QStringLiteral("/Active/4")));
+        QCOMPARE(backend.pendingActiveConnPath(), QStringLiteral("/Active/4"));
     }
 };
 

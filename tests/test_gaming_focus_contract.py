@@ -46,6 +46,7 @@ def test_exclusive_keyboard_focus_is_only_requested_by_intentional_surfaces():
         "modules/drawers/Drawers.qml",          # Niri-only keyboardIntent branch
         "modules/keybinds/KeybindsOverlay.qml", # keybinding overlay the person summoned (never over fullscreen)
         "modules/clipboard/ClipboardHost.qml", # native clipboard overlay the person summoned (never over fullscreen)
+        "modules/overview/OverviewHost.qml",   # native visual window overview the person summoned (never over fullscreen)
         "modules/wallpaper/WallpaperGalleryHost.qml", # wallpaper gallery the person summoned (never over fullscreen/gaming)
     }
     files = {f for f, _ in hits(r"WlrKeyboardFocus\.Exclusive")}

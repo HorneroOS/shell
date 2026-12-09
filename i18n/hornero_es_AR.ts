@@ -14235,6 +14235,84 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>OverviewHost</name>
+    <message>
+        <source>Close window overview</source>
+        <translation>Cerrar vista general de ventanas</translation>
+    </message>
+</context>
+<context>
+    <name>OverviewWindow</name>
+    <message>
+        <source>Window overview</source>
+        <translation>Vista general de ventanas</translation>
+    </message>
+    <message>
+        <source>WINDOW OVERVIEW</source>
+        <translation>VISTA DE VENTANAS</translation>
+    </message>
+    <message>
+        <source>%1 open</source>
+        <translation>%1 abiertas</translation>
+    </message>
+    <message>
+        <source>Filter windows… (/ or Ctrl+F)</source>
+        <translation>Filtrar ventanas… (/ o Ctrl+F)</translation>
+    </message>
+    <message>
+        <source>Filter open windows</source>
+        <translation>Filtrar ventanas abiertas</translation>
+    </message>
+    <message>
+        <source>Clear window filter</source>
+        <translation>Limpiar filtro de ventanas</translation>
+    </message>
+    <message>
+        <source>Close overview</source>
+        <translation>Cerrar vista general</translation>
+    </message>
+    <message>
+        <source>No matching windows</source>
+        <translation>Ninguna ventana coincide</translation>
+    </message>
+    <message>
+        <source>No open windows</source>
+        <translation>No hay ventanas abiertas</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Ventana</translation>
+    </message>
+    <message>
+        <source>%1 on workspace %2</source>
+        <translation>%1 en el espacio %2</translation>
+    </message>
+    <message>
+        <source>WS %1</source>
+        <translation>ESP %1</translation>
+    </message>
+    <message>
+        <source>application</source>
+        <translation>aplicación</translation>
+    </message>
+    <message>
+        <source>Close %1</source>
+        <translation>Cerrar %1</translation>
+    </message>
+    <message>
+        <source>Floating</source>
+        <translation>Flotante</translation>
+    </message>
+    <message>
+        <source>Tiled</source>
+        <translation>En mosaico</translation>
+    </message>
+    <message>
+        <source>Arrows move · Enter focuses · Delete closes · Esc dismisses</source>
+        <translation>Flechas mueven · Enter enfoca · Supr cierra · Esc sale</translation>
+    </message>
+</context>
+<context>
     <name>PairingDialog</name>
     <message>
         <source>Reject pairing</source>

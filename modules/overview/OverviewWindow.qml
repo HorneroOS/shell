@@ -372,7 +372,7 @@ FocusScope {
                                             anchors.centerIn: parent
                                             text: qsTr("WS %1").arg(tile.modelData.workspaceName)
                                             mono: true
-                                            font.pointSize: Appearance.font.size.extraSmall
+                                            font.pointSize: Appearance.font.size.small
                                             color: tile.modelData.activated ? Signal.palette.onSignalWell : Signal.palette.inkMuted
                                         }
                                     }
@@ -428,7 +428,7 @@ FocusScope {
                                             Layout.alignment: Qt.AlignHCenter
                                             text: tile.modelData.floating ? qsTr("Floating") : qsTr("Tiled")
                                             mono: true
-                                            font.pointSize: Appearance.font.size.extraSmall
+                                            font.pointSize: Appearance.font.size.small
                                             color: Signal.palette.inkMuted
                                         }
                                     }
@@ -439,7 +439,7 @@ FocusScope {
                                     Layout.fillWidth: true
                                     text: tile.displayTitle
                                     elide: Text.ElideRight
-                                    font.weight: tile.selected || tile.modelData.activated ? Appearance.font.weight.medium : Appearance.font.weight.normal
+                                    font.weight: tile.selected || tile.modelData.activated ? Appearance.font.weight.medium : Appearance.font.weight.regular
                                     font.pointSize: Appearance.font.size.normal
                                     color: Signal.palette.ink
                                 }
@@ -454,7 +454,7 @@ FocusScope {
                 Layout.fillWidth: true
                 text: qsTr("Arrows move · Enter focuses · Delete closes · Esc dismisses")
                 mono: true
-                font.pointSize: Appearance.font.size.extraSmall
+                font.pointSize: Appearance.font.size.small
                 color: Signal.palette.inkMuted
                 elide: Text.ElideRight
             }

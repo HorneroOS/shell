@@ -199,3 +199,5 @@ jobs:
         run: ./scripts/check_personal_data.sh
       - name: forbidden-path scan
         run: ./scripts/check_forbidden_paths.sh
+      - name: evidence bloat guard
+        run: ./scripts/check_evidence_bloat.sh

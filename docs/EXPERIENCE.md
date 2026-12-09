@@ -77,7 +77,7 @@ How it is laid out (`services/deck.js`, executed headless in
   one, shrinking toward their manifest minimums when space is short.
 - What does not fit is dropped by priority, never overlapped. A 1366×768
   display shows four instruments; a 3440-wide ultrawide shows all six
-  (`.github/evidence/signal-deck/deck-layout.png`, a layout diagram, not a
+  (`.github/evidence/signal-deck/deck-layout.svg`, a layout diagram, not a
   render).
 - Every display is solved independently, so mixed resolutions and scales
   each get a deck that fits.

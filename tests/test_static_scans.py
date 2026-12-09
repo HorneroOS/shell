@@ -150,3 +150,17 @@ def test_theme_card_chips_wrap_under_the_text():
     # "In use", "Previewing · Click to use" and "Applying" chips
     first_state_chip = src.index("StateChip {")
     assert first_state_chip > flow and src.count("StateChip {") >= 3
+
+
+def test_no_evidence_png_bloat():
+    """Historical evidence PNGs must stay out of git (shell#798)."""
+    guard = ROOT / "scripts" / "check_evidence_bloat.sh"
+    assert guard.is_file(), "missing scripts/check_evidence_bloat.sh"
+    evidence = ROOT / ".github" / "evidence"
+    if evidence.is_dir():
+        rasters = [
+            str(p.relative_to(ROOT))
+            for p in evidence.rglob("*")
+            if p.is_file() and p.suffix.lower() in {".png", ".webp", ".jpg", ".jpeg"}
+        ]
+        assert not rasters, f"raster captures committed under .github/evidence/: {rasters}"

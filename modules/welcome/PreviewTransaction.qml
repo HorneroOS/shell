@@ -262,6 +262,50 @@ Singleton {
         root.lastStatus = qsTr("Previewing Chromatic (%1)").arg(v);
     }
 
+    function apply(): void {
+        if (!root.active)
+            return;
+        root.applying = true;
+        keepSettleTimer.stop();
+        const compId = root._previewCompId;
+        root._previewCompId = "";
+        const wantsChromatic = (root._tx.staged && root._tx.staged.chromaticActive === true);
+        const stagedVariant = root._stagedChromaticVariant;
+        const plan = TxModel.commit(root._tx);
+
+        if (compId !== "") {
+            Signal.commitPreview();
+            if (plan.persistPersonality && plan.targetPersonality !== "")
+                Config.appearance.personality = plan.targetPersonality;
+            if (plan.persistWorkspaceFace && plan.targetWorkspaceFace !== "")
+                Config.bar.workspaces.face = plan.targetWorkspaceFace;
+            root._nestFallbackPlan = plan;
+            root._nestFallbackChromatic = wantsChromatic;
+            root._nestFallbackChromaticVariant = stagedVariant;
+            nestApplyProc.command = ["horneroctl", "nest", "apply", compId, "--yes"];
+            nestApplyProc.running = true;
+            root._tx = plan.tx;
+            root._layoutChangedOnDisk = false;
+            root._themeChangedOnDisk = false;
+            root._stagedChromaticVariant = "";
+            root._pendingChromaticVariant = "";
+            root._writeTxFile();
+            root.lastStatus = qsTr("Applying desktop Nest…");
+            return;
+        }
+
+        root._applyIndividualPlan(plan, wantsChromatic, stagedVariant);
+        root._tx = plan.tx;
+        root._layoutChangedOnDisk = false;
+        root._themeChangedOnDisk = false;
+        root._stagedChromaticVariant = "";
+        root._pendingChromaticVariant = "";
+        root._writeTxFile();
+        root.applying = false;
+        root.lastStatus = qsTr("Changes applied");
+        Toaster.toast(qsTr("Hornero Welcome"), qsTr("Desktop personalization applied."), "circle-check", Toast.Success);
+    }
+
     function _applyIndividualPlan(plan: var, wantsChromatic: bool, stagedVariant: string): void {
         if (!plan)
             return;
@@ -307,50 +351,6 @@ Singleton {
         }
         if (!plan.persistWallpaper && Wallpapers.showPreview)
             Wallpapers.stopPreview();
-    }
-
-    function apply(): void {
-        if (!root.active)
-            return;
-        root.applying = true;
-        keepSettleTimer.stop();
-        const compId = root._previewCompId;
-        root._previewCompId = "";
-        const wantsChromatic = (root._tx.staged && root._tx.staged.chromaticActive === true);
-        const stagedVariant = root._stagedChromaticVariant;
-        const plan = TxModel.commit(root._tx);
-
-        if (compId !== "") {
-            Signal.commitPreview();
-            if (plan.persistPersonality && plan.targetPersonality !== "")
-                Config.appearance.personality = plan.targetPersonality;
-            if (plan.persistWorkspaceFace && plan.targetWorkspaceFace !== "")
-                Config.bar.workspaces.face = plan.targetWorkspaceFace;
-            root._nestFallbackPlan = plan;
-            root._nestFallbackChromatic = wantsChromatic;
-            root._nestFallbackChromaticVariant = stagedVariant;
-            nestApplyProc.command = ["horneroctl", "nest", "apply", compId, "--yes"];
-            nestApplyProc.running = true;
-            root._tx = plan.tx;
-            root._layoutChangedOnDisk = false;
-            root._themeChangedOnDisk = false;
-            root._stagedChromaticVariant = "";
-            root._pendingChromaticVariant = "";
-            root._writeTxFile();
-            root.lastStatus = qsTr("Applying desktop Nest…");
-            return;
-        }
-
-        root._applyIndividualPlan(plan, wantsChromatic, stagedVariant);
-        root._tx = plan.tx;
-        root._layoutChangedOnDisk = false;
-        root._themeChangedOnDisk = false;
-        root._stagedChromaticVariant = "";
-        root._pendingChromaticVariant = "";
-        root._writeTxFile();
-        root.applying = false;
-        root.lastStatus = qsTr("Changes applied");
-        Toaster.toast(qsTr("Hornero Welcome"), qsTr("Desktop personalization applied."), "circle-check", Toast.Success);
     }
 
     function revert(): void {

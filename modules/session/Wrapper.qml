@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.components
 import qs.components.atmosphere
 import qs.components.motion
+import qs.services
 import qs.config
 import Quickshell
 import QtQuick
@@ -65,7 +66,12 @@ Item {
         }
     ]
 
-    AtmosphereTexture {}
+    AtmosphereTexture {
+        topLeftRadius: VisualTokens.surfaceRadius
+        topRightRadius: 0
+        bottomLeftRadius: VisualTokens.surfaceRadius
+        bottomRightRadius: 0
+    }
 
     Loader {
         id: content
@@ -96,6 +102,9 @@ Item {
     AtmosphereLayer {
         lampOrigin: "left"
         lampReach: 0.9
-        cornerRadius: Appearance.rounding.small
+        topLeftRadius: VisualTokens.surfaceRadius
+        topRightRadius: 0
+        bottomLeftRadius: VisualTokens.surfaceRadius
+        bottomRightRadius: 0
     }
 }

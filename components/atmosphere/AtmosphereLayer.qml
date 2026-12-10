@@ -29,8 +29,21 @@ Item {
     property bool lamp: true
     property bool innerLight: true
     property bool vignette: true
-    // Corner radius of the surface, so the highlight stays inside it.
+    // Corner radius of the surface so the lamp wash, vignette, and inner
+    // highlight stay inside rounded corners. Per-corner radii default to
+    // cornerRadius for uniform cards and can be overridden for edge-attached
+    // drawers whose anchor edge is square.
     property real cornerRadius: 0
+    property real topLeftRadius: cornerRadius
+    property real topRightRadius: cornerRadius
+    property real bottomLeftRadius: cornerRadius
+    property real bottomRightRadius: cornerRadius
+
+    readonly property real _maxR: Math.max(0, Math.min(width, height) / 2)
+    readonly property real _tl: Math.max(0, Math.min(topLeftRadius, _maxR))
+    readonly property real _tr: Math.max(0, Math.min(topRightRadius, _maxR))
+    readonly property real _bl: Math.max(0, Math.min(bottomLeftRadius, _maxR))
+    readonly property real _br: Math.max(0, Math.min(bottomRightRadius, _maxR))
 
     readonly property bool shown: Atmosphere.active && width > 0 && height > 0
     readonly property var lv: Atmosphere.levels
@@ -102,6 +115,10 @@ Item {
                 y: 0
                 width: root.width
                 height: root.height
+                topLeftRadius: root._tl
+                topRightRadius: root._tr
+                bottomLeftRadius: root._bl
+                bottomRightRadius: root._br
             }
         }
     }
@@ -138,26 +155,48 @@ Item {
                 y: 0
                 width: root.width
                 height: root.height
+                topLeftRadius: root._tl
+                topRightRadius: root._tr
+                bottomLeftRadius: root._bl
+                bottomRightRadius: root._br
             }
         }
     }
 
     // Soft inner highlight: a faint wash under the top edge and a 1 px
-    // warm line that fades out toward both ends.
-    Rectangle {
+    // warm line that fades out toward both ends. Drawn as a full-surface
+    // PathRectangle so large top corner radii (e.g. Kawaii 18 px) are never
+    // capped to half of the 28 px wash height.
+    Shape {
+        anchors.fill: parent
         visible: root.innerLight && root.lv.innerLight > 0
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Math.min(28, root.height / 3)
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.alpha(Atmosphere.highlight, root.lv.innerLight * 0.6)
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: -1
+            fillGradient: LinearGradient {
+                x1: 0
+                y1: 0
+                x2: 0
+                y2: Math.min(28, root.height / 3)
+                GradientStop {
+                    position: 0
+                    color: Qt.alpha(Atmosphere.highlight, root.lv.innerLight * 0.6)
+                }
+                GradientStop {
+                    position: 1
+                    color: Qt.alpha(Atmosphere.highlight, 0)
+                }
             }
-            GradientStop {
-                position: 1
-                color: Qt.alpha(Atmosphere.highlight, 0)
+            PathRectangle {
+                x: 0
+                y: 0
+                width: root.width
+                height: root.height
+                topLeftRadius: root._tl
+                topRightRadius: root._tr
+                bottomLeftRadius: root._bl
+                bottomRightRadius: root._br
             }
         }
     }
@@ -167,8 +206,8 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: root.cornerRadius
-        anchors.rightMargin: root.cornerRadius
+        anchors.leftMargin: root._tl
+        anchors.rightMargin: root._tr
         height: 1
         gradient: Gradient {
             orientation: Gradient.Horizontal

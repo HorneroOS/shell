@@ -107,7 +107,12 @@ Item {
         source: Services.Plugins.dashboardTabList()
     }
 
-    AtmosphereTexture {}
+    AtmosphereTexture {
+        topLeftRadius: 0
+        topRightRadius: 0
+        bottomLeftRadius: Services.VisualTokens.surfaceRadius
+        bottomRightRadius: Services.VisualTokens.surfaceRadius
+    }
 
     Tabs {
         id: tabs
@@ -308,6 +313,9 @@ Item {
     AtmosphereLayer {
         lampOrigin: "topLeft"
         lampReach: 0.8
-        cornerRadius: Appearance.rounding.small
+        topLeftRadius: 0
+        topRightRadius: 0
+        bottomLeftRadius: Services.VisualTokens.surfaceRadius
+        bottomRightRadius: Services.VisualTokens.surfaceRadius
     }
 }

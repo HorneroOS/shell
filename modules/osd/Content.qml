@@ -29,7 +29,12 @@ Item {
     implicitWidth: layout.implicitWidth + 16
     implicitHeight: layout.implicitHeight + 16
 
-    AtmosphereTexture {}
+    AtmosphereTexture {
+        topLeftRadius: VisualTokens.surfaceRadius
+        topRightRadius: 0
+        bottomLeftRadius: VisualTokens.surfaceRadius
+        bottomRightRadius: 0
+    }
 
     // One channel strip: glyph, vertical segmented meter, tabular value.
     // Values above 100 % (boosted volume) turn `signal`.
@@ -216,6 +221,9 @@ Item {
     AtmosphereLayer {
         lampOrigin: "topRight"
         lampReach: 0.9
-        cornerRadius: Appearance.rounding.small
+        topLeftRadius: VisualTokens.surfaceRadius
+        topRightRadius: 0
+        bottomLeftRadius: VisualTokens.surfaceRadius
+        bottomRightRadius: 0
     }
 }

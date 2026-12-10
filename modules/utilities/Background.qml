@@ -23,14 +23,14 @@ ShapePath {
     property real rule: 0
     property real filletEnd: 0
     property real ruleEnd: 0
-    readonly property real r: Math.min(Appearance.rounding.small, wrapper.width / 2, wrapper.height / 2)
+    readonly property real r: Math.min(VisualTokens.surfaceRadius, wrapper.width / 2, wrapper.height / 2)
     readonly property bool open: wrapper.width > 0 && wrapper.height > 0
     readonly property real f: Fillet.fit(fillet, wrapper.height, r, rule)
     readonly property real cEnd: filletEnd > 0 ? ruleEnd : 0
     readonly property real fEnd: Fillet.fit(Math.min(filletEnd, wrapper.y), wrapper.width, r, cEnd)
 
-    strokeWidth: open ? 1 : -1
-    strokeColor: Signal.palette.rule
+    strokeWidth: open ? VisualTokens.borderWidth : -1
+    strokeColor: VisualTokens.softBorderColor
     fillColor: open ? Signal.surface(Signal.palette.panel, "utilities") : "transparent"
 
     // The bottom edge is drawn on the frame's own edge line (`rule` px up

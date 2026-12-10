@@ -76,7 +76,12 @@ Item {
                 }
             }
 
-            AtmosphereTexture {}
+            AtmosphereTexture {
+                topLeftRadius: root.rounding
+                topRightRadius: 0
+                bottomLeftRadius: root.rounding
+                bottomRightRadius: 0
+            }
 
             NavRail {
                 id: navRail
@@ -90,7 +95,10 @@ Item {
                 lampOrigin: "topLeft"
                 lampReach: 1.1
                 vignette: false
-                cornerRadius: root.rounding
+                topLeftRadius: root.rounding
+                topRightRadius: 0
+                bottomLeftRadius: root.rounding
+                bottomRightRadius: 0
             }
         }
 

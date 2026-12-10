@@ -39,7 +39,7 @@ Item {
         id: edge
 
         readonly property bool hc: Config.appearance.highContrast
-        readonly property int strokeWidth: hc ? Math.max(2, Config.border.edgeWidth) : Config.border.edgeWidth
+        readonly property int strokeWidth: hc ? Math.max(2, Config.border.edgeWidth) : (Config.border.edgeWidth > 0 ? Math.max(Config.border.edgeWidth, VisualTokens.borderWidth) : 0)
 
         visible: strokeWidth > 0
         anchors.fill: parent
@@ -50,7 +50,7 @@ Item {
         radius: Config.border.rounding
         color: "transparent"
         border.width: strokeWidth
-        border.color: hc ? Signal.palette.ruleStrong : Signal.palette.rule
+        border.color: hc ? Signal.palette.ruleStrong : (VisualTokens.softBorderColor.a > 0 ? VisualTokens.softBorderColor : Signal.palette.rule)
     }
 
     Item {

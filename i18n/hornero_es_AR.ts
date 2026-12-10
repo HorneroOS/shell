@@ -1343,6 +1343,10 @@
         <translation>Apps: GTK, Qt e íconos</translation>
     </message>
     <message>
+        <source>GTK, Qt6, KDE palettes, and icons sync automatically when you switch themes or Nests.</source>
+        <translation>Las paletas de GTK, Qt6, KDE y los íconos se sincronizan automáticamente al cambiar de tema o de Nido.</translation>
+    </message>
+    <message>
         <source>Health</source>
         <translation>Estado</translation>
     </message>
@@ -13098,6 +13102,97 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>NestsSection</name>
+    <message>
+        <source>Kawaii Desktop</source>
+        <translation>Escritorio Kawaii</translation>
+    </message>
+    <message>
+        <source>Playful lavender warmth with plush corners and a bottom dock.</source>
+        <translation>Calidez lavanda lúdica con esquinas redondeadas y dock inferior.</translation>
+    </message>
+    <message>
+        <source>Cozy Desktop</source>
+        <translation>Escritorio Acogedor</translation>
+    </message>
+    <message>
+        <source>Warm ceramic calm with soft corners and a left rail.</source>
+        <translation>Calma cerámica cálida con esquinas suaves y barra lateral izquierda.</translation>
+    </message>
+    <message>
+        <source>Signal Night</source>
+        <translation>Signal Noche</translation>
+    </message>
+    <message>
+        <source>Precision dark instrument deck with dual bars and live scopes.</source>
+        <translation>Panel de instrumentos oscuro de precisión con barras dobles y osciloscopios en vivo.</translation>
+    </message>
+    <message>
+        <source>Professional Light</source>
+        <translation>Claro profesional</translation>
+    </message>
+    <message>
+        <source>Calm light workspace in Quiet style with Focus mode.</source>
+        <translation>Espacio de trabajo claro y calmo en estilo Quiet con modo Concentración.</translation>
+    </message>
+    <message>
+        <source>Studio</source>
+        <translation>Estudio</translation>
+    </message>
+    <message>
+        <source>Creative audio workstation layout with trace indicators.</source>
+        <translation>Diseño de estación creativa de audio con indicadores de trazo.</translation>
+    </message>
+    <message>
+        <source>Gaming</source>
+        <translation>Juegos</translation>
+    </message>
+    <message>
+        <source>Retro Arcade feel with a clear bar and low-distraction Gaming mode.</source>
+        <translation>Estética retro Arcade con barra transparente y modo Juegos sin distracciones.</translation>
+    </message>
+    <message>
+        <source>Switching to %1…</source>
+        <translation>Cambiando a %1…</translation>
+    </message>
+    <message>
+        <source>Switched to %1.</source>
+        <translation>Se cambió a %1.</translation>
+    </message>
+    <message>
+        <source>Hornero Nest</source>
+        <translation>Nido Hornero</translation>
+    </message>
+    <message>
+        <source>Could not switch to %1.</source>
+        <translation>No se pudo cambiar a %1.</translation>
+    </message>
+    <message>
+        <source>Nests</source>
+        <translation>Nidos</translation>
+    </message>
+    <message>
+        <source>Switching…</source>
+        <translation>Cambiando…</translation>
+    </message>
+    <message>
+        <source>Complete desktop looks combining personality, colours, layout, and mode in one click.</source>
+        <translation>Estilos completos de escritorio que combinan personalidad, colores, disposición y modo en un clic.</translation>
+    </message>
+    <message>
+        <source>In use</source>
+        <translation>En uso</translation>
+    </message>
+    <message>
+        <source>Use</source>
+        <translation>Usar</translation>
+    </message>
+    <message>
+        <source>Use %1 nest</source>
+        <translation>Usar el nido %1</translation>
+    </message>
+</context>
+<context>
     <name>Network</name>
     <message>
         <source>Wireless</source>
@@ -16448,6 +16543,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Previewing Chromatic (%1)</source>
         <translation>Previsualizando Chromatic (%1)</translation>
+    </message>
+    <message>
+        <source>Applying desktop Nest…</source>
+        <translation>Aplicando Nido de escritorio…</translation>
     </message>
     <message>
         <source>Changes applied</source>
@@ -21419,6 +21518,22 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Refresh</source>
         <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>Window surface &amp; effects</source>
+        <translation>Superficie y efectos de ventanas</translation>
+    </message>
+    <message>
+        <source>Window blur</source>
+        <translation>Desenfoque de ventanas</translation>
+    </message>
+    <message>
+        <source>Window shadow</source>
+        <translation>Sombra de ventanas</translation>
+    </message>
+    <message>
+        <source>Inactive window opacity</source>
+        <translation>Opacidad de ventanas inactivas</translation>
     </message>
     <message>
         <source>Focus</source>

@@ -34,6 +34,11 @@ Singleton {
     // Power-saver profile: lamp, vignette, grain and scanlines drop first.
     readonly property bool lowPower: PowerProfiles.profile === PowerProfile.PowerSaver
     readonly property var _bias: Appearance.personality.atmosphereBias
+    // Subtle personality scanline baseline when the user's knob is at 0
+    // (arcade ~0.05, neo ~0.035, signal ~0.02; kawaii/cozy/quiet stay 0.0),
+    // mapped monotonically from floor -> max and capped by atmosphere.js ceilings.
+    readonly property real _scanlineFloor: active && !lowPower ? (_bias.scanlinesFloor ?? 0.0) : 0.0
+    readonly property real _effectiveScanlineKnob: Math.min(1.0, _scanlineFloor + settings.scanlines * (_bias.scanlines ?? 1.0) * (1.0 - _scanlineFloor))
     // Levels ignore `enabled` and the mode guards on purpose: surfaces fade
     // their whole layer out on those, so the lamp dims over `fadeMs`
     // instead of snapping.
@@ -41,7 +46,7 @@ Singleton {
         "enabled": true,
         "lamp": settings.lamp * (_bias.lamp ?? 1.0),
         "grain": settings.grain * (_bias.grain ?? 1.0),
-        "scanlines": settings.scanlines * (_bias.scanlines ?? 1.0)
+        "scanlines": _effectiveScanlineKnob
     }), Signal.light, lowPower)
     readonly property var effectiveLevels: active ? levels : ({
         "enabled": false,

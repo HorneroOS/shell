@@ -52,18 +52,20 @@ ColumnLayout {
     }
 
     Rectangle {
+        id: panelFrame
+
         Layout.fillWidth: true
-        implicitHeight: body.implicitHeight + 2
+        implicitHeight: body.implicitHeight + border.width * 2
         color: "transparent"
-        border.width: 1
-        border.color: Signal.palette.rule
-        radius: Appearance.rounding.small
+        border.width: VisualTokens.borderWidth
+        border.color: VisualTokens.softBorderColor.a > 0 ? VisualTokens.softBorderColor : Signal.palette.rule
+        radius: VisualTokens.cardRadius
 
         ColumnLayout {
             id: body
 
             anchors.fill: parent
-            anchors.margins: 1
+            anchors.margins: panelFrame.border.width
             spacing: 0
         }
     }

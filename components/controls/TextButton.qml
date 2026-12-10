@@ -52,12 +52,23 @@ StyledRect {
 
     onCheckedChanged: internalChecked = checked
 
-    // Signal Bezel: rectangular channel cells, radius `small` in every
-    // state — no pill morph between checked and unchecked.
-    radius: Appearance.rounding.small
+    readonly property real personalityRadius: {
+        const cs = Appearance.personality.chipStyle;
+        if (cs === "kawaii")
+            return Math.round(height / 2);
+        if (cs === "stepped")
+            return 0;
+        if (Appearance.personality.id === "neo")
+            return 2;
+        if (cs === "bezel")
+            return Appearance.rounding.small;
+        return Appearance.personality.effectiveRounding.normal;
+    }
+
+    radius: personalityRadius
     color: type === TextButton.Text ? "transparent" : root.disabled ? Signal.palette.sunken : internalChecked ? activeColour : inactiveColour
-    border.width: root.disabled && type !== TextButton.Text ? 1 : 0
-    border.color: root.internalChecked ? Signal.palette.ruleStrong : Signal.palette.rule
+    border.width: type === TextButton.Text ? 0 : (root.disabled || VisualTokens.borderWidth > 1 || Appearance.personality.id === "neo" || Appearance.personality.id === "arcade" || !internalChecked ? VisualTokens.borderWidth : 0)
+    border.color: root.internalChecked ? Signal.palette.ruleStrong : VisualTokens.softBorderColor
 
     implicitWidth: label.implicitWidth + horizontalPadding * 2
     implicitHeight: label.implicitHeight + verticalPadding * 2

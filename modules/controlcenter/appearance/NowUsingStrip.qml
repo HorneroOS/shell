@@ -108,10 +108,10 @@ StyledRect {
 
     objectName: "nowUsingStrip"
     implicitHeight: row.implicitHeight + Appearance.padding.normal * 2
-    radius: Config.appearance.cozyChips ? Appearance.rounding.normal : Appearance.rounding.small
+    radius: VisualTokens.cardRadius
     color: Signal.layer(Signal.palette.raised, 1)
-    border.width: 1
-    border.color: Signal.palette.ruleStrong
+    border.width: VisualTokens.borderWidth
+    border.color: Config.appearance.highContrast ? Signal.palette.ruleStrong : VisualTokens.softBorderColor
 
     Accessible.role: Accessible.StaticText
     Accessible.name: `${Microcopy.plainLine("appearance.now")}: ${nowTitle}. ${nowDetail}` + (previewing ? `. ${Microcopy.plainLine("appearance.previewing")}: ${previewName}` : "") + (busy ? `. ${Microcopy.plainLine("appearance.applying")}` : "")
@@ -121,7 +121,7 @@ StyledRect {
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.margins: 1
+        anchors.margins: root.border.width
         width: 3
         radius: 1.5 // fixed: 3 px status rail end rounding, not a theme corner
         color: root.busy ? Signal.palette.cue : Signal.palette.signal

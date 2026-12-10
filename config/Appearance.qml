@@ -43,19 +43,19 @@ Singleton {
         readonly property string surfaceStyle: id === "signal" ? "instrument" : id === "kawaii" ? "pill" : id === "quiet" ? "minimal" : id === "neo" ? "bezel" : id === "arcade" ? "pixel" : "ceramic"
         readonly property var atmosphereBias: {
             if (id === "signal")
-                return { "lamp": 0.65, "grain": 0.6, "scanlines": 0.5, "mascot": 0.85 };
+                return { "lamp": 0.65, "grain": 0.6, "scanlines": 0.5, "scanlinesFloor": 0.333, "mascot": 0.85 };
             if (id === "kawaii")
-                return { "lamp": 1.15, "grain": 0.7, "scanlines": 0.0, "mascot": 1.25 };
+                return { "lamp": 1.15, "grain": 0.7, "scanlines": 0.0, "scanlinesFloor": 0.0, "mascot": 1.25 };
             if (id === "quiet")
-                return { "lamp": 0.45, "grain": 0.0, "scanlines": 0.0, "mascot": 0.5 };
+                return { "lamp": 0.45, "grain": 0.0, "scanlines": 0.0, "scanlinesFloor": 0.0, "mascot": 0.5 };
             if (id === "neo")
-                return { "lamp": 0.8, "grain": 0.4, "scanlines": 0.75, "mascot": 0.6 };
+                return { "lamp": 0.8, "grain": 0.4, "scanlines": 0.75, "scanlinesFloor": 0.583, "mascot": 0.6 };
             if (id === "arcade")
-                return { "lamp": 1.05, "grain": 0.85, "scanlines": 1.0, "mascot": 1.0 };
-            return { "lamp": 1.0, "grain": 1.0, "scanlines": 0.0, "mascot": 1.0 };
+                return { "lamp": 1.05, "grain": 0.85, "scanlines": 1.0, "scanlinesFloor": 0.833, "mascot": 1.0 };
+            return { "lamp": 1.0, "grain": 1.0, "scanlines": 0.0, "scanlinesFloor": 0.0, "mascot": 1.0 };
         }
         readonly property string curveBias: id === "kawaii" ? "lively" : (id === "neo" || id === "arcade") ? "snappy" : "smooth"
-        readonly property string suggestedWorkspaceFace: id === "signal" ? "plate" : id === "quiet" ? "minimal" : id === "neo" ? "trace" : id === "arcade" ? "cockpit" : "morph"
+        readonly property string suggestedWorkspaceFace: id === "cozy" ? "cozy" : id === "kawaii" ? "morph" : id === "signal" ? "plate" : id === "quiet" ? "minimal" : id === "neo" ? "trace" : id === "arcade" ? "pixel" : "cozy"
         readonly property string chipStyle: root.chipStyleFor(id)
     }
 
@@ -71,7 +71,7 @@ Singleton {
                 return "snappy";
             const s = Config.appearance.anim.curveStyle;
             const normalized = s === "bouncy" ? "lively" : (["smooth", "snappy", "lively"].includes(s) ? s : "smooth");
-            if (s === "smooth" && normalized === "smooth") {
+            if (normalized === "smooth") {
                 const bias = root.personality.curveBias;
                 if (bias === "lively" || bias === "snappy")
                     return bias;

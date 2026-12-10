@@ -346,7 +346,7 @@ ShellRoot {
         assertEq(mini.effectiveFace, "trace", "LiveDesktopMini previews trace for Studio");
         WelcomeMod.PreviewTransaction.revert();
         mini.workspaceFace = "";
-        assertEq(Config.bar.workspaces.face, "plate", "workspaceFace reverted to baseline");
+        assertEq(Config.bar.workspaces.face, "cozy", "workspaceFace reverted to baseline");
         assertEq(Config.appearance.personality, "cozy", "personality reverted after Studio");
 
         // 3c. Revert retains _committedPersonalityToKeep / _committedWorkspaceFaceToKeep across PresetApply async finish
@@ -360,12 +360,12 @@ ShellRoot {
         });
         WelcomeMod.PreviewTransaction.revert();
         assertEq(WelcomeMod.PreviewTransaction._committedPersonalityToKeep, "cozy", "retained baseline personality across PresetApply");
-        assertEq(WelcomeMod.PreviewTransaction._committedWorkspaceFaceToKeep, "plate", "retained baseline workspaceFace across PresetApply");
+        assertEq(WelcomeMod.PreviewTransaction._committedWorkspaceFaceToKeep, "cozy", "retained baseline workspaceFace across PresetApply");
         Config.appearance.personality = "arcade";
         Config.bar.workspaces.face = "cockpit";
         PresetApply.finished(true, "cockpit");
         assertEq(Config.appearance.personality, "cozy", "PresetApply finish restores baseline personality");
-        assertEq(Config.bar.workspaces.face, "plate", "PresetApply finish restores baseline workspaceFace");
+        assertEq(Config.bar.workspaces.face, "cozy", "PresetApply finish restores baseline workspaceFace");
 
         // 4. Leaving PersonalizeScene while dirty triggers leave prompt & revertAndContinue
         WelcomeMod.Welcome.open("personalize");

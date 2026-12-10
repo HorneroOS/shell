@@ -36,9 +36,23 @@ StyledRect {
     property bool internalChecked
     onCheckedChanged: internalChecked = checked
 
-    // Signal Bezel: radius `small` in every state — no pill morph.
-    radius: Appearance.rounding.small
+    readonly property real personalityRadius: {
+        const cs = Appearance.personality.chipStyle;
+        if (cs === "kawaii")
+            return Math.round(height / 2);
+        if (cs === "stepped")
+            return 0;
+        if (Appearance.personality.id === "neo")
+            return 2;
+        if (cs === "bezel")
+            return Appearance.rounding.small;
+        return Appearance.personality.effectiveRounding.normal;
+    }
+
+    radius: personalityRadius
     color: type === ButtonBase.Text ? "transparent" : internalChecked ? activeColour : inactiveColour
+    border.width: type === ButtonBase.Text ? 0 : VisualTokens.borderWidth
+    border.color: internalChecked ? ((Appearance.personality.id === "arcade" || Appearance.personality.id === "neo") ? Signal.palette.ruleStrong : "transparent") : VisualTokens.softBorderColor
     opacity: root.disabled ? 0.5 : 1
     implicitWidth: Math.max(row.implicitWidth + horizontalPadding * 2, implicitHeight)
     implicitHeight: row.implicitHeight + verticalPadding * 2

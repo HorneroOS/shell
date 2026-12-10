@@ -584,13 +584,13 @@ Item {
             visible: !root.clear && (root.floating || !Config.border.frameEnabled)
             anchors.fill: parent
             color: Signal.surface(Signal.layer(Signal.palette.base, 1), "bar")
-            radius: root.spec.radius >= 0 ? root.spec.radius : root.floating ? Appearance.rounding.small : 0
-            border.width: root.floating ? 1 : 0
-            border.color: Signal.palette.rule
+            radius: root.spec.radius >= 0 ? root.spec.radius : root.floating ? Math.min(VisualTokens.surfaceRadius, Math.floor(root.pillThickness / 2)) : 0
+            border.width: root.floating ? VisualTokens.borderWidth : 0
+            border.color: VisualTokens.softBorderColor
         }
         Rectangle {
             visible: !root.clear && !root.floating && !Config.border.frameEnabled
-            color: Signal.palette.rule
+            color: VisualTokens.softBorderColor
             x: root.vertical ? (root.edge === "left" ? parent.width - 1 : 0) : 0
             y: root.vertical ? 0 : (root.edge === "top" ? parent.height - 1 : 0)
             width: root.vertical ? 1 : parent.width
@@ -602,7 +602,7 @@ Item {
         ModeChrome {
             visible: !root.clear && Experience.chromeActive
             edge: root.edge === "top" ? "bottom" : root.edge === "bottom" ? "top" : root.edge === "left" ? "right" : "left"
-            radius: root.spec.radius >= 0 ? root.spec.radius : root.floating ? Appearance.rounding.small : 0
+            radius: root.spec.radius >= 0 ? root.spec.radius : root.floating ? Math.min(VisualTokens.surfaceRadius, Math.floor(root.pillThickness / 2)) : 0
         }
 
         BarGroup {

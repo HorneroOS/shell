@@ -144,7 +144,7 @@ def test_frame_edge_separates_bar_from_ground_in_high_contrast():
 def test_frame_edge_is_drawn_and_customisable():
     border = (ROOT / "modules" / "drawers" / "Border.qml").read_text()
     assert "border.width: strokeWidth" in border
-    assert "hc ? Signal.palette.ruleStrong : Signal.palette.rule" in border
+    assert "hc ? Signal.palette.ruleStrong : (VisualTokens.softBorderColor.a > 0 ? VisualTokens.softBorderColor : Signal.palette.rule)" in border
     assert "Math.max(2, Config.border.edgeWidth)" in border
     section = (ROOT / "modules" / "controlcenter" / "appearance" / "sections" / "BorderSection.qml").read_text()
     assert 'key: "edgeWidth"' in section

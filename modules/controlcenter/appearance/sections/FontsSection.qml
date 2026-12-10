@@ -91,6 +91,7 @@ CollapsibleSection {
                             function onClicked(): void {
                                 rootPane.fontFamilyMono = modelData;
                                 rootPane.saveConfig();
+                                rootPane.syncDesktopFonts();
                             }
                         }
 
@@ -187,6 +188,7 @@ CollapsibleSection {
                             function onClicked(): void {
                                 rootPane.fontFamilySans = modelData;
                                 rootPane.saveConfig();
+                                rootPane.syncDesktopFonts();
                             }
                         }
 

@@ -8,7 +8,7 @@
 var TX_SCHEMA_VERSION = 2;
 var VALID_PERSONALITIES = ["cozy", "signal", "kawaii", "quiet", "neo", "arcade"];
 var VALID_EXPERIENCE_MODES = ["everyday", "focus", "signal", "studio", "gaming"];
-var VALID_WORKSPACE_FACES = ["plate", "morph", "trace", "cockpit", "minimal"];
+var VALID_WORKSPACE_FACES = ["plate", "morph", "trace", "cockpit", "minimal", "cozy", "pixel"];
 
 function _normalizePersonality(v) {
     if (typeof v !== "string")

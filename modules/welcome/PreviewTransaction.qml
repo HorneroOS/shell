@@ -20,7 +20,7 @@ Singleton {
 
     readonly property string txFilePath: `${Paths.state}/welcome-preview-tx.json`
     readonly property var validPersonalities: ["cozy", "signal", "kawaii", "quiet", "neo", "arcade"]
-    readonly property var validWorkspaceFaces: ["plate", "morph", "trace", "cockpit", "minimal"]
+    readonly property var validWorkspaceFaces: ["plate", "morph", "trace", "cockpit", "minimal", "cozy", "pixel"]
 
     property var _tx: TxModel.createInitialTx()
     property bool ready: false
@@ -33,6 +33,10 @@ Singleton {
     property string _pendingChromaticVariant: ""
     property string _committedPersonalityToKeep: ""
     property string _committedWorkspaceFaceToKeep: ""
+    property string _previewCompId: ""
+    property var _nestFallbackPlan: null
+    property bool _nestFallbackChromatic: false
+    property string _nestFallbackChromaticVariant: ""
 
     readonly property bool active: _tx.active === true
     readonly property bool dirty: _tx.dirty === true
@@ -78,6 +82,7 @@ Singleton {
         root._pendingChromaticVariant = "";
         root._committedPersonalityToKeep = "";
         root._committedWorkspaceFaceToKeep = "";
+        root._previewCompId = "";
         keepSettleTimer.stop();
         const snap = root._baselineSnapshot();
         root._tx = TxModel.begin(root._tx, snap, Date.now(), new Date().toISOString());
@@ -89,6 +94,7 @@ Singleton {
         if (root.validPersonalities.indexOf(p) === -1)
             return;
         root.beginIfNeeded();
+        root._previewCompId = "";
         Config.appearance.personality = p;
         root._tx = TxModel.update(root._tx, { personality: p });
         root._writeTxFile();
@@ -100,6 +106,7 @@ Singleton {
         if (!Experience.isMode(m))
             return;
         root.beginIfNeeded();
+        root._previewCompId = "";
         Experience.set(m, "welcome");
         root._tx = TxModel.update(root._tx, { experienceMode: m });
         root._writeTxFile();
@@ -110,6 +117,7 @@ Singleton {
         if (!comp || typeof comp !== "object")
             return;
         root.beginIfNeeded();
+        root._previewCompId = (comp.id ?? "").toString().trim();
         const patch = {};
 
         const p = (comp.personality ?? "").toString().trim().toLowerCase();
@@ -150,12 +158,11 @@ Singleton {
             patch.wallpaperPath = wall;
         }
 
+        // Store target experienceMode in preview state only; avoid mutating
+        // live PipeWire studio audio or compositor gaming geometry until apply().
         const modeId = (comp.experienceMode ?? "").toString().trim().toLowerCase();
-        if (modeId !== "" && Experience.isMode(modeId)) {
-            if (Experience.mode !== modeId)
-                Experience.set(modeId, "welcome");
+        if (modeId !== "" && Experience.isMode(modeId))
             patch.experienceMode = modeId;
-        }
 
         const preset = (comp.layoutPreset ?? "").toString().trim();
         if (preset !== "") {
@@ -178,6 +185,7 @@ Singleton {
         if (id === "")
             return;
         root.beginIfNeeded();
+        root._previewCompId = "";
         root._stagedChromaticVariant = "";
         root._pendingChromaticVariant = "";
         const scheme = ThemePipeline.schemeFor(id);
@@ -205,6 +213,7 @@ Singleton {
         if (p === "")
             return;
         root.beginIfNeeded();
+        root._previewCompId = "";
         Wallpapers.preview(p);
         root._tx = TxModel.update(root._tx, { wallpaperPath: p });
         root._writeTxFile();
@@ -216,6 +225,7 @@ Singleton {
         if (name === "")
             return;
         root.beginIfNeeded();
+        root._previewCompId = "";
         root._layoutChangedOnDisk = true;
         root._tx = TxModel.update(root._tx, { layoutPreset: name });
         root._writeTxFile();
@@ -229,6 +239,7 @@ Singleton {
         if (v === "")
             return;
         root.beginIfNeeded();
+        root._previewCompId = "";
         root._stagedChromaticVariant = v;
         const cached = ChromaticPreview.variantSchemes ? ChromaticPreview.variantSchemes[v] : null;
         if (cached) {
@@ -251,14 +262,9 @@ Singleton {
         root.lastStatus = qsTr("Previewing Chromatic (%1)").arg(v);
     }
 
-    function apply(): void {
-        if (!root.active)
+    function _applyIndividualPlan(plan: var, wantsChromatic: bool, stagedVariant: string): void {
+        if (!plan)
             return;
-        root.applying = true;
-        keepSettleTimer.stop();
-        const wantsChromatic = (root._tx.staged && root._tx.staged.chromaticActive === true);
-        const stagedVariant = root._stagedChromaticVariant;
-        const plan = TxModel.commit(root._tx);
         if (wantsChromatic && (plan.persistTheme || stagedVariant !== "")) {
             Signal.commitPreview();
             if (plan.persistWallpaper)
@@ -281,6 +287,8 @@ Singleton {
             Config.appearance.personality = plan.targetPersonality;
             root._committedPersonalityToKeep = PresetApply.applying ? plan.targetPersonality : "";
             needSave = true;
+            personalityApplyProc.command = ["horneroctl", "appearance", "personality", "set", plan.targetPersonality, "--yes"];
+            personalityApplyProc.running = true;
         } else {
             root._committedPersonalityToKeep = "";
         }
@@ -299,6 +307,41 @@ Singleton {
         }
         if (!plan.persistWallpaper && Wallpapers.showPreview)
             Wallpapers.stopPreview();
+    }
+
+    function apply(): void {
+        if (!root.active)
+            return;
+        root.applying = true;
+        keepSettleTimer.stop();
+        const compId = root._previewCompId;
+        root._previewCompId = "";
+        const wantsChromatic = (root._tx.staged && root._tx.staged.chromaticActive === true);
+        const stagedVariant = root._stagedChromaticVariant;
+        const plan = TxModel.commit(root._tx);
+
+        if (compId !== "") {
+            Signal.commitPreview();
+            if (plan.persistPersonality && plan.targetPersonality !== "")
+                Config.appearance.personality = plan.targetPersonality;
+            if (plan.persistWorkspaceFace && plan.targetWorkspaceFace !== "")
+                Config.bar.workspaces.face = plan.targetWorkspaceFace;
+            root._nestFallbackPlan = plan;
+            root._nestFallbackChromatic = wantsChromatic;
+            root._nestFallbackChromaticVariant = stagedVariant;
+            nestApplyProc.command = ["horneroctl", "nest", "apply", compId, "--yes"];
+            nestApplyProc.running = true;
+            root._tx = plan.tx;
+            root._layoutChangedOnDisk = false;
+            root._themeChangedOnDisk = false;
+            root._stagedChromaticVariant = "";
+            root._pendingChromaticVariant = "";
+            root._writeTxFile();
+            root.lastStatus = qsTr("Applying desktop Nest…");
+            return;
+        }
+
+        root._applyIndividualPlan(plan, wantsChromatic, stagedVariant);
         root._tx = plan.tx;
         root._layoutChangedOnDisk = false;
         root._themeChangedOnDisk = false;
@@ -314,6 +357,7 @@ Singleton {
         if (!root.active)
             return;
         const plan = TxModel.revert(root._tx);
+        root._previewCompId = "";
         root._stagedChromaticVariant = "";
         root._pendingChromaticVariant = "";
         keepSettleTimer.stop();
@@ -491,6 +535,33 @@ Singleton {
             Toast.Info
         );
         return true;
+    }
+
+    Process {
+        id: nestApplyProc
+
+        onExited: (exitCode, exitStatus) => {
+            const fallbackPlan = root._nestFallbackPlan;
+            const fallbackChrom = root._nestFallbackChromatic;
+            const fallbackVar = root._nestFallbackChromaticVariant;
+            root._nestFallbackPlan = null;
+            root._nestFallbackChromatic = false;
+            root._nestFallbackChromaticVariant = "";
+            if (exitCode !== 0 && fallbackPlan) {
+                root._applyIndividualPlan(fallbackPlan, fallbackChrom, fallbackVar);
+            } else {
+                Signal.reloadFromDisk();
+                if (fallbackPlan && fallbackPlan.persistExperienceMode && fallbackPlan.targetExperienceMode !== "" && Experience.mode !== fallbackPlan.targetExperienceMode)
+                    Experience.set(fallbackPlan.targetExperienceMode, "welcome");
+            }
+            root.applying = false;
+            root.lastStatus = qsTr("Changes applied");
+            Toaster.toast(qsTr("Hornero Welcome"), qsTr("Desktop personalization applied."), "circle-check", Toast.Success);
+        }
+    }
+
+    Process {
+        id: personalityApplyProc
     }
 
     FileView {

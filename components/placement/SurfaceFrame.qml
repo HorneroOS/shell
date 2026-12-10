@@ -46,17 +46,49 @@ Item {
     readonly property bool horizontalEdge: edge === "top" || edge === "bottom"
     readonly property real _cut: radius + 1
     readonly property bool _filleted: attached && fillet > 0 && edge !== ""
+    readonly property real _shadowBlur: {
+        switch (VisualTokens.personalityId) {
+        case "arcade":
+            return 0;
+        case "neo":
+            return 6;
+        case "kawaii":
+        case "cozy":
+            return 16;
+        case "quiet":
+            return 14;
+        default:
+            return 12;
+        }
+    }
+    readonly property color _shadowColor: {
+        switch (VisualTokens.personalityId) {
+        case "arcade":
+            return Qt.alpha(Signal.palette.shadow, 0.52);
+        case "neo":
+            return Qt.alpha(Signal.palette.shadow, 0.44);
+        case "kawaii":
+            return Qt.alpha(Qt.tint(Signal.palette.shadow, Qt.alpha(Signal.palette.signal, 0.14)), 0.28);
+        case "cozy":
+            return Qt.alpha(Signal.palette.shadow, 0.28);
+        case "quiet":
+            return Qt.alpha(Signal.palette.shadow, 0.18);
+        default:
+            return Qt.alpha(Signal.palette.shadow, 0.35);
+        }
+    }
+    readonly property real _shadowShift: VisualTokens.personalityId === "arcade" ? 3 : 4
 
     RectangularShadow {
         anchors.fill: parent
         visible: root.elevation > 0 && root.width > 1 && root.height > 1
         radius: root.radius
-        color: Qt.alpha(Signal.palette.shadow, 0.35)
-        blur: 12
+        color: root._shadowColor
+        blur: root._shadowBlur
         spread: 0
-        // 4 px away from the anchor edge.
-        offset.x: root.edge === "left" ? 4 : root.edge === "right" ? -4 : 0
-        offset.y: root.edge === "top" ? 4 : root.edge === "bottom" ? -4 : (root.edge === "" ? 4 : 0)
+        // Cast away from the anchor edge.
+        offset.x: root.edge === "left" ? root._shadowShift : root.edge === "right" ? -root._shadowShift : 0
+        offset.y: root.edge === "top" ? root._shadowShift : root.edge === "bottom" ? -root._shadowShift : (root.edge === "" ? root._shadowShift : 0)
         cached: false
     }
 
@@ -90,8 +122,8 @@ Item {
 
         readonly property real len: root.horizontalEdge ? root.width : root.height
         readonly property real depth: root.horizontalEdge ? root.height : root.width
-        readonly property real s: 0.5
-        readonly property real rc: Math.max(0, Math.min(root.radius - 0.5, len / 2 - s, depth / 2 - s))
+        readonly property real s: VisualTokens.borderWidth * 0.5
+        readonly property real rc: Math.max(0, Math.min(root.radius - s, len / 2 - s, depth / 2 - s))
         readonly property real c: root.filletRule
         readonly property real f: Fillet.fit(root.fillet, depth, s + rc, c)
 
@@ -105,7 +137,7 @@ Item {
         }
 
         ShapePath {
-            strokeWidth: 1
+            strokeWidth: VisualTokens.borderWidth
             strokeColor: root.rule
             fillColor: root.fill
             startX: filleted.s - filleted.f

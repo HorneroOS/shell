@@ -89,6 +89,7 @@ Singleton {
     property bool recentlySaved: false
     // True once shell.json was read (or found missing) and migrated.
     property bool loaded: false
+    signal reloaded()
 
     ElapsedTimer {
         id: timer
@@ -894,6 +895,7 @@ Singleton {
             if (migratedAppearance || migratedExperience || migratedToasts)
                 root.save();
             root.loaded = true;
+            root.reloaded();
             try {
                 JSON.parse(text());
                 const elapsed = timer.elapsedMs();

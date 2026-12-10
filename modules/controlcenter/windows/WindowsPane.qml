@@ -28,7 +28,6 @@ Item {
     readonly property bool hyprlandTuningSupported: Compositor.supports("hyprlandTuning")
     readonly property int paneIndex: PaneRegistry.getIndexByLabel("windows")
     readonly property bool isActivePane: root.session.activeIndex === root.paneIndex
-    property bool probedOnActive: false
 
     anchors.fill: parent
 
@@ -37,6 +36,11 @@ Item {
     property int borderSize: 2
     property int rounding: 10
     property int followMouse: 1
+    property bool blurEnabled: true
+    property bool shadowEnabled: true
+    property real inactiveOpacity: 1.0
+    property var _pendingFlags: ({})
+    property bool _pendingRestore: false
     property string statusText: hyprlandTuningSupported ? qsTr("Reading window geometry…") : (Compositor.isNiri ? qsTr("Window layout is managed by your session settings.") : qsTr("Window tuning is unavailable on this session."))
     property string actionText: ""
     property var rules: []
@@ -96,29 +100,96 @@ Item {
         root.refreshRules();
     }
 
-    function apply(flag: string, value: int): void {
+    function _parseBool(val: var, fallback: bool): bool {
+        if (val === undefined || val === null || val === "")
+            return fallback;
+        if (typeof val === "boolean")
+            return val;
+        const s = String(val).trim().toLowerCase();
+        if (s === "true" || s === "1" || s === "on" || s === "yes")
+            return true;
+        if (s === "false" || s === "0" || s === "off" || s === "no")
+            return false;
+        return fallback;
+    }
+
+    function apply(flag: string, value: var): void {
         if (!root.hyprlandTuningSupported)
             return;
+        const next = Object.assign({}, root._pendingFlags);
+        next[flag] = String(value);
+        root._pendingFlags = next;
+        root._pendingRestore = false;
         root.actionText = qsTr("Applying…");
+        root._drainSetQueue();
+    }
+
+    function restoreSaved(): void {
+        if (!root.hyprlandTuningSupported)
+            return;
+        root._pendingFlags = ({});
+        root._pendingRestore = true;
+        root.actionText = qsTr("Restoring…");
+        root._drainSetQueue();
+    }
+
+    function _drainSetQueue(): void {
+        if (setProc.running)
+            return;
+        if (root._pendingRestore) {
+            root._pendingRestore = false;
+            setProc.out = "";
+            setProc.command = ["horneroctl", "hypr", "windows", "restore", "--yes", "--json"];
+            setProc.running = true;
+            return;
+        }
+        const keys = Object.keys(root._pendingFlags);
+        if (keys.length === 0)
+            return;
+        const args = ["horneroctl", "hypr", "windows", "set", "--yes", "--json"];
+        for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            args.push(k, String(root._pendingFlags[k]));
+        }
+        root._pendingFlags = ({});
         setProc.out = "";
-        setProc.command = ["horneroctl", "hypr", "windows", "set", flag, value.toString(), "--yes", "--json"];
+        setProc.command = args;
         setProc.running = true;
     }
 
     function probeIfActive(): void {
-        if (root.isActivePane && !root.probedOnActive) {
-            root.probedOnActive = true;
+        if (root.isActivePane && root.visible)
             root.refresh();
-        }
     }
 
     Component.onCompleted: root.probeIfActive()
+    onVisibleChanged: root.probeIfActive()
 
     Connections {
         target: root.session
 
         function onActiveIndexChanged(): void {
             root.probeIfActive();
+        }
+    }
+
+    Timer {
+        id: personalityRefreshTimer
+
+        interval: 350
+        repeat: false
+        onTriggered: {
+            if (root.isActivePane && root.visible)
+                root.refresh();
+        }
+    }
+
+    Connections {
+        target: Config.appearance
+
+        function onPersonalityChanged(): void {
+            if (root.isActivePane)
+                personalityRefreshTimer.restart();
         }
     }
 
@@ -141,6 +212,11 @@ Item {
                 root.borderSize = parseInt(d.border_size ?? "2");
                 root.rounding = parseInt(d.rounding ?? "10");
                 root.followMouse = parseInt(d.follow_mouse ?? "1");
+                root.blurEnabled = root._parseBool(d.blur !== undefined ? d.blur : d.blur_enabled, root.blurEnabled);
+                root.shadowEnabled = root._parseBool(d.shadow !== undefined ? d.shadow : d.shadow_enabled, root.shadowEnabled);
+                const parsedOp = parseFloat(d.inactive_opacity !== undefined ? String(d.inactive_opacity) : "");
+                if (!isNaN(parsedOp))
+                    root.inactiveOpacity = Math.max(0.3, Math.min(1.0, parsedOp));
                 root.statusText = payload.ok ? qsTr("Connected to your desktop window manager") : payload.message.toString();
             } catch (e) {
                 root.statusText = qsTr("Window settings are unavailable on this system.");
@@ -165,7 +241,10 @@ Item {
             } catch (e) {
                 root.actionText = qsTr("Could not update window settings.");
             }
-            root.refresh();
+            if (root._pendingRestore || Object.keys(root._pendingFlags).length > 0)
+                root._drainSetQueue();
+            else
+                root.refresh();
         }
     }
 
@@ -346,12 +425,7 @@ Item {
                             TextButton {
                                 text: qsTr("Restore saved")
                                 type: TextButton.Tonal
-                                onClicked: {
-                                    root.actionText = qsTr("Restoring…");
-                                    setProc.out = "";
-                                    setProc.command = ["horneroctl", "hypr", "windows", "restore", "--yes", "--json"];
-                                    setProc.running = true;
-                                }
+                                onClicked: root.restoreSaved()
                             }
 
                             TextButton {
@@ -370,6 +444,56 @@ Item {
                             wrapMode: Text.Wrap
                         }
 
+                    }
+                }
+
+                ChannelPanel {
+                    visible: root.hyprlandTuningSupported
+                    title: qsTr("Window surface & effects")
+
+                    ColumnLayout {
+                        id: surfaceCol
+
+                        Layout.fillWidth: true
+                        Layout.margins: Appearance.padding.large
+                        spacing: Appearance.spacing.normal
+
+                        SwitchRow {
+                            label: qsTr("Window blur")
+                            checked: root.blurEnabled
+                            onToggled: checked => {
+                                root.blurEnabled = checked;
+                                root.apply("--blur", checked ? "true" : "false");
+                            }
+                        }
+
+                        SwitchRow {
+                            label: qsTr("Window shadow")
+                            checked: root.shadowEnabled
+                            onToggled: checked => {
+                                root.shadowEnabled = checked;
+                                root.apply("--shadow", checked ? "true" : "false");
+                            }
+                        }
+
+                        SliderInput {
+                            Layout.fillWidth: true
+                            label: qsTr("Inactive window opacity")
+                            value: root.inactiveOpacity
+                            from: 0.3
+                            to: 1.0
+                            stepSize: 0.05
+                            decimals: 2
+                            validator: DoubleValidator {
+                                bottom: 0.3
+                                top: 1.0
+                            }
+                            onValueModified: newValue => {
+                                const clamped = Math.max(0.3, Math.min(1.0, Math.round(newValue * 100) / 100));
+                                root.inactiveOpacity = clamped;
+                                root.apply("--inactive-opacity", clamped.toFixed(2));
+                            }
+                        }
                     }
                 }
 

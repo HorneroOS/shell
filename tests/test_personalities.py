@@ -245,7 +245,7 @@ ShellRoot {
             assertEq(Config.appearance.personality, "cozy", "default config personality");
             assertEq(Appearance.personality.id, "cozy", "default resolved id");
             assertEq(Appearance.personality.surfaceStyle, "ceramic", "cozy surfaceStyle");
-            assertEq(Appearance.personality.suggestedWorkspaceFace, "morph", "cozy face");
+            assertEq(Appearance.personality.suggestedWorkspaceFace, "cozy", "cozy face");
             assertEq(VisualTokens.trackStyle, "smooth", "cozy trackStyle");
             assertEq(PluginKit.Theme.personality, "cozy", "PluginKit Theme personality");
             assertEq(PluginKit.Theme.personalityMeta.cozyChips, true, "cozy chips default true");
@@ -259,8 +259,8 @@ ShellRoot {
             const baseSignal = String(Signal.palette.signal);
             const basePanel = String(Signal.palette.panel);
             const expectedFaces = {
-                cozy: "morph", signal: "plate", kawaii: "morph",
-                quiet: "minimal", neo: "trace", arcade: "cockpit"
+                cozy: "cozy", signal: "plate", kawaii: "morph",
+                quiet: "minimal", neo: "trace", arcade: "pixel"
             };
             const expectedBias = {
                 cozy: 1.25, signal: 1.0, kawaii: 1.6,

@@ -66,7 +66,7 @@ ColumnLayout {
         Interactive {
             anchors.fill: parent
             color: Signal.palette.ink
-            radius: Appearance.rounding.normal
+            radius: VisualTokens.cardRadius
             showHoverBackground: false
             function onClicked(): void {
                 root.toggleRequested();
@@ -92,7 +92,9 @@ ColumnLayout {
         StyledRect {
             id: backgroundRect
             anchors.fill: parent
-            radius: Appearance.rounding.normal
+            radius: VisualTokens.cardRadius
+            border.width: root.showBackground ? VisualTokens.borderWidth : 0
+            border.color: VisualTokens.softBorderColor
             color: Signal.transparency.enabled ? Signal.layer(Signal.palette.panel, root.nested ? 3 : 2) : (root.nested ? Signal.palette.raised : Signal.palette.panel)
             opacity: root.showBackground && root.expanded ? 1.0 : 0.0
             visible: root.showBackground

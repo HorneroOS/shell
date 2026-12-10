@@ -410,8 +410,10 @@ Singleton {
                 }
             } else {
                 Signal.reloadFromDisk();
-                if (finishedId && Config.appearance.theme !== finishedId)
+                if (finishedId && Config.appearance.theme !== finishedId) {
                     Config.appearance.theme = finishedId;
+                    Config.save();
+                }
                 if (wasDelegated) {
                     root.applyFinished(true);
                     Qt.callLater(() => root._pump());

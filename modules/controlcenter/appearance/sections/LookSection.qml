@@ -33,7 +33,7 @@ CollapsibleSection {
             id: "cozy",
             label: qsTr("Cozy"),
             blurb: qsTr("Softer corners, roomier spacing, a gentler glow, a warmer lamp and unhurried motion."),
-            rounding: 1.2, spacing: 1.1, padding: 1.15, font: 1.05, motion: 1.2, glow: 1.2, weight: 0, curve: "lively",
+            rounding: 1.2, spacing: 1.1, padding: 1.15, font: 1.05, motion: 1.2, glow: 1.2, weight: 0, curve: "smooth",
             atmosphere: ({ lamp: 1.2, warmth: 0.45, innerLight: 1.1, vignette: 0.5, grain: 0.4, scanlines: 0, plateTracking: 0.14, mascot: true, tone: "cozy" })
         }
     ]

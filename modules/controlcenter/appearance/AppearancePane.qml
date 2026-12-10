@@ -656,6 +656,39 @@ Item {
         }
     }
 
+    property string _pendingPersonalitySync: ""
+    property bool _pendingFontSync: false
+
+    function syncVisualPersonality(personalityId: string): void {
+        const pid = (personalityId ?? "").trim().toLowerCase();
+        if (!pid)
+            return;
+        if (personalitySyncProc.running) {
+            root._pendingPersonalitySync = pid;
+            return;
+        }
+        personalitySyncProc.command = ["horneroctl", "appearance", "personality", "set", pid, "--yes"];
+        personalitySyncProc.running = true;
+    }
+
+    function syncDesktopFonts(): void {
+        const sans = (root.fontFamilySans ?? "").trim();
+        const mono = (root.fontFamilyMono ?? "").trim();
+        if (!sans && !mono)
+            return;
+        if (fontSyncProc.running) {
+            root._pendingFontSync = true;
+            return;
+        }
+        const args = ["horneroctl", "appearance", "fonts", "set", "--yes"];
+        if (sans)
+            args.push("--sans", sans);
+        if (mono)
+            args.push("--mono", mono);
+        fontSyncProc.command = args;
+        fontSyncProc.running = true;
+    }
+
     function saveConfig() {
         Config.appearance.anim.durations.scale = root.animDurationsScale;
 
@@ -928,6 +961,13 @@ Item {
                                 Qt.callLater(() => root.revealSection(root.session.requestedSection));
                         }
 
+                        NestsSection {
+                            id: nestsSection
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: Appearance.spacing.small
+                            rootPane: sidebarFlickable.rootPane
+                        }
+
                         SectionContainer {
                             Layout.fillWidth: true
                             Layout.bottomMargin: Appearance.spacing.small
@@ -971,6 +1011,7 @@ Item {
                                             ], "");
                                             Config.appearance.personality = modelData.id;
                                             Config.save();
+                                            root.syncVisualPersonality(modelData.id);
                                         }
                                     }
                                 }
@@ -1143,6 +1184,15 @@ Item {
                         AppearanceGroupLabel {
                             label: qsTr("Apps: GTK, Qt and icons")
                         }
+                        StyledText {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: Appearance.padding.small
+                            Layout.rightMargin: Appearance.padding.small
+                            text: qsTr("GTK, Qt6, KDE palettes, and icons sync automatically when you switch themes or Nests.")
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
                         GtkThemeSection {
                             id: gtkThemeSection
                             objectName: "appearanceSection"
@@ -1310,14 +1360,76 @@ Item {
         }
     }
 
-    // Undo writes Config directly; pull the pane's working copies back so a
-    // later saveConfig() cannot write the old values again.
+    // Full-stack visual personality propagation (compositor geometry,
+    // GTK/Qt surfaces, lockscreen, terminal, and shell atmosphere).
+    Process {
+        id: personalitySyncProc
+
+        onExited: (exitCode, exitStatus) => {
+            if (root._pendingPersonalitySync !== "") {
+                const next = root._pendingPersonalitySync;
+                root._pendingPersonalitySync = "";
+                root.syncVisualPersonality(next);
+            } else if (exitCode === 0) {
+                root.resyncFromConfig();
+            }
+        }
+    }
+
+    // Best-effort font propagation to GTK/Qt/gsettings desktop apps.
+    Process {
+        id: fontSyncProc
+
+        onExited: (exitCode, exitStatus) => {
+            if (root._pendingFontSync) {
+                root._pendingFontSync = false;
+                root.syncDesktopFonts();
+            }
+        }
+    }
+
+    // Undo and external horneroctl writers (nests, presets, personality)
+    // update Config directly or on disk; pull all working copies back so a
+    // later saveConfig() never clobbers fresh values with stale cached state.
     function resyncFromConfig(): void {
         root.animDurationsScale = Config.appearance.anim.durations.scale ?? 1;
+        root.fontFamilyMono = Config.appearance.font.family.mono ?? "IBM Plex Mono";
+        root.fontFamilySans = Config.appearance.font.family.sans ?? "IBM Plex Sans";
+        root.fontFamilyDisplay = Config.appearance.font.family.display ?? "IBM Plex Sans Condensed";
         root.fontSizeScale = Config.appearance.font.size.scale ?? 1;
         root.paddingScale = Config.appearance.padding.scale ?? 1;
         root.roundingScale = Config.appearance.rounding.scale ?? 1;
         root.spacingScale = Config.appearance.spacing.scale ?? 1;
+        root.transparencyEnabled = Config.appearance.transparency.enabled ?? false;
+        root.transparencyBase = Config.appearance.transparency.base ?? 0.85;
+        root.transparencyLayers = Config.appearance.transparency.layers ?? 0.4;
+        root.transparencyElements = Config.appearance.transparency.elements ?? ({});
+        root.borderRounding = Config.border.rounding ?? 1;
+        root.borderThickness = Config.border.thickness ?? 1;
+        root.desktopClockEnabled = Config.background.desktopClock.enabled ?? false;
+        root.desktopClockScale = Config.background.desktopClock.scale ?? 1;
+        root.desktopClockPosition = Config.background.desktopClock.position ?? "bottom-right";
+        root.desktopClockShadowEnabled = Config.background.desktopClock.shadow.enabled ?? true;
+        root.desktopClockShadowOpacity = Config.background.desktopClock.shadow.opacity ?? 0.7;
+        root.desktopClockShadowBlur = Config.background.desktopClock.shadow.blur ?? 0.4;
+        root.desktopClockBackgroundEnabled = Config.background.desktopClock.background.enabled ?? false;
+        root.desktopClockBackgroundOpacity = Config.background.desktopClock.background.opacity ?? 0.7;
+        root.desktopClockBackgroundBlur = Config.background.desktopClock.background.blur ?? false;
+        root.desktopClockInvertColors = Config.background.desktopClock.invertColors ?? false;
+        root.backgroundEnabled = Config.background.enabled ?? true;
+        root.wallpaperEnabled = Config.background.wallpaperEnabled ?? true;
+        root.visualiserEnabled = Config.background.visualiser.enabled ?? false;
+        root.visualiserAutoHide = Config.background.visualiser.autoHide ?? true;
+        root.visualiserRounding = Config.background.visualiser.rounding ?? 1;
+        root.visualiserSpacing = Config.background.visualiser.spacing ?? 1;
+    }
+
+    Connections {
+        target: Config
+
+        function onReloaded(): void {
+            root.resyncFromConfig();
+        }
     }
 
     Connections {
@@ -1325,6 +1437,8 @@ Item {
 
         function onUndone(key: string): void {
             root.resyncFromConfig();
+            if (key === "look")
+                root.syncVisualPersonality(Config.appearance.personality);
         }
     }
 

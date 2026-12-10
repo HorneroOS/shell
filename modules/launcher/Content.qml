@@ -43,7 +43,12 @@ Item {
     implicitWidth: listWrapper.width + padding * 2
     implicitHeight: header.height + (categoryBar.visible ? categoryBar.implicitHeight + 8 : 0) + listWrapper.height + searchWrapper.height + padding * 2 + 1
 
-    AtmosphereTexture {}
+    AtmosphereTexture {
+        topLeftRadius: VisualTokens.surfaceRadius
+        topRightRadius: VisualTokens.surfaceRadius
+        bottomLeftRadius: 0
+        bottomRightRadius: 0
+    }
 
     // Header: channel eyebrow left, result count + key cues right.
     Item {
@@ -357,6 +362,9 @@ Item {
     AtmosphereLayer {
         lampOrigin: "top"
         lampReach: 0.8
-        cornerRadius: Appearance.rounding.small
+        topLeftRadius: VisualTokens.surfaceRadius
+        topRightRadius: VisualTokens.surfaceRadius
+        bottomLeftRadius: 0
+        bottomRightRadius: 0
     }
 }

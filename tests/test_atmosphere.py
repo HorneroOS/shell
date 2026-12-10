@@ -167,11 +167,52 @@ def test_texture_sits_under_content_and_layer_over_it():
     for rel in ("modules/launcher/Content.qml", "modules/dashboard/Content.qml", "modules/osd/Content.qml",
                 "modules/lock/Content.qml", "modules/session/Wrapper.qml", "modules/welcome/Window.qml"):
         text = _read(rel)
-        assert "AtmosphereTexture {}" in text, rel
-        assert text.index("AtmosphereTexture {}") < text.index("AtmosphereLayer {") if "AtmosphereLayer {" in text else True
+        assert "AtmosphereTexture {" in text, rel
+        assert text.index("AtmosphereTexture {") < text.index("AtmosphereLayer {") if "AtmosphereLayer {" in text else True
     tex = _read("components/atmosphere/AtmosphereTexture.qml")
     assert "enabled: false" in tex and "Accessible.ignored: true" in tex and "Atmosphere.active" in tex
     assert "grain" not in _read("components/atmosphere/AtmosphereLayer.qml").split("Item {", 1)[1]
+
+
+def test_atmosphere_clips_vignette_lamp_and_texture_to_surface_corner_radii():
+    # Both the lamp wash and vignette PathRectangles in AtmosphereLayer must
+    # follow per-corner radii so dark shadow corners never protrude past
+    # rounded drawer silhouettes, and AtmosphereTexture must clip via
+    # ClippingRectangle whenever any corner is rounded.
+    layer = _read("components/atmosphere/AtmosphereLayer.qml")
+    for prop in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
+        assert f"property real {prop}: cornerRadius" in layer
+    assert layer.count("bottomLeftRadius: root._bl") == 2  # lamp wash + vignette
+    assert layer.count("bottomRightRadius: root._br") == 2
+    assert "topLeftRadius: Math.min(root._tl, height)" in layer
+    assert "topRightRadius: Math.min(root._tr, height)" in layer
+
+    tex = _read("components/atmosphere/AtmosphereTexture.qml")
+    assert "ClippingRectangle {" in tex
+    for prop in ("topLeftRadius: root._tl", "topRightRadius: root._tr",
+                 "bottomLeftRadius: root._bl", "bottomRightRadius: root._br"):
+        assert prop in tex
+
+    drawer_specs = (
+        ("modules/dashboard/Content.qml", "Services.VisualTokens.surfaceRadius", ("bottomLeftRadius", "bottomRightRadius"), ("topLeftRadius", "topRightRadius")),
+        ("modules/launcher/Content.qml", "VisualTokens.surfaceRadius", ("topLeftRadius", "topRightRadius"), ("bottomLeftRadius", "bottomRightRadius")),
+        ("modules/osd/Content.qml", "VisualTokens.surfaceRadius", ("topLeftRadius", "bottomLeftRadius"), ("topRightRadius", "bottomRightRadius")),
+        ("modules/session/Wrapper.qml", "VisualTokens.surfaceRadius", ("topLeftRadius", "bottomLeftRadius"), ("topRightRadius", "bottomRightRadius")),
+    )
+    for rel, token, rounded, square in drawer_specs:
+        text = _read(rel)
+        for comp in ("AtmosphereTexture {", "AtmosphereLayer {"):
+            block = text.split(comp, 1)[1].split("}", 1)[0]
+            for corner in rounded:
+                assert f"{corner}: {token}" in block, (rel, comp, corner)
+            for corner in square:
+                assert f"{corner}: 0" in block, (rel, comp, corner)
+
+    cc = _read("modules/controlcenter/ControlCenter.qml")
+    for comp in ("AtmosphereTexture {", "AtmosphereLayer {"):
+        block = cc.split(comp, 1)[1].split("}", 1)[0]
+        assert "topLeftRadius: root.rounding" in block and "bottomLeftRadius: root.rounding" in block
+        assert "topRightRadius: 0" in block and "bottomRightRadius: 0" in block
 
 
 def test_layer_is_not_forced_negative_z_on_surfaces():

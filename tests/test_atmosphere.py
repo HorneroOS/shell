@@ -182,10 +182,10 @@ def test_atmosphere_clips_vignette_lamp_and_texture_to_surface_corner_radii():
     layer = _read("components/atmosphere/AtmosphereLayer.qml")
     for prop in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
         assert f"property real {prop}: cornerRadius" in layer
-    assert layer.count("bottomLeftRadius: root._bl") == 2  # lamp wash + vignette
-    assert layer.count("bottomRightRadius: root._br") == 2
-    assert "topLeftRadius: Math.min(root._tl, height)" in layer
-    assert "topRightRadius: Math.min(root._tr, height)" in layer
+    assert layer.count("bottomLeftRadius: root._bl") == 3  # lamp wash + vignette + inner highlight
+    assert layer.count("bottomRightRadius: root._br") == 3
+    assert layer.count("topLeftRadius: root._tl") == 3
+    assert layer.count("topRightRadius: root._tr") == 3
 
     tex = _read("components/atmosphere/AtmosphereTexture.qml")
     assert "ClippingRectangle {" in tex

@@ -164,25 +164,39 @@ Item {
     }
 
     // Soft inner highlight: a faint wash under the top edge and a 1 px
-    // warm line that fades out toward both ends.
-    Rectangle {
+    // warm line that fades out toward both ends. Drawn as a full-surface
+    // PathRectangle so large top corner radii (e.g. Kawaii 18 px) are never
+    // capped to half of the 28 px wash height.
+    Shape {
+        anchors.fill: parent
         visible: root.innerLight && root.lv.innerLight > 0
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Math.min(28, root.height / 3)
-        topLeftRadius: Math.min(root._tl, height)
-        topRightRadius: Math.min(root._tr, height)
-        bottomLeftRadius: 0
-        bottomRightRadius: 0
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.alpha(Atmosphere.highlight, root.lv.innerLight * 0.6)
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: -1
+            fillGradient: LinearGradient {
+                x1: 0
+                y1: 0
+                x2: 0
+                y2: Math.min(28, root.height / 3)
+                GradientStop {
+                    position: 0
+                    color: Qt.alpha(Atmosphere.highlight, root.lv.innerLight * 0.6)
+                }
+                GradientStop {
+                    position: 1
+                    color: Qt.alpha(Atmosphere.highlight, 0)
+                }
             }
-            GradientStop {
-                position: 1
-                color: Qt.alpha(Atmosphere.highlight, 0)
+            PathRectangle {
+                x: 0
+                y: 0
+                width: root.width
+                height: root.height
+                topLeftRadius: root._tl
+                topRightRadius: root._tr
+                bottomLeftRadius: root._bl
+                bottomRightRadius: root._br
             }
         }
     }

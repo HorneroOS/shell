@@ -400,7 +400,7 @@ Singleton {
             }
             if (needSave)
                 Config.save();
-            if (plan.restoreExperienceMode && plan.baseline.experienceMode && plan.baseline.experienceMode !== "" && Experience.mode !== plan.baseline.experienceMode)
+            if (plan.baseline.experienceMode && plan.baseline.experienceMode !== "" && Experience.mode !== plan.baseline.experienceMode)
                 Experience.set(plan.baseline.experienceMode, "welcome");
         } else {
             root._committedPersonalityToKeep = "";
@@ -547,11 +547,13 @@ Singleton {
             root._nestFallbackPlan = null;
             root._nestFallbackChromatic = false;
             root._nestFallbackChromaticVariant = "";
-            if (exitCode !== 0 && fallbackPlan) {
+            if (exitCode !== 0 && fallbackPlan && !root.active) {
                 root._applyIndividualPlan(fallbackPlan, fallbackChrom, fallbackVar);
-            } else {
+            } else if (exitCode === 0) {
                 Signal.reloadFromDisk();
-                if (fallbackPlan && fallbackPlan.persistExperienceMode && fallbackPlan.targetExperienceMode !== "" && Experience.mode !== fallbackPlan.targetExperienceMode)
+                if (Wallpapers.showPreview)
+                    Wallpapers.stopPreview();
+                if (fallbackPlan && fallbackPlan.targetExperienceMode && fallbackPlan.targetExperienceMode !== "" && Experience.mode !== fallbackPlan.targetExperienceMode)
                     Experience.set(fallbackPlan.targetExperienceMode, "welcome");
             }
             root.applying = false;

@@ -484,6 +484,7 @@ Item {
                             to: 1.0
                             stepSize: 0.05
                             decimals: 2
+                            parseValueFunction: text => parseFloat(text)
                             validator: DoubleValidator {
                                 bottom: 0.3
                                 top: 1.0

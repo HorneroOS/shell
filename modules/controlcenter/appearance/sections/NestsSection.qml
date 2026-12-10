@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 
-import ".."
 import qs.components
 import qs.components.controls
 import qs.services
@@ -106,8 +105,6 @@ SectionContainer {
     function isActiveNest(nest: var): bool {
         if (!nest)
             return false;
-        if (root.appliedId !== "" && root.appliedId === String(nest.id))
-            return true;
         const p = String(nest.personality || "");
         const t = String(nest.theme || "");
         const m = String(nest.experienceMode || "");

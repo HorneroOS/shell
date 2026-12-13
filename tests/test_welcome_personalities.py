@@ -94,14 +94,14 @@ def test_preview_tx_handles_pre_2_0_0_crash_recovery_payloads():
             baseline: {
                 themeId: "hornero-signal-night",
                 themeMode: "dark",
-                wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-night/signal-grid-night.png",
+                wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-night/hornero-signal-night-01.png",
                 layoutPreset: "cockpit",
                 chromaticActive: false
             },
             staged: {
                 themeId: "hornero-signal-day",
                 themeMode: "light",
-                wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-day/signal-grid-day.png",
+                wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-day/hornero-signal-day-01.png",
                 layoutPreset: "hornero-left",
                 chromaticActive: false
             }

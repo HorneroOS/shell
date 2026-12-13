@@ -52,3 +52,45 @@ def test_plugins_save_connections_at_root():
         "plugins onSaveRequested listener missing at Config root")
     assert "target: adapter.plugins" in after
     assert "onSaveRequested" in after
+
+
+def test_self_save_does_not_trigger_reload_or_suppress_external_writes():
+    text = CONFIG_QML.read_text(encoding="utf-8")
+
+    # recentlySaved + 2000ms cooldown remain intact for CustomisationPane.qml
+    assert "property bool recentlySaved: false" in text
+    assert "id: recentSaveCooldown" in text
+
+    # Tight self-write guard strictly scoped to writeNow()
+    assert "property bool _expectSelfFileChange: false" in text
+    assert "id: selfFileChangeCooldown" in text
+    assert "interval: 250" in text
+
+    write_now = text[text.index("function writeNow()"):text.index("function revertChanges()")]
+    assert write_now.index("root._expectSelfFileChange = true") < write_now.index("fileView.setText(")
+    assert "selfFileChangeCooldown.restart()" in write_now
+    assert 'qsTr("Config saved")' in write_now
+    assert 'qsTr("Config reloaded in %1ms")' in write_now
+
+    fv_at = text.index("FileView {")
+    open_at, close_at = _block_span(text, fv_at)
+    fv_block = text[open_at:close_at]
+    on_file_changed = fv_block[fv_block.index("onFileChanged:"):fv_block.index("onLoaded:")]
+    assert "root._expectSelfFileChange" in on_file_changed
+    assert "root._expectSelfFileChange = false;" in on_file_changed
+    assert "selfFileChangeCooldown.stop();" in on_file_changed
+    assert "return;" in on_file_changed
+    assert on_file_changed.index("return;") < on_file_changed.index("reload();")
+
+    on_loaded = fv_block[fv_block.index("onLoaded:"):fv_block.index("onLoadFailed:")]
+    assert "recentlySaved" not in on_loaded
+    assert 'qsTr("Config loaded")' in on_loaded
+
+
+def test_migrate_legacy_appearance_upgrades_only_legacy_random_command():
+    text = CONFIG_QML.read_text(encoding="utf-8")
+    migrate = text[text.index("function migrateLegacyAppearance()"):]
+    migrate = migrate[:migrate.index("\n    }\n")]
+    assert 'action?.name === "Random"' in migrate
+    assert 'find -L \\"$HOME/Pictures/Wallpapers\\"' in migrate
+    assert 'command: ["wallpaper", "random"]' in migrate

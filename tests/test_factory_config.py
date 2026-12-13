@@ -285,6 +285,7 @@ def test_factory_values_match_code_defaults():
         ("launcher.useFuzzy.wallpapers", True),
         ("launcher.sizes.itemHeight", 44),
         ("launcher.actions.5.name", "Random"),
+        ("launcher.actions.5.command", ["wallpaper", "random"]),
         ("launcher.actions.10.command.2", ""),
         ("launcher.actions.13.command.0", "horneroctl"),
         ("launcher.actions.13.command.1", "config"),

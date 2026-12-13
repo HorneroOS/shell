@@ -217,9 +217,12 @@ def test_wal03_wallpapers_service_persistence_gates_and_contracts():
     svc = _read("services/Wallpapers.qml")
 
     # Preserved Launcher & test_appearance_consistency invariants.
-    assert "list: wallpapers.entries.concat(factoryWallpapers.entries).concat(discoveredWallpapers.entries)" in svc
+    assert "list: root._dedupeCatalogueEntries(wallpapers.entries.concat(factoryWallpapers.entries).concat(dataWallpapers.entries).concat(discoveredWallpapers.entries))" in svc
+    assert "function _dedupeCatalogueEntries(entries: var): var" in svc
     assert "function refreshDiscovered(): void" in svc
+    assert '`${Paths.data}/wallpapers`' in svc
     assert '`${Paths.data}/wallpapers/discovered`' in svc
+    assert "path: root.dataWallsdir" in svc
     assert "Signal" not in svc and "ImageAnalyser" not in svc and "IpcHandler" not in svc
     for api in ("colorFilter", "actualCurrent", "function preview(", "function stopPreview("):
         assert api in svc

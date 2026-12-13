@@ -6,7 +6,15 @@ remain in QML; QML must never call gtk-theme-manager.sh directly, never
 run bare `python3 generate-m3-colors`, and never spawn bare `python3`
 for theme listing (theme packs list via
 `horneroctl appearance theme list --full`)."""
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
 from pathlib import Path
+
+from chromatic_ui_harness import QS, _strip_panel_windows, requires_qs, seed_xdg
 
 ROOT = Path(__file__).resolve().parent.parent
 QML_DIRS = [ROOT / d for d in ("modules", "services", "config", "utils", "components")]
@@ -222,10 +230,25 @@ def test_factory_wallpapers_are_browsable_without_copying_them_to_home():
     grid = (ROOT / "modules" / "controlcenter" / "components" / "WallpaperGrid.qml").read_text()
 
     assert '"/usr/share/hornero/wallpapers"' in paths
-    assert "list: wallpapers.entries.concat(factoryWallpapers.entries)" in service
+    assert '`${Paths.data}/wallpapers`' in service
+    assert "path: root.dataWallsdir" in service
+    assert "wallpapers.entries.concat(factoryWallpapers.entries).concat(dataWallpapers.entries).concat(discoveredWallpapers.entries)" in service
+    assert "function _dedupeCatalogueEntries(entries: var): var" in service
     assert "path: Paths.systemWallsdir" in service
     assert "scopeSystemPath" in grid
     assert "p.startsWith(`${scopeSystemPath}/`)" in grid
+
+
+def test_shared_fallback_wallpaper_dir_does_not_hide_catalogue():
+    pane = (ROOT / "modules" / "controlcenter" / "appearance" / "AppearancePane.qml").read_text()
+    grid = (ROOT / "modules" / "controlcenter" / "components" / "WallpaperGrid.qml").read_text()
+
+    assert "wallpaperUsesSharedFallback" in pane
+    assert "theme.wallpaperDir !== themeId" in pane
+    assert "wallpaperShowAll = sharedFallback || !Themes.hasAvailableWallpaper(theme);" in pane
+    assert "wallpaperUsesSharedFallback: root.wallpaperUsesSharedFallback" in pane
+    assert "property bool wallpaperUsesSharedFallback: false" in grid
+    assert "readonly property var displayModel: (showAllWallpapers || !wallpaperScopeDir) ? filteredEntries : scopedEntries" in grid
 
 
 def test_appearance_shares_installed_styles_for_theme_readiness():
@@ -341,3 +364,220 @@ def test_wallpaper_never_recolours_the_shell():
     assert "Signal" not in wallpapers and "ImageAnalyser" not in wallpapers
     assert "ImageAnalyser" not in pane
     assert not (ROOT / "services" / "WallpaperAnalysis.qml").exists()
+
+
+@requires_qs
+def test_qs_data_wallpapers_discovery_dedup_and_fallback_scope(tmp_path: Path):
+    if shutil.which("dbus-run-session") is None:
+        import pytest
+        pytest.skip("NOT RUN: dbus-run-session is not installed")
+
+    png_bytes = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+    )
+    root = tmp_path / "root"
+
+    def ignore(_dir, names):
+        return [n for n in names if n in {".git", "tests", "docs", "build", "__pycache__", "assets"}]
+
+    shutil.copytree(ROOT, root, ignore=ignore, symlinks=True, ignore_dangling_symlinks=True)
+    if (ROOT / "assets").exists():
+        os.symlink(ROOT / "assets", root / "assets")
+    _strip_panel_windows(root)
+
+    xdg = tmp_path / "xdg"
+    seed_xdg(xdg)
+    data_custom = xdg / "data" / "hornero" / "wallpapers" / "custom-pack"
+    data_disc = xdg / "data" / "hornero" / "wallpapers" / "discovered"
+    pics_ded = xdg / "home" / "Pictures" / "Wallpapers" / "dedicated-pack"
+    for d in (data_custom, data_disc, pics_ded):
+        d.mkdir(parents=True, exist_ok=True)
+    wall_a = data_custom / "a.png"
+    wall_r = data_disc / "remote.png"
+    wall_b = pics_ded / "b.png"
+    for f in (wall_a, wall_r, wall_b):
+        f.write_bytes(png_bytes)
+
+    themes_payload = [
+        {
+            "id": "dedicated-pack",
+            "name": "Dedicated Pack",
+            "mode": "dark",
+            "wallpaperDir": "dedicated-pack",
+            "defaultWallpaper": "b.png",
+            "wallpaperPath": str(wall_b),
+            "wallpaperPaths": {"b.png": str(wall_b)},
+            "swatch": {"base": "#111318"},
+        },
+        {
+            "id": "jacaranda",
+            "name": "Jacaranda",
+            "mode": "light",
+            "wallpaperDir": "hornero-signal-day",
+            "defaultWallpaper": "hornero-signal-day-01.png",
+            "swatch": {"base": "#f4f4f6"},
+        },
+    ]
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    ctl = bindir / "horneroctl"
+    ctl.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, sys\n"
+        "args = sys.argv[1:]\n"
+        "if args[:4] == ['appearance', 'theme', 'list', '--full']:\n"
+        f"    print(json.dumps({themes_payload!r}))\n"
+        "elif args[:2] == ['wallpaper', 'current']:\n"
+        f"    print({str(wall_b)!r})\n"
+        "elif args[:3] == ['appearance', 'gtk', 'list']:\n"
+        "    print('Adwaita')\n"
+        "elif args[:3] == ['appearance', 'gtk', 'icons']:\n"
+        "    print('Papirus')\n"
+        "else:\n"
+        "    print('')\n",
+        encoding="utf-8",
+    )
+    ctl.chmod(0o755)
+
+    (root / "shell.qml").write_text(
+        """import QtQuick
+import QtQuick.Window
+import Quickshell
+import qs.services
+import qs.modules.controlcenter
+import qs.modules.controlcenter.appearance
+import qs.modules.controlcenter.components
+
+ShellRoot {
+    id: harness
+
+    property var _wc: Wallpapers
+    property var _tc: ThemeCatalogue
+    property bool _done: false
+
+    Session {
+        id: sess
+        active: "appearance"
+        activeIndex: 0
+    }
+
+    Window {
+        width: 1200
+        height: 800
+        visible: true
+
+        AppearancePane {
+            id: pane
+            anchors.fill: parent
+            session: sess
+        }
+
+        WallpaperGrid {
+            id: grid
+            width: 400
+            height: 300
+            session: sess
+            previewController: pane
+            wallpaperScopeDir: pane.wallpaperScopeDir
+            wallpaperUsesSharedFallback: pane.wallpaperUsesSharedFallback
+            showAllWallpapers: pane.wallpaperShowAll
+            onToggleShowAllRequested: pane.wallpaperShowAll = !pane.wallpaperShowAll
+        }
+    }
+
+    Timer {
+        interval: 150
+        running: true
+        repeat: true
+        onTriggered: {
+            if (harness._done || !ThemeCatalogue.loaded)
+                return;
+            const paths = Wallpapers.list.map(e => e.path);
+            if (paths.indexOf("__WALL_A__") < 0 || paths.indexOf("__WALL_R__") < 0 || paths.indexOf("__WALL_B__") < 0)
+                return;
+            harness._done = true;
+
+            const remoteCount = paths.filter(p => p === "__WALL_R__").length;
+            const playablePaths = Wallpapers._playableWallpapers().map(e => e.path);
+            const playableRemoteCount = playablePaths.filter(p => p === "__WALL_R__").length;
+
+            pane.stageThemeApply("dedicated-pack");
+            const dedShowAll = pane.wallpaperShowAll;
+            const dedShared = pane.wallpaperUsesSharedFallback;
+            const dedModels = grid.displayModel.map(e => e.path);
+
+            pane.stageThemeApply("jacaranda");
+            const jacShowAll = pane.wallpaperShowAll;
+            const jacShared = pane.wallpaperUsesSharedFallback;
+            const jacModels = grid.displayModel.map(e => e.path);
+
+            grid.toggleShowAllRequested();
+            const jacToggledShowAll = pane.wallpaperShowAll;
+
+            console.log("R3_DISCOVERY_RES " + JSON.stringify({
+                remoteCount,
+                playableRemoteCount,
+                dedShowAll,
+                dedShared,
+                dedModels,
+                jacShowAll,
+                jacShared,
+                jacHasA: jacModels.indexOf("__WALL_A__") >= 0,
+                jacHasR: jacModels.indexOf("__WALL_R__") >= 0,
+                jacHasB: jacModels.indexOf("__WALL_B__") >= 0,
+                jacToggledShowAll
+            }));
+            Qt.quit();
+        }
+    }
+
+    Timer {
+        interval: 8000
+        running: true
+        repeat: false
+        onTriggered: {
+            if (!harness._done) {
+                console.error("R3_DISCOVERY_TIMEOUT paths=" + JSON.stringify(Wallpapers.list.map(e => e.path)));
+                Qt.exit(1);
+            }
+        }
+    }
+}
+""".replace("__WALL_A__", str(wall_a)).replace("__WALL_R__", str(wall_r)).replace("__WALL_B__", str(wall_b)),
+        encoding="utf-8",
+    )
+
+    env = {
+        "PATH": f"{bindir}:{os.environ['PATH']}",
+        "XDG_CONFIG_HOME": str(xdg / "config"),
+        "XDG_STATE_HOME": str(xdg / "state"),
+        "XDG_DATA_HOME": str(xdg / "data"),
+        "XDG_CACHE_HOME": str(xdg / "cache"),
+        "XDG_RUNTIME_DIR": str(xdg / "rt"),
+        "HOME": str(xdg / "home"),
+        "QML2_IMPORT_PATH": os.pathsep.join(filter(None, [str(root / "plugin" / "qml"), os.environ.get("HORNERO_PLUGIN_QML", "")])),
+        "QT_QPA_PLATFORM": "offscreen",
+        "LIBGL_ALWAYS_SOFTWARE": "1",
+        "QT_QUICK_BACKEND": "software",
+    }
+    proc = subprocess.run(
+        ["dbus-run-session", "--", QS, "-p", str(root), "--no-duplicate"],
+        capture_output=True, text=True, timeout=45, env=env, cwd=tmp_path,
+    )
+    out = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
+    assert proc.returncode == 0, f"qs exited {proc.returncode}:\n{out[-2000:]}"
+    assert "Binding loop" not in out, out[-2000:]
+    assert "TypeError:" not in out, out[-2000:]
+    assert "ReferenceError:" not in out, out[-2000:]
+    lines = [ln for ln in out.splitlines() if "R3_DISCOVERY_RES " in ln]
+    assert lines, out[-2000:]
+    res = json.loads(lines[-1].split("R3_DISCOVERY_RES ", 1)[1])
+    assert res["remoteCount"] == 1, res
+    assert res["playableRemoteCount"] == 1, res
+    assert res["dedShowAll"] is False, res
+    assert res["dedShared"] is False, res
+    assert res["dedModels"] == [str(wall_b)], res
+    assert res["jacShowAll"] is True, res
+    assert res["jacShared"] is True, res
+    assert res["jacHasA"] and res["jacHasR"] and res["jacHasB"], res
+    assert res["jacToggledShowAll"] is False, res

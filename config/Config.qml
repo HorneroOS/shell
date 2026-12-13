@@ -59,11 +59,19 @@ Singleton {
             const serialized = serializeConfig();
             for (const key of Object.keys(serialized))
                 config[key] = serialized[key];
-            fileView.setText(JSON.stringify(config, null, 2));
+            const out = JSON.stringify(config, null, 2);
+            root._expectSelfFileChange = true;
+            selfFileChangeCooldown.restart();
+            fileView.setText(out);
             recentlySaved = true;
             recentSaveCooldown.restart();
             hasPendingChanges = false;
+            const elapsed = timer.elapsedMs();
+            if (adapter.utilities.toasts.configLoaded && elapsed > 0)
+                Toaster.toast(qsTr("Config saved"), qsTr("Config reloaded in %1ms").arg(elapsed), "settings-check");
         } catch (e) {
+            root._expectSelfFileChange = false;
+            selfFileChangeCooldown.stop();
             Toaster.toast(qsTr("Failed to serialize config"), e.message, "settings-exclamation", Toast.Error);
         }
     }
@@ -71,6 +79,8 @@ Singleton {
     function revertChanges(): void {
         hasPendingChanges = false;
         recentlySaved = false;
+        _expectSelfFileChange = false;
+        selfFileChangeCooldown.stop();
         fileView.reload();
     }
 
@@ -87,6 +97,7 @@ Singleton {
     }
 
     property bool recentlySaved: false
+    property bool _expectSelfFileChange: false
     // True once shell.json was read (or found missing) and migrated.
     property bool loaded: false
     signal reloaded()
@@ -110,6 +121,15 @@ Singleton {
         interval: 2000
         onTriggered: {
             recentlySaved = false;
+        }
+    }
+
+    Timer {
+        id: selfFileChangeCooldown
+
+        interval: 250
+        onTriggered: {
+            root._expectSelfFileChange = false;
         }
     }
 
@@ -192,6 +212,17 @@ Singleton {
                 actionsChanged = true;
                 migrated.push(Object.assign({}, action, {
                     command: ["theme", command[1] === "light" ? "hornero-signal-day" : "hornero-signal-night"]
+                }));
+                continue;
+            }
+            if (action?.name === "Random"
+                    && command.length === 3
+                    && command[0] === "sh"
+                    && command[1] === "-c"
+                    && command[2] === "f=\"$(find -L \"$HOME/Pictures/Wallpapers\" -type f | shuf -n 1)\"; [ -n \"$f\" ] && horneroctl wallpaper set --yes \"$f\"") {
+                actionsChanged = true;
+                migrated.push(Object.assign({}, action, {
+                    command: ["wallpaper", "random"]
                 }));
                 continue;
             }
@@ -612,7 +643,6 @@ Singleton {
                 mediaWidth: dashboard.sizes.mediaWidth,
                 mediaProgressSweep: dashboard.sizes.mediaProgressSweep,
                 mediaProgressThickness: dashboard.sizes.mediaProgressThickness,
-                resourceProgessThickness: dashboard.sizes.resourceProgessThickness,
                 weatherWidth: dashboard.sizes.weatherWidth,
                 mediaCoverArtSize: dashboard.sizes.mediaCoverArtSize,
                 mediaVisualiserSize: dashboard.sizes.mediaVisualiserSize,
@@ -879,14 +909,15 @@ Singleton {
         path: `${Paths.config}/shell.json`
         watchChanges: true
         onFileChanged: {
-            // Prevent reload loop - don't reload if we just saved
-            if (!recentlySaved) {
-                timer.restart();
-                reload();
-            } else {
-                // Self-initiated save - reload without toast
-                reload();
+            // Skip reload on our own writeNow() flush so we neither loop nor
+            // re-run migrations, while still allowing external writes right after.
+            if (root._expectSelfFileChange) {
+                root._expectSelfFileChange = false;
+                selfFileChangeCooldown.stop();
+                return;
             }
+            timer.restart();
+            reload();
         }
         onLoaded: {
             const migratedAppearance = root.migrateLegacyAppearance();
@@ -899,11 +930,8 @@ Singleton {
             try {
                 JSON.parse(text());
                 const elapsed = timer.elapsedMs();
-                // Only show toast for external changes (not our own saves) and when elapsed time is meaningful
-                if (adapter.utilities.toasts.configLoaded && !recentlySaved && elapsed > 0) {
+                if (adapter.utilities.toasts.configLoaded && elapsed > 0) {
                     Toaster.toast(qsTr("Config loaded"), qsTr("Config loaded in %1ms").arg(elapsed), "settings-check");
-                } else if (adapter.utilities.toasts.configLoaded && recentlySaved && elapsed > 0) {
-                    Toaster.toast(qsTr("Config saved"), qsTr("Config reloaded in %1ms").arg(elapsed), "settings-check");
                 }
             } catch (e) {
                 Toaster.toast(qsTr("Failed to load config"), e.message, "settings-exclamation", Toast.Error);

@@ -41,8 +41,8 @@
       "photographer": "HorneroOS Artwork",
       "license": "MIT",
       "tone": "dark",
-      "path": "/usr/share/hornero/wallpapers/hornero-signal-night/signal-grid-night.png",
-      "filename": "signal-grid-night.png",
+      "path": "/usr/share/hornero/wallpapers/hornero-signal-night/hornero-signal-night-01.png",
+      "filename": "hornero-signal-night-01.png",
       "themeId": "hornero-signal-night"
     },
     {
@@ -52,8 +52,8 @@
       "photographer": "HorneroOS Artwork",
       "license": "MIT",
       "tone": "light",
-      "path": "/usr/share/hornero/wallpapers/hornero-signal-day/signal-grid-day.png",
-      "filename": "signal-grid-day.png",
+      "path": "/usr/share/hornero/wallpapers/hornero-signal-day/hornero-signal-day-01.png",
+      "filename": "hornero-signal-day-01.png",
       "themeId": "hornero-signal-day"
     }
   ]

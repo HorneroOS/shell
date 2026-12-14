@@ -131,3 +131,23 @@ def test_launcher_ai_list_grows_with_answer():
     # Fixed-height rows would clip the streamed answer (found live).
     assert 'state === "ai"' in app_list
     assert "currentItem?.implicitHeight" in app_list
+
+
+def test_random_wallpaper_action_uses_internal_wallpapers_service():
+    import json
+
+    m = re.search(r'name:\s*"Random".*?command:\s*\[(.*?)\]', DEFAULTS, re.DOTALL)
+    assert m, "Random default action not found"
+    assert '"wallpaper", "random"' in m.group(1)
+
+    factory = json.loads((ROOT / "config" / "shell.default.json").read_text(encoding="utf-8"))
+    random_actions = [a for a in factory["launcher"]["actions"] if a.get("name") == "Random"]
+    assert len(random_actions) == 1
+    assert random_actions[0]["command"] == ["wallpaper", "random"]
+
+    random_branch = 'command[0] === "wallpaper" && command.length > 1 && command[1] === "random"'
+    gallery_branch = 'command[0] === "wallpaper" || (command[0] === "autocomplete" && command.length > 1 && command[1] === "wallpaper")'
+    assert random_branch in ACTIONS
+    assert gallery_branch in ACTIONS
+    assert ACTIONS.index(random_branch) < ACTIONS.index(gallery_branch)
+    assert "Wallpapers.randomWallpaper()" in ACTIONS

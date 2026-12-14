@@ -22,12 +22,14 @@ Item {
     property string wallpaperScopeDir: ""
     property bool showAllWallpapers: false
     property bool wallpaperUsesCurrentThemeFallback: false
+    property bool wallpaperUsesSharedFallback: false
     signal toggleShowAllRequested()
 
     readonly property string scopeBasePath: wallpaperScopeDir ? `${Paths.pictures}/Wallpapers/${wallpaperScopeDir}` : ""
+    readonly property string scopeUserPath: wallpaperScopeDir ? `${Paths.wallsdir}/${wallpaperScopeDir}` : ""
     readonly property string scopeDataPath: wallpaperScopeDir ? `${Paths.data}/wallpapers/${wallpaperScopeDir}` : ""
     readonly property string scopeSystemPath: wallpaperScopeDir ? `${Paths.systemWallsdir}/${wallpaperScopeDir}` : ""
-    readonly property var displayModel: {
+    readonly property var filteredEntries: {
         let entries = Wallpapers.list;
         const filter = Wallpapers.colorFilter;
         if (filter) {
@@ -36,18 +38,26 @@ Item {
                 return name.includes(filter);
             });
         }
-        if (showAllWallpapers || !wallpaperScopeDir)
+        return entries;
+    }
+    readonly property var scopedEntries: {
+        const entries = filteredEntries;
+        if (!wallpaperScopeDir)
             return entries;
         const pics = scopeBasePath;
+        const user = scopeUserPath;
         const data = scopeDataPath;
         return entries.filter(entry => {
             const p = entry?.path ?? "";
-            return p.startsWith(`${pics}/`) || p === pics || p.startsWith(`${data}/`) || p === data
+            return p.startsWith(`${pics}/`) || p === pics
+                || p.startsWith(`${user}/`) || p === user
+                || p.startsWith(`${data}/`) || p === data
                 || p.startsWith(`${scopeSystemPath}/`) || p === scopeSystemPath
                 || p.includes(`/Wallpapers/${wallpaperScopeDir}/`)
                 || p.includes(`/wallpapers/${wallpaperScopeDir}/`);
         });
     }
+    readonly property var displayModel: (showAllWallpapers || !wallpaperScopeDir) ? filteredEntries : scopedEntries
 
     readonly property int minCellWidth: 200 + Appearance.spacing.normal
 

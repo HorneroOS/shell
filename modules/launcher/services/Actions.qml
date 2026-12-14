@@ -76,7 +76,10 @@ Searcher {
             if (command.length === 0)
                 return;
 
-            if (command[0] === "wallpaper" || (command[0] === "autocomplete" && command.length > 1 && command[1] === "wallpaper")) {
+            if (command[0] === "wallpaper" && command.length > 1 && command[1] === "random") {
+                list.visibilities.launcher = false;
+                Wallpapers.randomWallpaper();
+            } else if (command[0] === "wallpaper" || (command[0] === "autocomplete" && command.length > 1 && command[1] === "wallpaper")) {
                 list.visibilities.launcher = false;
                 Qt.callLater(() => Wallpapers.openGallery());
             } else if (command[0] === "autocomplete" && command.length > 1) {

@@ -14,6 +14,7 @@ Searcher {
     id: root
 
     readonly property string wallpaperPointerPath: Paths.wallpaperPointer
+    readonly property string dataWallsdir: `${Paths.data}/wallpapers`
     readonly property string discoveredWallsdir: `${Paths.data}/wallpapers/discovered`
     readonly property string favoritesPath: `${Paths.state}/wallpaper/favorites.json`
     readonly property string slideshowPath: `${Paths.state}/wallpaper/slideshow.json`
@@ -122,6 +123,8 @@ Searcher {
     }
 
     function refreshDiscovered(): void {
+        dataWallpapers.path = "";
+        dataWallpapers.path = root.dataWallsdir;
         discoveredWallpapers.path = "";
         discoveredWallpapers.path = root.discoveredWallsdir;
     }
@@ -312,6 +315,19 @@ Searcher {
         return Images.isValidImageByName(name) || Images.isAnimatedImage(name);
     }
 
+    function _dedupeCatalogueEntries(entries: var): var {
+        const out = [];
+        const seen = ({});
+        for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            if (!root._isCatalogueEntry(e) || seen[e.path])
+                continue;
+            seen[e.path] = true;
+            out.push(e);
+        }
+        return out;
+    }
+
     function _playableWallpapers(): var {
         const out = [];
         const seen = ({});
@@ -480,9 +496,11 @@ Searcher {
     }
 
     // User wallpapers remain writable and separate from the package; factory
-    // art is read from its system-owned path; discovered remote downloads live
-    // under ${Paths.data}/wallpapers/discovered. Present all in one catalogue.
-    list: wallpapers.entries.concat(factoryWallpapers.entries).concat(discoveredWallpapers.entries).filter(e => root._isCatalogueEntry(e))
+    // art is read from its system-owned path; user-space Hornero wallpapers
+    // live under ${Paths.data}/wallpapers (including remote downloads under
+    // ${Paths.data}/wallpapers/discovered). Deduplicate by path so overlapping
+    // roots present all wallpapers in one clean catalogue.
+    list: root._dedupeCatalogueEntries(wallpapers.entries.concat(factoryWallpapers.entries).concat(dataWallpapers.entries).concat(discoveredWallpapers.entries))
     key: "relativePath"
     useFuzzy: Config.launcher.useFuzzy.wallpapers
     extraOpts: useFuzzy ? ({}) : ({
@@ -781,6 +799,14 @@ Searcher {
 
         recursive: true
         path: Paths.systemWallsdir
+        filter: FileSystemModel.Files
+    }
+
+    FileSystemModel {
+        id: dataWallpapers
+
+        recursive: true
+        path: root.dataWallsdir
         filter: FileSystemModel.Files
     }
 

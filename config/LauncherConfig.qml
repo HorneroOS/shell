@@ -143,7 +143,7 @@ JsonObject {
             name: "Random",
             icon: "dice-5",
             description: "Switch to a random wallpaper",
-            command: ["sh", "-c", "f=\"$(find -L \"$HOME/Pictures/Wallpapers\" -type f | shuf -n 1)\"; [ -n \"$f\" ] && horneroctl wallpaper set --yes \"$f\""],
+            command: ["wallpaper", "random"],
             enabled: true,
             dangerous: false
         },

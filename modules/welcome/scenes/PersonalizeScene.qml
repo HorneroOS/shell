@@ -55,7 +55,7 @@ Item {
             layoutPreset: "cockpit",
             experienceMode: "signal",
             workspaceFace: "plate",
-            wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-night/signal-grid-night.png"
+            wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-night/hornero-signal-night-01.png"
         },
         {
             id: "professional-light",
@@ -67,7 +67,7 @@ Item {
             layoutPreset: "hornero-left",
             experienceMode: "focus",
             workspaceFace: "minimal",
-            wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-day/signal-grid-day.png"
+            wallpaperPath: "/usr/share/hornero/wallpapers/hornero-signal-day/hornero-signal-day-01.png"
         },
         {
             id: "studio",
@@ -123,8 +123,8 @@ Item {
         { id: "buenos-aires-nocturno", title: qsTr("Buenos Aires Night"), credit: "Luis Argerich · CC BY 2.0", path: "/usr/share/hornero/wallpapers/buenos-aires-nocturno/buenos-aires-skyline-night.jpg" },
         { id: "fin-del-mundo", title: qsTr("Beagle Channel"), credit: "RAYANDBEE · CC BY 2.0", path: "/usr/share/hornero/wallpapers/fin-del-mundo/beagle-channel-ship-dusk.jpg" },
         { id: "sierras", title: qsTr("Quebrada del Condorito"), credit: "Kevin Jones · CC BY 2.0", path: "/usr/share/hornero/wallpapers/sierras/condorito-sierra-panorama.jpg" },
-        { id: "hornero-signal-night", title: qsTr("Signal Night Grid"), credit: "HorneroOS · MIT", path: "/usr/share/hornero/wallpapers/hornero-signal-night/signal-grid-night.png" },
-        { id: "hornero-signal-day", title: qsTr("Signal Day Grid"), credit: "HorneroOS · MIT", path: "/usr/share/hornero/wallpapers/hornero-signal-day/signal-grid-day.png" }
+        { id: "hornero-signal-night", title: qsTr("Signal Night Grid"), credit: "HorneroOS · MIT", path: "/usr/share/hornero/wallpapers/hornero-signal-night/hornero-signal-night-01.png" },
+        { id: "hornero-signal-day", title: qsTr("Signal Day Grid"), credit: "HorneroOS · MIT", path: "/usr/share/hornero/wallpapers/hornero-signal-day/hornero-signal-day-01.png" }
     ]
 
     readonly property var layoutChoices: [

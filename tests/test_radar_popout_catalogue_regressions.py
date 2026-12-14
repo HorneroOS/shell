@@ -108,9 +108,13 @@ def test_catalogue_filter_keeps_images_and_videos():
 def test_wallpapers_list_is_filtered_at_the_source():
     svc = read("services/Wallpapers.qml")
     assert "function _isCatalogueEntry(entry" in svc
-    assert ("list: wallpapers.entries.concat(factoryWallpapers.entries)"
-            ".concat(discoveredWallpapers.entries)"
-            ".filter(e => root._isCatalogueEntry(e))") in svc
+    assert "function _dedupeCatalogueEntries(entries" in svc
+    assert "if (!root._isCatalogueEntry(e) || seen[e.path])" in svc
+    assert ("list: root._dedupeCatalogueEntries(wallpapers.entries.concat(factoryWallpapers.entries)"
+            ".concat(dataWallpapers.entries)"
+            ".concat(discoveredWallpapers.entries))") in svc
+    assert '`${Paths.data}/wallpapers`' in svc
+    assert "path: root.dataWallsdir" in svc
     assert "Images.isValidImageByName(name)" in svc
 
 

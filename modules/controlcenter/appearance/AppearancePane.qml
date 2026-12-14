@@ -310,6 +310,7 @@ Item {
     property string pendingGtkColorScheme: "follow"
     property string wallpaperScopeDir: ""
     property bool wallpaperShowAll: false
+    property bool wallpaperUsesSharedFallback: false
     property bool themeDirty: false
     property bool wallpaperDirty: false
     property bool gtkDirty: false
@@ -580,8 +581,11 @@ Item {
         wallpaperDirty = false;
         const theme = Themes.themeById(themeId);
         if (theme) {
-            wallpaperScopeDir = theme.wallpaperDir || themeId;
-            wallpaperShowAll = false;
+            const scopeDir = theme.wallpaperDir || themeId;
+            const sharedFallback = !!theme.wallpaperDir && theme.wallpaperDir !== themeId;
+            wallpaperScopeDir = scopeDir;
+            wallpaperUsesSharedFallback = sharedFallback;
+            wallpaperShowAll = sharedFallback || !Themes.hasAvailableWallpaper(theme);
             // Colour-only themes (every built-in) keep the user's current
             // background; colour never depends on it.
             stagedThemeWallpaper = Themes.wallpaperOverrideFor(theme);
@@ -632,6 +636,7 @@ Item {
         stagedThemeWallpaper = "";
         wallpaperScopeDir = "";
         wallpaperShowAll = false;
+        wallpaperUsesSharedFallback = false;
         themeDirty = false;
         deferredGtk = "";
         deferredIcon = "";
@@ -806,6 +811,7 @@ Item {
                             && !!root.previewWallpaperPath
                             && root.previewWallpaperPath === Wallpapers.actualCurrent
                             && !Themes.hasAvailableWallpaper(Themes.themeById(root.previewThemeId))
+                        wallpaperUsesSharedFallback: root.wallpaperUsesSharedFallback
                         showAllWallpapers: root.wallpaperShowAll
                         onToggleShowAllRequested: root.wallpaperShowAll = !root.wallpaperShowAll
                     }

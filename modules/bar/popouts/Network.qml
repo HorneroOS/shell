@@ -311,11 +311,27 @@ ColumnLayout {
         font.pointSize: Appearance.font.size.small
     }
 
-    Repeater {
+    Flickable {
+        id: networkListFlick
+
         visible: root.view === "wireless"
-        model: ScriptModel {
-            values: root.sortedNetworks.slice(0, 8)
-        }
+        Layout.fillWidth: true
+        Layout.preferredHeight: visible ? Math.min(networkListColumn.implicitHeight, 280) : 0
+        contentWidth: width
+        contentHeight: networkListColumn.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: networkListColumn
+
+            width: networkListFlick.width
+            spacing: Appearance.spacing.smaller
+
+            Repeater {
+                model: ScriptModel {
+                    values: root.sortedNetworks
+                }
 
         RowLayout {
             id: networkItem
@@ -432,6 +448,8 @@ ColumnLayout {
                 FocusRing {
                     radius: Appearance.rounding.small
                 }
+            }
+        }
             }
         }
     }
@@ -749,6 +767,11 @@ ColumnLayout {
                     }
                 }
             }
+        }
+
+        function onConnectionFailed(ssid: string): void {
+            if (root.connectingToSsid === ssid || root.connectingToSsid !== "")
+                root.connectingToSsid = "";
         }
     }
 

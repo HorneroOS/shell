@@ -12,6 +12,7 @@ Scope {
     property string state: ""
     property string fprintState: ""
     property string buffer: ""
+    property int maxTriesCooldownSec: 0
 
     signal flashMsg
 

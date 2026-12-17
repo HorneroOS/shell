@@ -65,7 +65,7 @@ Singleton {
     readonly property bool connected: isNiri ? Niri.connected : isHyprland ? true : (activeBackend ? activeBackend.connected === true : false)
     readonly property string focusedOutputName: isNiri
         ? Niri.focusedOutputName
-        : isHyprland ? Hypr.focusedMonitor?.name ?? "" : ""
+        : isHyprland ? Hypr.focusedMonitor?.name ?? "" : (activeBackend?.focusedOutputName ?? "")
     readonly property var activeWindow: isNiri
         ? Niri.focusedWindow
         : isHyprland ? Hypr.activeToplevel : null
@@ -148,8 +148,11 @@ Singleton {
     function activeWorkspaceIdForScreen(screen: var, perMonitor: var): var {
         if (isNiri)
             return Niri.activeWorkspaceForOutput(screen.name)?.id ?? null;
-        if (!isHyprland)
+        if (!isHyprland) {
+            if (activeBackend && typeof activeBackend.activeWorkspaceIdForScreen === "function")
+                return activeBackend.activeWorkspaceIdForScreen(screen, perMonitor);
             return null;
+        }
         if (perMonitor === false)
             return Hypr.activeWsId;
         return Hypr.monitorFor(screen)?.activeWorkspace?.id ?? Hypr.activeWsId;
@@ -430,10 +433,13 @@ Singleton {
     function focusWorkspaceDirection(direction: int): bool {
         if (isNiri)
             return Niri.focusWorkspaceDirection(direction);
-        if (!isHyprland)
-            return false;
-        Hypr.dispatch(`workspace r${direction > 0 ? "+" : "-"}1`);
-        return true;
+        if (isHyprland) {
+            Hypr.dispatch(`workspace r${direction > 0 ? "+" : "-"}1`);
+            return true;
+        }
+        if (activeBackend && typeof activeBackend.focusWorkspaceDirection === "function")
+            return activeBackend.focusWorkspaceDirection(direction);
+        return false;
     }
 
     function switchKeyboardLayout(index: int): bool {
@@ -458,6 +464,8 @@ Singleton {
             Hypr.dispatch(powered ? "dpms on" : "dpms off");
             return true;
         }
+        if (activeBackend && typeof activeBackend.setMonitorsPowered === "function")
+            return activeBackend.setMonitorsPowered(powered);
         return false;
     }
 
@@ -479,7 +487,7 @@ Singleton {
         if (isNiri)
             return focusWorkspaceDirection(deltaY > 0 ? -1 : 1);
         if (!isHyprland)
-            return false;
+            return supports("workspaceFocus") ? focusWorkspaceDirection(deltaY > 0 ? -1 : 1) : false;
         const mon = perMonitor ? Hypr.monitorFor(screen) : Hypr.focusedMonitor;
         const specialWs = mon?.lastIpcObject?.specialWorkspace?.name ?? "";
         if (specialWs.length > 0) {
@@ -555,7 +563,7 @@ Singleton {
             return screen.name === focusedOutputName;
         if (isHyprland)
             return Hypr.monitorFor(screen)?.focused === true;
-        return false;
+        return focusedOutputName !== "" && screen.name === focusedOutputName;
     }
 
     function screenMatchesId(screen: var, id: int): bool {

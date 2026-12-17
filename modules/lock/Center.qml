@@ -362,12 +362,20 @@ ColumnLayout {
                         if (pam.lockMessage)
                             return pam.lockMessage;
 
-                        if (pam.state === "max" && pam.fprintState === "max")
-                            return qsTr("Maximum password and fingerprint attempts reached.");
+                        if (pam.state === "max" && pam.fprintState === "max") {
+                            if (pam.maxTriesCooldownSec > 0)
+                                return qsTr("Maximum password and fingerprint attempts reached. Try again in %1s.").arg(pam.maxTriesCooldownSec);
+                            return qsTr("Maximum password and fingerprint attempts reached. Press Enter to try again.");
+                        }
                         if (pam.state === "max") {
+                            if (pam.maxTriesCooldownSec > 0) {
+                                if (pam.fprint.available)
+                                    return qsTr("Maximum password attempts reached. Use fingerprint or try again in %1s.").arg(pam.maxTriesCooldownSec);
+                                return qsTr("Maximum password attempts reached. Try again in %1s.").arg(pam.maxTriesCooldownSec);
+                            }
                             if (pam.fprint.available)
-                                return qsTr("Maximum password attempts reached. Please use fingerprint.");
-                            return qsTr("Maximum password attempts reached.");
+                                return qsTr("Maximum password attempts reached. Please use fingerprint or press Enter.");
+                            return qsTr("Maximum password attempts reached. Press Enter to try again.");
                         }
                         if (pam.fprintState === "max")
                             return qsTr("Maximum fingerprint attempts reached. Please use password.");

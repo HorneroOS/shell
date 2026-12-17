@@ -219,55 +219,29 @@ ColumnLayout {
                 objectName: "passwordContainer"
                 Layout.topMargin: Appearance.spacing.large
                 Layout.fillWidth: true
-                implicitHeight: Math.max(48, charList.implicitHeight + Appearance.padding.normal * 2)
+                implicitHeight: 48
 
                 focus: true
                 activeFocusOnTab: true
                 onActiveFocusChanged: {
-                    if (activeFocus)
+                    if (activeFocus) {
                         FocusMode.reportFocus(false);
+                        passwordInput.forceActiveFocus();
+                    }
                 }
                 Keys.onTabPressed: event => FocusMode.handleTab(passwordContainer, event, false)
                 Keys.onBacktabPressed: event => FocusMode.handleTab(passwordContainer, event, true)
 
-                property string passwordBuffer: ""
-
-                Keys.onPressed: event => {
-                    // Ensure we have focus when receiving keyboard input
-                    if (!activeFocus) {
-                        forceActiveFocus();
-                    }
-
-                    // Clear error when user starts typing
-                    if (connectButton.hasError && event.text && event.text.length > 0) {
-                        connectButton.hasError = false;
-                    }
-
-                    if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
-                        if (connectButton.enabled) {
-                            connectButton.clicked();
-                        }
-                        event.accepted = true;
-                    } else if (event.key === Qt.Key_Backspace) {
-                        if (event.modifiers & Qt.ControlModifier) {
-                            passwordBuffer = "";
-                        } else {
-                            passwordBuffer = passwordBuffer.slice(0, -1);
-                        }
-                        event.accepted = true;
-                    } else if (event.text && event.text.length > 0) {
-                        passwordBuffer += event.text;
-                        event.accepted = true;
-                    }
-                }
+                property alias passwordBuffer: passwordInput.text
+                property bool showPassword: false
 
                 Connections {
                     target: root
                     function onShouldBeVisibleChanged(): void {
                         if (root.shouldBeVisible) {
-                            // Use Timer for actual delay to ensure focus works correctly
                             passwordFocusTimer.start();
-                            passwordContainer.passwordBuffer = "";
+                            passwordInput.text = "";
+                            passwordContainer.showPassword = false;
                             connectButton.hasError = false;
                         }
                     }
@@ -278,12 +252,12 @@ ColumnLayout {
                     interval: 50
                     onTriggered: {
                         passwordContainer.forceActiveFocus();
+                        passwordInput.forceActiveFocus();
                     }
                 }
 
                 Component.onCompleted: {
                     if (root.shouldBeVisible) {
-                        // Use Timer for actual delay to ensure focus works correctly
                         passwordFocusTimer.start();
                     }
                 }
@@ -291,13 +265,13 @@ ColumnLayout {
                 StyledRect {
                     anchors.fill: parent
                     radius: Appearance.rounding.normal
-                    color: passwordContainer.activeFocus ? Signal.palette.raised : Signal.tPalette.panel
-                    border.width: passwordContainer.activeFocus || connectButton.hasError ? 4 : (root.shouldBeVisible ? 1 : 0)
+                    color: (passwordContainer.activeFocus || passwordInput.activeFocus) ? Signal.palette.raised : Signal.tPalette.panel
+                    border.width: (passwordContainer.activeFocus || passwordInput.activeFocus || connectButton.hasError) ? 2 : (root.shouldBeVisible ? 1 : 0)
                     border.color: {
                         if (connectButton.hasError) {
                             return Signal.palette.alert;
                         }
-                        if (passwordContainer.activeFocus) {
+                        if (passwordContainer.activeFocus || passwordInput.activeFocus) {
                             return Signal.palette.signal;
                         }
                         return root.shouldBeVisible ? Signal.palette.ruleStrong : "transparent";
@@ -316,111 +290,87 @@ ColumnLayout {
                     }
                 }
 
-                StateLayer {
-                    hoverEnabled: false
-                    cursorShape: Qt.IBeamCursor
-                    radius: Appearance.rounding.normal
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Appearance.padding.normal
+                    anchors.rightMargin: Appearance.padding.small
+                    spacing: Appearance.spacing.small
 
-                    function onClicked(): void {
-                        passwordContainer.forceActiveFocus();
-                    }
-                }
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
 
-                StyledText {
-                    id: placeholder
+                        StyledText {
+                            id: placeholder
 
-                    anchors.centerIn: parent
-                    text: qsTr("Password")
-                    color: Signal.palette.inkMuted
-                    font.pointSize: Appearance.font.size.normal
-                    font.family: Appearance.font.family.mono
-                    opacity: passwordContainer.passwordBuffer ? 0 : 1
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            text: qsTr("Password")
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.normal
+                            font.family: Appearance.font.family.mono
+                            opacity: passwordInput.text.length > 0 ? 0 : 1
 
-                    Behavior on opacity {
-                        FadeAnim {}
-                    }
-                }
-
-                ListView {
-                    id: charList
-
-                    readonly property int fullWidth: count * (implicitHeight + spacing) - spacing
-
-                    anchors.centerIn: parent
-                    implicitWidth: fullWidth
-                    implicitHeight: Appearance.font.size.normal
-
-                    orientation: Qt.Horizontal
-                    spacing: Appearance.spacing.small / 2
-                    interactive: false
-
-                    model: ScriptModel {
-                        values: passwordContainer.passwordBuffer.split("")
-                    }
-
-                    delegate: StyledRect {
-                        id: ch
-
-                        implicitWidth: implicitHeight
-                        implicitHeight: charList.implicitHeight
-
-                        color: Signal.palette.ink
-                        radius: Appearance.rounding.small / 2
-
-                        opacity: 0
-                        scale: Choreography.morph ? 0 : 1
-                        Component.onCompleted: {
-                            opacity = 1;
-                            scale = 1;
-                        }
-                        ListView.onRemove: removeAnim.start()
-
-                        SequentialAnimation {
-                            id: removeAnim
-
-                            PropertyAction {
-                                target: ch
-                                property: "ListView.delayRemove"
-                                value: true
-                            }
-                            ParallelAnimation {
-                                FadeAnim {
-                                    target: ch
-                                    leaving: true
-                                    to: 0
-                                }
-                                MotionAnim {
-                                    target: ch
-                                    property: "scale"
-                                    kind: "exit"
-                                    speed: "quick"
-                                    to: Choreography.morph ? 0.5 : 1
-                                }
-                            }
-                            PropertyAction {
-                                target: ch
-                                property: "ListView.delayRemove"
-                                value: false
+                            Behavior on opacity {
+                                FadeAnim {}
                             }
                         }
 
-                        Behavior on opacity {
-                            FadeAnim {}
-                        }
+                        TextInput {
+                            id: passwordInput
 
-                        Behavior on scale {
-                            enabled: Choreography.morph
-                            MotionAnim {
-                                kind: "settleFast"
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            focus: true
+                            clip: true
+                            color: Signal.palette.ink
+                            selectionColor: Signal.palette.signal
+                            selectedTextColor: Signal.palette.onSignal
+                            font.pointSize: Appearance.font.size.normal
+                            font.family: Appearance.font.family.mono
+                            echoMode: passwordContainer.showPassword ? TextInput.Normal : TextInput.Password
+                            passwordCharacter: "•"
+                            selectByMouse: true
+                            Accessible.role: Accessible.EditableText
+                            Accessible.name: qsTr("Wi-Fi password")
+
+                            onTextEdited: {
+                                if (connectButton.hasError)
+                                    connectButton.hasError = false;
                             }
+
+                            onAccepted: {
+                                if (connectButton.enabled)
+                                    connectButton.clicked();
+                            }
+
+                            Keys.onEscapePressed: root.closeDialog()
+                            Keys.onTabPressed: event => FocusMode.handleTab(passwordContainer, event, false)
+                            Keys.onBacktabPressed: event => FocusMode.handleTab(passwordContainer, event, true)
                         }
                     }
 
-                    Behavior on implicitWidth {
-                        enabled: Choreography.animated
-                        MotionAnim {
-                            kind: "standard"
-                            speed: "quick"
+                    Item {
+                        implicitWidth: 32
+                        implicitHeight: 32
+
+                        StateLayer {
+                            radius: Appearance.rounding.small
+                            color: Signal.palette.ink
+
+                            function onClicked(): void {
+                                passwordContainer.showPassword = !passwordContainer.showPassword;
+                                passwordInput.forceActiveFocus();
+                            }
+                        }
+
+                        Glyph {
+                            anchors.centerIn: parent
+                            name: passwordContainer.showPassword ? "eye-off" : "eye"
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.normal
                         }
                     }
                 }
@@ -486,22 +436,14 @@ ColumnLayout {
                                 enabled = true;
                                 text = qsTr("Connect");
                                 passwordContainer.passwordBuffer = "";
-                                // Delete the failed connection
-                                if (root.network && root.network.ssid) {
-                                    Network.forgetNetwork(root.network.ssid);
-                                }
                             } else {
-                                // Connection failed immediately - show error
+                                // Connection failed immediately - show error without deleting saved profile
                                 connectionMonitor.stop();
                                 connecting = false;
                                 hasError = true;
                                 enabled = true;
                                 text = qsTr("Connect");
                                 passwordContainer.passwordBuffer = "";
-                                // Delete the failed connection
-                                if (root.network && root.network.ssid) {
-                                    Network.forgetNetwork(root.network.ssid);
-                                }
                             }
                         });
 
@@ -531,17 +473,13 @@ ColumnLayout {
         // Check for connection failures - if pending connection was cleared but we're not connected
         if (Network.pendingConnection === null && connectButton.connecting) {
             // Wait a bit more before giving up (allow time for connection to establish)
-            if (connectionMonitor.repeatCount > 10) {
+            if (connectionMonitor.repeatCount > 15) {
                 connectionMonitor.stop();
                 connectButton.connecting = false;
                 connectButton.hasError = true;
                 connectButton.enabled = true;
                 connectButton.text = qsTr("Connect");
                 passwordContainer.passwordBuffer = "";
-                // Delete the failed connection
-                if (root.network && root.network.ssid) {
-                    Network.forgetNetwork(root.network.ssid);
-                }
             }
         }
     }
@@ -601,8 +539,6 @@ ColumnLayout {
                 connectButton.enabled = true;
                 connectButton.text = qsTr("Connect");
                 passwordContainer.passwordBuffer = "";
-                // Delete the failed connection
-                Network.forgetNetwork(ssid);
             }
         }
     }

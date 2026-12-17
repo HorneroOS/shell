@@ -170,7 +170,16 @@ MouseArea {
             } else {
                 Quickshell.execDetached([
                     "sh", "-c",
-                    'img="$1"; cleanup() { rm -f "$img"; }; trap cleanup EXIT; swappy -f "$img"',
+                    'img="$1"; cleanup() { rm -f "$img"; }; trap cleanup EXIT; '
+                    + 'if command -v swappy >/dev/null 2>&1; then swappy -f "$img"; '
+                    + 'else '
+                    + '  dest_dir="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"; '
+                    + '  mkdir -p "$dest_dir"; '
+                    + '  dest="$dest_dir/hornero-screenshot-$(date +%Y%m%d-%H%M%S).png"; '
+                    + '  cp "$img" "$dest"; '
+                    + '  command -v wl-copy >/dev/null 2>&1 && wl-copy --type image/png < "$dest" 2>/dev/null || true; '
+                    + '  notify-send -a hornero-cli -i "$dest" "Screenshot saved" "Saved to $dest (install swappy to annotate)" 2>/dev/null || true; '
+                    + 'fi',
                     "--", path
                 ]);
             }

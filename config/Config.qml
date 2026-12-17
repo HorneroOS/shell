@@ -731,12 +731,16 @@ Singleton {
             dragThreshold: session.dragThreshold,
             vimKeybinds: session.vimKeybinds,
             icons: {
+                lock: session.icons.lock,
+                suspend: session.icons.suspend,
                 logout: session.icons.logout,
                 shutdown: session.icons.shutdown,
                 hibernate: session.icons.hibernate,
                 reboot: session.icons.reboot
             },
             commands: {
+                lock: session.commands.lock,
+                suspend: session.commands.suspend,
                 logout: session.commands.logout,
                 shutdown: session.commands.shutdown,
                 hibernate: session.commands.hibernate,

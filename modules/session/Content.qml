@@ -81,7 +81,52 @@ Column {
             return;
         }
         root.armedAction = "";
-        Quickshell.execDetached(command);
+        root.visibilities.session = false;
+        const resolved = [];
+        const currentUser = Quickshell.env("USER") ?? "";
+        for (let i = 0; i < command.length; i++) {
+            const arg = String(command[i]);
+            if (arg === "" && i > 0 && String(command[i - 1]) === "terminate-user" && currentUser !== "")
+                resolved.push(currentUser);
+            else
+                resolved.push(arg);
+        }
+        Quickshell.execDetached(resolved);
+    }
+
+    SessionButton {
+        id: lockBtn
+
+        action: "lock"
+        label: qsTr("Lock")
+        icon: Config.session.icons.lock
+        command: Config.session.commands.lock
+
+        KeyNavigation.up: reboot
+        KeyNavigation.down: suspend
+
+        Component.onCompleted: forceActiveFocus()
+
+        Connections {
+            target: root.visibilities
+
+            function onSessionChanged(): void {
+                if (root.visibilities.session)
+                    lockBtn.forceActiveFocus();
+            }
+        }
+    }
+
+    SessionButton {
+        id: suspend
+
+        action: "suspend"
+        label: qsTr("Suspend")
+        icon: Config.session.icons.suspend
+        command: Config.session.commands.suspend
+
+        KeyNavigation.up: lockBtn
+        KeyNavigation.down: logout
     }
 
     SessionButton {
@@ -92,19 +137,8 @@ Column {
         icon: Config.session.icons.logout
         command: Config.session.commands.logout
 
-        KeyNavigation.up: reboot
+        KeyNavigation.up: suspend
         KeyNavigation.down: shutdown
-
-        Component.onCompleted: forceActiveFocus()
-
-        Connections {
-            target: root.visibilities
-
-            function onSessionChanged(): void {
-                if (root.visibilities.session)
-                    logout.forceActiveFocus();
-            }
-        }
     }
 
     SessionButton {
@@ -140,7 +174,7 @@ Column {
         command: Config.session.commands.reboot
 
         KeyNavigation.up: hibernate
-        KeyNavigation.down: logout
+        KeyNavigation.down: lockBtn
     }
 
     // Footer: the hornero dozing beside a quiet hint, in the active voice.

@@ -16,6 +16,7 @@ Scope {
     property string state
     property string fprintState
     property string buffer
+    property int maxTriesCooldownSec: 0
 
     signal flashMsg
     signal authenticationSucceeded
@@ -25,16 +26,23 @@ Scope {
         root.state = "";
         root.fprintState = "";
         root.lockMessage = "";
+        root.maxTriesCooldownSec = 0;
         errorRetry.stop();
         stateReset.stop();
+        maxCooldownTimer.stop();
         fprintStateReset.stop();
         fprint.abort();
         authenticationSucceeded();
     }
 
     function handleKey(event: KeyEvent): void {
-        if (passwd.active || state === "max")
+        if (passwd.active || (state === "max" && maxTriesCooldownSec > 0))
             return;
+
+        if (state === "max" && maxTriesCooldownSec <= 0) {
+            state = "";
+            lockMessage = "";
+        }
 
         if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
             passwd.start();
@@ -76,9 +84,11 @@ Scope {
 
             if (res === PamResult.Error)
                 root.state = "error";
-            else if (res === PamResult.MaxTries)
+            else if (res === PamResult.MaxTries) {
                 root.state = "max";
-            else if (res === PamResult.Failed)
+                root.maxTriesCooldownSec = 10;
+                maxCooldownTimer.restart();
+            } else if (res === PamResult.Failed)
                 root.state = "fail";
 
             root.flashMsg();
@@ -171,6 +181,25 @@ Scope {
     }
 
     Timer {
+        id: maxCooldownTimer
+
+        interval: 1000
+        repeat: true
+        onTriggered: {
+            if (root.maxTriesCooldownSec > 1) {
+                root.maxTriesCooldownSec -= 1;
+            } else {
+                root.maxTriesCooldownSec = 0;
+                stop();
+                if (root.state === "max") {
+                    root.state = "";
+                    root.lockMessage = "";
+                }
+            }
+        }
+    }
+
+    Timer {
         id: fprintStateReset
 
         interval: 4000
@@ -190,6 +219,8 @@ Scope {
                 root.state = "";
                 root.fprintState = "";
                 root.lockMessage = "";
+                root.maxTriesCooldownSec = 0;
+                maxCooldownTimer.stop();
             }
         }
     }

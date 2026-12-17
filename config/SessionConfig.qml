@@ -10,6 +10,8 @@ JsonObject {
     property Sizes sizes: Sizes {}
 
     component Icons: JsonObject {
+        property string lock: "lock"
+        property string suspend: "moon"
         property string logout: "logout"
         property string shutdown: "power"
         property string hibernate: "zzz"
@@ -17,6 +19,8 @@ JsonObject {
     }
 
     component Commands: JsonObject {
+        property list<string> lock: ["horneroctl", "lock", "now"]
+        property list<string> suspend: ["systemctl", "suspend"]
         property list<string> logout: ["loginctl", "terminate-user", ""]
         property list<string> shutdown: ["systemctl", "poweroff"]
         property list<string> hibernate: ["systemctl", "hibernate"]

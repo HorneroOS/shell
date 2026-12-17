@@ -711,12 +711,23 @@
     "dragThreshold": 30,
     "vimKeybinds": false,
     "icons": {
+      "lock": "lock",
+      "suspend": "moon",
       "logout": "logout",
       "shutdown": "power",
       "hibernate": "zzz",
       "reboot": "refresh"
     },
     "commands": {
+      "lock": [
+        "horneroctl",
+        "lock",
+        "now"
+      ],
+      "suspend": [
+        "systemctl",
+        "suspend"
+      ],
       "logout": [
         "loginctl",
         "terminate-user",

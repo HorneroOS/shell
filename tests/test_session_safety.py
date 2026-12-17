@@ -25,8 +25,8 @@ def test_session_buttons_have_labels():
     text = _text()
     buttons = re.findall(r"SessionButton\s*\{", text)
     labels = re.findall(r"label:\s*qsTr\(", text)
-    assert len(buttons) == 4, f"expected 4 session buttons, found {len(buttons)}"
-    assert len(labels) == 4, f"every session button needs a label, found {len(labels)}"
+    assert len(buttons) == 6, f"expected 6 session buttons, found {len(buttons)}"
+    assert len(labels) == 6, f"every session button needs a label, found {len(labels)}"
 
 
 def test_session_actions_require_arm():

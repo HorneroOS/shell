@@ -3665,7 +3665,7 @@
     </message>
     <message>
         <source>Suspending in 5 seconds</source>
-        <translation type="unfinished"></translation>
+        <translation>Suspendiendo en 5 segundos</translation>
     </message>
     <message>
         <source>Hibernating to prevent data loss</source>
@@ -3673,7 +3673,7 @@
     </message>
     <message>
         <source>Suspending to prevent data loss</source>
-        <translation type="unfinished"></translation>
+        <translation>Suspendiendo para no perder datos</translation>
     </message>
 </context>
 <context>
@@ -4369,27 +4369,27 @@
     </message>
     <message>
         <source>Maximum password and fingerprint attempts reached. Try again in %1s.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se alcanzó el máximo de intentos con contraseña y huella. Reintentá en %1s.</translation>
     </message>
     <message>
         <source>Maximum password and fingerprint attempts reached. Press Enter to try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se alcanzó el máximo de intentos con contraseña y huella. Presioná Enter para reintentar.</translation>
     </message>
     <message>
         <source>Maximum password attempts reached. Use fingerprint or try again in %1s.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se alcanzó el máximo de intentos con contraseña. Usá la huella o reintentá en %1s.</translation>
     </message>
     <message>
         <source>Maximum password attempts reached. Try again in %1s.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se alcanzó el máximo de intentos con contraseña. Reintentá en %1s.</translation>
     </message>
     <message>
         <source>Maximum password attempts reached. Please use fingerprint or press Enter.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se alcanzó el máximo de intentos con contraseña. Usá la huella o presioná Enter.</translation>
     </message>
     <message>
         <source>Maximum password attempts reached. Press Enter to try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Se alcanzó el máximo de intentos con contraseña. Presioná Enter para reintentar.</translation>
     </message>
     <message>
         <source>Maximum fingerprint attempts reached. Please use password.</source>
@@ -6819,11 +6819,11 @@ Huella de la clave del autor: %3</translation>
     </message>
     <message>
         <source>Lock</source>
-        <translation type="unfinished"></translation>
+        <translation>Bloquear</translation>
     </message>
     <message>
         <source>Suspend</source>
-        <translation type="unfinished">Suspender</translation>
+        <translation>Suspender</translation>
     </message>
     <message>
         <source>Log out</source>
@@ -21787,7 +21787,7 @@ Snapshot del plugin: %3</translation>
     </message>
     <message>
         <source>Wi-Fi password</source>
-        <translation type="unfinished"></translation>
+        <translation>Contraseña de Wi-Fi</translation>
     </message>
     <message>
         <source>Cancel</source>

@@ -42,7 +42,7 @@ jobs:
           grep -E '^(pkgver|source)=' "${pkgbuild}"
       - name: Publish AUR package
         # yamllint disable rule:line-length
-        uses: HorneroOS/github-actions-aur-publish@507f0dba7755bdc2ad351232405bd7e4cd4a4a67  # v1
+        uses: ulises-jeremias/github-actions-aur-publish@141c8c9c99adf9617eda70fd8e8310e1acc3293d  # v1.2.1
         # yamllint enable rule:line-length
         with:
           pkgname: hornero-shell

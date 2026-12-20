@@ -26,6 +26,8 @@ Item {
         ? PreviewTransaction.staged.experienceMode
         : Experience.mode
     property string inspectedMode: activeExperienceMode
+    property bool veaselOptIn: false
+    property bool veaselQueued: false
     readonly property var inspectedProfile: Experience.profileFor(inspectedMode)
     readonly property var modeRows: [
         { id: "everyday", title: qsTr("Everyday"), icon: "layout-dashboard", summary: qsTr("Balanced Cockpit layout, standard motion, clear values.") },
@@ -249,6 +251,96 @@ Item {
                         type: TextButton.Tonal
                         text: qsTr("Open Hornero Apps")
                         onClicked: Actions.openApps("discover")
+                    }
+                }
+
+                // Featured on HorneroOS: Veasel Code & Desktop (opt-in, non-blocking)
+                StyledRect {
+                    Layout.fillWidth: true
+                    implicitHeight: veaselCardCol.implicitHeight + Appearance.padding.normal * 2
+                    radius: Appearance.personality.effectiveRounding.small
+                    color: root.veaselOptIn ? Signal.palette.raised : Signal.palette.panel
+                    border.width: Appearance.personality.borderWidth
+                    border.color: root.veaselOptIn ? Signal.palette.signal : Signal.palette.rule
+
+                    OnAirBar {
+                        edge: "left"
+                        visible: root.veaselOptIn
+                    }
+
+                    ColumnLayout {
+                        id: veaselCardCol
+
+                        anchors.fill: parent
+                        anchors.margins: Appearance.padding.normal
+                        spacing: Appearance.spacing.small
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            Glyph {
+                                name: "sparkles"
+                                color: Signal.palette.signal
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("FEATURED: VEASEL CODE")
+                                mono: true
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.signal
+                            }
+
+                            StyledText {
+                                text: qsTr("MIT · LOCAL-FIRST")
+                                mono: true
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.phosphor
+                            }
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("Veasel Code & Veasel Desktop")
+                            font.weight: Appearance.font.weight.strong
+                            wrapMode: Text.WordWrap
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("V-native coding agent and desktop workspace with zero telemetry. Opt in to queue veasel-desktop-bin and veasel-code-bin in the background.")
+                            font.pointSize: Appearance.font.size.smaller
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
+
+                        SwitchRow {
+                            label: qsTr("Include Veasel Desktop + Veasel Code")
+                            checked: root.veaselOptIn
+                            onToggled: checked => root.veaselOptIn = checked
+                        }
+
+                        Flow {
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            TextButton {
+                                type: TextButton.Filled
+                                text: Actions.appsBusy ? qsTr("Queueing…") : (root.veaselQueued ? qsTr("Queued in Hornero Apps") : qsTr("Install Veasel (1-click)"))
+                                disabled: !root.veaselOptIn || Actions.appsBusy
+                                onClicked: {
+                                    root.veaselQueued = true;
+                                    Actions.installVeaselSuite();
+                                }
+                            }
+
+                            TextButton {
+                                type: TextButton.Tonal
+                                text: qsTr("Open in Hornero Apps")
+                                onClicked: Actions.openApps("veasel-desktop")
+                            }
+                        }
                     }
                 }
 

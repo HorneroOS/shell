@@ -40,9 +40,11 @@ Scope {
     property bool workbenchOpen: false
     property bool decisionBusy: false
     // Backend status for the panel header / settings pane. Derived
-    // from the canonical gateway view (AssistantRun.gateway).
-    readonly property bool assistantEnabled: AssistantRun.gateway.enabled
-    readonly property bool gatewayReachable: AssistantRun.gateway.reachable
+    // from the canonical gateway view (AssistantRun.gateway) or
+    // VeaselBridge when Javi's assistantBinding is "veasel".
+    readonly property bool veaselBound: CompanionStore.assistantBinding === "veasel"
+    readonly property bool assistantEnabled: root.veaselBound ? true : AssistantRun.gateway.enabled
+    readonly property bool gatewayReachable: root.veaselBound ? VeaselBridge.reachable : AssistantRun.gateway.reachable
     property string statusMessage: ""
     // Decisions made this session (what was decided, never secrets).
     property var decisions: []
@@ -51,7 +53,7 @@ Scope {
 
     // Compatibility surface for the panel and IPC: all of these are
     // read-only views over the one canonical run state.
-    readonly property bool busy: AssistantRun.active
+    readonly property bool busy: root.veaselBound ? VeaselBridge.busy : AssistantRun.active
     // "Stream answers live" off: the text appears once, when done.
     readonly property string streamText: CompanionStore.chatStreaming && (AssistantRun.active || AssistantRun.pendingDecision) ? AssistantRun.answerText : ""
     readonly property string traceText: AssistantRun.traceLines()
@@ -206,6 +208,14 @@ Scope {
             CompanionStore.say(AssistantCopy.t("status.running", root.lang), 4000);
             return;
         }
+        if (root.veaselBound) {
+            if (prompt === "")
+                return;
+            root.lastPrompt = prompt;
+            root.pushHistory("user", prompt);
+            VeaselBridge.sendQuickPrompt(prompt);
+            return;
+        }
         const runMode = ["ask", "agent", "chat"].includes(mode) ? mode : "ask";
         root.lastPrompt = prompt;
         const shown = prompt === "" ? qsTr("(attachment)") : prompt;
@@ -238,6 +248,18 @@ Scope {
     // never as a pending decision. A live run or a pending decision is
     // never replaced. The question is not sent: continueHandoff() is the
     // user's explicit "run it as an Agent" action.
+    Connections {
+        target: VeaselBridge
+
+        function onPromptCompleted(ok: bool, reply: string, error: string): void {
+            if (!root.veaselBound)
+                return;
+            const text = ok ? reply : (error !== "" ? error : qsTr("Veasel is offline."));
+            root.pushHistory("assistant", text);
+            root.sayIfClosed(text.slice(0, 160), 5000);
+        }
+    }
+
     function notePayload(payload): void {
         if (!payload || root.busy || AssistantRun.pendingDecision)
             return;

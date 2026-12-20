@@ -1845,8 +1845,8 @@
         <translation>Modelos locales, editores de código con IA y CLIs agénticos</translation>
     </message>
     <message>
-        <source>Install verified runtimes like Ollama, LM Studio, Jan, Antigravity, Cursor, Zed, Claude Code, OpenCode, Veasel, and Agent Toolkit. Configure active agents and Javi in Control Center.</source>
-        <translation>Instalá entornos verificados como Ollama, LM Studio, Jan, Antigravity, Cursor, Zed, Claude Code, OpenCode, Veasel y Agent Toolkit. Configurá agentes activos y a Javi en el Centro de control.</translation>
+        <source>Install verified runtimes like Veasel Code &amp; Desktop, Ollama, LM Studio, Jan, Antigravity, Cursor, Zed, Claude Code, OpenCode, and Agent Toolkit. Configure active agents and Javi in Control Center.</source>
+        <translation>Instalá entornos verificados como Veasel Code &amp; Desktop, Ollama, LM Studio, Jan, Antigravity, Cursor, Zed, Claude Code, OpenCode y Agent Toolkit. Configurá los agentes activos y a Javi desde el Centro de control.</translation>
     </message>
     <message>
         <source>Open Hornero Agents</source>
@@ -2181,6 +2181,10 @@
     <message>
         <source>Describe and answer based on the attached file(s).</source>
         <translation>Describí y respondé en base a los archivos adjuntos.</translation>
+    </message>
+    <message>
+        <source>Veasel is offline.</source>
+        <translation>Veasel está desconectado.</translation>
     </message>
     <message>
         <source>Transcribe the attached audio and treat the transcription as my message. Answer it.</source>
@@ -5679,6 +5683,14 @@ Huella de la clave del autor: %3</translation>
         <translation>Los compañeros decorativos no usan inferencia. Un vínculo solo actúa mediante los contratos confiables del asistente; el paquete del personaje no gana herramientas ni permisos.</translation>
     </message>
     <message>
+        <source>Veasel local runtime connected (127.0.0.1:4097).</source>
+        <translation>Entorno local de Veasel conectado (127.0.0.1:4097).</translation>
+    </message>
+    <message>
+        <source>Veasel offline — Javi connects automatically over loopback when Veasel runs locally.</source>
+        <translation>Veasel desconectado — Javi se conecta automáticamente por loopback cuando Veasel corre en tu equipo.</translation>
+    </message>
+    <message>
         <source>Reset position</source>
         <translation>Restablecer posición</translation>
     </message>
@@ -5987,6 +5999,34 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Assistant (Hermes)</source>
         <translation>Asistente (Hermes)</translation>
+    </message>
+    <message>
+        <source>Assistant backend</source>
+        <translation>Motor de asistente</translation>
+    </message>
+    <message>
+        <source>None (decorative)</source>
+        <translation>Ninguno (decorativo)</translation>
+    </message>
+    <message>
+        <source>Hermes</source>
+        <translation>Hermes</translation>
+    </message>
+    <message>
+        <source>Veasel</source>
+        <translation>Veasel</translation>
+    </message>
+    <message>
+        <source>Pick which local assistant runtime drives Javi. Veasel connects over loopback (127.0.0.1:4097) only when selected.</source>
+        <translation>Elegí qué entorno local de asistente impulsa a Javi. Veasel se conecta por loopback (127.0.0.1:4097) solo cuando lo seleccionás.</translation>
+    </message>
+    <message>
+        <source>Veasel connected locally on 127.0.0.1:4097 (%1).</source>
+        <translation>Veasel conectado localmente en 127.0.0.1:4097 (%1).</translation>
+    </message>
+    <message>
+        <source>Veasel is offline on 127.0.0.1:4097 — waiting quietly until Veasel starts.</source>
+        <translation>Veasel está desconectado en 127.0.0.1:4097 — esperando en silencio hasta que inicie.</translation>
     </message>
     <message>
         <source>Optional and local: Hermes runs as your user on loopback, Javi talks to it only through horneroctl, and nothing changes the system without your approval. Keys never enter this panel.</source>
@@ -20489,6 +20529,96 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>VeaselBridge</name>
+    <message>
+        <source>Veasel is not running locally on 127.0.0.1:4097.</source>
+        <translation>Veasel no está corriendo localmente en 127.0.0.1:4097.</translation>
+    </message>
+    <message>
+        <source>Invalid Veasel endpoint.</source>
+        <translation>Endpoint de Veasel inválido.</translation>
+    </message>
+    <message>
+        <source>Could not open a Veasel session. Check that Veasel is running.</source>
+        <translation>No se pudo abrir una sesión de Veasel. Fijate que Veasel esté corriendo.</translation>
+    </message>
+    <message>
+        <source>Veasel timed out while creating a session.</source>
+        <translation>Se agotó el tiempo de espera de Veasel al crear la sesión.</translation>
+    </message>
+    <message>
+        <source>Veasel is unreachable.</source>
+        <translation>No se puede conectar con Veasel.</translation>
+    </message>
+    <message>
+        <source>Sent to Veasel.</source>
+        <translation>Enviado a Veasel.</translation>
+    </message>
+    <message>
+        <source>Veasel could not complete that request.</source>
+        <translation>Veasel no pudo completar esa solicitud.</translation>
+    </message>
+    <message>
+        <source>Veasel took too long to respond.</source>
+        <translation>Veasel tardó demasiado en responder.</translation>
+    </message>
+    <message>
+        <source>Veasel needs your approval.</source>
+        <translation>Veasel necesita tu aprobación.</translation>
+    </message>
+</context>
+<context>
+    <name>VeaselSpotlightCard</name>
+    <message>
+        <source>Featured on HorneroOS</source>
+        <translation>Destacado en HorneroOS</translation>
+    </message>
+    <message>
+        <source>V-native</source>
+        <translation>Nativo en V</translation>
+    </message>
+    <message>
+        <source>Local-first</source>
+        <translation>Local-first</translation>
+    </message>
+    <message>
+        <source>MIT</source>
+        <translation>MIT</translation>
+    </message>
+    <message>
+        <source>Zero telemetry</source>
+        <translation>Cero telemetría</translation>
+    </message>
+    <message>
+        <source>Veasel Code &amp; Veasel Desktop</source>
+        <translation>Veasel Code &amp; Veasel Desktop</translation>
+    </message>
+    <message>
+        <source>Fast, V-native AI coding workspace and terminal agent built for local-first workflows. Pairs directly with Javi Companion over loopback with zero cloud telemetry.</source>
+        <translation>Entorno de desarrollo con IA y agente de terminal nativos en V, pensados para flujos local-first. Se integra directo con Javi por loopback y sin telemetría en la nube.</translation>
+    </message>
+    <message>
+        <source>Launch Veasel Desktop</source>
+        <translation>Abrir Veasel Desktop</translation>
+    </message>
+    <message>
+        <source>Install Veasel Desktop</source>
+        <translation>Instalar Veasel Desktop</translation>
+    </message>
+    <message>
+        <source>Launch Veasel Code (TUI)</source>
+        <translation>Abrir Veasel Code (TUI)</translation>
+    </message>
+    <message>
+        <source>Install Veasel Code (TUI)</source>
+        <translation>Instalar Veasel Code (TUI)</translation>
+    </message>
+    <message>
+        <source>View details</source>
+        <translation>Ver detalles</translation>
+    </message>
+</context>
+<context>
     <name>VinylDisc</name>
     <message>
         <source>Album disc</source>
@@ -22122,6 +22252,42 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Open Hornero Apps</source>
         <translation>Abrir Hornero Apps</translation>
+    </message>
+    <message>
+        <source>FEATURED: VEASEL CODE</source>
+        <translation>DESTACADO: VEASEL CODE</translation>
+    </message>
+    <message>
+        <source>MIT · LOCAL-FIRST</source>
+        <translation>MIT · LOCAL-FIRST</translation>
+    </message>
+    <message>
+        <source>Veasel Code &amp; Veasel Desktop</source>
+        <translation>Veasel Code &amp; Veasel Desktop</translation>
+    </message>
+    <message>
+        <source>V-native coding agent and desktop workspace with zero telemetry. Opt in to queue veasel-desktop-bin and veasel-code-bin in the background.</source>
+        <translation>Agente de código nativo en V y entorno de escritorio con cero telemetría. Activá esta opción para encolar veasel-desktop-bin y veasel-code-bin en segundo plano.</translation>
+    </message>
+    <message>
+        <source>Include Veasel Desktop + Veasel Code</source>
+        <translation>Incluir Veasel Desktop + Veasel Code</translation>
+    </message>
+    <message>
+        <source>Queueing…</source>
+        <translation>Encolando…</translation>
+    </message>
+    <message>
+        <source>Queued in Hornero Apps</source>
+        <translation>Encolado en Hornero Apps</translation>
+    </message>
+    <message>
+        <source>Install Veasel (1-click)</source>
+        <translation>Instalar Veasel (1 clic)</translation>
+    </message>
+    <message>
+        <source>Open in Hornero Apps</source>
+        <translation>Abrir en Hornero Apps</translation>
     </message>
     <message>
         <source>Browse full catalog or import a team manifest</source>

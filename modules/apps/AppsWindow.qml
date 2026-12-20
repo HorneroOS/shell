@@ -73,7 +73,7 @@ FloatingWindow {
         { id: "protect-your-privacy", name: qsTr("Protect Your Privacy"), icon: "shield-lock", desc: qsTr("Password managers, encrypted messaging, and VPN tools.") }
     ]
 
-    readonly property var aiShowcaseIds: ["ollama", "lm-studio", "jan", "antigravity", "cursor", "zed", "claude-code", "opencode", "veasel", "agent-toolkit"]
+    readonly property var aiShowcaseIds: ["veasel-desktop", "veasel-code", "ollama", "lm-studio", "jan", "antigravity", "cursor", "zed", "claude-code", "opencode", "agent-toolkit"]
     readonly property int cardCellHeight: Math.round(176 * Math.max(1, Appearance.font.size.scale))
 
     function openSectionIndex(idx: int): void {
@@ -640,6 +640,9 @@ FloatingWindow {
                                         }
                                     }
 
+                                    // Featured on HorneroOS Spotlight: Veasel Code & Desktop
+                                    VeaselSpotlightCard {}
+
                                     // Workstation Profiles Quick-Setup Banner
                                     StyledRect {
                                         Layout.fillWidth: true
@@ -824,7 +827,7 @@ FloatingWindow {
 
                                             StyledText {
                                                 Layout.fillWidth: true
-                                                text: qsTr("Install verified runtimes like Ollama, LM Studio, Jan, Antigravity, Cursor, Zed, Claude Code, OpenCode, Veasel, and Agent Toolkit. Configure active agents and Javi in Control Center.")
+                                                text: qsTr("Install verified runtimes like Veasel Code & Desktop, Ollama, LM Studio, Jan, Antigravity, Cursor, Zed, Claude Code, OpenCode, and Agent Toolkit. Configure active agents and Javi in Control Center.")
                                                 color: Signal.palette.inkMuted
                                                 wrapMode: Text.WordWrap
                                             }
@@ -849,6 +852,8 @@ FloatingWindow {
                                             }
                                         }
                                     }
+
+                                    VeaselSpotlightCard {}
 
                                     StyledText {
                                         visible: !AppsStore.catalogLoading && win.aiApps().length === 0

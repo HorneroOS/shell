@@ -521,6 +521,17 @@ ChannelPanel {
                         })
                     }
 
+                    StyledText {
+                        visible: instanceCard.modelData.assistantBinding === "veasel"
+                        Layout.fillWidth: true
+                        text: VeaselBridge.reachable
+                            ? qsTr("Veasel local runtime connected (127.0.0.1:4097).")
+                            : qsTr("Veasel offline — Javi connects automatically over loopback when Veasel runs locally.")
+                        font.pointSize: Appearance.font.size.smaller
+                        color: VeaselBridge.reachable ? Signal.palette.phosphor : Signal.palette.inkMuted
+                        wrapMode: Text.Wrap
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.topMargin: Appearance.spacing.small

@@ -50,6 +50,7 @@ Singleton {
                 "es": "El hornero oficial de HorneroOS y asistente Hermes."
             },
             "previewUrl": Companion.frameSource("default", "idle"),
+            "assistantCompatibility": ["none", "hermes", "veasel"],
             "definition": null,
             "basePath": ""
         });

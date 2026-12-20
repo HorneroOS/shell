@@ -173,6 +173,35 @@ Scope {
         id: assistantBridge
     }
 
+    // Veasel loopback bridge: stays completely inert unless Javi or an
+    // enabled companion instance selects assistantBinding === "veasel".
+    Binding {
+        target: VeaselBridge
+        property: "active"
+        value: (CompanionStore.enabled && CompanionStore.assistantBinding === "veasel")
+            || CompanionInstances.genericInstances.some(i => i.enabled && i.assistantBinding === "veasel")
+    }
+
+    Connections {
+        target: VeaselBridge
+
+        function onStatusChanged(companionState: string, reactionKind: string, bubble: string): void {
+            if (CompanionStore.enabled && CompanionStore.assistantBinding === "veasel") {
+                if (CompanionStore.isKnownState(companionState))
+                    CompanionStore.requestState(companionState);
+                if (reactionKind !== "")
+                    CompanionReactions.react(reactionKind, "veasel", bubble);
+                else if (bubble !== "" && !assistantBridge.chatOpen)
+                    CompanionStore.say(bubble, 4500);
+            }
+            const anim = CompanionStore.animationFor(companionState);
+            for (const inst of CompanionInstances.genericInstances) {
+                if (inst.enabled && inst.assistantBinding === "veasel")
+                    CompanionInstances.requestReaction(inst.id, anim, bubble);
+            }
+        }
+    }
+
     // The habitat, for surfaces that bind to it (Javi Radio binds
     // `radioBusy` and handles the "radio" click action through this handle
     // and sets radioHandlesNest; see docs/COMPANION_NEST.md).

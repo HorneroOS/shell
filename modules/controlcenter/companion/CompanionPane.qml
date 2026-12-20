@@ -497,6 +497,39 @@ Item {
                         Layout.margins: Appearance.padding.large
                         spacing: Appearance.spacing.small
 
+                        PrefPick {
+                            label: qsTr("Assistant backend")
+                            current: CompanionStore.assistantBinding
+                            defaultValue: "hermes"
+                            options: [
+                                {
+                                    "id": "none",
+                                    "label": qsTr("None (decorative)")
+                                },
+                                {
+                                    "id": "hermes",
+                                    "label": qsTr("Hermes")
+                                },
+                                {
+                                    "id": "veasel",
+                                    "label": qsTr("Veasel")
+                                }
+                            ]
+                            help: qsTr("Pick which local assistant runtime drives Javi. Veasel connects over loopback (127.0.0.1:4097) only when selected.")
+                            onPicked: id => CompanionStore.setAssistantBinding(id)
+                        }
+
+                        StyledText {
+                            visible: CompanionStore.assistantBinding === "veasel"
+                            Layout.fillWidth: true
+                            text: VeaselBridge.reachable
+                                ? qsTr("Veasel connected locally on 127.0.0.1:4097 (%1).").arg(VeaselBridge.statusText)
+                                : qsTr("Veasel is offline on 127.0.0.1:4097 — waiting quietly until Veasel starts.")
+                            font.pointSize: Appearance.font.size.smaller
+                            color: VeaselBridge.reachable ? Signal.palette.phosphor : Signal.palette.inkMuted
+                            wrapMode: Text.Wrap
+                        }
+
                         StyledText {
                             Layout.fillWidth: true
                             text: assistantStatus.text

@@ -156,6 +156,8 @@ Singleton {
         property bool chatStreaming: true
         // Fail closed: read-only Ask until the user picks Agent.
         property string chatMode: "ask"
+        // Assistant backend binding: "none" | "hermes" | "veasel"
+        property string assistantBinding: "hermes"
         // Visual reboot (schemaVersion 2): living-companion behavior.
         property bool idleAnimEnabled: true
         property string activityLevel: "normal"
@@ -197,6 +199,7 @@ Singleton {
     property alias chatHistoryLimit: persist.chatHistoryLimit
     property alias chatStreaming: persist.chatStreaming
     property alias chatMode: persist.chatMode
+    property alias assistantBinding: persist.assistantBinding
     property alias idleAnimEnabled: persist.idleAnimEnabled
     property alias activityLevel: persist.activityLevel
     property alias wanderEnabled: persist.wanderEnabled
@@ -392,6 +395,8 @@ Singleton {
             persist.chatHistoryLimit = 50;
         if (!["ask", "agent", "chat"].includes(persist.chatMode))
             persist.chatMode = "ask";
+        if (!["none", "hermes", "veasel"].includes(persist.assistantBinding))
+            persist.assistantBinding = "hermes";
         if (!["calm", "normal", "lively"].includes(persist.activityLevel))
             persist.activityLevel = "normal";
         if (persist.nestStage < 0 || persist.nestStage > 4)
@@ -523,6 +528,14 @@ Singleton {
 
     function setChatMode(mode: string): void {
         persist.chatMode = ["ask", "agent", "chat"].includes(mode) ? mode : "ask";
+    }
+
+    function setAssistantBinding(binding: string): void {
+        const next = ["none", "hermes", "veasel"].includes(binding) ? binding : "hermes";
+        if (persist.assistantBinding === next)
+            return;
+        persist.assistantBinding = next;
+        root.markDirty();
     }
 
     function setSkin(skin: string): void {
@@ -690,6 +703,7 @@ Singleton {
             chatStreaming: persist.chatStreaming,
             chatMode: persist.chatMode,
             chatModeVersion: root.chatModeVersion,
+            assistantBinding: persist.assistantBinding,
             idleAnimEnabled: persist.idleAnimEnabled,
             activityLevel: persist.activityLevel,
             wanderEnabled: persist.wanderEnabled,
@@ -775,6 +789,8 @@ Singleton {
                     persist.chatStreaming = o.chatStreaming;
                 if (typeof o.chatMode === "string")
                     persist.chatMode = ["ask", "agent", "chat"].includes(o.chatMode) ? o.chatMode : "ask";
+                if (typeof o.assistantBinding === "string")
+                    persist.assistantBinding = ["none", "hermes", "veasel"].includes(o.assistantBinding) ? o.assistantBinding : "hermes";
                 if (o.chatModeVersion !== root.chatModeVersion && persist.chatMode === "agent") {
                     persist.chatMode = "ask";
                     root.agentOptInNotice = true;

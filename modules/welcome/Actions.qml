@@ -148,6 +148,10 @@ Singleton {
         AppsStore.queueAdd(appIds);
     }
 
+    function installVeaselSuite(): void {
+        AppsStore.queueAdd(["veasel-desktop", "veasel-code"]);
+    }
+
     function importAppsManifest(filePath: string): void {
         AppsStore.importManifest(filePath);
     }

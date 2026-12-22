@@ -161,7 +161,7 @@ Item {
         return out;
     }
 
-    function closeTray(): void {
+    function _closeTrayOnly(): void {
         if (!Config.bar.tray.compact)
             return;
         for (const g of allGroups())
@@ -170,6 +170,11 @@ Item {
                 if (item?.enabled && item.id === "tray" && item.item)
                     item.item.expanded = false;
             }
+    }
+
+    function closeTray(): void {
+        _closeTrayOnly();
+        closeExtensionIslands(null);
     }
 
     // Extensions islands (entry or legacy end-group instance) collapse like
@@ -185,12 +190,10 @@ Item {
     }
 
     function closeExtensionIslands(keep: var): void {
-        if (!Config.bar.extensions.compact)
-            return;
         for (const g of allGroups())
             for (const c of g.layout.children) {
                 const island = extensionIslandOf(c);
-                if (island && island !== keep)
+                if (island && island !== keep && island.compact)
                     island.expanded = false;
             }
     }
@@ -242,6 +245,11 @@ Item {
             const it = stack.pop();
             if (!it)
                 continue;
+            if (it.clip) {
+                const cp = root.mapToItem(it, lx, ly);
+                if (cp.x < 0 || cp.x > it.width || cp.y < 0 || cp.y > it.height)
+                    continue;
+            }
             if ("hostRegisterPopout" in it && it.visible) {
                 const p = root.mapToItem(it, lx, ly);
                 if (vertical ? (p.y >= 0 && p.y <= it.height) : (p.x >= 0 && p.x <= it.width))
@@ -333,7 +341,7 @@ Item {
             const ch = hit?.loader ?? null;
 
             if (ch?.id !== "tray")
-                closeTray();
+                _closeTrayOnly();
             const extIsland = extensionIslandOf(ch);
             closeExtensionIslands(extIsland);
 
@@ -349,8 +357,6 @@ Item {
             // Extension indicators can sit in any island except the ones
             // with their own popout routing below (shell#449).
             const pluginHit = (id === "statusIcons" || id === "tray" || id === "activeWindow") ? null : pluginLoaderAt(item, lx, ly);
-            const axisPos = vertical ? hit.pt.y : hit.pt.x;
-            const start = vertical ? ch.y : ch.x;
 
             if (id === "statusIcons" && Config.bar.popouts.statusIcons) {
                 const items = item?.items;
@@ -375,9 +381,11 @@ Item {
                     return;
                 const overExpandIcon = item.expandIcon.contains(root.mapToItem(item.expandIcon, lx, ly));
                 if (!Config.bar.tray.compact || (item.expanded && !overExpandIcon)) {
-                    const layoutLength = vertical ? item.layout.implicitHeight : item.layout.implicitWidth;
+                    const layoutLength = Math.max(1, vertical ? item.layout.implicitHeight : item.layout.implicitWidth);
                     const count = item.items?.count ?? 0;
-                    const index = Math.floor(((axisPos - start - item.padding * 2 + item.spacing) / layoutLength) * count);
+                    const mappedLayout = root.mapToItem(item.layout, lx, ly);
+                    const posInLayout = vertical ? mappedLayout.y : mappedLayout.x;
+                    const index = Math.floor((posInLayout / layoutLength) * count);
                     const trayItem = item.items?.itemAt(index) ?? null;
                     if (trayItem)
                         openPopout(`traymenu${index}`, trayItem, "hover");
@@ -407,6 +415,14 @@ Item {
                     popouts.hoverLeave();
             } else if (id === "weather" && item) {
                 openPopout("weather", item, "hover");
+            } else if (id === "modeIndicator" && item) {
+                openPopout("mode", item, "hover");
+            } else if (id === "resources" && item) {
+                openPopout("resources", item, "hover");
+            } else if (id === "battery" && item) {
+                openPopout("battery", item, "hover");
+            } else if (id === "kbLayout" && item) {
+                openPopout("kblayout", item, "hover");
             } else if (id === "activeWindow" && Config.bar.popouts.activeWindow) {
                 if (!item)
                     return;
@@ -422,6 +438,9 @@ Item {
 
     function handleWheelAt(lx: real, ly: real, angleDelta: point): void {
         const ch = entryAt(lx, ly)?.loader ?? null;
+        const extIsland = extensionIslandOf(ch);
+        if (extIsland && extIsland.scrollBy(angleDelta))
+            return;
         const pos = vertical ? ly : lx;
         if (ch?.id === "workspaces" && Config.bar.scrollActions.workspaces) {
             Compositor.scrollWorkspace(screen, Config.bar.workspaces.perMonitorWorkspaces, angleDelta.y);
@@ -823,6 +842,10 @@ Item {
                                 vertical: root.vertical
                                 clear: root.clear
                                 fallbackSections: ["status", "actions", "clock"].filter(s => !root.presentSections.includes(s))
+                                hostEdge: root.edge
+                                hostThickness: root.spec.thickness
+                                hostCompact: root.compact
+                                hostScreenName: root.screen?.name ?? ""
                                 maxMain: group.maxExtensionRoom
                             }
                         }
@@ -901,14 +924,18 @@ Item {
                                 compact: root.compact
                                 density: Experience.barDensity(root.spec.density)
                                 options: resourcesLoader.options
+                                onPopoutRequested: how => root.togglePopout("resources", resourcesLoader.item, how)
                             }
                         }
                     }
                     DelegateChoice {
                         roleValue: "kbLayout"
                         delegate: WrappedLoader {
+                            id: kbLayoutLoader
+
                             sourceComponent: KbLayout {
                                 vertical: root.vertical
+                                onPopoutRequested: how => root.togglePopout("kblayout", kbLayoutLoader.item, how)
                             }
                         }
                     }
@@ -920,6 +947,7 @@ Item {
                             sourceComponent: ModeIndicator {
                                 vertical: root.vertical
                                 options: modeLoader.options
+                                onPopoutRequested: how => root.togglePopout("mode", modeLoader.item, how)
                             }
                         }
                     }
@@ -972,9 +1000,12 @@ Item {
                     DelegateChoice {
                         roleValue: "battery"
                         delegate: WrappedLoader {
+                            id: batteryLoader
+
                             sourceComponent: Battery {
                                 vertical: root.vertical
                                 density: Experience.barDensity(root.spec.density)
+                                onPopoutRequested: how => root.togglePopout("battery", batteryLoader.item, how)
                             }
                         }
                     }

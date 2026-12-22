@@ -34,6 +34,8 @@ Item {
     // Non-default modes read in `signal`; Everyday stays muted.
     readonly property color accent: Experience.mode === "everyday" ? root.tone.ink : root.tone.signal
 
+    signal popoutRequested(string how)
+
     visible: root.shown
     implicitWidth: root.shown ? Math.max(24, layout.implicitWidth + Appearance.padding.small * 2) : 0
     implicitHeight: root.shown ? Math.max(24, layout.implicitHeight + Appearance.padding.small * 2, Density.inner - Appearance.padding.small * 2) : 0
@@ -44,8 +46,8 @@ Item {
         radius: Appearance.rounding.small
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Experience mode: %1").arg(Experience.label)
-        Accessible.description: qsTr("Opens Settings")
-        onClicked: ShellActions.run("settings")
+        Accessible.description: qsTr("Opens experience mode switcher")
+        onClicked: root.popoutRequested(FocusMode.keyboard ? "keyboard" : "click")
     }
 
     Tooltip {

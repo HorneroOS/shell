@@ -1,8 +1,11 @@
+import "../../popoutlookup.js" as PopoutLookup
 import qs.components
+import qs.components.controls
 import qs.components.widgets
 import qs.services
 import qs.config
 import qs.utils
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
@@ -16,12 +19,39 @@ Item {
     property bool strip: false
     readonly property bool live: Weather.ready
 
+    function openWeatherConfig(): void {
+        const focusedName = Compositor.focusedOutputName || Quickshell.screens[0]?.name || "";
+        const targetScreen = Quickshell.screens.find(s => s.name === focusedName) ?? Quickshell.screens[0] ?? null;
+        const barSet = targetScreen ? Visibilities.bars.get(targetScreen) : null;
+        if (barSet && barSet.popouts) {
+            const target = PopoutLookup.findPopoutAnchor(barSet, "weather");
+            if (target) {
+                const v = Visibilities.getForActive();
+                if (v)
+                    v.dashboard = false;
+                barSet.popouts.openFor("weather", target.anchor, target.owner, "keyboard");
+                return;
+            }
+        }
+        ShellActions.run("settings");
+    }
+
     implicitHeight: strip ? stripRow.implicitHeight : (root.live ? orbitalCard.implicitHeight : readout.implicitHeight)
 
     Component.onCompleted: Weather.refreshIfStale()
 
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Weather summary")
+
+    Interactive {
+        visible: !root.live && !Weather.locationConfigured
+        disabled: !visible
+        z: 1
+        radius: Appearance.rounding.small
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Configure weather location")
+        onClicked: root.openWeatherConfig()
+    }
 
     RowLayout {
         id: stripRow
@@ -53,7 +83,7 @@ Item {
         StyledText {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            text: root.live ? Weather.description : Weather.lastError ? qsTr("Weather unavailable") : qsTr("Set a location in Settings")
+            text: root.live ? Weather.description : Weather.lastError ? qsTr("Weather unavailable") : qsTr("Set a location to enable forecasts")
             color: Signal.palette.inkMuted
             elide: Text.ElideRight
             Accessible.role: Accessible.StaticText
@@ -180,8 +210,8 @@ Item {
             StyledText {
                 Layout.fillWidth: true
 
-                text: root.live ? Weather.description : Weather.lastError ? qsTr("Weather unavailable") : qsTr("Set a location in Settings")
-                color: Signal.palette.inkMuted
+                text: root.live ? Weather.description : Weather.lastError ? qsTr("Weather unavailable") : qsTr("Click to configure weather location")
+                color: !root.live && !Weather.locationConfigured ? Signal.palette.signal : Signal.palette.inkMuted
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight

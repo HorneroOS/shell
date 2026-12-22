@@ -22,12 +22,20 @@ Item {
     readonly property bool charging: device?.state === UPowerDeviceState.Charging || device?.state === UPowerDeviceState.FullyCharged
     readonly property bool low: !charging && percent <= 20
 
-    visible: present
-    implicitWidth: visible ? layout.implicitWidth : 0
-    implicitHeight: visible ? layout.implicitHeight : 0
+    signal popoutRequested(string how)
 
-    Accessible.role: Accessible.StaticText
-    Accessible.name: qsTr("Battery %1%").arg(Math.round(percent))
+    visible: present
+    implicitWidth: visible ? Math.max(24, layout.implicitWidth) : 0
+    implicitHeight: visible ? Math.max(24, layout.implicitHeight) : 0
+
+    Interactive {
+        radius: Appearance.rounding.small
+        disabled: !root.present
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Battery %1%").arg(Math.round(percent))
+        Accessible.description: qsTr("Opens power profile switcher")
+        onClicked: root.popoutRequested(FocusMode.keyboard ? "keyboard" : "click")
+    }
 
     Tooltip {
         target: root
@@ -39,6 +47,7 @@ Item {
     GridLayout {
         id: layout
 
+        anchors.centerIn: parent
         flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
         rowSpacing: 0
         columnSpacing: Appearance.spacing.smaller / 2

@@ -30,19 +30,22 @@ StyledRect {
     readonly property bool chip: Config.bar.tray.background && !clear
 
     readonly property int padding: root.chip ? Appearance.padding.normal : Appearance.padding.small
-    readonly property int spacing: root.chip ? Appearance.spacing.small : 0
+    readonly property int expandSpacing: Appearance.spacing.small
+    readonly property int spacing: root.expandSpacing
+    readonly property bool showExpand: Config.bar.tray.compact && (items?.count ?? 0) > 0
+    readonly property real expandReserveMain: root.showExpand ? ((root.vertical ? expandIcon.implicitHeight : expandIcon.implicitWidth) + root.expandSpacing) : 0
 
     property bool expanded
 
     readonly property real nonAnimHeight: {
         if (!Config.bar.tray.compact)
             return (items?.count ?? 0) > 0 ? layout.implicitHeight + padding * 2 : 0;
-        return (items?.count ?? 0) > 0 ? ((expanded ? expandIcon.implicitHeight + layout.implicitHeight + spacing : expandIcon.implicitHeight) + padding * 2) : 0;
+        return (items?.count ?? 0) > 0 ? ((expanded ? expandIcon.implicitHeight + layout.implicitHeight + expandSpacing : expandIcon.implicitHeight) + padding * 2) : 0;
     }
     readonly property real nonAnimWidth: {
         if (!Config.bar.tray.compact)
             return (items?.count ?? 0) > 0 ? layout.implicitWidth + padding * 2 : 0;
-        return (items?.count ?? 0) > 0 ? ((expanded ? expandIcon.implicitWidth + layout.implicitWidth + spacing : expandIcon.implicitWidth) + padding * 2) : 0;
+        return (items?.count ?? 0) > 0 ? ((expanded ? expandIcon.implicitWidth + layout.implicitWidth + expandSpacing : expandIcon.implicitWidth) + padding * 2) : 0;
     }
 
     // Island cross-axis size (Density.chip): the cell size, shrunk so the
@@ -73,20 +76,17 @@ StyledRect {
     Item {
         id: layoutClip
 
-        anchors.centerIn: parent
-        width: root.vertical ? Math.max(root.cross, 28) : root.width
-        height: root.vertical ? root.height : Math.max(root.cross, 28)
-        clip: Config.bar.tray.compact
+        x: root.vertical ? (parent.width - width) / 2 : root.padding
+        y: root.vertical ? root.padding : (parent.height - height) / 2
+        width: root.vertical ? Math.max(root.cross, 28) : Math.max(0, root.width - root.padding * 2 - root.expandReserveMain)
+        height: root.vertical ? Math.max(0, root.height - root.padding * 2 - root.expandReserveMain) : Math.max(root.cross, 28)
+        clip: true
 
         Loader {
             id: layout
 
-            anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-            anchors.top: root.vertical ? parent.top : undefined
-            anchors.topMargin: root.padding
-            anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
-            anchors.left: root.vertical ? undefined : parent.left
-            anchors.leftMargin: root.padding
+            x: root.vertical ? (parent.width - width) / 2 : 0
+            y: root.vertical ? 0 : (parent.height - height) / 2
 
             opacity: root.expanded || !Config.bar.tray.compact ? 1 : 0
             enabled: opacity > 0

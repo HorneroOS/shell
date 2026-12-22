@@ -97,3 +97,35 @@ def test_every_extensions_island_gets_the_shared_island_cross_size():
     for block in blocks:
         head = block.split("\n            }")[0] if "\n            }" in block else block[:600]
         assert "cross: root.islandCross" in head[:700], head[:200]
+
+
+def test_layout_clip_reserves_expand_icon_and_scrolls_overflow():
+    """Regression: layoutClip must end strictly before expandIcon in both
+    vertical and horizontal bars so the chevron never overlaps the bottom/last
+    extension or tray icon, and overflow inside maxMain scrolls cleanly."""
+    for rel in ("modules/bar/components/ExtensionsIsland.qml", "modules/bar/components/Tray.qml"):
+        src = read(rel)
+        assert "readonly property int expandSpacing: Appearance.spacing.small" in src, rel
+        assert "readonly property real expandReserveMain:" in src, rel
+        assert "root.width - root.padding * 2 - root.expandReserveMain" in src, rel
+        assert "root.height - root.padding * 2 - root.expandReserveMain" in src, rel
+        assert "clip: true" in src, rel
+
+    ext = read("modules/bar/components/ExtensionsIsland.qml")
+    assert "Flickable {" in ext
+    assert "boundsBehavior: Flickable.StopAtBounds" in ext
+    assert "function scrollBy(angleDelta: point): bool" in ext
+
+    bar = read("modules/bar/Bar.qml")
+    # closeExtensionIslands must collapse crowded-compacted islands even when
+    # Config.bar.extensions.compact is false.
+    close_fn = bar.split("function closeExtensionIslands(keep: var): void {", 1)[1].split("function resetPopout", 1)[0]
+    assert "if (!Config.bar.extensions.compact)" not in close_fn
+    assert "island.compact" in close_fn
+    assert "extIsland.scrollBy(angleDelta)" in bar
+    plugin_at = bar.split("function pluginLoaderAt(container: Item, lx: real, ly: real): var {", 1)[1].split("function isOwnLoader", 1)[0]
+    assert "if (it.clip)" in plugin_at
+    assert "cp.x < 0 || cp.x > it.width || cp.y < 0 || cp.y > it.height" in plugin_at
+    ext_choice = bar.split('roleValue: "extensions"', 1)[1].split("DelegateChoice {", 1)[0]
+    for prop in ("hostEdge: root.edge", "hostThickness: root.spec.thickness", "hostCompact: root.compact", "hostScreenName:"):
+        assert prop in ext_choice, prop

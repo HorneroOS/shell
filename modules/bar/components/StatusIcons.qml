@@ -194,6 +194,7 @@ StyledRect {
         // Audio icon
         PopoutTrigger {
             name: "audio"
+            audioTab: 0
             accessibleLabel: qsTr("Volume controls")
             tooltipText: Audio.muted ? qsTr("Audio: Muted") : qsTr("Audio: %1%").arg(Math.round(Audio.volume * 100))
             active: Config.bar.status.showAudio
@@ -211,6 +212,7 @@ StyledRect {
         // Microphone icon
         PopoutTrigger {
             name: "audio"
+            audioTab: 1
             accessibleLabel: qsTr("Microphone controls")
             tooltipText: Audio.sourceMuted ? qsTr("Microphone: Muted") : qsTr("Microphone: %1%").arg(Math.round(Audio.sourceVolume * 100))
             active: Config.bar.status.showMicrophone
@@ -439,6 +441,7 @@ StyledRect {
 
         required property string name
         required property string accessibleLabel
+        property int audioTab: 0
         property bool active: true
         property Component sourceComponent: null
         property string tooltipText: ""

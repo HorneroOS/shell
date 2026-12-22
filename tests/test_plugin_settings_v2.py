@@ -95,7 +95,7 @@ def test_level_3_manifest_is_unchanged_and_needs_no_declaration(tmp_path):
     VALIDATOR.validate_plugin(package(tmp_path, manifest(base, plugin_kit=None)))
 
 
-@pytest.mark.parametrize("level", [2, 7, True, "4", 4.0, None])
+@pytest.mark.parametrize("level", [2, 8, True, "4", 4.0, None])
 def test_pluginkit_field_is_bounded(tmp_path, level):
     data = manifest({}, plugin_kit=0)
     data["pluginKit"] = level
@@ -204,11 +204,11 @@ def test_runtime_mirrors_the_validator():
     assert "/^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/" in SERVICE
 
 
-def test_api_level_is_four_and_host_refuses_a_newer_requirement():
-    # Level 6 (data-only companions) supersedes level 5; v2 settings
-    # keep requiring only 4.
-    assert re.search(r"apiLevel:\s*6", INFO)
-    assert VALIDATOR.PLUGINKIT_API_LEVEL == 6
+def test_api_level_is_seven_and_host_refuses_a_newer_requirement():
+    # Level 7 (direct interactive controls & facade setters) supersedes
+    # level 6; v2 settings keep requiring only 4.
+    assert re.search(r"apiLevel:\s*7", INFO)
+    assert VALIDATOR.PLUGINKIT_API_LEVEL == 7
     assert "manifest.pluginKit > Plugins.kitLevel" in HOST
 
 

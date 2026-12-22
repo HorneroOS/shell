@@ -149,9 +149,18 @@ Item {
         }
 
         Popout {
+            id: audioPopout
+
             name: "audio"
             eyebrow: qsTr("01 · AUDIO")
-            context: qsTr("OUTPUT")
+            context: {
+                const tab = audioPopout.item?.activeTab ?? 0;
+                if (tab === 1)
+                    return qsTr("INPUT");
+                if (tab === 2)
+                    return qsTr("APPS");
+                return qsTr("OUTPUT");
+            }
             sourceComponent: Audio {
                 wrapper: root.wrapper
             }
@@ -187,6 +196,24 @@ Item {
             eyebrow: qsTr("09 · WEATHER")
             context: Services.Weather.ready ? Services.Weather.city : qsTr("OFFLINE")
             sourceComponent: WeatherPopout {
+                wrapper: root.wrapper
+            }
+        }
+
+        Popout {
+            name: "mode"
+            eyebrow: qsTr("10 · EXPERIENCE")
+            context: Services.Experience.label.toUpperCase()
+            sourceComponent: ExperienceMode {
+                wrapper: root.wrapper
+            }
+        }
+
+        Popout {
+            name: "resources"
+            eyebrow: qsTr("11 · SYSTEM")
+            context: qsTr("TELEMETRY")
+            sourceComponent: ResourcesPopout {
                 wrapper: root.wrapper
             }
         }

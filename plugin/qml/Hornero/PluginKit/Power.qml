@@ -24,4 +24,23 @@ QtObject {
     readonly property int health: healthAvailable ? Math.round(_device.healthPercentage ?? 0) : 0
     // Power profile ("power-saver" | "balanced" | "performance" | "").
     readonly property string profile: PowerProfiles.profile === PowerProfile.PowerSaver ? "power-saver" : PowerProfiles.profile === PowerProfile.Performance ? "performance" : PowerProfiles.profile === PowerProfile.Balanced ? "balanced" : ""
+    readonly property bool profileAvailable: profile !== ""
+
+    function setProfile(profileId: string): bool {
+        if (!profileAvailable)
+            return false;
+        if (profileId === "power-saver") {
+            PowerProfiles.profile = PowerProfile.PowerSaver;
+            return true;
+        }
+        if (profileId === "balanced") {
+            PowerProfiles.profile = PowerProfile.Balanced;
+            return true;
+        }
+        if (profileId === "performance") {
+            PowerProfiles.profile = PowerProfile.Performance;
+            return true;
+        }
+        return false;
+    }
 }

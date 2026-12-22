@@ -12,6 +12,33 @@ import QtQuick
 // data. It runs only while some surface holds a "spectrum" lease, and is
 // all zeros when nothing is playing.
 QtObject {
+    function _mapNodes(nodes: var): var {
+        if (!nodes)
+            return [];
+        const out = [];
+        for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (!n)
+                continue;
+            out.push({
+                "id": n.id,
+                "name": n.description || n.nickname || n.name || ""
+            });
+        }
+        return out;
+    }
+
+    function _findNode(nodes: var, nodeId: int): var {
+        if (!nodes)
+            return null;
+        for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (n && n.id === nodeId)
+                return n;
+        }
+        return null;
+    }
+
     readonly property real volume: Services.Audio.volume
     readonly property bool muted: Services.Audio.muted
     readonly property real sourceVolume: Services.Audio.sourceVolume
@@ -20,6 +47,10 @@ QtObject {
     readonly property bool hasSource: Services.Audio.source !== null && Services.Audio.source !== undefined
     readonly property string outputName: Services.Audio.sink?.description || Services.Audio.sink?.name || ""
     readonly property string inputName: Services.Audio.source?.description || Services.Audio.source?.name || ""
+    readonly property var sinks: _mapNodes(Services.Audio.sinks)
+    readonly property var sources: _mapNodes(Services.Audio.sources)
+    readonly property int defaultSinkId: Services.Audio.sink?.id ?? -1
+    readonly property int defaultSourceId: Services.Audio.source?.id ?? -1
     // Application playback/record streams currently known to PipeWire.
     readonly property int streamCount: Services.Audio.streams.length
     readonly property var spectrum: Services.Audio.cava.values
@@ -34,6 +65,34 @@ QtObject {
 
     function decrementVolume(): void {
         Services.Audio.decrementVolume(0);
+    }
+
+    function setSourceVolume(v: real): void {
+        Services.Audio.setSourceVolume(v);
+    }
+
+    function incrementSourceVolume(): void {
+        Services.Audio.incrementSourceVolume(0);
+    }
+
+    function decrementSourceVolume(): void {
+        Services.Audio.decrementSourceVolume(0);
+    }
+
+    function setOutputDevice(nodeId: int): bool {
+        const node = _findNode(Services.Audio.sinks, nodeId);
+        if (!node)
+            return false;
+        Services.Audio.setAudioSink(node);
+        return true;
+    }
+
+    function setInputDevice(nodeId: int): bool {
+        const node = _findNode(Services.Audio.sources, nodeId);
+        if (!node)
+            return false;
+        Services.Audio.setAudioSource(node);
+        return true;
     }
 
     function toggleMute(): void {

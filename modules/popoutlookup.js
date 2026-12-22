@@ -8,7 +8,9 @@ function findPopoutAnchor(barSet, name) {
     const targetMap = {
         "activewindow": "activeWindow",
         "clock": "clock",
-        "weather": "weather"
+        "weather": "weather",
+        "mode": "modeIndicator",
+        "resources": "resources"
     };
     const statusNames = ["network", "ethernet", "bluetooth", "audio", "battery", "kblayout", "lockstatus"];
     const isStatus = statusNames.indexOf(name) >= 0;

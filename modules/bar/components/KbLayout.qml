@@ -5,7 +5,7 @@ import qs.config
 import QtQuick
 import QtQuick.Layouts
 
-// Active keyboard layout indicator. Read-only indicator.
+// Active keyboard layout indicator. Click or hover opens layout switcher.
 Item {
     id: root
 
@@ -14,11 +14,18 @@ Item {
 
     property bool vertical
 
-    implicitWidth: layout.implicitWidth
-    implicitHeight: layout.implicitHeight
+    signal popoutRequested(string how)
 
-    Accessible.role: Accessible.StaticText
-    Accessible.name: qsTr("Keyboard layout %1").arg(Compositor.keyboardLayoutName)
+    implicitWidth: Math.max(24, layout.implicitWidth)
+    implicitHeight: Math.max(24, layout.implicitHeight)
+
+    Interactive {
+        radius: Appearance.rounding.small
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Keyboard layout %1").arg(Compositor.keyboardLayoutName)
+        Accessible.description: qsTr("Opens keyboard layout switcher")
+        onClicked: root.popoutRequested(FocusMode.keyboard ? "keyboard" : "click")
+    }
 
     Tooltip {
         target: root

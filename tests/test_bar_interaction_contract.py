@@ -126,7 +126,7 @@ def test_motion_and_bar_affordances_are_documented():
 
 
 def test_bar_interactive_controls_meet_24px_floor_and_keyboard_contract():
-    for rel in ("OsIcon.qml", "Power.qml", "TrayItem.qml", "PinnedApps.qml", "BarButton.qml", "ModeIndicator.qml", "RadioButton.qml"):
+    for rel in ("OsIcon.qml", "Power.qml", "TrayItem.qml", "PinnedApps.qml", "BarButton.qml", "ModeIndicator.qml", "RadioButton.qml", "Resources.qml", "Battery.qml", "KbLayout.qml"):
         src = (ROOT / "modules/bar/components" / rel).read_text(encoding="utf-8")
         assert "Interactive {" in src, f"{rel} must use Interactive"
         assert "Accessible.role: Accessible.Button" in src, f"{rel} missing Accessible.role"

@@ -260,10 +260,11 @@ def test_data_facades_are_readonly_and_delegate_to_services():
             stripped = line.strip()
             if "property " in stripped and "function" not in stripped:
                 assert stripped.startswith("readonly property"), (name, stripped)
-        # Audio is the exception with an explicit setVolume control
-        # (see test_audio_facade_only_delegates_user_controls_to_audio);
-        # every other facade bans `function set*` outright.
-        banned = ("Process", "Quickshell.Io", "setValue") if name == "Audio" else ("Process", "Quickshell.Io", "setValue", "function set")
+        # Audio, Power, and Weather are the documented exceptions with explicit
+        # user-initiated controls (PluginKit 7); every other facade bans
+        # `function set*` outright.
+        allows_setters = name in ("Audio", "Power", "Weather")
+        banned = ("Process", "Quickshell.Io", "setValue") if allows_setters else ("Process", "Quickshell.Io", "setValue", "function set")
         for item in banned:
             assert item not in src, (name, item)
 
@@ -283,10 +284,18 @@ def test_power_facade_delegates_to_upower_display_device():
     # Health is exposed only behind its availability flag.
     assert "readonly property bool healthAvailable: hasBattery && (_device.healthSupported ?? false)" in src
     assert "healthAvailable ? Math.round" in src
-    # Read-only facade: every property is readonly, no setters.
+    # Power profile availability and bounded profile switcher (PluginKit 7).
+    assert 'readonly property bool profileAvailable: profile !== ""' in src
+    assert "function setProfile(profileId: string): bool" in src
+    for token in ("PowerProfile.PowerSaver", "PowerProfile.Balanced", "PowerProfile.Performance"):
+        assert token in src, token
+    # Every property is readonly and only setProfile is exposed.
     props = [line.strip() for line in src.splitlines() if "property " in line]
     assert props and all(p.startswith("readonly property") for p in props)
-    assert "function " not in src
+    fns = [line.strip() for line in src.splitlines() if line.strip().startswith("function ")]
+    assert fns == ["function setProfile(profileId: string): bool {"]
+    for banned in ("Process", "Quickshell.Io", "setValue"):
+        assert banned not in src, banned
 
 
 def test_audio_facade_only_delegates_user_controls_to_audio():
@@ -297,24 +306,52 @@ def test_audio_facade_only_delegates_user_controls_to_audio():
     assert "readonly property bool sourceMuted: Services.Audio.sourceMuted" in src
     assert "Services.Audio.sink !== null && Services.Audio.sink !== undefined" in src
     assert "Services.Audio.source !== null && Services.Audio.source !== undefined" in src
+    assert "readonly property var sinks: _mapNodes(Services.Audio.sinks)" in src
+    assert "readonly property var sources: _mapNodes(Services.Audio.sources)" in src
+    assert "readonly property int defaultSinkId: Services.Audio.sink?.id ?? -1" in src
+    assert "readonly property int defaultSourceId: Services.Audio.source?.id ?? -1" in src
     assert "function setVolume(v: real): void" in src
     assert "Services.Audio.setVolume(v)" in src
     assert "function incrementVolume(): void" in src
     assert "Services.Audio.incrementVolume(0)" in src
     assert "function decrementVolume(): void" in src
     assert "Services.Audio.decrementVolume(0)" in src
+    assert "function setSourceVolume(v: real): void" in src
+    assert "Services.Audio.setSourceVolume(v)" in src
+    assert "function incrementSourceVolume(): void" in src
+    assert "Services.Audio.incrementSourceVolume(0)" in src
+    assert "function decrementSourceVolume(): void" in src
+    assert "Services.Audio.decrementSourceVolume(0)" in src
+    assert "function setOutputDevice(nodeId: int): bool" in src
+    assert "Services.Audio.setAudioSink(node)" in src
+    assert "function setInputDevice(nodeId: int): bool" in src
+    assert "Services.Audio.setAudioSource(node)" in src
     assert "function toggleMute(): void" in src
     assert "Services.Audio.sink.audio.muted = !Services.Audio.muted" in src
     assert "function toggleSourceMute(): void" in src
     assert "Services.Audio.source.audio.muted = !Services.Audio.sourceMuted" in src
-    # Readonly scalars plus the shared spectrum; no PwNode/node leak,
-    # no other setters, and no process internals.
+    # Readonly scalars/snapshots plus the shared spectrum; no PwNode/node leak,
+    # no stream/arbitrary setters, and no process internals.
     props = [line.strip() for line in src.splitlines() if "property " in line]
-    assert len(props) == 10 and all(p.startswith("readonly property") for p in props)
+    assert len(props) == 14 and all(p.startswith("readonly property") for p in props)
     assert "readonly property var spectrum: Services.Audio.cava.values" in src
-    for banned in ("PwNode", "Process", "Quickshell.Io", "setSourceVolume",
-                   "incrementSourceVolume", "decrementSourceVolume",
-                   "setAudioSink", "setAudioSource", "setStreamVolume"):
+    for banned in ("PwNode", "Process", "Quickshell.Io", "setStreamVolume", "setValue"):
+        assert banned not in src, banned
+
+
+def test_weather_facade_delegates_to_weather_and_config_services():
+    src = (ROOT / "plugin/qml/Hornero/PluginKit/Weather.qml").read_text()
+    assert "import qs.config" in src
+    assert "readonly property bool useFahrenheit: Config.services.useFahrenheit" in src
+    assert "readonly property string location: Config.services.weatherLocation" in src
+    assert "function setUseFahrenheit(enabled: bool): void" in src
+    assert "function setLocation(loc: string): void" in src
+    assert "function refresh(): void" in src
+    assert "Config.save()" in src
+    assert "Services.Weather.reload()" in src
+    props = [line.strip() for line in src.splitlines() if "property " in line]
+    assert props and all(p.startswith("readonly property") for p in props)
+    for banned in ("Process", "Quickshell.Io", "setValue"):
         assert banned not in src, banned
 
 

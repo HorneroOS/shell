@@ -110,7 +110,7 @@ def test_widgets_and_q09_q10_decoupling_contracts():
 
 def test_pluginkit_personality_contracts():
     info = _read("plugin/qml/Hornero/PluginKit/PluginKitInfo.qml")
-    assert "readonly property int apiLevel: 6" in info
+    assert "readonly property int apiLevel: 7" in info
 
     theme = _read("plugin/qml/Hornero/PluginKit/Theme.qml")
     for prop in ("readonly property string personality:", "readonly property var personalityMeta:", "readonly property var motion:"):
@@ -241,7 +241,7 @@ ShellRoot {
         repeat: false
         onTriggered: {
             // 1. Default factory personality is "cozy"
-            assertEq(PluginKit.PluginKitInfo.apiLevel, 6, "PluginKit apiLevel preserved");
+            assertEq(PluginKit.PluginKitInfo.apiLevel, 7, "PluginKit apiLevel preserved");
             assertEq(Config.appearance.personality, "cozy", "default config personality");
             assertEq(Appearance.personality.id, "cozy", "default resolved id");
             assertEq(Appearance.personality.surfaceStyle, "ceramic", "cozy surfaceStyle");

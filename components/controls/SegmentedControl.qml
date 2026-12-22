@@ -17,6 +17,7 @@ Well {
 
     property var model: []
     property int currentIndex: 0
+    property bool controlled: false
     property bool disabled: false
     property string accessibleName: ""
 
@@ -80,7 +81,8 @@ Well {
                     disabled: root.disabled
 
                     function onClicked(): void {
-                        root.currentIndex = cell.index;
+                        if (!root.controlled)
+                            root.currentIndex = cell.index;
                         root.activated(cell.index);
                     }
                 }

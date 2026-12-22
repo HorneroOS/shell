@@ -28,7 +28,9 @@ EDGES = ("top", "bottom", "left", "right")
 STYLES = ("attached", "floating")
 POPOUTS = ("audio", "battery")
 EXTRA = [("top", "attached", "network"), ("top", "attached", "bluetooth"),
-         ("bottom", "floating", "kblayout"), ("top", "floating", "lockstatus")]
+         ("bottom", "floating", "kblayout"), ("top", "floating", "lockstatus"),
+         ("top", "attached", "mode"), ("top", "attached", "resources"),
+         ("top", "attached", "weather"), ("top", "attached", "clock")]
 CASES = [(e, s, n) for e in EDGES for s in STYLES for n in POPOUTS] + EXTRA
 
 
@@ -199,3 +201,80 @@ def test_active_window_and_tray_menu_popouts_a11y_and_target_floors():
     assert 'Accessible.name: qsTr("Back")' in tm
     assert "Math.max(24," in tm
     assert "Signal.palette.ruleStrong" not in tm
+
+
+def test_direct_ux_popouts_and_bar_triggers_wired():
+    content = (ROOT / "modules/bar/popouts/Content.qml").read_text()
+    assert 'name: "mode"' in content and "ExperienceMode {" in content
+    assert 'name: "resources"' in content and "ResourcesPopout {" in content
+    assert 'qsTr("10 · EXPERIENCE")' in content
+    assert 'qsTr("11 · SYSTEM")' in content
+
+    mode_ind = (ROOT / "modules/bar/components/ModeIndicator.qml").read_text()
+    assert "signal popoutRequested(string how)" in mode_ind
+    assert 'ShellActions.run("settings")' not in mode_ind
+
+    exp_pop = (ROOT / "modules/bar/popouts/ExperienceMode.qml").read_text()
+    for mode_id in ("focus", "everyday", "signal", "gaming", "studio"):
+        assert f'"{mode_id}"' in exp_pop
+    assert 'Experience.set(cell.modeId, "user")' in exp_pop
+    assert "Experience.revert()" in exp_pop
+
+    res_pop = (ROOT / "modules/bar/popouts/ResourcesPopout.qml").read_text()
+    assert "SystemUsage" in res_pop
+    assert 'horneroctl' in res_pop and '"perf"' in res_pop
+    assert 'Plugins.requestDashboardTab("performance")' in res_pop
+
+    audio = (ROOT / "modules/bar/popouts/Audio.qml").read_text()
+    assert "Profiles.parseAudioEqStatus" in audio
+    assert "Profiles.AUDIO_EQ_PRESETS" in audio
+    assert "root.wrapper.currentAnchor.audioTab" in audio
+    assert "Qt.binding(() => root.eqSwitchState)" in audio
+    override_fn = audio.split("function toggleStudioOverride(): void {", 1)[1].split("function applyEqPreset", 1)[0]
+    assert "root.eqForced = " not in override_fn
+    status = (ROOT / "modules/bar/components/StatusIcons.qml").read_text()
+    assert "audioTab: 1" in status
+
+    seg = (ROOT / "components/controls/SegmentedControl.qml").read_text()
+    assert "property bool controlled: false" in seg
+    assert "if (!root.controlled)" in seg
+
+    aw = (ROOT / "modules/bar/popouts/ActiveWindow.qml").read_text()
+    assert 'Compositor.supports("windowFloatingToggle")' in aw
+    assert 'Compositor.supports("fullscreen")' in aw
+    assert 'Compositor.supports("windowClose")' in aw
+    assert "closeArmed" in aw
+
+    wp = (ROOT / "modules/bar/popouts/WeatherPopout.qml").read_text()
+    assert "Config.services.useFahrenheit" in wp
+    assert "Config.services.weatherLocation" in wp
+    assert "SegmentedControl {" in wp and "controlled: true" in wp
+
+    dw = (ROOT / "modules/dashboard/dash/Weather.qml").read_text()
+    assert "Interactive {" in dw and "openWeatherConfig()" in dw
+
+    cc = (ROOT / "modules/bar/popouts/ClockCalendar.qml").read_text()
+    assert "Config.services.useTwelveHourClock" in cc
+    assert "SegmentedControl {" in cc and "controlled: true" in cc
+
+    assert "controlled: true" in res_pop
+    assert "controlled: true" in audio
+
+    kb = (ROOT / "modules/bar/popouts/kblayout/KbLayout.qml").read_text()
+    assert "Signal.palette.signalWell" in kb
+    for comp_rel in ("Resources.qml", "Battery.qml", "KbLayout.qml", "ModeIndicator.qml"):
+        comp_src = (ROOT / "modules/bar/components" / comp_rel).read_text()
+        assert "signal popoutRequested(string how)" in comp_src, comp_rel
+        assert "Interactive {" in comp_src, comp_rel
+    bar = (ROOT / "modules/bar/Bar.qml").read_text()
+    for needle in (
+        'id === "modeIndicator"',
+        'id === "resources"',
+        'id === "battery"',
+        'id === "kbLayout"',
+        'root.togglePopout("resources", resourcesLoader.item, how)',
+        'root.togglePopout("battery", batteryLoader.item, how)',
+        'root.togglePopout("kblayout", kbLayoutLoader.item, how)',
+        'root.togglePopout("mode", modeLoader.item, how)',
+    ):
+        assert needle in bar, needle

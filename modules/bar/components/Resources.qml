@@ -81,8 +81,19 @@ Item {
     // Nothing readable, nothing drawn: the bar drops the whole segment.
     readonly property bool available: metrics.length > 0
 
-    implicitWidth: layout.implicitWidth
-    implicitHeight: layout.implicitHeight
+    signal popoutRequested(string how)
+
+    implicitWidth: available ? Math.max(24, layout.implicitWidth) : 0
+    implicitHeight: available ? Math.max(24, layout.implicitHeight) : 0
+
+    Interactive {
+        radius: Appearance.rounding.small
+        disabled: !root.available
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("System resources")
+        Accessible.description: qsTr("Opens system telemetry and performance profile switcher")
+        onClicked: root.popoutRequested(FocusMode.keyboard ? "keyboard" : "click")
+    }
 
     // Poll only while a Resources component is on screen.
     Ref {
@@ -92,6 +103,7 @@ Item {
     GridLayout {
         id: layout
 
+        anchors.centerIn: parent
         flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
         rowSpacing: Appearance.spacing.small
         columnSpacing: Appearance.spacing.larger

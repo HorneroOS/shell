@@ -82,7 +82,7 @@ BAR_SECTIONS = ("status", "actions", "clock", "end")
 SCHEMA_VERSIONS = (3,)
 # PluginKit API level this validator targets; must equal
 # plugin/qml/Hornero/PluginKit/PluginKitInfo.qml apiLevel (tested).
-PLUGINKIT_API_LEVEL = 6
+PLUGINKIT_API_LEVEL = 7
 # Material-era manifests (PluginKit 1/2) are refused with a migration hint.
 LEGACY_SCHEMA_VERSIONS = (1, 2)
 DESKTOP_ANCHORS = (
@@ -1983,6 +1983,7 @@ def _validate_manifest(manifest: dict, root: Path) -> None:
             )
         _check_signal_contract(path.relative_to(root), source)
         _check_providers(path.relative_to(root), source, declared_providers)
+        _check_level_7(path.relative_to(root), source, declared_level)
         for host in URL_LITERAL.findall(source):
             hostname = host.split(":", 1)[0].lower()
             if hostname not in {item.lower() for item in hosts}:
@@ -2087,6 +2088,15 @@ STRING_LITERAL = re.compile(r'"([^"\\]*)"')
 SUBSCRIPTION_DOMAIN = re.compile(r"\bSubscription\s*\{[^{}]*?\bdomain\s*:\s*\"([a-z]+)\"", re.DOTALL)
 FACADE_USE = re.compile(r"(?<![.\w])(System|Telemetry|Network|Media|Audio|Power|Weather|Time|Workspaces)\.[a-zA-Z]")
 SPECTRUM_USE = re.compile(r"(?<![.\w])Audio\.spectrum\b")
+LEVEL_7_SYMBOLS = re.compile(
+    r"\bUiSegmentedControl\b"
+    r"|(?<![.\w])Power\.(?:setProfile|profileAvailable)\b"
+    r"|(?<![.\w])Audio\.(?:sinks|sources|defaultSinkId|defaultSourceId"
+    r"|setOutputDevice|setInputDevice|setSourceVolume"
+    r"|incrementSourceVolume|decrementSourceVolume)\b"
+    r"|(?<![.\w])Weather\.(?:useFahrenheit|location|setUseFahrenheit"
+    r"|setLocation|refresh)\b"
+)
 _GLYPH_NAMES: set[str] | None = None
 
 
@@ -2201,6 +2211,18 @@ def _check_providers(where: PurePosixPath | Path, raw_source: str, declared: set
     if SPECTRUM_USE.search(source) and "spectrum" not in declared:
         raise ValidationError(
             f"{where} reads Audio.spectrum but capabilities.providers does not declare \"spectrum\""
+        )
+
+
+def _check_level_7(where: PurePosixPath | Path, raw_source: str, declared_level: int) -> None:
+    """PluginKit 7 UI primitives and facade controls require pluginKit 7."""
+    if declared_level >= 7:
+        return
+    match = LEVEL_7_SYMBOLS.search(_strip_comments(raw_source))
+    if match:
+        raise ValidationError(
+            f"{where} uses {match.group(0)}, which needs PluginKit 7; "
+            'declare "pluginKit": 7 in the manifest'
         )
 
 

@@ -253,7 +253,7 @@ Scope {
         }
     }
 
-    readonly property var _knownPopouts: ["network", "ethernet", "bluetooth", "audio", "battery", "clock", "weather", "activewindow", "kblayout", "lockstatus"]
+    readonly property var _knownPopouts: ["network", "ethernet", "bluetooth", "audio", "battery", "clock", "weather", "activewindow", "kblayout", "lockstatus", "mode", "resources"]
 
     function _activePopoutHost(): var {
         const focusedName = Compositor.focusedOutputName || Quickshell.screens[0]?.name || "";

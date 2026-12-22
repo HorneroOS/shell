@@ -148,3 +148,19 @@ def test_control_center_open_rejects_unknown_pane():
     assert "error: unknown control-center pane" in handler["open"][1]
     assert "opening default" not in handler["open"][1]
     assert "error: could not create Settings window" in handler["open"][1]
+
+
+def test_popouts_ipc_and_lookup_stay_aligned():
+    shortcuts = (ROOT / "modules" / "Shortcuts.qml").read_text()
+    m = re.search(r"_knownPopouts:\s*\[([^\]]+)\]", shortcuts)
+    assert m, "Shortcuts.qml missing _knownPopouts"
+    known = set(re.findall(r'"([^"]+)"', m.group(1)))
+    assert {"mode", "resources", "battery", "kblayout", "audio", "weather", "clock", "activewindow"} <= known
+
+    lookup = (ROOT / "modules" / "popoutlookup.js").read_text()
+    assert '"mode": "modeIndicator"' in lookup
+    assert '"resources": "resources"' in lookup
+
+    doc = (ROOT / "docs" / "IPC.md").read_text()
+    for name in ("mode", "resources"):
+        assert name in doc, f"{name} missing from docs/IPC.md popouts list"

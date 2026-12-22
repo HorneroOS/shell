@@ -19,11 +19,11 @@ KIT = ROOT / "plugin/qml/Hornero/PluginKit"
 
 UI_TYPES = [
     "UiText", "UiEyebrow", "UiIcon", "UiCard", "UiWell", "UiButton", "UiToggle",
-    "UiSlider", "UiTextField", "UiTextArea", "UiSpinBox", "UiComboBox", "UiMetric", "UiDetailRow", "UiActionRow", "UiChip",
+    "UiSegmentedControl", "UiSlider", "UiTextField", "UiTextArea", "UiSpinBox", "UiComboBox", "UiMetric", "UiDetailRow", "UiActionRow", "UiChip",
     "UiProgress", "UiSegmentMeter", "UiMeterRow", "UiSparkline", "UiScope",
     "UiPartition", "UiState", "UiTooltip", "UiPopover", "UiStack", "UiScrollArea",
 ]
-INTERACTIVE = ["UiButton", "UiToggle", "UiSlider", "UiActionRow", "UiTextField", "UiTextArea",
+INTERACTIVE = ["UiButton", "UiToggle", "UiSegmentedControl", "UiSlider", "UiActionRow", "UiTextField", "UiTextArea",
                "UiSpinBox", "UiComboBox"]
 ALLOWED_IMPORTS = {"QtQuick", "QtQuick.Controls", "QtQuick.Layouts", "QtQuick.Shapes",
                    "QtQuick.Effects", "qs.utils"}
@@ -173,6 +173,28 @@ def test_toggle_is_a_rocker():
     assert "root.value = checked" in src and "checked = root.value" in src
     assert "Theme.palette.signalWell" in src and "Theme.palette.sunken" in src
     assert "Theme.anim.curves.settleFast" in src
+
+
+def test_segmented_control_contract():
+    src = _src("UiSegmentedControl")
+    assert "property var model: []" in src
+    assert "property int currentIndex: 0" in src
+    assert "activeFocusOnTab: enabled" in src
+    assert 'property string accessibleName: ""' in src
+    assert "property bool busy: false" in src
+    assert "signal activated(int index)" in src
+    assert "Accessible.role: Accessible.RadioButton" in src
+    assert "Accessible.checked:" in src
+    assert "Keys.onReturnPressed:" in src
+    assert "Keys.onEnterPressed:" in src
+    assert "Keys.onSpacePressed:" in src
+    assert "Keys.onLeftPressed:" in src
+    assert "Keys.onRightPressed:" in src
+    assert "Theme.palette.sunken" in src
+    assert "Theme.palette.signalWell" in src
+    assert "Theme.palette.signal" in src
+    assert "Theme.palette.onSignalWell" in src
+    assert "Theme.palette.inkMuted" in src
 
 
 def test_slider_is_a_fader():
@@ -488,5 +510,280 @@ def test_calendar_translations_and_popover_runtime_offscreen(tmp_path):
     )
     out = result.stdout + result.stderr
     assert "PluginKitM12Runtime" in out, out
+    assert ", 0 failed" in out, out
+    assert result.returncode == 0, out
+
+
+def test_pluginkit7_controls_and_facades_offscreen(tmp_path):
+    """Runtime probe for PluginKit 7 additions: UiSegmentedControl,
+    Power.setProfile, Audio device/source setters, and Weather setters."""
+    import os
+    import shutil
+    import subprocess
+
+    _runner_or_skip()
+    harness.build(tmp_path)
+
+    kit_dir = tmp_path / "Hornero" / "PluginKit"
+    for fname in ("UiSegmentedControl.qml", "Power.qml", "Audio.qml", "Weather.qml"):
+        shutil.copy(KIT / fname, kit_dir / fname)
+    qmldir_text = (kit_dir / "qmldir").read_text(encoding="utf-8")
+    for decl in (
+        "UiSegmentedControl 1.0 UiSegmentedControl.qml",
+        "singleton Power 1.0 Power.qml",
+        "singleton Audio 1.0 Audio.qml",
+        "singleton Weather 1.0 Weather.qml",
+    ):
+        if decl not in qmldir_text:
+            qmldir_text += decl + "\n"
+    (kit_dir / "qmldir").write_text(qmldir_text, encoding="utf-8")
+
+    # Extend qs.config Config stub with services settings + save() spy.
+    config_dir = tmp_path / "qs" / "config"
+    (config_dir / "Config.qml").write_text(
+        "pragma Singleton\n"
+        "import QtQuick\n"
+        "QtObject {\n"
+        "    property int saveCalls: 0\n"
+        "    readonly property QtObject appearance: QtObject { property bool highContrast: false }\n"
+        "    readonly property QtObject services: QtObject {\n"
+        "        property bool useFahrenheit: false\n"
+        "        property string weatherLocation: ''\n"
+        "    }\n"
+        "    function save() { saveCalls++; }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+    # Extend qs.services with Audio and Weather stubs.
+    services_dir = tmp_path / "qs" / "services"
+    (services_dir / "Audio.qml").write_text(
+        "pragma Singleton\n"
+        "import QtQuick\n"
+        "QtObject {\n"
+        "    id: root\n"
+        "    property var sinkA: QtObject { property int id: 101; property string description: 'Speakers'; property string nickname: ''; property string name: 'spk'; property bool ready: true; property var audio: QtObject { property bool muted: false; property real volume: 0.5 } }\n"
+        "    property var sinkB: QtObject { property int id: 102; property string description: 'Headphones'; property string nickname: ''; property string name: 'hp'; property bool ready: true; property var audio: QtObject { property bool muted: false; property real volume: 0.4 } }\n"
+        "    property var sourceA: QtObject { property int id: 201; property string description: 'Built-in Mic'; property string nickname: ''; property string name: 'mic1'; property bool ready: true; property var audio: QtObject { property bool muted: false; property real volume: 0.6 } }\n"
+        "    property var sourceB: QtObject { property int id: 202; property string description: 'USB Mic'; property string nickname: ''; property string name: 'mic2'; property bool ready: true; property var audio: QtObject { property bool muted: false; property real volume: 0.8 } }\n"
+        "    property var sinks: [sinkA, sinkB]\n"
+        "    property var sources: [sourceA, sourceB]\n"
+        "    property var streams: []\n"
+        "    property var sink: sinkA\n"
+        "    property var source: sourceA\n"
+        "    readonly property bool muted: !!sink.audio.muted\n"
+        "    readonly property real volume: sink.audio.volume\n"
+        "    readonly property bool sourceMuted: !!source.audio.muted\n"
+        "    readonly property real sourceVolume: source.audio.volume\n"
+        "    readonly property var cava: QtObject { property var values: [0, 0, 0] }\n"
+        "    function setVolume(v) { sink.audio.volume = Math.max(0, Math.min(1.5, v)); }\n"
+        "    function incrementVolume(a) { setVolume(volume + (a || 0.05)); }\n"
+        "    function decrementVolume(a) { setVolume(volume - (a || 0.05)); }\n"
+        "    function setSourceVolume(v) { source.audio.volume = Math.max(0, Math.min(1.5, v)); }\n"
+        "    function incrementSourceVolume(a) { setSourceVolume(sourceVolume + (a || 0.05)); }\n"
+        "    function decrementSourceVolume(a) { setSourceVolume(sourceVolume - (a || 0.05)); }\n"
+        "    function setAudioSink(node) { sink = node; }\n"
+        "    function setAudioSource(node) { source = node; }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (services_dir / "Weather.qml").write_text(
+        "pragma Singleton\n"
+        "import QtQuick\n"
+        "import qs.config\n"
+        "QtObject {\n"
+        "    property int reloadCalls: 0\n"
+        "    readonly property bool locationConfigured: !!(Config.services.weatherLocation || '').trim()\n"
+        "    property bool ready: false\n"
+        "    readonly property string temp: Config.services.useFahrenheit ? '72°F' : '22°C'\n"
+        "    property string description: 'Clear'\n"
+        "    property int humidity: 50\n"
+        "    property real windSpeed: 10\n"
+        "    property string sunrise: '06:30'\n"
+        "    property string sunset: '19:30'\n"
+        "    property string lastError: ''\n"
+        "    property var forecast: []\n"
+        "    function reload() { reloadCalls++; }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    svc_qmldir = (services_dir / "qmldir").read_text(encoding="utf-8")
+    svc_qmldir += "singleton Audio 1.0 Audio.qml\nsingleton Weather 1.0 Weather.qml\n"
+    (services_dir / "qmldir").write_text(svc_qmldir, encoding="utf-8")
+
+    # Stub Quickshell.Services.UPower for Power.qml.
+    upower_dir = tmp_path / "Quickshell" / "Services" / "UPower"
+    upower_dir.mkdir(parents=True)
+    (upower_dir / "qmldir").write_text(
+        "module Quickshell.Services.UPower\n"
+        "singleton UPower 1.0 UPower.qml\n"
+        "singleton PowerProfiles 1.0 PowerProfiles.qml\n"
+        "PowerProfile 1.0 PowerProfile.qml\n"
+        "UPowerDeviceState 1.0 UPowerDeviceState.qml\n",
+        encoding="utf-8",
+    )
+    (upower_dir / "PowerProfile.qml").write_text(
+        "import QtQuick\n"
+        "QtObject { enum Value { PowerSaver = 0, Balanced = 1, Performance = 2 } }\n",
+        encoding="utf-8",
+    )
+    (upower_dir / "UPowerDeviceState.qml").write_text(
+        "import QtQuick\n"
+        "QtObject { enum Value { Charging = 1, Discharging = 2, FullyCharged = 4, PendingCharge = 5 } }\n",
+        encoding="utf-8",
+    )
+    (upower_dir / "UPower.qml").write_text(
+        "pragma Singleton\nimport QtQuick\n"
+        "QtObject { property var displayDevice: null; property bool onBattery: false }\n",
+        encoding="utf-8",
+    )
+    (upower_dir / "PowerProfiles.qml").write_text(
+        "pragma Singleton\nimport QtQuick\nimport Quickshell.Services.UPower\n"
+        "QtObject { property int profile: PowerProfile.Balanced }\n",
+        encoding="utf-8",
+    )
+
+    test_qml = tmp_path / "tst_pluginkit7.qml"
+    test_qml.write_text(
+        "import QtQuick\n"
+        "import QtTest\n"
+        "import Hornero.PluginKit\n"
+        "import Quickshell.Services.UPower\n"
+        "import qs.config\n"
+        "import qs.services as Services\n"
+        "Item {\n"
+        "    width: 400; height: 200\n"
+        "    property var fired: []\n"
+        "    property var strFired: []\n"
+        "    property int externalMode: 0\n"
+        "    property bool rejectModeChange: false\n"
+        "    property int externalUnit: 0\n"
+        "    UiSegmentedControl {\n"
+        "        id: seg\n"
+        "        width: 320\n"
+        "        accessibleName: 'Audio mode'\n"
+        "        currentIndex: externalMode\n"
+        "        model: [\n"
+        "            { id: 'balanced', label: 'Balanced', glyph: 'scale' },\n"
+        "            { id: 'disabled', label: 'Disabled', enabled: false },\n"
+        "            { id: 'studio', label: 'Studio', glyph: 'wave-sine', accessibleName: 'Studio mode' }\n"
+        "        ]\n"
+        "        onActivated: index => {\n"
+        "            fired.push(index);\n"
+        "            if (!rejectModeChange)\n"
+        "                externalMode = index;\n"
+        "        }\n"
+        "    }\n"
+        "    UiSegmentedControl {\n"
+        "        id: strSeg\n"
+        "        y: 60\n"
+        "        width: 200\n"
+        "        accessibleName: 'Units'\n"
+        "        currentIndex: externalUnit\n"
+        "        model: ['°C', '°F']\n"
+        "        onActivated: index => strFired.push(index)\n"
+        "    }\n"
+        "    TestCase {\n"
+        "        name: 'PluginKit7Runtime'\n"
+        "        when: windowShown\n"
+        "        function test_segmented_control_keyboard_and_busy() {\n"
+        "            compare(seg.Accessible.name, 'Audio mode');\n"
+        "            verify(seg.activeFocusOnTab);\n"
+        "            verify(seg.height >= 24);\n"
+        "            compare(strSeg.currentIndex, 0);\n"
+        "            seg.forceActiveFocus();\n"
+        "            verify(seg.activeFocus);\n"
+        "            keyClick(Qt.Key_Right);\n"
+        "            compare(seg.currentIndex, 2, 'Right skips disabled segment');\n"
+        "            compare(fired, [2]);\n"
+        "            keyClick(Qt.Key_Left);\n"
+        "            compare(seg.currentIndex, 0, 'Left skips disabled segment');\n"
+        "            keyClick(Qt.Key_Space);\n"
+        "            compare(fired, [2, 0, 0]);\n"
+        "            seg.busy = true;\n"
+        "            keyClick(Qt.Key_Right);\n"
+        "            compare(seg.currentIndex, 0, 'busy ignores activation');\n"
+        "            seg.busy = false;\n"
+        "            seg.enabled = false;\n"
+        "            verify(!seg.activeFocusOnTab, 'disabled segmented control is not a tab stop');\n"
+        "            keyClick(Qt.Key_Right);\n"
+        "            compare(seg.currentIndex, 0, 'disabled ignores activation');\n"
+        "            seg.enabled = true;\n"
+        "            seg.forceActiveFocus();\n"
+        "            // Reactive binding preservation: rejected activation keeps external state,\n"
+        "            // and subsequent external updates still propagate to currentIndex.\n"
+        "            rejectModeChange = true;\n"
+        "            keyClick(Qt.Key_Right);\n"
+        "            compare(fired, [2, 0, 0, 2]);\n"
+        "            compare(seg.currentIndex, 0, 'rejected activation does not break currentIndex binding');\n"
+        "            externalMode = 2;\n"
+        "            compare(seg.currentIndex, 2, 'external state change updates bound currentIndex');\n"
+        "            rejectModeChange = false;\n"
+        "            mouseClick(strSeg, strSeg.width * 0.75, strSeg.height / 2);\n"
+        "            compare(strFired, [1], 'click emits activated for string segment');\n"
+        "            compare(strSeg.currentIndex, 0, 'unaccepted click preserves bound currentIndex');\n"
+        "            externalUnit = 1;\n"
+        "            compare(strSeg.currentIndex, 1, 'external unit change updates bound currentIndex');\n"
+        "        }\n"
+        "        function test_power_facade_set_profile() {\n"
+        "            verify(Power.profileAvailable);\n"
+        "            compare(Power.profile, 'balanced');\n"
+        "            verify(Power.setProfile('performance'));\n"
+        "            compare(Power.profile, 'performance');\n"
+        "            verify(Power.setProfile('power-saver'));\n"
+        "            compare(Power.profile, 'power-saver');\n"
+        "            verify(!Power.setProfile('unknown'));\n"
+        "            PowerProfiles.profile = -1;\n"
+        "            verify(!Power.profileAvailable);\n"
+        "            verify(!Power.setProfile('balanced'));\n"
+        "        }\n"
+        "        function test_audio_facade_devices_and_source_volume() {\n"
+        "            compare(Audio.sinks.length, 2);\n"
+        "            compare(Audio.sources.length, 2);\n"
+        "            compare(Audio.defaultSinkId, 101);\n"
+        "            compare(Audio.defaultSourceId, 201);\n"
+        "            verify(Audio.setOutputDevice(102));\n"
+        "            compare(Audio.defaultSinkId, 102);\n"
+        "            compare(Audio.outputName, 'Headphones');\n"
+        "            verify(!Audio.setOutputDevice(999));\n"
+        "            verify(Audio.setInputDevice(202));\n"
+        "            compare(Audio.defaultSourceId, 202);\n"
+        "            compare(Audio.inputName, 'USB Mic');\n"
+        "            verify(!Audio.setInputDevice(999));\n"
+        "            Audio.setSourceVolume(0.4);\n"
+        "            verify(Math.abs(Audio.sourceVolume - 0.4) < 0.001);\n"
+        "            Audio.incrementSourceVolume();\n"
+        "            verify(Math.abs(Audio.sourceVolume - 0.45) < 0.001);\n"
+        "            Audio.decrementSourceVolume();\n"
+        "            verify(Math.abs(Audio.sourceVolume - 0.4) < 0.001);\n"
+        "        }\n"
+        "        function test_weather_facade_setters() {\n"
+        "            const saves = Config.saveCalls;\n"
+        "            const reloads = Services.Weather.reloadCalls;\n"
+        "            verify(!Weather.useFahrenheit);\n"
+        "            Weather.setUseFahrenheit(true);\n"
+        "            verify(Weather.useFahrenheit);\n"
+        "            compare(Config.saveCalls, saves + 1);\n"
+        "            Weather.setLocation('  Buenos Aires  ');\n"
+        "            compare(Weather.location, 'Buenos Aires');\n"
+        "            verify(Weather.locationConfigured);\n"
+        "            compare(Config.saveCalls, saves + 2);\n"
+        "            compare(Services.Weather.reloadCalls, reloads + 1);\n"
+        "            Weather.refresh();\n"
+        "            compare(Services.Weather.reloadCalls, reloads + 2);\n"
+        "        }\n"
+        "    }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    runner = harness.qmltestrunner()
+    assert runner is not None
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    result = subprocess.run(
+        [str(runner), "-import", str(tmp_path), "-input", str(test_qml)],
+        capture_output=True, text=True, env=env, timeout=180,
+    )
+    out = result.stdout + result.stderr
+    assert "PluginKit7Runtime" in out, out
     assert ", 0 failed" in out, out
     assert result.returncode == 0, out

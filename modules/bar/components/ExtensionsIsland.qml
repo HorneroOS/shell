@@ -54,21 +54,49 @@ StyledRect {
         && (root.vertical ? layout.implicitHeight : layout.implicitWidth) + root.padding * 2 > root.crowdedLimit
     readonly property bool compact: Config.bar.extensions.compact || root.crowded
     readonly property int padding: root.chip ? Appearance.padding.normal : Appearance.padding.small
-    readonly property int spacing: root.chip ? Appearance.spacing.small : 0
+    readonly property int expandSpacing: Appearance.spacing.small
+    readonly property int spacing: root.expandSpacing
     readonly property int count: layout.item?.hostCount ?? 0
+    readonly property bool showExpand: root.compact && root.count > 0
+    readonly property real expandReserveMain: root.showExpand ? ((root.vertical ? expandIcon.implicitHeight : expandIcon.implicitWidth) + root.expandSpacing) : 0
+    readonly property bool scrollable: (!root.compact || root.expanded) && (root.vertical ? (layoutFlick.contentHeight > layoutFlick.height + 1) : (layoutFlick.contentWidth > layoutFlick.width + 1))
+
+    function scrollBy(angleDelta: point): bool {
+        if ((root.compact && !root.expanded) || !root.scrollable)
+            return false;
+        const delta = angleDelta.y !== 0 ? angleDelta.y : angleDelta.x;
+        if (delta === 0)
+            return false;
+        const step = -delta * 0.4;
+        if (root.vertical) {
+            const maxY = Math.max(0, layoutFlick.contentHeight - layoutFlick.height);
+            layoutFlick.contentY = Math.max(0, Math.min(maxY, layoutFlick.contentY + step));
+        } else {
+            const maxX = Math.max(0, layoutFlick.contentWidth - layoutFlick.width);
+            layoutFlick.contentX = Math.max(0, Math.min(maxX, layoutFlick.contentX + step));
+        }
+        return true;
+    }
 
     // Driven by the bar exactly like Tray.expanded (Bar.closeTray resets it).
     property bool expanded
 
+    onExpandedChanged: {
+        if (!expanded && root.compact) {
+            layoutFlick.contentX = 0;
+            layoutFlick.contentY = 0;
+        }
+    }
+
     readonly property real rawHeight: {
         if (!root.compact)
             return layout.implicitHeight + root.padding * 2;
-        return (root.expanded ? expandIcon.implicitHeight + layout.implicitHeight + root.spacing : expandIcon.implicitHeight) + root.padding * 2;
+        return (root.expanded ? expandIcon.implicitHeight + layout.implicitHeight + root.expandSpacing : expandIcon.implicitHeight) + root.padding * 2;
     }
     readonly property real rawWidth: {
         if (!root.compact)
             return layout.implicitWidth + root.padding * 2;
-        return (root.expanded ? expandIcon.implicitWidth + layout.implicitWidth + root.spacing : expandIcon.implicitWidth) + root.padding * 2;
+        return (root.expanded ? expandIcon.implicitWidth + layout.implicitWidth + root.expandSpacing : expandIcon.implicitWidth) + root.padding * 2;
     }
     readonly property real nonAnimHeight: root.maxMain >= 0 ? Math.min(rawHeight, root.maxMain) : rawHeight
     readonly property real nonAnimWidth: root.maxMain >= 0 ? Math.min(rawWidth, root.maxMain) : rawWidth
@@ -127,28 +155,37 @@ StyledRect {
     Item {
         id: layoutClip
 
-        anchors.centerIn: parent
-        width: root.vertical ? Math.max(root.cross, 28) : root.width
-        height: root.vertical ? root.height : Math.max(root.cross, 28)
-        clip: root.compact || root.maxMain >= 0
+        x: root.vertical ? (parent.width - width) / 2 : root.padding
+        y: root.vertical ? root.padding : (parent.height - height) / 2
+        width: root.vertical ? Math.max(root.cross, 28) : Math.max(0, root.width - root.padding * 2 - root.expandReserveMain)
+        height: root.vertical ? Math.max(0, root.height - root.padding * 2 - root.expandReserveMain) : Math.max(root.cross, 28)
+        clip: true
 
-        Loader {
-            id: layout
+        Flickable {
+            id: layoutFlick
 
-            anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
-            anchors.top: root.vertical ? parent.top : undefined
-            anchors.topMargin: root.padding
-            anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
-            anchors.left: root.vertical ? undefined : parent.left
-            anchors.leftMargin: root.padding
+            anchors.fill: parent
+            clip: true
+            flickableDirection: root.vertical ? Flickable.VerticalFlick : Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            contentWidth: root.vertical ? width : layout.implicitWidth
+            contentHeight: root.vertical ? layout.implicitHeight : height
+            interactive: root.vertical ? (contentHeight > height + 1) : (contentWidth > width + 1)
 
-            opacity: root.expanded || !root.compact ? 1 : 0
-            enabled: opacity > 0
-            sourceComponent: root.vertical ? columnComp : rowComp
+            Loader {
+                id: layout
 
-            Behavior on opacity {
-                FadeAnim {
-                    leaving: !(root.expanded || !root.compact)
+                x: root.vertical ? (parent.width - width) / 2 : 0
+                y: root.vertical ? 0 : (parent.height - height) / 2
+
+                opacity: root.expanded || !root.compact ? 1 : 0
+                enabled: opacity > 0
+                sourceComponent: root.vertical ? columnComp : rowComp
+
+                Behavior on opacity {
+                    FadeAnim {
+                        leaving: !(root.expanded || !root.compact)
+                    }
                 }
             }
         }

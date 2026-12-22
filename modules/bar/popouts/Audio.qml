@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import "../../../services/profiles.js" as Profiles
 import qs.components
 import qs.components.controls
 import qs.components.motion
@@ -25,70 +26,230 @@ Item {
     readonly property bool sliderMode: root.autoSliderFallback || root.manualSliderMode
     readonly property bool amplified: Audio.volume > 1.005
 
+    readonly property var eqPresetCatalog: Profiles.AUDIO_EQ_PRESETS
     property bool eqProbed: false
     property bool eqAvailable: false
+    property bool eqEnabled: false
     property bool eqActive: false
-    property bool eqBypassed: false
-    property string eqPreset: ""
+    property bool eqRestartRequired: false
+    property bool eqStudioBypass: false
+    property string eqStudioReason: ""
+    property bool eqForced: false
+    property string eqPreset: "flat"
+    property bool eqBusy: false
+    property bool eqRestartingPipewire: false
+    property string eqStatusMessage: ""
+
+    readonly property bool eqStudioGuarded: Experience.studio || root.eqStudioBypass || root.eqStudioReason.length > 0
+    readonly property bool eqBypassed: !root.eqEnabled || (root.eqStudioGuarded && !root.eqForced)
+    readonly property bool eqSwitchState: root.eqEnabled && (!root.eqStudioGuarded || root.eqForced)
 
     implicitWidth: Math.max(320, layout.implicitWidth + Appearance.padding.normal * 2)
     implicitHeight: layout.implicitHeight + Appearance.padding.normal * 2
 
-    function _parseBool(value: var): bool {
-        return value === true || String(value).toLowerCase() === "true";
+    function eqPresetLabel(presetId: string): string {
+        const key = String(presetId || "").trim().toLowerCase();
+        if (key === "custom")
+            return qsTr("Custom");
+        for (let i = 0; i < root.eqPresetCatalog.length; i++) {
+            if (root.eqPresetCatalog[i].id === key)
+                return root.eqPresetCatalog[i].label;
+        }
+        return presetId || qsTr("Flat");
+    }
+
+    function _applyEqParsed(parsed: var): void {
+        if (!parsed)
+            return;
+        root.eqProbed = true;
+        if (!parsed.available) {
+            root.eqAvailable = false;
+            root.eqEnabled = false;
+            root.eqActive = false;
+            root.eqRestartRequired = false;
+            root.eqStudioBypass = false;
+            root.eqStudioReason = "";
+            root.eqForced = false;
+            root.eqPreset = "flat";
+            return;
+        }
+        root.eqAvailable = true;
+        root.eqEnabled = !!parsed.enabled;
+        root.eqActive = !!parsed.active;
+        root.eqRestartRequired = !!parsed.restartRequired;
+        root.eqStudioBypass = !!parsed.studioBypass;
+        root.eqStudioReason = parsed.studioReason || "";
+        root.eqForced = !!parsed.forced;
+        root.eqPreset = parsed.preset || "flat";
+    }
+
+    function _syncAnchorTab(): void {
+        if (root.wrapper?.currentName === "audio" && root.wrapper?.currentAnchor && "audioTab" in root.wrapper.currentAnchor) {
+            const tab = Number(root.wrapper.currentAnchor.audioTab);
+            if (tab >= 0 && tab <= 2)
+                root.activeTab = tab;
+        }
     }
 
     function probeEqStatus(): void {
         if (eqProbeProc.running)
             return;
+        eqProbeProc.out = "";
         eqProbeProc.running = true;
     }
 
+    function _runEqCommand(args: var, forceFlag: bool): void {
+        if (!root.eqAvailable || root.eqBusy || eqMutProc.running)
+            return;
+        root.eqBusy = true;
+        root.eqStatusMessage = "";
+        const argv = ["horneroctl", "--json", "audio", "eq"].concat(args);
+        if (forceFlag)
+            argv.push("--force");
+        argv.push("--yes");
+        eqMutProc.out = "";
+        eqMutProc.err = "";
+        eqMutProc.pendingForced = forceFlag;
+        eqMutProc.command = argv;
+        eqMutProc.running = true;
+    }
+
+    function setEqEnabled(wantEnable: bool): void {
+        if (!root.eqAvailable || root.eqBusy)
+            return;
+        if (!wantEnable) {
+            root._runEqCommand(["disable"], false);
+        } else {
+            if (root.eqStudioGuarded && !root.eqForced) {
+                root.eqStatusMessage = qsTr("Studio bypass guard is active — enable Force to apply EQ.");
+                return;
+            }
+            root._runEqCommand(["enable"], root.eqForced);
+        }
+    }
+
+    function toggleEqEnabled(): void {
+        root.setEqEnabled(!root.eqEnabled);
+    }
+
+    function toggleStudioOverride(): void {
+        if (!root.eqAvailable || root.eqBusy)
+            return;
+        if (root.eqForced)
+            root._runEqCommand(["disable"], false);
+        else
+            root._runEqCommand(["enable"], true);
+    }
+
+    function applyEqPreset(presetId: string): void {
+        if (!root.eqAvailable || root.eqBusy)
+            return;
+        if (root.eqStudioGuarded && !root.eqForced) {
+            root.eqStatusMessage = qsTr("Studio bypass guard is active — enable Force to apply EQ.");
+            return;
+        }
+        root._runEqCommand(["preset", presetId], root.eqForced);
+    }
+
+    function restartPipewire(): void {
+        if (pwRestartProc.running || root.eqRestartingPipewire)
+            return;
+        root.eqRestartingPipewire = true;
+        root.eqStatusMessage = qsTr("Restarting PipeWire…");
+        pwRestartProc.running = true;
+    }
+
     Component.onCompleted: {
+        root._syncAnchorTab();
         root.probeEqStatus();
         if (!Experience.studioAudioProbed)
             Experience.probeStudioAudio();
     }
 
     onVisibleChanged: {
-        if (root.visible)
+        if (root.visible) {
+            root._syncAnchorTab();
             root.probeEqStatus();
+        }
+    }
+
+    Connections {
+        target: root.wrapper
+
+        function onCurrentAnchorChanged(): void {
+            root._syncAnchorTab();
+        }
+    }
+
+    Connections {
+        target: Experience
+
+        function onStudioChanged(): void {
+            root.probeEqStatus();
+        }
     }
 
     Process {
         id: eqProbeProc
 
+        property string out: ""
+
         command: ["horneroctl", "--json", "audio", "eq", "status"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                root.eqProbed = true;
-                try {
-                    const res = JSON.parse(text);
-                    if (res && res.ok === true && res.data) {
-                        const d = res.data;
-                        const active = root._parseBool(d.active) || root._parseBool(d.enabled);
-                        const studioBypass = Experience.studio || root._parseBool(d.studio_bypass);
-                        root.eqAvailable = true;
-                        root.eqActive = active;
-                        root.eqBypassed = studioBypass || !active;
-                        root.eqPreset = String(d.preset ?? "");
-                        return;
-                    }
-                } catch (e) {}
-                root.eqAvailable = false;
-                root.eqActive = false;
-                root.eqBypassed = Experience.studio;
-                root.eqPreset = "";
-            }
+            onStreamFinished: eqProbeProc.out = text
         }
         onExited: exitCode => {
-            if (exitCode !== 0 && !root.eqProbed) {
+            const parsed = Profiles.parseAudioEqStatus(eqProbeProc.out);
+            if (exitCode !== 0 && !parsed.available) {
                 root.eqProbed = true;
                 root.eqAvailable = false;
+                root.eqEnabled = false;
                 root.eqActive = false;
-                root.eqBypassed = Experience.studio;
-                root.eqPreset = "";
+                return;
             }
+            root._applyEqParsed(parsed);
+        }
+    }
+
+    Process {
+        id: eqMutProc
+
+        property string out: ""
+        property string err: ""
+        property bool pendingForced: false
+
+        stdout: StdioCollector {
+            onStreamFinished: eqMutProc.out = text
+        }
+        stderr: StdioCollector {
+            onStreamFinished: eqMutProc.err = text
+        }
+        onExited: exitCode => {
+            root.eqBusy = false;
+            const parsed = Profiles.parseAudioEqStatus(eqMutProc.out);
+            if (parsed && parsed.errorCode === "studio-bypass") {
+                root._applyEqParsed(parsed);
+                root.eqStatusMessage = parsed.error || qsTr("Studio bypass guard refused EQ.");
+                return;
+            }
+            if (exitCode === 0 && parsed && parsed.ok) {
+                root._applyEqParsed(parsed);
+                root.eqStatusMessage = "";
+                return;
+            }
+            const errLine = eqMutProc.err.trim().split("\n")[0];
+            root.eqStatusMessage = parsed?.error || errLine || qsTr("EQ update failed (exit %1).").arg(exitCode);
+        }
+    }
+
+    Process {
+        id: pwRestartProc
+
+        command: ["systemctl", "--user", "restart", "pipewire", "pipewire-pulse", "wireplumber"]
+        onExited: exitCode => {
+            root.eqRestartingPipewire = false;
+            root.eqStatusMessage = exitCode === 0 ? "" : qsTr("PipeWire restart failed (exit %1).").arg(exitCode);
+            root.probeEqStatus();
         }
     }
 
@@ -406,85 +567,138 @@ Item {
                     }
                 }
 
-                // Live Studio / PipeWire EQ status pill (opens Control Center Audio/EQ).
-                TactileLayer {
-                    id: dspStatusPill
+                // Live Studio / PipeWire EQ inline controls (1-click toggle & presets).
+                StyledRect {
+                    id: dspStatusCard
 
                     Layout.fillWidth: true
-                    implicitWidth: 0
-                    implicitHeight: Math.max(24, dspStatusRow.implicitHeight + Appearance.padding.small)
-                    pressed: dspStateLayer.pressed
-                    hovered: dspStateLayer.containsMouse
-                    activeFocusOnTab: true
-                    accessibleName: qsTr("Open audio and equalizer settings")
-                    onActiveFocusChanged: {
-                        if (activeFocus)
-                            FocusMode.reportFocus(false);
-                    }
-                    Keys.onTabPressed: event => FocusMode.handleTab(dspStatusPill, event, false)
-                    Keys.onBacktabPressed: event => FocusMode.handleTab(dspStatusPill, event, true)
-                    Keys.onReturnPressed: event => {
-                        root.wrapper.detach("audio");
-                        event.accepted = true;
-                    }
-                    Keys.onSpacePressed: event => {
-                        root.wrapper.detach("audio");
-                        event.accepted = true;
-                    }
+                    implicitHeight: dspStatusCol.implicitHeight + Appearance.padding.small * 2
+                    radius: Appearance.rounding.small
+                    color: root.eqStudioGuarded && !root.eqForced
+                        ? Signal.palette.signalWell
+                        : (root.eqAvailable && !root.eqBypassed ? Signal.palette.phosphorWell : Signal.palette.panel)
+                    border.width: 1
+                    border.color: root.eqStudioGuarded && !root.eqForced
+                        ? Signal.palette.signal
+                        : (root.eqAvailable && !root.eqBypassed ? Signal.palette.phosphor : Signal.palette.rule)
 
-                    StyledRect {
+                    ColumnLayout {
+                        id: dspStatusCol
+
                         anchors.fill: parent
-                        radius: Appearance.rounding.small
-                        color: Experience.studio ? Signal.palette.signalWell : (root.eqAvailable && !root.eqBypassed ? Signal.palette.phosphorWell : Signal.palette.panel)
-                        border.width: 1
-                        border.color: Experience.studio ? Signal.palette.signal : (root.eqAvailable && !root.eqBypassed ? Signal.palette.phosphor : Signal.palette.rule)
-
-                        StateLayer {
-                            id: dspStateLayer
-
-                            radius: Appearance.rounding.small
-                            color: Experience.studio ? Signal.palette.onSignalWell : (root.eqAvailable && !root.eqBypassed ? Signal.palette.onPhosphorWell : Signal.palette.ink)
-
-                            function onClicked(): void {
-                                root.wrapper.detach("audio");
-                            }
-                        }
+                        anchors.margins: Appearance.padding.small
+                        spacing: Appearance.spacing.small
 
                         RowLayout {
-                            id: dspStatusRow
-
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: Appearance.padding.small
-                            anchors.rightMargin: Appearance.padding.small
+                            Layout.fillWidth: true
                             spacing: Appearance.spacing.small
 
                             Glyph {
-                                name: Experience.studio ? "wave-square" : "adjustments-horizontal"
+                                name: root.eqStudioGuarded ? "wave-square" : "adjustments-horizontal"
                                 size: Appearance.font.size.small
-                                color: Experience.studio ? Signal.palette.onSignalWell : (root.eqAvailable && !root.eqBypassed ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted)
+                                color: root.eqStudioGuarded && !root.eqForced
+                                    ? Signal.palette.onSignalWell
+                                    : (root.eqAvailable && !root.eqBypassed ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted)
                             }
 
                             StyledText {
                                 Layout.fillWidth: true
                                 mono: true
                                 font.pointSize: Appearance.font.size.small
-                                wrapMode: Text.Wrap
-                                color: Experience.studio ? Signal.palette.onSignalWell : (root.eqAvailable && !root.eqBypassed ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted)
+                                wrapMode: Text.WordWrap
+                                color: root.eqStudioGuarded && !root.eqForced
+                                    ? Signal.palette.onSignalWell
+                                    : (root.eqAvailable && !root.eqBypassed ? Signal.palette.onPhosphorWell : Signal.palette.inkMuted)
                                 text: {
-                                    if (Experience.studio)
+                                    if (root.eqStudioGuarded && !root.eqForced)
                                         return qsTr("Studio · EQ bypassed");
+                                    if (root.eqStudioGuarded && root.eqForced)
+                                        return qsTr("Studio · EQ forced (%1)").arg(root.eqPresetLabel(root.eqPreset));
                                     if (root.eqAvailable)
-                                        return root.eqBypassed ? qsTr("EQ: Bypassed") : qsTr("EQ: %1").arg(root.eqPreset || qsTr("Active"));
+                                        return root.eqBypassed ? qsTr("EQ: Bypassed") : qsTr("EQ: %1").arg(root.eqPresetLabel(root.eqPreset));
                                     return qsTr("Standard · Direct PipeWire");
                                 }
                             }
-                        }
-                    }
 
-                    FocusRing {
-                        radius: Appearance.rounding.small
+                            ToggleButton {
+                                visible: root.eqAvailable && root.eqStudioGuarded
+                                toggled: root.eqForced
+                                label: root.eqForced ? qsTr("Forced") : qsTr("Force")
+                                accent: "signal"
+                                horizontalPadding: Appearance.padding.small
+                                verticalPadding: Appearance.padding.small
+                                disabled: root.eqBusy
+                                onClicked: root.toggleStudioOverride()
+                            }
+
+                            StyledSwitch {
+                                id: eqSwitch
+
+                                visible: root.eqAvailable
+                                checked: root.eqSwitchState
+                                enabled: !root.eqBusy && (!root.eqStudioGuarded || root.eqForced)
+                                Accessible.name: qsTr("Toggle PipeWire equalizer")
+                                onToggled: {
+                                    const wantEnable = eqSwitch.checked;
+                                    eqSwitch.checked = Qt.binding(() => root.eqSwitchState);
+                                    root.setEqEnabled(wantEnable);
+                                }
+                            }
+                        }
+
+                        Flow {
+                            visible: root.eqAvailable
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.smaller
+
+                            Repeater {
+                                model: root.eqPresetCatalog
+
+                                delegate: ToggleButton {
+                                    required property var modelData
+
+                                    toggled: root.eqEnabled && !root.eqBypassed && root.eqPreset === modelData.id
+                                    label: modelData.label
+                                    accent: "signal"
+                                    horizontalPadding: Appearance.padding.small
+                                    verticalPadding: Appearance.padding.small
+                                    disabled: root.eqBusy || (root.eqStudioGuarded && !root.eqForced)
+                                    onClicked: root.applyEqPreset(modelData.id)
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            visible: root.eqAvailable && root.eqRestartRequired && root.eqEnabled && !root.eqBypassed
+                            Layout.fillWidth: true
+                            spacing: Appearance.spacing.small
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.inkMuted
+                                wrapMode: Text.WordWrap
+                                text: qsTr("PipeWire restart needed to activate EQ.")
+                            }
+
+                            TextButton {
+                                text: root.eqRestartingPipewire ? qsTr("Restarting…") : qsTr("Restart")
+                                type: TextButton.Tonal
+                                horizontalPadding: Appearance.padding.small
+                                verticalPadding: Appearance.padding.small
+                                disabled: root.eqRestartingPipewire
+                                onClicked: root.restartPipewire()
+                            }
+                        }
+
+                        StyledText {
+                            visible: root.eqStatusMessage.length > 0
+                            Layout.fillWidth: true
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                            text: root.eqStatusMessage
+                        }
                     }
                 }
             }
@@ -494,6 +708,7 @@ Item {
         SegmentedControl {
             Layout.fillWidth: true
             accessibleName: qsTr("Audio mixer tabs")
+            controlled: true
             currentIndex: root.activeTab
             model: [
                 qsTr("Outputs"),

@@ -13,13 +13,43 @@ Item {
 
     required property Item wrapper
 
+    property bool closeArmed: false
+
+    readonly property bool hasActions: !!Compositor.activeWindow
+        && (Compositor.supports("windowFloatingToggle") || Compositor.supports("fullscreen") || Compositor.supports("windowClose"))
+
     implicitWidth: Compositor.activeWindow ? child.implicitWidth : 0
     implicitHeight: child.implicitHeight
+
+    onVisibleChanged: {
+        if (!visible) {
+            closeArmTimer.stop();
+            closeArmed = false;
+        }
+    }
+
+    Connections {
+        target: Compositor
+
+        function onActiveWindowChanged(): void {
+            closeArmTimer.stop();
+            root.closeArmed = false;
+        }
+    }
+
+    Timer {
+        id: closeArmTimer
+
+        interval: 4000
+        repeat: false
+        onTriggered: root.closeArmed = false
+    }
 
     Column {
         id: child
 
         anchors.centerIn: parent
+        width: Math.max(280, Compositor.supports("nativeWindowThumbnails") ? Config.bar.sizes.windowPreviewSize : 280, actionsRow.implicitWidth)
         spacing: Appearance.spacing.normal
 
         RowLayout {
@@ -47,14 +77,14 @@ Item {
                     Layout.fillWidth: true
                     text: Compositor.activeWindowTitle
                     font.pointSize: Appearance.font.size.normal
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: Compositor.activeWindowAppId
                     color: Signal.palette.inkMuted
-                    elide: Text.ElideRight
+                    wrapMode: Text.WordWrap
                 }
             }
 
@@ -84,6 +114,54 @@ Item {
                     name: "chevron-right"
 
                     font.pointSize: Appearance.font.size.large
+                }
+            }
+        }
+
+        RowLayout {
+            id: actionsRow
+
+            visible: root.hasActions
+            anchors.left: parent.left
+            anchors.right: parent.right
+            spacing: Appearance.spacing.small
+
+            IconTextButton {
+                visible: Compositor.supports("windowFloatingToggle")
+                Layout.fillWidth: true
+                icon: "picture-in-picture-on"
+                text: qsTr("Float")
+                type: IconTextButton.Tonal
+                onClicked: Compositor.toggleWindowFloating(Compositor.activeWindow)
+            }
+
+            IconTextButton {
+                visible: Compositor.supports("fullscreen")
+                Layout.fillWidth: true
+                icon: "maximize"
+                text: qsTr("Fullscreen")
+                type: IconTextButton.Tonal
+                onClicked: Compositor.toggleFullscreen()
+            }
+
+            IconTextButton {
+                visible: Compositor.supports("windowClose")
+                Layout.fillWidth: true
+                icon: root.closeArmed ? "alert-triangle" : "x"
+                text: root.closeArmed ? qsTr("Confirm close") : qsTr("Close")
+                type: IconTextButton.Tonal
+                inactiveColour: root.closeArmed ? Signal.palette.alertWell : Signal.palette.cueWell
+                inactiveOnColour: root.closeArmed ? Signal.palette.onAlertWell : Signal.palette.onCueWell
+                onClicked: {
+                    if (!root.closeArmed) {
+                        root.closeArmed = true;
+                        closeArmTimer.restart();
+                        return;
+                    }
+                    closeArmTimer.stop();
+                    root.closeArmed = false;
+                    Compositor.closeWindowFor(Compositor.activeWindow);
+                    root.wrapper.close();
                 }
             }
         }

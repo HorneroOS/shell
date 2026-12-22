@@ -27,6 +27,7 @@ UiCard 1.0 UiCard.qml
 UiWell 1.0 UiWell.qml
 UiButton 1.0 UiButton.qml
 UiToggle 1.0 UiToggle.qml
+UiSegmentedControl 1.0 UiSegmentedControl.qml
 UiSlider 1.0 UiSlider.qml
 UiTextField 1.0 UiTextField.qml
 UiTextArea 1.0 UiTextArea.qml

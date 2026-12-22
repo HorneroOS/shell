@@ -1,6 +1,6 @@
 # Hornero Shell extension contract
 
-**Status: PluginKit 3 (Hornero Signal), apiLevel 6 (Platform).** The design of the contribution surfaces is [RFC 0003](https://github.com/HorneroOS/docs/blob/main/development/rfc-0003-pluginkit-contribution-surfaces.md); [PluginKit levels](#pluginkit-levels) states what each level adds. The Shell discovers plugins that
+**Status: PluginKit 3 (Hornero Signal), apiLevel 7 (Platform).** The design of the contribution surfaces is [RFC 0003](https://github.com/HorneroOS/docs/blob/main/development/rfc-0003-pluginkit-contribution-surfaces.md); [PluginKit levels](#pluginkit-levels) states what each level adds. The Shell discovers plugins that
 `horneroctl plugin list` reports as enabled and installed, then instantiates
 each manifest entrypoint in its own Loader
 (`modules/plugins/PluginHost.qml`, state in `services/Plugins.qml`; inspect
@@ -78,21 +78,29 @@ to import Shell internals:
   calls `playPause()`, `previous()`, `next()` and `refreshPosition()`.
   Call transport only from a user-initiated handler; PluginKit never
   auto-plays.
-- `Weather` (read-only): `ready`, `locationConfigured`, `temp`,
+- `Weather`: read-only `ready`, `locationConfigured`, `temp`,
   `description`, `humidity`, `windSpeed`, `sunrise`, `sunset`,
-  `lastError`, and `forecast`.
+  `lastError`, `forecast`, `useFahrenheit`, and `location`, plus the
+  user-initiated controls `setUseFahrenheit(enabled)`,
+  `setLocation(loc)`, and `refresh()`.
 - `Time` (read-only): `date`, `hours`, `minutes`, `seconds`, `timeStr`,
   plus `format(fmt)`.
-- `Power` (read-only, from UPower): `hasBattery`, `percentage` (int
+- `Power` (from UPower): read-only `hasBattery`, `percentage` (int
   0–100), `charging`, `onBattery`, `stateText`, `timeToEmpty`,
   `timeToFull` (s), `energyRate` (W), `healthAvailable` + `health`
-  (capacity vs design, %), and `profile` (power profile).
+  (capacity vs design, %), `profile` (power profile), and
+  `profileAvailable`, plus the user-initiated control
+  `setProfile(profileId)` (`"power-saver"` / `"balanced"` /
+  `"performance"`).
 - `Audio`: read-only `volume`, `muted`, `sourceVolume`, `sourceMuted`,
-  `hasSink`, `hasSource`, `outputName`, `inputName`, `streamCount` and
+  `hasSink`, `hasSource`, `outputName`, `inputName`, `sinks`,
+  `sources`, `defaultSinkId`, `defaultSourceId`, `streamCount`, and
   `spectrum` (shared visualiser bands, 0–1, real PipeWire data), plus the
   user-initiated controls `setVolume(v)`, `incrementVolume()`,
-  `decrementVolume()`, `toggleMute()` and `toggleSourceMute()`. No
-  PipeWire node object is exposed.
+  `decrementVolume()`, `toggleMute()`, `setSourceVolume(v)`,
+  `incrementSourceVolume()`, `decrementSourceVolume()`,
+  `toggleSourceMute()`, `setOutputDevice(nodeId)`, and
+  `setInputDevice(nodeId)`. No PipeWire node object is exposed.
 - `Workspaces`: `available`, `backend`, `activeWindowTitle`,
   `activeWindowAppId`, `forScreen(screenName)` → `[{id, label, active,
   occupied, special}]`, and the user-initiated `focus(screenName, id)`.
@@ -102,10 +110,11 @@ to import Shell internals:
   `gpuTemp`, `netDown`, `netUp` (see
   [Instrumentation](#instrumentation)).
 
-All data facades are read-only except the Media transport, Audio and
-Workspaces calls above. They have no other setters, no `Process`, and no
-shell execution; they wrap only the shell's existing `qs.services`
-singletons, plus Quickshell's `UPower`. They are QML running in-process:
+All data facades are read-only except the Media transport, Audio,
+Power, Weather, and Workspaces calls above. They have no other setters,
+no `Process`, and no shell execution; they wrap only the shell's existing
+`qs.services` singletons, plus Quickshell's `UPower` and `Config.services`.
+They are QML running in-process:
 they are **not sandboxed**. Declared `capabilities` (including
 `providers`) are review-only disclosures, not runtime enforcement. No AI
 quota is exposed by PluginKit; any AI quota is unknown and must not be
@@ -278,6 +287,7 @@ keyboard/accessibility contract.
 | `UiWell` | Sunken readout well | `padding`; default content slot |
 | `UiButton` | Action button | `text`, `glyph`, `variant`: `secondary` (default) / `primary` / `quiet` / `danger`, `open`, `tooltipText`, `accessibleName` |
 | `UiToggle` | Rocker switch | `value` (two-way with `checked`), `text`, `tooltipText`, `accessibleName`; inherits `toggled()` |
+| `UiSegmentedControl` | Segmented switcher | `model` (strings or `{id, label, glyph, accessibleName, enabled}`), `currentIndex`, `busy`, `enabled`, `accessibleName`; `activated(index)` |
 | `UiSlider` | Fader | `from`, `to`, `value`, `stepSize` (default 1/20 of the range), `tooltipText`, `accessibleName` |
 | `UiMetric` | Large readout | `label`, `value`, `unit`, `available`, `tone`, `well`, `size` (`readout` / `display` / `value`) |
 | `UiDetailRow` | Fact row | `label`, `value`, `available`, `glyph` |
@@ -1020,6 +1030,7 @@ minimum it needs with the optional top-level `"pluginKit"` integer (default
 | 4 | Contributions (`contributes.commands` / `quickSettings` / `panels` with `surfaces.commands` / `quickSetting` / `panel`), `hidden` settings, `strings` type, `UiScrollArea`, settings schema v2 (colour, list, text, path; title, group, unit, step, visibleWhen), Control Center live preview, per-instance desktop widgets (`surfaces.desktop.instances`, `hostInstanceId`, `Settings.instanceId`) |
 | 5 | Dashboard pages: `contributes.dashboardTabs` with `surfaces.dashboardTab` — full top-level Dashboard tabs with stable keyed identity (shell#709, [Dashboard pages](#dashboard-pages)) |
 | 6 | Data-only companions: `dataOnly: true` with `contributes.companions` — validated character definitions and raster assets rendered natively; the canonical inert entrypoint is never instantiated ([Companion characters](#companion-characters-data-only)) |
+| 7 | Direct interactive controls: `UiSegmentedControl`, `Power.profileAvailable` / `Power.setProfile()`, `Audio.sinks` / `sources` / `defaultSinkId` / `defaultSourceId` / `setOutputDevice()` / `setInputDevice()` / `setSourceVolume()` / `incrementSourceVolume()` / `decrementSourceVolume()`, and `Weather.useFahrenheit` / `location` / `setUseFahrenheit()` / `setLocation()` / `refresh()` |
 
 `scripts/validate_plugin.py` derives the level a manifest actually needs from
 the features it uses and rejects a package that under-declares; a value above
@@ -1589,7 +1600,7 @@ it as a banner, and `qs ipc call plugins status` reports
 
 ```sh
 python3 scripts/validate_plugin.py path/to/example-clock
-python3 scripts/validate_plugin.py --info   # {"schemaVersions": [3], "pluginKit": 3}
+python3 scripts/validate_plugin.py --info   # {"schemaVersions": [3], "pluginKit": 7}
 ```
 
 `horneroctl plugin ...` runs the validator that matches the running Shell:

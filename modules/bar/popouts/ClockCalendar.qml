@@ -42,18 +42,19 @@ Item {
             border.width: 1
             border.color: Signal.palette.rule
 
-            RowLayout {
+            ColumnLayout {
                 id: clockRow
 
                 anchors.fill: parent
                 anchors.margins: Appearance.padding.normal
-                spacing: Appearance.spacing.small
+                spacing: Appearance.spacing.smaller / 2
 
-                ColumnLayout {
+                RowLayout {
                     Layout.fillWidth: true
-                    spacing: Appearance.spacing.smaller / 2
+                    spacing: Appearance.spacing.small
 
                     Row {
+                        Layout.fillWidth: true
                         spacing: Appearance.spacing.smaller / 2
 
                         StyledText {
@@ -85,14 +86,29 @@ Item {
                         }
                     }
 
-                    StyledText {
-                        mono: true
-                        text: Time.format("dddd, d MMMM yyyy").toUpperCase()
-                        font.pointSize: Appearance.font.size.small
-                        color: Signal.palette.inkMuted
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
+                    SegmentedControl {
+                        Layout.alignment: Qt.AlignVCenter
+                        accessibleName: qsTr("Clock format")
+                        controlled: true
+                        model: [qsTr("12H"), qsTr("24H")]
+                        currentIndex: Config.services.useTwelveHourClock ? 0 : 1
+                        onActivated: index => {
+                            const use12 = index === 0;
+                            if (Config.services.useTwelveHourClock !== use12) {
+                                Config.services.useTwelveHourClock = use12;
+                                Config.save();
+                            }
+                        }
                     }
+                }
+
+                StyledText {
+                    mono: true
+                    text: Time.format("dddd, d MMMM yyyy").toUpperCase()
+                    font.pointSize: Appearance.font.size.small
+                    color: Signal.palette.inkMuted
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                 }
             }
         }

@@ -17,10 +17,26 @@ Item {
 
     required property Item wrapper
 
+    property bool editingLocation: false
+
     implicitWidth: 360
     implicitHeight: col.implicitHeight
 
+    function applyLocation(): void {
+        const next = locationField.text.trim();
+        if (next.length === 0)
+            return;
+        Config.services.weatherLocation = next;
+        Config.save();
+        Weather.reload();
+        root.editingLocation = false;
+    }
+
     Component.onCompleted: Weather.refreshIfStale()
+    onVisibleChanged: {
+        if (!visible)
+            root.editingLocation = false;
+    }
 
     ColumnLayout {
         id: col
@@ -77,7 +93,7 @@ Item {
                 StyledText {
                     Layout.fillWidth: true
                     text: !Weather.locationConfigured
-                        ? qsTr("Choose a city in Settings, Dashboard to enable forecasts.")
+                        ? qsTr("Enter a city name or coordinates below to enable forecasts.")
                         : (Weather.loading ? qsTr("Fetching current conditions and hourly forecast…") : qsTr("Check your connection or try refreshing."))
                     font.pointSize: Appearance.font.size.small
                     color: Signal.palette.inkMuted
@@ -86,22 +102,80 @@ Item {
             }
         }
 
+        // Inline location setter (visible when unconfigured or editing)
+        RowLayout {
+            visible: !Weather.locationConfigured || root.editingLocation
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.small
+
+            StyledRect {
+                Layout.fillWidth: true
+                implicitHeight: Math.max(32, locationField.implicitHeight + Appearance.padding.small)
+                radius: Appearance.rounding.small
+                color: Signal.palette.sunken
+                border.width: 1
+                border.color: locationField.activeFocus ? Signal.palette.focus : Signal.palette.rule
+
+                StyledTextField {
+                    id: locationField
+
+                    anchors.fill: parent
+                    anchors.leftMargin: Appearance.padding.small
+                    anchors.rightMargin: Appearance.padding.small
+                    verticalAlignment: TextInput.AlignVCenter
+                    placeholderText: qsTr("City or lat,lon")
+                    text: Config.services.weatherLocation
+                    Accessible.name: qsTr("Weather location")
+                    onAccepted: root.applyLocation()
+                }
+            }
+
+            TextButton {
+                text: qsTr("Apply")
+                disabled: locationField.text.trim().length === 0
+                onClicked: root.applyLocation()
+            }
+
+            TextButton {
+                visible: Weather.locationConfigured && root.editingLocation
+                text: qsTr("Cancel")
+                type: TextButton.Text
+                onClicked: root.editingLocation = false
+            }
+        }
+
+        // Temperature unit toggle (°C | °F) + quick actions
         RowLayout {
             Layout.fillWidth: true
             spacing: Appearance.spacing.small
 
-            StyledText {
-                Layout.fillWidth: true
-                visible: Weather.ready
-                mono: true
-                text: qsTr("Feels like %1").arg(Weather.feelsLike)
-                font.pointSize: Appearance.font.size.small
-                color: Signal.palette.inkMuted
-                elide: Text.ElideRight
+            SegmentedControl {
+                accessibleName: qsTr("Temperature unit")
+                controlled: true
+                model: [qsTr("°C"), qsTr("°F")]
+                currentIndex: Config.services.useFahrenheit ? 1 : 0
+                onActivated: index => {
+                    const useF = index === 1;
+                    if (Config.services.useFahrenheit !== useF) {
+                        Config.services.useFahrenheit = useF;
+                        Config.save();
+                    }
+                }
+            }
+
+            IconTextButton {
+                visible: Weather.locationConfigured && !root.editingLocation
+                icon: "map-pin"
+                text: qsTr("City")
+                type: IconTextButton.Tonal
+                onClicked: {
+                    locationField.text = Config.services.weatherLocation;
+                    root.editingLocation = true;
+                    locationField.forceActiveFocus();
+                }
             }
 
             Item {
-                visible: !Weather.ready
                 Layout.fillWidth: true
             }
 
@@ -125,6 +199,16 @@ Item {
                     root.wrapper.close();
                 }
             }
+        }
+
+        StyledText {
+            visible: Weather.ready
+            Layout.fillWidth: true
+            mono: true
+            text: qsTr("Feels like %1").arg(Weather.feelsLike)
+            font.pointSize: Appearance.font.size.small
+            color: Signal.palette.inkMuted
+            wrapMode: Text.WordWrap
         }
     }
 }

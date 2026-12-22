@@ -1251,9 +1251,9 @@
     "pluginKit": {
       "type": "integer",
       "minimum": 3,
-      "maximum": 6,
+      "maximum": 7,
       "default": 3,
-      "description": "Minimum PluginKit apiLevel the package needs (RFC 0003). Defaults to 3. Features that exist only from level 4 (colour/list/text/path settings, title/group/unit/step/visibleWhen, contributes, instances) must declare 4; dashboard pages (contributes.dashboardTabs + surfaces.dashboardTab, shell#709) must declare 5; data-only companion packages (dataOnly + contributes.companions) must declare 6. scripts/validate_plugin.py enforces that a package cannot under-declare, and a Shell whose kit is older refuses the package plainly."
+      "description": "Minimum PluginKit apiLevel the package needs (RFC 0003). Defaults to 3. Features that exist only from level 4 (colour/list/text/path settings, title/group/unit/step/visibleWhen, contributes, instances) must declare 4; dashboard pages (contributes.dashboardTabs + surfaces.dashboardTab, shell#709) must declare 5; data-only companion packages (dataOnly + contributes.companions) must declare 6; direct interactive controls and setters (UiSegmentedControl, Power.setProfile, Audio device switching/input volume, Weather unit/location/refresh) require 7. scripts/validate_plugin.py enforces that a package cannot under-declare, and a Shell whose kit is older refuses the package plainly."
     },
     "contributes": {
       "type": "object",

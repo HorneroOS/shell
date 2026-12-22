@@ -286,12 +286,14 @@ Singleton {
         name: "superHoldArm"
         description: "Arm SUPER-hold key badges"
         onPressed: root.holdEvent("press")
+        onReleased: root.holdEvent("release")
     }
 
     CustomShortcut {
         name: "superHoldRelease"
         description: "Hide SUPER-hold key badges"
         onPressed: root.holdEvent("release")
+        onReleased: root.holdEvent("release")
     }
 
     CustomShortcut {

@@ -229,6 +229,7 @@ def test_service_contract():
     assert "sessionLocked" in text
     assert "next.tapped" in text and "Visibilities.getForActive()" in text
     assert "visibilities.launcher = !visibilities.launcher" in text
+    assert text.count('onReleased: root.holdEvent("release")') >= 2
     assert "Model.holdStep(" in text and "Model.workspaceBadges(" in text
     shell = (ROOT / "shell.qml").read_text()
     assert 'property: "sessionLocked"' in shell and "lock.lock.locked" in shell

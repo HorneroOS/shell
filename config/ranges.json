@@ -121,6 +121,12 @@
       "step": 50,
       "default": 600
     },
+    "keybinds.superHold.tapMaxMs": {
+      "min": 100,
+      "max": 500,
+      "step": 25,
+      "default": 300
+    },
     "launcher.dragThreshold": {
       "min": 10,
       "max": 200,

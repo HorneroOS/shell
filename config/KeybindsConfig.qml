@@ -20,11 +20,16 @@ JsonObject {
     }
 
     // Holding bare SUPER shows key badges on the bar workspaces
-    // (HorneroOS/shell#701). Detection binds are non-consuming, so
-    // turning this off only stops the shell from reacting to them.
+    // (HorneroOS/shell#701); a short bare-SUPER tap toggles the Apps
+    // Launcher. Detection binds are non-consuming, so turning these off
+    // only stops the shell from reacting to them.
     component SuperHold: JsonObject {
         property bool enabled: true
         // Canonical: config/ranges.json (keybinds.superHold.holdMs).
         property int holdMs: 600
+        // Short bare-SUPER tap toggles the Apps Launcher.
+        property bool tapLauncher: true
+        // Canonical: config/ranges.json (keybinds.superHold.tapMaxMs).
+        property int tapMaxMs: 300
     }
 }

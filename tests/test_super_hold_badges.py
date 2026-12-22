@@ -81,7 +81,7 @@ def test_custom_hold_threshold_is_honoured():
 
 def test_opt_out_never_shows_badges():
     out = run_js(
-        "var o = {enabled: false, holdMs: 600}; var s = holdStep(holdState(), 'press', o, 0);"
+        "var o = {enabled: false, holdMs: 600, tapLauncher: false}; var s = holdStep(holdState(), 'press', o, 0);"
         "return [s.phase, holdStep(s, 'tick', o, 5000).visible];")
     assert out == ["idle", False]
     # Turning it off mid-hold hides badges on the next tick.
@@ -89,6 +89,69 @@ def test_opt_out_never_shows_badges():
         "var on = {enabled: true, holdMs: 600}; var s = holdStep(holdState(), 'press', on, 0);"
         "s = holdStep(s, 'tick', on, 600); return holdStep(s, 'tick', {enabled: false, holdMs: 600}, 650).visible;")
     assert out is False
+
+
+def test_short_bare_super_tap_toggles_launcher():
+    out = run_js(
+        "var o = {enabled: true, holdMs: 600, tapLauncher: true, tapMaxMs: 300};"
+        "var s = holdStep(holdState(), 'press', o, 1000);"
+        "var r = holdStep(s, 'release', o, 1180);"
+        "var sEdge = holdStep(holdState(), 'press', o, 2000);"
+        "var rEdge = holdStep(sEdge, 'release', o, 2300);"
+        "return [r.tapped, r.phase, r.visible, rEdge.tapped, rEdge.phase];")
+    assert out == [True, "idle", False, True, "idle"]
+
+
+def test_super_combo_interrupt_never_fires_tap():
+    out = run_js(
+        "var o = {enabled: true, holdMs: 600, tapLauncher: true, tapMaxMs: 300};"
+        "var s = holdStep(holdState(), 'press', o, 1000);"
+        "s = holdStep(s, 'interrupt', o, 1080);"
+        "var r = holdStep(s, 'release', o, 1150);"
+        "return [s.phase, r.tapped, r.phase];")
+    assert out == ["used", False, "idle"]
+
+
+def test_hold_into_badges_never_fires_tap():
+    out = run_js(
+        "var o = {enabled: true, holdMs: 600, tapLauncher: true, tapMaxMs: 300};"
+        "var s = holdStep(holdState(), 'press', o, 1000);"
+        "s = holdStep(s, 'tick', o, 1600);"
+        "var r = holdStep(s, 'release', o, 1700);"
+        "return [s.visible, r.tapped, r.phase, r.visible];")
+    assert out == [True, False, "idle", False]
+
+
+def test_release_between_tap_max_and_hold_ms_never_fires_tap():
+    out = run_js(
+        "var o = {enabled: true, holdMs: 600, tapLauncher: true, tapMaxMs: 300};"
+        "var s = holdStep(holdState(), 'press', o, 1000);"
+        "s = holdStep(s, 'tick', o, 1350);"
+        "var r = holdStep(s, 'release', o, 1400);"
+        "return [s.phase, s.visible, r.tapped, r.phase];")
+    assert out == ["armed", False, False, "idle"]
+
+
+def test_tap_launcher_disabled_never_fires_tap():
+    out = run_js(
+        "var o = {enabled: true, holdMs: 600, tapLauncher: false, tapMaxMs: 300};"
+        "var s = holdStep(holdState(), 'press', o, 1000);"
+        "var r = holdStep(s, 'release', o, 1100);"
+        "return [r.tapped, r.phase];")
+    assert out == [False, "idle"]
+
+
+def test_badges_disabled_with_tap_launcher_enabled_arms_taps_and_stops_timer():
+    out = run_js(
+        "var o = {enabled: false, holdMs: 600, tapLauncher: true, tapMaxMs: 300};"
+        "var s = holdStep(holdState(), 'press', o, 1000);"
+        "var r = holdStep(s, 'release', o, 1200);"
+        "var s2 = holdStep(holdState(), 'press', o, 2000);"
+        "var mid = holdStep(s2, 'tick', o, 2250);"
+        "var past = holdStep(mid, 'tick', o, 2301);"
+        "var lateRel = holdStep(past, 'release', o, 2350);"
+        "return [s.phase, r.tapped, mid.phase, mid.visible, past.phase, past.visible, lateRel.tapped];")
+    assert out == ["armed", True, "armed", False, "used", False, False]
 
 
 def test_a_combo_hides_badges_and_cancels_the_hold():
@@ -113,10 +176,16 @@ def test_release_hides_badges_and_a_missed_release_cannot_strand_them():
 
 
 def test_badge_settings_clamp_to_the_schema_range():
-    assert run_js("return badgeSettings({enabled: 'yes', holdMs: 5});") == {"enabled": True, "holdMs": 200}
-    assert run_js("return badgeSettings({enabled: false, holdMs: 99999});") == {"enabled": False, "holdMs": 3000}
-    assert run_js("return badgeSettings(null);") == {"enabled": True, "holdMs": 600}
-    assert run_js("return badgeSettings({holdMs: 'soon'}).holdMs;") == 600
+    assert run_js("return badgeSettings({enabled: 'yes', holdMs: 5, tapLauncher: 'no', tapMaxMs: 10});") == {
+        "enabled": True, "holdMs": 200, "tapLauncher": True, "tapMaxMs": 100
+    }
+    assert run_js("return badgeSettings({enabled: false, holdMs: 99999, tapLauncher: false, tapMaxMs: 9999});") == {
+        "enabled": False, "holdMs": 3000, "tapLauncher": False, "tapMaxMs": 500
+    }
+    assert run_js("return badgeSettings(null);") == {
+        "enabled": True, "holdMs": 600, "tapLauncher": True, "tapMaxMs": 300
+    }
+    assert run_js("return [badgeSettings({holdMs: 'soon'}).holdMs, badgeSettings({tapMaxMs: 'fast'}).tapMaxMs];") == [600, 300]
 
 
 def test_super_badges_are_bare_super_binds_only():
@@ -137,12 +206,16 @@ def test_badge_defaults_agree_with_factory_qml_and_ranges():
     assert run_js("return BADGE_DEFAULTS;") == factory
     qml = (ROOT / "config" / "KeybindsConfig.qml").read_text()
     assert "property bool enabled: true" in qml and "property int holdMs: 600" in qml
+    assert "property bool tapLauncher: true" in qml and "property int tapMaxMs: 300" in qml
     ranges = json.loads((ROOT / "config" / "ranges.json").read_text())["ranges"]
     assert ranges["keybinds.superHold.holdMs"] == {"min": 200, "max": 3000, "step": 50, "default": 600}
-    assert run_js("return [BADGE_HOLD_MIN, BADGE_HOLD_MAX];") == [200, 3000]
+    assert ranges["keybinds.superHold.tapMaxMs"] == {"min": 100, "max": 500, "step": 25, "default": 300}
+    assert run_js("return [BADGE_HOLD_MIN, BADGE_HOLD_MAX, TAP_MAX_MIN, TAP_MAX_MAX];") == [200, 3000, 100, 500]
     serializer = (ROOT / "config" / "Config.qml").read_text()
     assert "enabled: keybinds.superHold.enabled" in serializer
     assert "holdMs: keybinds.superHold.holdMs" in serializer
+    assert "tapLauncher: keybinds.superHold.tapLauncher" in serializer
+    assert "tapMaxMs: keybinds.superHold.tapMaxMs" in serializer
 
 
 def test_service_contract():
@@ -151,9 +224,14 @@ def test_service_contract():
         assert f'name: "{name}"' in text, name
     assert 'holdEvent("press")' in text and 'holdEvent("release")' in text and 'holdEvent("interrupt")' in text
     assert 'holdEvent("tick")' in text
-    # Badges follow the gaming focus contract (never over fullscreen).
+    # Badges and tap-to-launcher follow the gaming focus contract and lockscreen guard.
     assert "hasFullscreenOnFocusedOutput()" in text
+    assert "sessionLocked" in text
+    assert "next.tapped" in text and "Visibilities.getForActive()" in text
+    assert "visibilities.launcher = !visibilities.launcher" in text
     assert "Model.holdStep(" in text and "Model.workspaceBadges(" in text
+    shell = (ROOT / "shell.qml").read_text()
+    assert 'property: "sessionLocked"' in shell and "lock.lock.locked" in shell
 
 
 def test_workspace_cell_badge_hook():
@@ -166,15 +244,18 @@ def test_workspace_cell_badge_hook():
 def test_pane_exposes_badge_controls_with_reset():
     text = PANE.read_text()
     assert 'root.setSuperHold("enabled"' in text
+    assert 'root.setSuperHold("tapLauncher"' in text
     assert 'key: "holdMs"' in text and "defaultValue: 600" in text
+    assert 'key: "tapMaxMs"' in text and "defaultValue: 300" in text
     assert "Reset badge settings" in text and 'Undo.offerValues("keybinds-superhold"' in text
 
 
 def test_badge_strings_are_translated():
     ts = (ROOT / "i18n" / "hornero_es_AR.ts").read_text()
     for source in ("SUPER-hold key badges", "Show key badges when holding SUPER",
-                   "Hold SUPER for", "Reset badge settings"):
+                   "Short Super tap opens Launcher", "Hold SUPER for",
+                   "Maximum tap duration", "Reset badge settings"):
         assert f"<source>{source}</source>" in ts, source
     # No new string ships untranslated.
-    block = re.findall(r"<source>(?:[^<]*SUPER[^<]*)</source>\s*<translation([^>]*)>", ts)
+    block = re.findall(r"<source>(?:[^<]*(?:SUPER|Super)[^<]*)</source>\s*<translation([^>]*)>", ts)
     assert all('type="unfinished"' not in attrs for attrs in block)

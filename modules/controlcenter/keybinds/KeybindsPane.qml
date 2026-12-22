@@ -316,12 +316,18 @@ Item {
                             onToggled: checked => root.setSuperHold("enabled", checked)
                         }
 
+                        SwitchRow {
+                            label: qsTr("Short Super tap opens Launcher")
+                            checked: Keybinds.badgeSettings.tapLauncher
+                            onToggled: checked => root.setSuperHold("tapLauncher", checked)
+                        }
+
                         AdvancedDisclosure {
                             Layout.fillWidth: true
                             session: root.session
                             sectionId: "keybinds-superhold"
                             title: qsTr("Advanced badge timing")
-                            summary: qsTr("Hold delay before badges appear and reset control.")
+                            summary: qsTr("Hold delay before badges appear, tap window, and reset control.")
 
                             SizeSlider {
                                 target: Config.keybinds.superHold
@@ -331,6 +337,17 @@ Item {
                                 to: 3000
                                 defaultValue: 600
                                 stepSize: 50
+                                suffix: "ms"
+                            }
+
+                            SizeSlider {
+                                target: Config.keybinds.superHold
+                                key: "tapMaxMs"
+                                label: qsTr("Maximum tap duration")
+                                from: 100
+                                to: 500
+                                defaultValue: 300
+                                stepSize: 25
                                 suffix: "ms"
                             }
 
@@ -348,11 +365,13 @@ Item {
                                         Undo.offerValues("keybinds-superhold", qsTr("Badge settings reset"), [
                                             {
                                                 "obj": Config.keybinds.superHold,
-                                                "keys": ["enabled", "holdMs"]
+                                                "keys": ["enabled", "holdMs", "tapLauncher", "tapMaxMs"]
                                             }
                                         ], "");
                                         Config.keybinds.superHold.enabled = true;
                                         Config.keybinds.superHold.holdMs = 600;
+                                        Config.keybinds.superHold.tapLauncher = true;
+                                        Config.keybinds.superHold.tapMaxMs = 300;
                                         Config.save();
                                     }
                                 }

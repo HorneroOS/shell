@@ -39,14 +39,18 @@ var DEFAULTS = {
     compact: false
 };
 
-// SUPER-hold key badges (#701): holdMs bounds mirror
-// config/ranges.json (keybinds.superHold.holdMs).
+// SUPER-hold key badges (#701) & short bare-Super tap launcher:
+// holdMs and tapMaxMs bounds mirror config/ranges.json (keybinds.superHold.*).
 var BADGE_DEFAULTS = {
     enabled: true,
-    holdMs: 600
+    holdMs: 600,
+    tapLauncher: true,
+    tapMaxMs: 300
 };
 var BADGE_HOLD_MIN = 200;
 var BADGE_HOLD_MAX = 3000;
+var TAP_MAX_MIN = 100;
+var TAP_MAX_MAX = 500;
 // Safety net: badges never outlive this even if a release is missed
 // (for example a combo that no interrupt bind saw).
 var BADGE_MAX_SHOWN_MS = 10000;
@@ -68,9 +72,12 @@ function isBadgeGlobal(entry) {
 
 function badgeSettings(raw) {
     var hold = raw ? raw.holdMs : undefined;
+    var tapMax = raw ? raw.tapMaxMs : undefined;
     return {
         enabled: raw && typeof raw.enabled === "boolean" ? raw.enabled : BADGE_DEFAULTS.enabled,
-        holdMs: typeof hold === "number" && isFinite(hold) ? Math.max(BADGE_HOLD_MIN, Math.min(BADGE_HOLD_MAX, Math.round(hold))) : BADGE_DEFAULTS.holdMs
+        holdMs: typeof hold === "number" && isFinite(hold) ? Math.max(BADGE_HOLD_MIN, Math.min(BADGE_HOLD_MAX, Math.round(hold))) : BADGE_DEFAULTS.holdMs,
+        tapLauncher: raw && typeof raw.tapLauncher === "boolean" ? raw.tapLauncher : BADGE_DEFAULTS.tapLauncher,
+        tapMaxMs: typeof tapMax === "number" && isFinite(tapMax) ? Math.max(TAP_MAX_MIN, Math.min(TAP_MAX_MAX, Math.round(tapMax))) : BADGE_DEFAULTS.tapMaxMs
     };
 }
 
@@ -344,26 +351,35 @@ function execCommand(entry) {
 // (interrupt) or release hides, and a missed release cannot strand
 // the badges past BADGE_MAX_SHOWN_MS.
 function holdState() {
-    return { phase: "idle", since: 0, visible: false };
+    return { phase: "idle", since: 0, visible: false, tapped: false };
 }
 
 function holdStep(state, event, opts, now) {
     var o = badgeSettings(opts);
-    var s = { phase: state ? state.phase : "idle", since: state ? state.since : 0 };
+    var s = { phase: state ? state.phase : "idle", since: state ? state.since : 0, tapped: false };
     if (event === "press") {
-        s = o.enabled ? { phase: "armed", since: now } : { phase: "idle", since: 0 };
+        s = (o.enabled || o.tapLauncher)
+            ? { phase: "armed", since: now, tapped: false }
+            : { phase: "idle", since: 0, tapped: false };
     } else if (event === "interrupt") {
         if (s.phase === "armed" || s.phase === "shown")
             s.phase = "used";
     } else if (event === "release") {
-        s = { phase: "idle", since: 0 };
+        var tapped = Boolean(o.tapLauncher && s.phase === "armed" && now - s.since <= o.tapMaxMs);
+        s = { phase: "idle", since: 0, tapped: tapped };
     } else if (event === "tick") {
-        if (!o.enabled)
-            s = { phase: "idle", since: 0 };
-        else if (s.phase === "armed" && now - s.since >= o.holdMs)
+        if (!o.enabled && !o.tapLauncher) {
+            s = { phase: "idle", since: 0, tapped: false };
+        } else if (!o.enabled) {
+            if (s.phase === "shown")
+                s = { phase: "used", since: 0, tapped: false };
+            else if (s.phase === "armed" && now - s.since > o.tapMaxMs)
+                s.phase = "used";
+        } else if (s.phase === "armed" && now - s.since >= o.holdMs) {
             s.phase = "shown";
-        else if (s.phase === "shown" && now - s.since >= o.holdMs + BADGE_MAX_SHOWN_MS)
+        } else if (s.phase === "shown" && now - s.since >= o.holdMs + BADGE_MAX_SHOWN_MS) {
             s.phase = "used";
+        }
     }
     s.visible = s.phase === "shown";
     return s;

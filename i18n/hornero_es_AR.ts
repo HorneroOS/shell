@@ -12135,16 +12135,24 @@ Snapshot del plugin: %3</translation>
         <translation>Mostrá insignias de teclas al mantener SUPER</translation>
     </message>
     <message>
+        <source>Short Super tap opens Launcher</source>
+        <translation>Un toque corto de Super abre el lanzador</translation>
+    </message>
+    <message>
         <source>Advanced badge timing</source>
         <translation>Tiempos avanzados de insignias</translation>
     </message>
     <message>
-        <source>Hold delay before badges appear and reset control.</source>
-        <translation>Demora al mantener antes de mostrar las insignias y botón para restablecer.</translation>
+        <source>Hold delay before badges appear, tap window, and reset control.</source>
+        <translation>Demora al mantener antes de mostrar las insignias, ventana de toque y botón para restablecer.</translation>
     </message>
     <message>
         <source>Hold SUPER for</source>
         <translation>Mantené SUPER durante</translation>
+    </message>
+    <message>
+        <source>Maximum tap duration</source>
+        <translation>Duración máxima del toque</translation>
     </message>
     <message>
         <source>Reset badge settings</source>

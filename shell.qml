@@ -17,6 +17,7 @@ import "modules/overview"
 import "modules/wallpaper"
 import qs.services
 import Quickshell
+import QtQml
 
 ShellRoot {
     // External lock process (shell#257, opt-in): with
@@ -36,6 +37,11 @@ ShellRoot {
         id: lock
 
         lockOwner: !externalLock
+    }
+    Binding {
+        target: Keybinds
+        property: "sessionLocked"
+        value: lock.lock.locked || Wallpapers.sessionLocked
     }
     PolkitHost {}
 

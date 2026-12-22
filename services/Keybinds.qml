@@ -37,21 +37,34 @@ Singleton {
     readonly property var settings: Model.settings(Config.keybinds.overlay)
     readonly property string summonCombo: Model.summonCombo(entries)
 
-    // SUPER-hold key badges (#701). The config's non-consuming global
-    // binds feed holdStep; badges never show over a fullscreen window
-    // (gaming focus contract, same as the overlay).
+    // SUPER-hold key badges (#701) and short bare-Super tap launcher.
+    // The config's non-consuming global binds feed holdStep; neither
+    // badges nor tap-to-launcher fire over a fullscreen window or while
+    // the session is locked.
     readonly property var badgeSettings: Model.badgeSettings(Config.keybinds.superHold)
     readonly property var superBadges: Model.superBadges(entries)
     readonly property var wsBadges: Model.workspaceBadges(entries)
     property var hold: Model.holdState()
-    readonly property bool badgesVisible: hold.visible && !Compositor.hasFullscreenOnFocusedOutput()
+    property bool sessionLocked: false
+    readonly property bool badgesVisible: hold.visible && !root.sessionLocked && !Compositor.hasFullscreenOnFocusedOutput()
 
     function workspaceBadge(wsId: var): string {
         return root.wsBadges[String(wsId)] ?? "";
     }
 
+    function toggleLauncherOnTap(): void {
+        if (root.sessionLocked || !Config.launcher.enabled || Compositor.hasFullscreenOnFocusedOutput())
+            return;
+        const visibilities = Visibilities.getForActive();
+        if (visibilities)
+            visibilities.launcher = !visibilities.launcher;
+    }
+
     function holdEvent(event: string): void {
-        root.hold = Model.holdStep(root.hold, event, Config.keybinds.superHold, Date.now());
+        const next = Model.holdStep(root.hold, event, Config.keybinds.superHold, Date.now());
+        root.hold = next;
+        if (next.tapped)
+            root.toggleLauncherOnTap();
     }
 
     signal refreshed

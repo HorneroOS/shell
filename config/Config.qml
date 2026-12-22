@@ -763,7 +763,9 @@ Singleton {
             },
             superHold: {
                 enabled: keybinds.superHold.enabled,
-                holdMs: keybinds.superHold.holdMs
+                holdMs: keybinds.superHold.holdMs,
+                tapLauncher: keybinds.superHold.tapLauncher,
+                tapMaxMs: keybinds.superHold.tapMaxMs
             }
         };
     }

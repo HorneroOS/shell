@@ -277,7 +277,8 @@ console.log(JSON.stringify({
   oldPruned: !l.days["2020-01-01"],
   exportedHasSchema: JSON.parse(exportJson(l)).schema,
   purgedDaysCount: Object.keys(purged.days).length,
-  categories: [categorizeApp("code"), categorizeApp("gimp"), categorizeApp("steam"), categorizeApp("discord"), categorizeApp("firefox"), categorizeApp("btop"), categorizeApp("unknown-app")]
+  categories: [categorizeApp("code"), categorizeApp("gimp"), categorizeApp("steam"), categorizeApp("discord"), categorizeApp("firefox"), categorizeApp("btop"), categorizeApp("unknown-app")],
+  wittyCategories: [categorizeApp("witty"), categorizeApp("com.witty_terminal.witty")]
 }));
 """,
     )
@@ -298,6 +299,7 @@ console.log(JSON.stringify({
     assert out["oldPruned"] is True
     assert out["exportedHasSchema"] == "hornero.workstation_insights.v1"
     assert out["purgedDaysCount"] == 0
+    assert out["wittyCategories"] == ["development", "development"]
     assert out["categories"] == [
         "development",
         "creative",

@@ -40,7 +40,7 @@ Item {
     }
 
     function availableTerminalIds(value: var): var {
-        const supported = ["kitty", "alacritty", "ghostty"];
+        const supported = ["kitty", "alacritty", "ghostty", "witty"];
         const candidates = Array.isArray(value) ? value : String(value || "").split(",");
         const ids = [];
         for (const candidate of candidates) {
@@ -115,7 +115,7 @@ Item {
                 spacing: 2
 
                 StyledText {
-                    text: terminalCard.terminalId === "kitty" ? "Kitty" : terminalCard.terminalId === "alacritty" ? "Alacritty" : "Ghostty"
+                    text: terminalCard.terminalId === "kitty" ? "Kitty" : terminalCard.terminalId === "alacritty" ? "Alacritty" : terminalCard.terminalId === "ghostty" ? "Ghostty" : "Witty"
                     font.pointSize: Appearance.font.size.normal
                     font.weight: Appearance.font.weight.strong
                 }
@@ -199,7 +199,7 @@ Item {
                 const data = response.data || {};
                 root.selectedTerminal = String(data.terminal_shell_id || "kitty");
                 root.installedTerminals = root.availableTerminalIds(data.terminals_available);
-                root.statusMessage = root.installedTerminals.length === 0 ? qsTr("Install Kitty, Alacritty, or Ghostty to choose a terminal.") : "";
+                root.statusMessage = root.installedTerminals.length === 0 ? qsTr("Install Kitty, Alacritty, Ghostty, or Witty to choose a terminal.") : "";
             }
         }
         onExited: (exitCode, exitStatus) => {
@@ -319,6 +319,11 @@ Item {
                     TerminalCard {
                         Layout.fillWidth: true
                         terminalId: "ghostty"
+                    }
+
+                    TerminalCard {
+                        Layout.fillWidth: true
+                        terminalId: "witty"
                     }
 
                     StyledText {

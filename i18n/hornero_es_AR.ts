@@ -19680,8 +19680,8 @@ Snapshot del plugin: %3</translation>
         <translation>No se pudieron leer los ajustes de la terminal.</translation>
     </message>
     <message>
-        <source>Install Kitty, Alacritty, or Ghostty to choose a terminal.</source>
-        <translation>Instalá Kitty, Alacritty o Ghostty para elegir una terminal.</translation>
+        <source>Install Kitty, Alacritty, Ghostty, or Witty to choose a terminal.</source>
+        <translation>Instalá Kitty, Alacritty, Ghostty o Witty para elegir una terminal.</translation>
     </message>
     <message>
         <source>Terminal settings could not be loaded (exit %1).</source>

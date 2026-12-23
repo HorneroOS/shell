@@ -40,7 +40,7 @@ var APP_CATEGORY_PATTERNS = [
             "code", "vscodium", "codium", "cursor", "zed", "neovim", "nvim",
             "vim", "emacs", "sublime", "jetbrains", "idea", "pycharm",
             "clion", "rustrover", "webstorm", "goland", "android-studio",
-            "kitty", "alacritty", "wezterm", "foot", "ghostty", "konsole",
+            "kitty", "alacritty", "wezterm", "foot", "ghostty", "witty", "konsole",
             "gnome-terminal", "xterm", "tilix", "rio", "godot", "eclipse",
             "dbeaver", "insomnia", "postman"
         ]

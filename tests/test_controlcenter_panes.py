@@ -206,7 +206,10 @@ def test_terminal_settings_uses_cli_report_and_change_contract():
     assert 'data.terminals_available' in pane
     assert 'data.terminal_shell_id' in pane
     assert '"default-apps", "set", "terminal", id, "--yes"' in pane
-    assert 'Install Kitty, Alacritty, or Ghostty' in pane
+    assert 'Install Kitty, Alacritty, Ghostty, or Witty' in pane
+    assert '"witty"' in pane
+    registry = REGISTRY.read_text()
+    assert '"witty"' in registry
 
 
 def test_terminal_settings_loading_is_bounded_and_reports_empty_process_output():
@@ -260,7 +263,8 @@ def test_terminal_settings_keeps_supported_choices_visible_and_marks_missing_app
     assert "controlEnabled: terminalCard.installed && terminalCard.terminalId !== root.selectedTerminal && !root.busy" in pane
     assert 'accessibilityName: terminalCard.terminalId === root.selectedTerminal ? qsTr("%1 is the default terminal").arg(terminalCard.terminalId)' in pane
     terminal_rows = re.findall(r'TerminalCard\s*\{([^{}]*)\}', pane, re.DOTALL)
-    assert len(terminal_rows) == 3
+    assert len(terminal_rows) == 4
+    assert any('terminalId: "witty"' in row for row in terminal_rows)
     assert all("Layout.fillWidth: true" in row for row in terminal_rows), (
         "each terminal row must fill its SectionContainer so action cells share the same trailing edge"
     )

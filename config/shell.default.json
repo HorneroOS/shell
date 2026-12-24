@@ -101,7 +101,7 @@
     "language": "auto",
     "apps": {
       "terminal": [
-        "kitty"
+        "witty"
       ],
       "audio": [
         "pavucontrol"

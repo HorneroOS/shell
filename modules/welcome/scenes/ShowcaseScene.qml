@@ -172,7 +172,7 @@ Item {
                     StyledText {
                         Layout.fillWidth: true
                         text: qsTr("Configured terminal: %1. Inspect local coding agents, sandbox rules, and Hermes readiness in Agent Center.")
-                            .arg(Array.from(Config.general.apps.terminal || ["kitty"]).join(" "))
+                            .arg(Array.from(Config.general.apps.terminal || ["witty"]).join(" "))
                         font.pointSize: Appearance.font.size.smaller
                         color: Signal.palette.inkMuted
                         wrapMode: Text.WordWrap

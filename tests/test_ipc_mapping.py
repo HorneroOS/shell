@@ -51,7 +51,7 @@ def test_documented_targets_exist():
 def test_process_contract_documents_the_configured_terminal():
     doc = (ROOT / "docs" / "IPC.md").read_text()
     assert "Config.general.apps.terminal" in doc
-    assert "Kitty by default" in doc
+    assert "Witty by default" in doc
     assert "foot -e" not in doc
 
 

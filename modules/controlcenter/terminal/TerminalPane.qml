@@ -22,7 +22,7 @@ Item {
     // Availability is runtime data; the chooser itself is a stable product
     // contract and must not disappear when that query returns an empty list.
     property var installedTerminals: []
-    property string selectedTerminal: "kitty"
+    property string selectedTerminal: "witty"
     property string statusMessage: ""
     property bool loading: true
     property bool busy: false
@@ -40,7 +40,7 @@ Item {
     }
 
     function availableTerminalIds(value: var): var {
-        const supported = ["kitty", "alacritty", "ghostty", "witty"];
+        const supported = ["witty", "kitty", "alacritty", "ghostty"];
         const candidates = Array.isArray(value) ? value : String(value || "").split(",");
         const ids = [];
         for (const candidate of candidates) {
@@ -115,7 +115,7 @@ Item {
                 spacing: 2
 
                 StyledText {
-                    text: terminalCard.terminalId === "kitty" ? "Kitty" : terminalCard.terminalId === "alacritty" ? "Alacritty" : terminalCard.terminalId === "ghostty" ? "Ghostty" : "Witty"
+                    text: terminalCard.terminalId === "witty" ? "Witty" : terminalCard.terminalId === "kitty" ? "Kitty" : terminalCard.terminalId === "alacritty" ? "Alacritty" : "Ghostty"
                     font.pointSize: Appearance.font.size.normal
                     font.weight: Appearance.font.weight.strong
                 }
@@ -197,9 +197,9 @@ Item {
                     return;
                 }
                 const data = response.data || {};
-                root.selectedTerminal = String(data.terminal_shell_id || "kitty");
+                root.selectedTerminal = String(data.terminal_shell_id || "witty");
                 root.installedTerminals = root.availableTerminalIds(data.terminals_available);
-                root.statusMessage = root.installedTerminals.length === 0 ? qsTr("Install Kitty, Alacritty, Ghostty, or Witty to choose a terminal.") : "";
+                root.statusMessage = root.installedTerminals.length === 0 ? qsTr("Install Witty, Kitty, Alacritty, or Ghostty to choose a terminal.") : "";
             }
         }
         onExited: (exitCode, exitStatus) => {
@@ -308,6 +308,11 @@ Item {
                     // this ColumnLayout so each row uses the full section width.
                     TerminalCard {
                         Layout.fillWidth: true
+                        terminalId: "witty"
+                    }
+
+                    TerminalCard {
+                        Layout.fillWidth: true
                         terminalId: "kitty"
                     }
 
@@ -319,11 +324,6 @@ Item {
                     TerminalCard {
                         Layout.fillWidth: true
                         terminalId: "ghostty"
-                    }
-
-                    TerminalCard {
-                        Layout.fillWidth: true
-                        terminalId: "witty"
                     }
 
                     StyledText {

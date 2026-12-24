@@ -231,7 +231,7 @@ The shell also *spawns* processes; the stable outbound contracts are:
   `horneroctl shell preset apply --yes`,
   `horneroctl appearance night-mode toggle --yes`,
   `notify-send …`, `systemctl …`, and the configured terminal from
-  `Config.general.apps.terminal` (Kitty by default) through `app2unit` when
+  `Config.general.apps.terminal` (Witty by default) through `app2unit` when
   available, with a direct-launch fallback.
 
 `javiradio` (`modules/companion/RadioPanel.qml`): `open()`, `toggle()`,

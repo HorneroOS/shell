@@ -297,7 +297,7 @@ QtObject {
             readonly property string component: "terminal/TerminalPane.qml"
             readonly property string category: "apps"
             readonly property string description: qsTr("Choose the terminal used by Hornero and integrated launch actions")
-            readonly property list<string> keywords: ["kitty", "alacritty", "ghostty", "witty", "default app", "console"]
+            readonly property list<string> keywords: ["witty", "kitty", "alacritty", "ghostty", "default app", "console"]
         },
         QtObject {
             readonly property string id: "extensions"

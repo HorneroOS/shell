@@ -30,7 +30,7 @@
               "enabled": true,
               "options": {
                 "apps": [
-                  "kitty",
+                  "witty",
                   "thunar",
                   "firefox"
                 ],

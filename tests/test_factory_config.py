@@ -201,7 +201,7 @@ def test_factory_values_match_code_defaults():
         ("appearance.transparency.base", 0.85),
         ("appearance.chromatic.fallback.light", "hornero-signal-alabaster"),
         # general (GeneralConfig.qml; qsTr() yields the plain source string)
-        ("general.apps.terminal", ["kitty"]),
+        ("general.apps.terminal", ["witty"]),
         ("general.idle.lockBeforeSleep", True),
         ("general.idle.timeouts.1.idleAction", "dpms off"),
         ("general.battery.criticalLevel", 3),

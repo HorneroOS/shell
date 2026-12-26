@@ -25,24 +25,11 @@ Item {
     property var options: ({})
 
     readonly property var allDesktopEntries: Config.bar.toArray(DesktopEntries.applications.values)
-    readonly property var pinnedEntries: {
-        // Read .values instead of calling heuristicLookup alone: the entry
-        // database populates asynchronously and .values notifies when it
-        // lands, so pins resolve after startup instead of staying empty.
-        const byId = {};
-        for (const e of allDesktopEntries) {
-            byId[e.id] = e;
-            if (e.id.endsWith(".desktop"))
-                byId[e.id.slice(0, -8)] = e;
-        }
-        const out = [];
-        for (const id of Config.bar.toArray(options.apps)) {
-            const entry = byId[id] ?? DesktopEntries.heuristicLookup(id);
-            if (entry)
-                out.push(entry);
-        }
-        return out;
-    }
+    readonly property var pinnedEntries: DockApps.resolvePinnedEntries(
+        Config.bar.toArray(options.apps),
+        root.allDesktopEntries,
+        id => DesktopEntries.heuristicLookup(id)
+    )
 
     readonly property var dockItems: DockApps.buildDockItems(
         root.pinnedEntries,

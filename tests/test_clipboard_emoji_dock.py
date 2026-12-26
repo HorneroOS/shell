@@ -142,6 +142,64 @@ def test_dock_merges_pinned_and_running_apps_with_focus_cycling():
     }
 
 
+@NODE
+def test_dock_resolves_pinned_witty_reverse_dns_entry_and_window_class():
+    out = _run_js("modules/bar/components/dockapps.js", """
+        const all = [
+            {
+                id: "com.witty_terminal.witty.desktop",
+                name: "Witty",
+                icon: "com.witty_terminal.witty",
+                startupClass: "com.witty_terminal.witty"
+            },
+            {
+                id: "firefox.desktop",
+                name: "Firefox",
+                icon: "firefox",
+                startupClass: "firefox"
+            }
+        ];
+        const pinned = resolvePinnedEntries(["witty", "firefox"], all, () => null);
+        const windows = [
+            { id: 10, appClass: "com.witty_terminal.witty", title: "zsh", activated: false },
+            { id: 11, appClass: "com.witty_terminal.witty", title: "nvim", activated: true }
+        ];
+        const items = buildDockItems(pinned, all, windows, true);
+        const cycled = nextFocusWindow(items[0].windows);
+        return {
+            pinnedCount: pinned.length,
+            firstId: items[0].id,
+            firstName: items[0].name,
+            firstIcon: items[0].icon,
+            wittyRunning: items[0].runningCount,
+            wittyActive: items[0].active,
+            unpinnedDuplicates: items.filter(i => !i.pinned).length,
+            cycledId: cycled.id
+        };
+    """)
+    assert out == {
+        "pinnedCount": 2,
+        "firstId": "com.witty_terminal.witty",
+        "firstName": "Witty",
+        "firstIcon": "com.witty_terminal.witty",
+        "wittyRunning": 2,
+        "wittyActive": True,
+        "unpinnedDuplicates": 0,
+        "cycledId": 10,
+    }
+
+    insights_cat = _run_js("services/workstationinsights.js", """
+        return {
+            shortId: categorizeApp("witty"),
+            reverseDns: categorizeApp("com.witty_terminal.witty")
+        };
+    """)
+    assert insights_cat == {
+        "shortId": "development",
+        "reverseDns": "development",
+    }
+
+
 def test_adr002_no_process_in_new_ui_modules_and_safe_wl_copy_stdin():
     for rel in (
         "modules/launcher/items/ClipboardItem.qml",

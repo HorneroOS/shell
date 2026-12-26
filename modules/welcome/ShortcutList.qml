@@ -73,7 +73,7 @@ ColumnLayout {
     function groupFor(entry: var): string {
         const id = String(entry.id || "");
         const disp = String(entry.dispatcher || "");
-        if (/^(exec|app)-/.test(id) || disp === "exec" && /launch|terminal|kitty|foot/.test(id))
+        if (/^(exec|app)-/.test(id) || disp === "exec" && /launch|terminal|witty|kitty|ghostty|alacritty|foot/.test(id))
             return qsTr("Launch & apps");
         if (/^ipc-/.test(id))
             return qsTr("Shell");

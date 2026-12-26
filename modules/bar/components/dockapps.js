@@ -53,6 +53,28 @@ function findEntryForClass(appClass, allEntries) {
     return null;
 }
 
+function resolvePinnedEntries(pinnedIds, allEntries, heuristicLookup) {
+    var ids = Array.isArray(pinnedIds) ? pinnedIds : [];
+    var entries = Array.isArray(allEntries) ? allEntries : [];
+    var byId = {};
+    for (var i = 0; i < entries.length; i++) {
+        var e = entries[i];
+        if (!e || !e.id)
+            continue;
+        byId[e.id] = e;
+        if (String(e.id).endsWith(".desktop"))
+            byId[String(e.id).slice(0, -8)] = e;
+    }
+    var out = [];
+    for (var j = 0; j < ids.length; j++) {
+        var id = ids[j];
+        var entry = byId[id] || findEntryForClass(id, entries) || (typeof heuristicLookup === "function" ? heuristicLookup(id) : null);
+        if (entry)
+            out.push(entry);
+    }
+    return out;
+}
+
 function buildDockItems(pinnedEntries, allEntries, windows, includeRunningUnpinned) {
     var pinned = Array.isArray(pinnedEntries) ? pinnedEntries : [];
     var winList = Array.isArray(windows) ? windows : [];

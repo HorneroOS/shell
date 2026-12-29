@@ -101,6 +101,11 @@ Scope {
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
             WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+            onActiveChanged: {
+                if (active && root.open)
+                    clipboardWindow._focusSearchOnOpen();
+            }
+
             anchors.top: true
             anchors.bottom: true
             anchors.left: true
@@ -132,6 +137,8 @@ Scope {
             }
 
             ClipboardWindow {
+                id: clipboardWindow
+
                 anchors.centerIn: parent
                 width: Math.min(980, Math.max(520, win.width - 48))
                 height: Math.min(680, Math.max(420, win.height - 64))

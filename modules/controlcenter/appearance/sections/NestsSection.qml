@@ -12,7 +12,7 @@ import QtQuick.Layouts
 // First-class Hornero Nests picker in Control Center > Appearance.
 // Loads starter and user Nests from `horneroctl nest list --json` with
 // built-in offline fallbacks so starter compositions are immediately usable.
-SectionContainer {
+CollapsibleSection {
     id: root
 
     required property var rootPane
@@ -22,6 +22,23 @@ SectionContainer {
     property string appliedId: ""
     property string statusMessage: ""
     property bool statusError: false
+
+    readonly property string activeNestName: {
+        for (let i = 0; i < root.nests.length; i++) {
+            if (root.isActiveNest(root.nests[i]))
+                return String(root.nests[i].name || root.nests[i].id);
+        }
+        return "";
+    }
+
+    title: qsTr("Nests")
+    description: qsTr("Complete desktop looks combining personality, colours, layout, and mode in one click.")
+    summary: root.applyingId !== ""
+        ? qsTr("Switching…")
+        : (root.activeNestName !== ""
+            ? qsTr("%1 · %2 looks").arg(root.activeNestName).arg(root.nests.length)
+            : qsTr("%1 looks").arg(root.nests.length))
+    showBackground: true
 
     readonly property var fallbackNests: [
         {
@@ -114,8 +131,6 @@ SectionContainer {
 
     Component.onCompleted: root.loadNests()
 
-    contentSpacing: Appearance.spacing.small
-
     Process {
         id: nestListProc
 
@@ -203,33 +218,6 @@ SectionContainer {
                 Toaster.toast(qsTr("Hornero Nest"), qsTr("Could not switch to %1.").arg(name), "alert-circle", Toast.Error);
             }
         }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Appearance.spacing.small
-
-        StyledText {
-            Layout.fillWidth: true
-            text: qsTr("Nests")
-            font.pointSize: Appearance.font.size.normal
-            font.weight: Appearance.font.weight.strong
-        }
-
-        StyledText {
-            visible: root.applyingId !== ""
-            text: qsTr("Switching…")
-            font.pointSize: Appearance.font.size.small
-            color: Signal.palette.cue
-        }
-    }
-
-    StyledText {
-        Layout.fillWidth: true
-        text: qsTr("Complete desktop looks combining personality, colours, layout, and mode in one click.")
-        font.pointSize: Appearance.font.size.small
-        color: Signal.palette.inkMuted
-        wrapMode: Text.WordWrap
     }
 
     ColumnLayout {

@@ -101,9 +101,14 @@ Scope {
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
             WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-            onActiveChanged: {
-                if (active && root.open)
-                    clipboardWindow._focusSearchOnOpen();
+            onVisibleChanged: {
+                if (visible && root.open)
+                    Qt.callLater(() => clipboardWindow._focusSearchOnOpen());
+            }
+
+            Component.onCompleted: {
+                if (root.open)
+                    Qt.callLater(() => clipboardWindow._focusSearchOnOpen());
             }
 
             anchors.top: true

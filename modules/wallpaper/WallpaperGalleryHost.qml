@@ -162,14 +162,23 @@ Scope {
             WlrLayershell.keyboardFocus: root.open ? (Compositor.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
             color: "transparent"
 
-            onActiveChanged: {
-                if (active)
-                    galleryWindow.forceActiveFocus();
+            onVisibleChanged: {
+                if (visible && root.open)
+                    Qt.callLater(() => galleryWindow.forceActiveFocus());
+            }
+
+            Component.onCompleted: {
+                if (root.open)
+                    Qt.callLater(() => galleryWindow.forceActiveFocus());
             }
 
             HyprlandFocusGrab {
                 active: Compositor.isHyprland && root.open
                 windows: [win]
+                onActiveChanged: {
+                    if (active && root.open)
+                        Qt.callLater(() => galleryWindow.forceActiveFocus());
+                }
                 onCleared: root.hide()
             }
 

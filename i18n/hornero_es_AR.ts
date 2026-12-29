@@ -10442,6 +10442,85 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>FeaturedProjectsSpotlight</name>
+    <message>
+        <source>Featured projects</source>
+        <translation>Proyectos destacados</translation>
+    </message>
+    <message>
+        <source>V-native, MIT-licensed ecosystem tools built to pair natively with HorneroOS</source>
+        <translation>Herramientas del ecosistema nativas en V, con licencia MIT, pensadas para integrarse de forma nativa con HorneroOS</translation>
+    </message>
+    <message>
+        <source>V-native</source>
+        <translation>Nativo en V</translation>
+    </message>
+    <message>
+        <source>Local-first</source>
+        <translation>Local-first</translation>
+    </message>
+    <message>
+        <source>MIT</source>
+        <translation>MIT</translation>
+    </message>
+    <message>
+        <source>Zero telemetry</source>
+        <translation>Cero telemetría</translation>
+    </message>
+    <message>
+        <source>Veasel Code &amp; Veasel Desktop</source>
+        <translation>Veasel Code &amp; Veasel Desktop</translation>
+    </message>
+    <message>
+        <source>Fast, V-native AI coding workspace and terminal agent built for local-first workflows. Pairs directly with Javi Companion over loopback with zero cloud telemetry.</source>
+        <translation>Entorno de desarrollo con IA y agente de terminal nativos en V, pensados para flujos local-first. Se integra directo con Javi por loopback y sin telemetría en la nube.</translation>
+    </message>
+    <message>
+        <source>Launch Veasel Desktop</source>
+        <translation>Abrir Veasel Desktop</translation>
+    </message>
+    <message>
+        <source>Install Veasel Desktop</source>
+        <translation>Instalar Veasel Desktop</translation>
+    </message>
+    <message>
+        <source>Launch Veasel Code (TUI)</source>
+        <translation>Abrir Veasel Code (TUI)</translation>
+    </message>
+    <message>
+        <source>Install Veasel Code (TUI)</source>
+        <translation>Instalar Veasel Code (TUI)</translation>
+    </message>
+    <message>
+        <source>View details</source>
+        <translation>Ver detalles</translation>
+    </message>
+    <message>
+        <source>Default terminal</source>
+        <translation>Terminal predeterminada</translation>
+    </message>
+    <message>
+        <source>GPU-accelerated</source>
+        <translation>Acelerada por GPU</translation>
+    </message>
+    <message>
+        <source>Witty Terminal</source>
+        <translation>Witty Terminal</translation>
+    </message>
+    <message>
+        <source>Fast, V-native GPU-accelerated terminal with SIMD VT parsing, Hornero Dynamic live theming, and Kitty graphics protocol support.</source>
+        <translation>Terminal rápida y nativa en V con aceleración por GPU, análisis VT con SIMD, temas dinámicos en vivo de Hornero y soporte para el protocolo gráfico Kitty.</translation>
+    </message>
+    <message>
+        <source>Launch Witty</source>
+        <translation>Abrir Witty</translation>
+    </message>
+    <message>
+        <source>Install Witty</source>
+        <translation>Instalar Witty</translation>
+    </message>
+</context>
+<context>
     <name>FileDialog</name>
     <message>
         <source>Select a file</source>

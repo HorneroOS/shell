@@ -36,7 +36,8 @@ def test_apps_window_ai_showcase_uses_canonical_veasel_ids():
     assert "veasel-desktop" in ids
     assert "veasel-code" in ids
     assert "veasel" not in ids, "broken legacy 'veasel' id must be replaced"
-    assert src.count("VeaselSpotlightCard") >= 2, "spotlight card must appear in Discover and AI views"
+    assert "FeaturedProjectsSpotlight {" in src, "FeaturedProjectsSpotlight must appear in Discover view"
+    assert "VeaselSpotlightCard {" in src, "VeaselSpotlightCard must appear in AI view"
 
 
 def test_veasel_spotlight_card_actions_and_badges():

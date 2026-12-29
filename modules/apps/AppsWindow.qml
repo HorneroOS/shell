@@ -640,8 +640,8 @@ FloatingWindow {
                                         }
                                     }
 
-                                    // Featured on HorneroOS Spotlight: Veasel Code & Desktop
-                                    VeaselSpotlightCard {}
+                                    // Featured Projects of HorneroOS Spotlight: Veasel & Witty Terminal
+                                    FeaturedProjectsSpotlight {}
 
                                     // Workstation Profiles Quick-Setup Banner
                                     StyledRect {

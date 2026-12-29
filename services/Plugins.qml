@@ -1,6 +1,7 @@
 pragma Singleton
 
 import "deck.js" as Deck
+import Hornero
 import qs.config
 import qs.utils
 import Quickshell
@@ -232,8 +233,11 @@ Singleton {
     readonly property string kitMessage: root.kitBlocked
         ? qsTr("The installed PluginKit is too old (API level %1, this Shell needs %2). Update the hornero-shell package or point QML2_IMPORT_PATH at this Shell's plugin/qml. Extensions are not loaded until then.").arg(root.kitLevel).arg(root.requiredKitLevel)
         : ""
-    // Hosts must not instantiate anything in safe mode or on a stale kit.
-    readonly property bool hostingBlocked: root.safeMode || root.kitBlocked
+    // Hosts must not instantiate anything in safe mode, on a stale kit, or
+    // while flushing QQmlEngine's component/directory cache on reload.
+    property int reloadEpoch: 0
+    property bool cacheFlushing: false
+    readonly property bool hostingBlocked: root.safeMode || root.kitBlocked || root.cacheFlushing
 
     onKitBlockedChanged: root.applyKitGate()
 
@@ -257,6 +261,26 @@ Singleton {
             state: "failed",
             detail: root.kitMessage
         }) : e);
+    }
+
+    function scheduleCacheFlush(): void {
+        root.cacheFlushing = true;
+        cacheFlushTimer.restart();
+    }
+
+    Timer {
+        id: cacheFlushTimer
+
+        interval: 16
+        repeat: false
+        onTriggered: {
+            if (listProcess.running)
+                return;
+            if (typeof CUtils !== "undefined" && CUtils && typeof CUtils.clearQmlComponentCache === "function")
+                CUtils.clearQmlComponentCache();
+            root.reloadEpoch += 1;
+            root.cacheFlushing = false;
+        }
     }
 
     function reload(): void {
@@ -605,19 +629,19 @@ Singleton {
         root.entries = next;
     }
 
-    // Entrypoint URL with the package version as a cache key: QML caches a
-    // compiled component per URL, so after `horneroctl plugin catalog
-    // update` a running shell would keep the old code until restart. A new
-    // version changes the URL, the host rebuilds the Loader (the version is
-    // part of the StableList structure) and the new file is compiled. Only
-    // the entrypoint is keyed; a same-version edit needs a restart.
+    // Entrypoint URL with the package version and reloadEpoch as cache keys:
+    // QML caches a compiled component per URL, and QQmlTypeLoader caches
+    // sibling QML files and directory listings until clearComponentCache()
+    // runs while plugin Loaders are unmounted.
     function entrypointUrl(id: string, entrypoint: string): string {
         const dir = root.payloadDir(id);
         if (dir === "" || !root._isSafeRelPath(entrypoint))
             return "";
         const entry = root.entryFor(id);
         const version = entry && typeof entry.version === "string" ? entry.version : "";
-        return root.fileUrl(`${dir}/${entrypoint}`) + (version !== "" ? `?v=${encodeURIComponent(version)}` : "");
+        const versionQuery = version !== "" ? `?v=${encodeURIComponent(version)}` : "";
+        const epochQuery = root.reloadEpoch > 0 ? `${versionQuery !== "" ? "&" : "?"}r=${root.reloadEpoch}` : "";
+        return root.fileUrl(`${dir}/${entrypoint}`) + versionQuery + epochQuery;
     }
 
     // Live entry for one id (state, detail, trust, ...). Delegates built
@@ -1386,7 +1410,7 @@ Singleton {
             }
         }
         text = text.split(`file://${root.pluginsDir}/`).join("").split(`file://${root.systemPluginsDir}/store/`).join("");
-        return text.replace(/\?v=[^:\s]*/g, "").replace(/\s+/g, " ").trim();
+        return text.replace(/\?(?:v|r)=[^:\s]*/g, "").replace(/\s+/g, " ").trim();
     }
 
     // Per-extension reload (shell#380): reset one entry to pending
@@ -1397,6 +1421,9 @@ Singleton {
         const current = root.entries.find(e => e.id === id);
         if (!current || !current.enabled || !current.installed || root.safeMode)
             return false;
+        // Unmount plugin Loaders before mutating entries or flushing the QML
+        // cache so QQmlDataBlob / directory cache entries can be evicted.
+        root.cacheFlushing = true;
         const now = Date.now();
         root.entries = root.entries.map(e => e.id === id ? Object.assign({}, e, {
             state: "pending",
@@ -1408,6 +1435,7 @@ Singleton {
             attemptTimesMs: (e.attemptTimesMs || []).concat([now]).slice(-20)
         }) : e);
         root.logDiagnostic(id, "reload", "");
+        root.scheduleCacheFlush();
         return true;
     }
 
@@ -1483,6 +1511,8 @@ Singleton {
             if (exitCode !== 0) {
                 root.discoveryError = qsTr("horneroctl plugin list failed (exit %1)").arg(exitCode);
                 root.discovered = true;
+                if (root.cacheFlushing)
+                    root.scheduleCacheFlush();
                 return;
             }
             let parsed = [];
@@ -1496,8 +1526,13 @@ Singleton {
             } catch (e) {
                 root.discoveryError = qsTr("horneroctl plugin list returned malformed JSON");
                 root.discovered = true;
+                if (root.cacheFlushing)
+                    root.scheduleCacheFlush();
                 return;
             }
+            const wasDiscovered = root.discovered;
+            if (wasDiscovered)
+                root.cacheFlushing = true;
             const discoveredAtMs = Date.now();
             root.hostLoadClock = ({});
             const previousById = ({});
@@ -1563,6 +1598,8 @@ Singleton {
             });
             root.discovered = true;
             root.applyKitGate();
+            if (wasDiscovered)
+                root.scheduleCacheFlush();
         }
     }
 

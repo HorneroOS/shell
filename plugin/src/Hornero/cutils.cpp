@@ -128,4 +128,14 @@ QString CUtils::toLocalFile(const QUrl& url) const {
     return url.toLocalFile();
 }
 
+void CUtils::clearQmlComponentCache() {
+    if (auto* engine = qmlEngine(this)) {
+        // Collect dead QML/JS component wrappers (e.g. unmounted Loaders or
+        // synchronous loaderError() probes) before purging QQmlTypeLoader's
+        // compiled component and directory caches.
+        engine->collectGarbage();
+        engine->clearComponentCache();
+    }
+}
+
 } // namespace hornero

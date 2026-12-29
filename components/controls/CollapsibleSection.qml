@@ -27,7 +27,7 @@ ColumnLayout {
 
         Accessible.role: Accessible.Button
         Accessible.name: root.title
-        Accessible.description: root.description !== "" ? root.description : root.summary
+        Accessible.description: root.description !== "" && root.summary !== "" ? `${root.description} (${root.summary})` : (root.description !== "" ? root.description : root.summary)
         Accessible.expanded: root.expanded
 
         Layout.fillWidth: true

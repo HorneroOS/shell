@@ -29,6 +29,7 @@ def test_nests_section_is_collapsible_with_header_summary():
 
     assert 'property string summary: ""' in collapsible
     assert "Accessible.expanded: root.expanded" in collapsible
+    assert 'root.description !== "" && root.summary !== ""' in collapsible
     assert "visible: root.summary !== \"\"" in collapsible
 
     assert "CollapsibleSection {" in nests

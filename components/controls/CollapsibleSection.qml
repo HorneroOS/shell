@@ -12,6 +12,7 @@ ColumnLayout {
 
     required property string title
     property string description: ""
+    property string summary: ""
     property bool expanded: false
     property bool showBackground: false
     property bool nested: false
@@ -26,7 +27,8 @@ ColumnLayout {
 
         Accessible.role: Accessible.Button
         Accessible.name: root.title
-        Accessible.description: root.description
+        Accessible.description: root.description !== "" && root.summary !== "" ? `${root.description} (${root.summary})` : (root.description !== "" ? root.description : root.summary)
+        Accessible.expanded: root.expanded
 
         Layout.fillWidth: true
         Layout.preferredHeight: Math.max(titleRow.implicitHeight + Appearance.padding.normal * 2, 48)
@@ -47,6 +49,16 @@ ColumnLayout {
 
             Item {
                 Layout.fillWidth: true
+            }
+
+            StyledText {
+                visible: root.summary !== ""
+                Layout.maximumWidth: Math.max(80, titleRow.width * 0.55)
+                text: root.summary
+                color: Signal.palette.inkMuted
+                font.pointSize: Appearance.font.size.small
+                elide: Text.ElideRight
+                maximumLineCount: 1
             }
 
             Glyph {

@@ -6,6 +6,7 @@ import qs.components.motion
 import qs.services
 import qs.config
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
@@ -160,6 +161,26 @@ Scope {
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
             WlrLayershell.keyboardFocus: root.open ? (Compositor.isNiri ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
             color: "transparent"
+
+            onVisibleChanged: {
+                if (visible && root.open)
+                    Qt.callLater(() => galleryWindow.forceActiveFocus());
+            }
+
+            Component.onCompleted: {
+                if (root.open)
+                    Qt.callLater(() => galleryWindow.forceActiveFocus());
+            }
+
+            HyprlandFocusGrab {
+                active: Compositor.isHyprland && root.open
+                windows: [win]
+                onActiveChanged: {
+                    if (active && root.open)
+                        Qt.callLater(() => galleryWindow.forceActiveFocus());
+                }
+                onCleared: root.hide()
+            }
 
             anchors.top: true
             anchors.bottom: true

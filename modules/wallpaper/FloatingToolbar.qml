@@ -42,6 +42,12 @@ Item {
     signal cycleDiscoverSourceRequested()
     signal retryDiscoverRequested()
     signal cancelDiscoverRequested()
+    signal escapeRequested()
+
+    Keys.onEscapePressed: event => {
+        toolbar.escapeRequested();
+        event.accepted = true;
+    }
 
     onSearchQueryChanged: {
         if (searchInput.text !== searchQuery)
@@ -275,6 +281,10 @@ Item {
                             onAccepted: {
                                 if (toolbar.sourceTab === "discover")
                                     toolbar.searchSubmitted(text);
+                            }
+                            Keys.onEscapePressed: event => {
+                                toolbar.escapeRequested();
+                                event.accepted = true;
                             }
                         }
 

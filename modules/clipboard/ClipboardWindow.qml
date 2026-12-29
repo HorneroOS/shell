@@ -111,10 +111,17 @@ FocusScope {
         searchField.selectAll();
     }
 
+    function _focusSearchOnOpen(): void {
+        Qt.callLater(() => {
+            if (!sheet.closing && sheet.visible)
+                searchField.forceActiveFocus();
+        });
+    }
+
     function handleEscape(): void {
         if (searchField.text !== "") {
             searchField.text = "";
-            sheet.forceActiveFocus();
+            searchField.forceActiveFocus();
             return;
         }
         sheet.closeRequested();
@@ -162,14 +169,18 @@ FocusScope {
     Component.onCompleted: {
         sheet._shown = true;
         sheet.nowMs = Date.now();
-        sheet.forceActiveFocus();
+        sheet._focusSearchOnOpen();
         if (sheet.closing && panel.opacity <= 0)
             Qt.callLater(sheet._checkExited);
+    }
+    onVisibleChanged: {
+        if (sheet.visible && !sheet.closing)
+            sheet._focusSearchOnOpen();
     }
     onClosingChanged: {
         if (!closing) {
             sheet.nowMs = Date.now();
-            sheet.forceActiveFocus();
+            sheet._focusSearchOnOpen();
         } else if (panel.opacity <= 0) {
             Qt.callLater(sheet._checkExited);
         }
@@ -184,7 +195,7 @@ FocusScope {
             sheet.handleEscape();
         } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N) || (!ctrl && !alt && event.key === Qt.Key_J)) {
             sheet.moveSelection(1);
-        } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P) || (!ctrl && !alt && event.key === Qt.Key_K)) {
+        } else if (event.key === Qt.Key_Up || (!ctrl && !alt && event.key === Qt.Key_K)) {
             sheet.moveSelection(-1);
         } else if (event.key === Qt.Key_PageDown) {
             sheet.moveSelection(8);
@@ -194,9 +205,9 @@ FocusScope {
             sheet.copySelectedAndClose();
         } else if ((ctrl && event.key === Qt.Key_F) || (!ctrl && !alt && event.key === Qt.Key_Slash)) {
             sheet.focusSearch();
-        } else if (event.key === Qt.Key_P && !ctrl && !alt) {
+        } else if ((ctrl && event.key === Qt.Key_P) || (event.key === Qt.Key_P && !ctrl && !alt)) {
             sheet.togglePinSelected();
-        } else if (event.key === Qt.Key_O && !ctrl && !alt) {
+        } else if (event.key === Qt.Key_O && !alt) {
             sheet.openSelectedLink();
         } else if (event.key === Qt.Key_Delete && shift) {
             Clipboard.clearUnpinned();
@@ -297,9 +308,10 @@ FocusScope {
                     }
                 }
 
-                // Live search input (Ctrl+F or /)
+                // Live search input (auto-focused on open; Ctrl+F)
                 StyledRect {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 100
                     implicitHeight: 38
                     radius: Appearance.rounding.small
                     color: Signal.palette.sunken
@@ -326,8 +338,10 @@ FocusScope {
                         StyledTextField {
                             id: searchField
 
+                            focus: true
                             Layout.fillWidth: true
-                            placeholderText: qsTr("Search history… (/ or Ctrl+F)")
+                            Layout.minimumWidth: 0
+                            placeholderText: qsTr("Type to search history… (Ctrl+F)")
                             font.pointSize: Appearance.font.size.normal
                             Accessible.name: qsTr("Search clipboard history")
                             onTextChanged: sheet.query = text
@@ -341,19 +355,23 @@ FocusScope {
                                     sheet.handleEscape();
                                 } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_N)) {
                                     sheet.moveSelection(1);
-                                } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_P)) {
+                                } else if (event.key === Qt.Key_Up) {
                                     sheet.moveSelection(-1);
+                                } else if (event.key === Qt.Key_PageDown) {
+                                    sheet.moveSelection(8);
+                                } else if (event.key === Qt.Key_PageUp) {
+                                    sheet.moveSelection(-8);
                                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                     sheet.copySelectedAndClose();
                                 } else if (ctrl && event.key === Qt.Key_F) {
                                     searchField.selectAll();
-                                } else if (ctrl && event.key === Qt.Key_K) {
+                                } else if (ctrl && (event.key === Qt.Key_P || event.key === Qt.Key_K)) {
                                     sheet.togglePinSelected();
                                 } else if (ctrl && event.key === Qt.Key_O) {
                                     sheet.openSelectedLink();
-                                } else if (event.key === Qt.Key_Delete && shift) {
+                                } else if (event.key === Qt.Key_Delete && shift && (ctrl || searchField.text === "")) {
                                     Clipboard.clearUnpinned();
-                                } else if (event.key === Qt.Key_Delete && searchField.text === "") {
+                                } else if (event.key === Qt.Key_Delete && (ctrl || searchField.text === "")) {
                                     sheet.deleteSelected();
                                 } else if ((ctrl || alt) && event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
                                     sheet.selectFilterByNumber(event.key - Qt.Key_0);
@@ -373,7 +391,7 @@ FocusScope {
                             accessibleName: qsTr("Clear search")
                             onClicked: {
                                 searchField.text = "";
-                                sheet.forceActiveFocus();
+                                searchField.forceActiveFocus();
                             }
                         }
                     }
@@ -418,7 +436,7 @@ FocusScope {
 
                     Tooltip {
                         target: clearBtn
-                        text: qsTr("Clear unpinned (Shift+Delete)")
+                        text: qsTr("Clear unpinned (Ctrl+Shift+Del)")
                     }
                 }
 
@@ -493,7 +511,7 @@ FocusScope {
 
                                     function onClicked(): void {
                                         sheet.activeFilter = tabCell.modelData.id;
-                                        sheet.forceActiveFocus();
+                                        searchField.forceActiveFocus();
                                     }
                                 }
 
@@ -546,8 +564,11 @@ FocusScope {
 
             // --- Responsive Split View ---------------------------------
             GridLayout {
+                id: splitGrid
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumWidth: 0
                 columns: sheet.splitHorizontal ? 3 : 1
                 rows: sheet.splitHorizontal ? 1 : 3
                 columnSpacing: Appearance.spacing.normal
@@ -555,10 +576,15 @@ FocusScope {
 
                 // Entry List
                 Item {
+                    id: listPane
+
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.preferredWidth: sheet.splitHorizontal ? Math.round(sheet.width * 0.45) : -1
+                    Layout.minimumWidth: 0
+                    Layout.minimumHeight: 0
+                    Layout.preferredWidth: sheet.splitHorizontal ? Math.round(sheet.width * 0.56) : -1
                     Layout.preferredHeight: sheet.splitHorizontal ? -1 : Math.round(sheet.height * 0.45)
+                    clip: true
 
                     ListView {
                         id: listView
@@ -617,7 +643,7 @@ FocusScope {
                                 hoverEnabled: true
                                 onClicked: {
                                     sheet.selectedIndex = row.index;
-                                    sheet.forceActiveFocus();
+                                    searchField.forceActiveFocus();
                                 }
                                 onDoubleClicked: {
                                     sheet.selectedIndex = row.index;
@@ -679,6 +705,7 @@ FocusScope {
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
                                     spacing: 2
 
                                     StyledText {
@@ -795,17 +822,25 @@ FocusScope {
 
                 // Preview Pane
                 StyledRect {
+                    id: previewPane
+
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumWidth: 0
+                    Layout.minimumHeight: 0
+                    Layout.preferredWidth: sheet.splitHorizontal ? Math.round(sheet.width * 0.44) : -1
+                    Layout.preferredHeight: sheet.splitHorizontal ? -1 : Math.round(sheet.height * 0.55)
                     radius: Appearance.rounding.small
                     color: Signal.palette.sunken
                     border.width: 1
                     border.color: Signal.palette.rule
+                    clip: true
 
                     ColumnLayout {
                         anchors.fill: parent
                         anchors.margins: Appearance.padding.normal
                         spacing: Appearance.spacing.normal
+                        clip: true
 
                         // Empty preview fallback
                         Item {
@@ -826,6 +861,7 @@ FocusScope {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             visible: sheet.currentEntry !== null
+                            clip: true
 
                             // 1) Image preview
                             ColumnLayout {
@@ -861,6 +897,8 @@ FocusScope {
                                         : Clipboard.formatMeta(sheet.currentEntry)
                                     color: Signal.palette.inkMuted
                                     font.pointSize: Appearance.font.size.small
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
                                 }
                             }
 
@@ -926,19 +964,22 @@ FocusScope {
 
                                     StyledRect {
                                         visible: (sheet.currentEntry?.kind ?? "") === "url"
-                                        implicitWidth: urlDomainLbl.implicitWidth + 16
+                                        implicitWidth: Math.min(textPreviewFlick.width, urlDomainLbl.implicitWidth + 16)
                                         implicitHeight: urlDomainLbl.implicitHeight + 6
                                         radius: Appearance.rounding.small
                                         color: Signal.palette.cueWell
+                                        clip: true
 
                                         StyledText {
                                             id: urlDomainLbl
 
                                             anchors.centerIn: parent
+                                            width: Math.min(implicitWidth, Math.max(0, parent.width - 16))
                                             mono: true
                                             text: sheet.currentEntry?.domain ?? ""
                                             color: Signal.palette.onCueWell
                                             font.pointSize: Appearance.font.size.small
+                                            elide: Text.ElideRight
                                         }
                                     }
 
@@ -968,18 +1009,24 @@ FocusScope {
 
                         // Quick action buttons
                         RowLayout {
+                            id: previewActionRow
+
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             visible: sheet.currentEntry !== null
                             spacing: Appearance.spacing.small
+                            clip: true
 
                             StyledText {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 mono: true
                                 tabular: true
                                 text: Clipboard.formatMeta(sheet.currentEntry)
                                 color: Signal.palette.inkMuted
                                 font.pointSize: Appearance.font.size.smaller
                                 elide: Text.ElideRight
+                                maximumLineCount: 1
                             }
 
                             IconTextButton {
@@ -1011,7 +1058,7 @@ FocusScope {
 
                                 Tooltip {
                                     target: pinBtn
-                                    text: qsTr("Toggle pin (P)")
+                                    text: qsTr("Toggle pin (Ctrl+P)")
                                 }
                             }
 
@@ -1027,7 +1074,7 @@ FocusScope {
 
                                 Tooltip {
                                     target: openLinkBtn
-                                    text: qsTr("Open link (O)")
+                                    text: qsTr("Open link (Ctrl+O)")
                                 }
                             }
 
@@ -1043,7 +1090,7 @@ FocusScope {
 
                                 Tooltip {
                                     target: deleteBtn
-                                    text: qsTr("Delete (Del)")
+                                    text: qsTr("Delete (Ctrl+Del)")
                                 }
                             }
                         }
@@ -1059,7 +1106,7 @@ FocusScope {
                 StyledText {
                     Layout.fillWidth: true
                     mono: true
-                    text: qsTr("↑↓ navigate · Enter copy · P pin · O open · Del remove · Shift+Del clear · / search · Esc close")
+                    text: qsTr("Type to search · ↑↓ navigate · Enter copy · Ctrl+P pin · Ctrl+O open · Ctrl+Del remove · Alt+1-6 filter · Esc close")
                     color: Signal.palette.inkMuted
                     font.pointSize: Appearance.font.size.smaller
                     elide: Text.ElideRight

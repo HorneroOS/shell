@@ -189,6 +189,11 @@ FocusScope {
             selectedIndex = curIdx;
     }
 
+    onVisibleChanged: {
+        if (gallery.visible)
+            Qt.callLater(() => gallery.forceActiveFocus());
+    }
+
     Component.onDestruction: {
         discoverService.cancelAll();
     }
@@ -317,22 +322,24 @@ FocusScope {
     }
 
     function handleEscape(): void {
-        if (toolbar.searchExpanded && toolbar.searchQuery !== "") {
-            toolbar.collapseSearch();
-            gallery.forceActiveFocus();
-            return;
-        }
-        if (toolbar.searchExpanded) {
-            toolbar.searchExpanded = false;
-            gallery.forceActiveFocus();
-            return;
-        }
-        if (toolbar.colorExpanded) {
-            toolbar.colorExpanded = false;
+        if (floatingToolbar.searchQuery !== "") {
+            floatingToolbar.collapseSearch();
             gallery.forceActiveFocus();
             return;
         }
         gallery.closeRequested();
+    }
+
+    Shortcut {
+        sequences: ["Escape"]
+        context: Qt.WindowShortcut
+        enabled: gallery.visible
+        onActivated: gallery.handleEscape()
+    }
+
+    Keys.onEscapePressed: event => {
+        handleEscape();
+        event.accepted = true;
     }
 
     Keys.onPressed: event => {
@@ -404,7 +411,7 @@ FocusScope {
             viewMode = viewMode === "list" ? "carousel" : "list";
             event.accepted = true;
         } else if ((ctrl && event.key === Qt.Key_F) || (!ctrl && !alt && event.key === Qt.Key_Slash)) {
-            toolbar.focusSearchInput();
+            floatingToolbar.focusSearchInput();
             event.accepted = true;
         }
     }
@@ -1148,5 +1155,6 @@ FocusScope {
         onCycleDiscoverSourceRequested: gallery.cycleDiscoverSource()
         onRetryDiscoverRequested: gallery.submitDiscover(discoverService.lastQuery || gallery.searchQuery)
         onCancelDiscoverRequested: discoverService.cancelAll()
+        onEscapeRequested: gallery.handleEscape()
     }
 }

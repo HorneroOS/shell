@@ -18,6 +18,7 @@ StyledRect {
     property alias text: label.text
     property bool checked
     property bool toggle
+    property bool disabled
 
     Accessible.role: Accessible.Button
     Accessible.name: label.text
@@ -56,7 +57,7 @@ StyledRect {
 
     // Signal Bezel: radius `small` in every state — no pill morph.
     radius: Appearance.rounding.small
-    color: type === IconTextButton.Text ? "transparent" : internalChecked ? activeColour : inactiveColour
+    color: type === IconTextButton.Text ? "transparent" : root.disabled ? Signal.palette.sunken : internalChecked ? activeColour : inactiveColour
 
     implicitWidth: row.implicitWidth + horizontalPadding * 2
     implicitHeight: row.implicitHeight + verticalPadding * 2
@@ -64,7 +65,8 @@ StyledRect {
     Interactive {
         id: stateLayer
 
-        color: root.internalChecked ? root.activeOnColour : root.inactiveOnColour
+        color: root.disabled ? Signal.palette.inkMuted : (root.internalChecked ? root.activeOnColour : root.inactiveOnColour)
+        disabled: root.disabled
 
         function onClicked(): void {
             if (root.toggle)
@@ -84,7 +86,7 @@ StyledRect {
 
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: Math.round(fontInfo.pointSize * 0.0575)
-            color: root.internalChecked ? root.activeOnColour : root.inactiveOnColour
+            color: root.disabled ? Signal.palette.inkMuted : (root.internalChecked ? root.activeOnColour : root.inactiveOnColour)
         }
 
         StyledText {
@@ -92,7 +94,7 @@ StyledRect {
 
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: -Math.round(iconLabel.fontInfo.pointSize * 0.0575)
-            color: root.internalChecked ? root.activeOnColour : root.inactiveOnColour
+            color: root.disabled ? Signal.palette.inkMuted : (root.internalChecked ? root.activeOnColour : root.inactiveOnColour)
         }
     }
 

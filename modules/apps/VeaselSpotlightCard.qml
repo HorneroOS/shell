@@ -129,6 +129,13 @@ StyledRect {
                 type: TextButton.Text
                 onClicked: AppsStore.selectApp(root.desktopApp ? "veasel-desktop" : "veasel-code")
             }
+
+            IconTextButton {
+                icon: "world"
+                text: "veasel.dev"
+                type: IconTextButton.Text
+                onClicked: Qt.openUrlExternally("https://veasel.dev")
+            }
         }
     }
 }

@@ -48,9 +48,21 @@ def test_icontextbutton_declares_disabled_matching_textbutton():
 
 def test_veasel_spotlight_card_and_apps_window_use_supported_icontextbutton_props():
     card = (ROOT / "modules" / "apps" / "VeaselSpotlightCard.qml").read_text(encoding="utf-8")
+    featured = (ROOT / "modules" / "apps" / "FeaturedProjectsSpotlight.qml").read_text(encoding="utf-8")
     win = (ROOT / "modules" / "apps" / "AppsWindow.qml").read_text(encoding="utf-8")
     assert "IconTextButton {" in card
     assert "disabled: AppsStore.busy" in card
+    assert 'Qt.openUrlExternally("https://veasel.dev")' in card
+    assert "IconTextButton {" in featured
+    assert "disabled: AppsStore.busy" in featured
+    assert 'AppsStore.appById("veasel-desktop")' in featured
+    assert 'AppsStore.appById("veasel-code")' in featured
+    assert 'AppsStore.appById("witty")' in featured
+    assert 'AppsStore.selectApp("witty")' in featured
+    assert 'Qt.openUrlExternally("https://veasel.dev")' in featured
+    assert 'Qt.openUrlExternally("https://witty-terminal.github.io")' in featured
+    assert "columns: root.width >= 820 ? 2 : 1" in featured
+    assert "FeaturedProjectsSpotlight {" in win
     assert "VeaselSpotlightCard {" in win
 
 
@@ -81,12 +93,39 @@ import Quickshell
 import qs.modules.apps
 
 ShellRoot {
+    Item {
+        id: host
+        width: 900
+        height: 600
+
+        FeaturedProjectsSpotlight {
+            id: spotlight
+            width: 900
+        }
+    }
+
     Timer {
         interval: 100
         running: true
         onTriggered: {
+            function collectTexts(item, out) {
+                if (!item)
+                    return;
+                if (typeof item.text === "string" && item.text.length > 0)
+                    out.push(item.text);
+                if (typeof item.label === "string" && item.label.length > 0)
+                    out.push(item.label);
+                const kids = item.children || [];
+                for (let i = 0; i < kids.length; i++)
+                    collectTexts(kids[i], out);
+            }
+            const texts = [];
+            collectTexts(spotlight, texts);
+            const joined = texts.join("|");
             AppsStore.open("");
             console.info("APPS_OPENED=" + AppsStore.opened + " VIEW=" + AppsStore.currentView);
+            console.info("SPOTLIGHT_VEASEL=" + (joined.indexOf("Veasel Code & Veasel Desktop") >= 0 && joined.indexOf("veasel.dev") >= 0));
+            console.info("SPOTLIGHT_WITTY=" + (joined.indexOf("Witty Terminal") >= 0 && joined.indexOf("witty-terminal.github.io") >= 0));
             AppsStore.close();
             Qt.quit();
         }
@@ -126,9 +165,12 @@ ShellRoot {
     log = re.sub(r"\x1b\[[0-9;]*m", "", proc.stdout + proc.stderr)
     assert proc.returncode == 0, f"qs exited {proc.returncode}:\n{log[-2000:]}"
     assert "APPS_OPENED=true VIEW=discover" in log, f"AppsWindow failed to open:\n{log[-2000:]}"
+    assert "SPOTLIGHT_VEASEL=true" in log, f"FeaturedProjectsSpotlight missing Veasel in offscreen tree:\n{log[-2000:]}"
+    assert "SPOTLIGHT_WITTY=true" in log, f"FeaturedProjectsSpotlight missing Witty in offscreen tree:\n{log[-2000:]}"
     for err in (
         "Could not load AppsWindow.qml",
         "Type VeaselSpotlightCard unavailable",
+        "Type FeaturedProjectsSpotlight unavailable",
         'Cannot assign to non-existent property "disabled"',
     ):
         assert err not in log, f"Unexpected QML error {err!r} in log:\n{log[-2000:]}"

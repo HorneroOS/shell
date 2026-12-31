@@ -23,12 +23,26 @@ JsonObject {
     property var desktopWidgetStyles: ({})
     // Global default surface style for user desktop widgets (PluginKit 8).
     property string desktopSurfaceStyle: "solid"
-    // Snap user desktop widgets to an 8 px grid while dragging/resizing.
+    // Snap user desktop widgets to a configurable grid while dragging/resizing.
     property bool desktopSnapGrid: true
+    property int desktopGridSize: 8
+    property bool desktopShowGrid: false
+    property string desktopGridStyle: "dots"
+    property bool desktopSnapGuides: true
+    property int desktopSafeMargin: 0
+    // Per-screen named desktop layout snapshots:
+    // { screenName: { presetName: { widgets, styles, enabled, clock, visualiser } } }.
+    property var desktopLayoutPresets: ({})
+    readonly property var allowedDesktopGridSizes: [4, 8, 12, 16, 24]
+    readonly property var allowedDesktopGridStyles: ["dots", "lines"]
     readonly property var allowedDesktopWidgetSurfaces: ["default", "solid", "glass", "blur", "frosted", "clear"]
     readonly property var allowedDesktopSurfaceStyles: ["solid", "glass", "blur", "frosted", "clear"]
     readonly property var allowedDesktopWidgetAccents: ["default", "signal", "cue"]
     readonly property var allowedDesktopWidgetDensities: ["compact", "cozy", "roomy"]
+    readonly property var allowedDesktopWidgetBorders: ["default", "none", "hairline", "accent", "strong"]
+    readonly property var allowedDesktopWidgetShadows: ["default", "none", "subtle", "elevated"]
+    readonly property var allowedDesktopWidgetTintTokens: ["", "panel", "surface", "signal", "cue", "phosphor"]
+    readonly property int maxLayoutPresetsPerScreen: 12
     // Persisted dashboard extension layout (shell#378):
     // {order: [pluginId], pinned: [pluginId], sizes: {pluginId:
     // "compact"|"standard"|"wide"}}. User-owned like settings above;
@@ -331,6 +345,169 @@ JsonObject {
         return true;
     }
 
+    function setDesktopGridSize(size: int): bool {
+        if (!allowedDesktopGridSizes.includes(size) || desktopGridSize === size)
+            return false;
+        desktopGridSize = size;
+        saveRequested();
+        return true;
+    }
+
+    function setDesktopShowGrid(show: bool): bool {
+        if (typeof show !== "boolean" || desktopShowGrid === show)
+            return false;
+        desktopShowGrid = show;
+        saveRequested();
+        return true;
+    }
+
+    function setDesktopGridStyle(style: string): bool {
+        if (!allowedDesktopGridStyles.includes(style) || desktopGridStyle === style)
+            return false;
+        desktopGridStyle = style;
+        saveRequested();
+        return true;
+    }
+
+    function setDesktopSnapGuides(enabled: bool): bool {
+        if (typeof enabled !== "boolean" || desktopSnapGuides === enabled)
+            return false;
+        desktopSnapGuides = enabled;
+        saveRequested();
+        return true;
+    }
+
+    function setDesktopSafeMargin(margin: int): bool {
+        if (typeof margin !== "number" || !isFinite(margin))
+            return false;
+        const clean = Math.max(0, Math.min(48, Math.round(margin)));
+        if (desktopSafeMargin === clean)
+            return false;
+        desktopSafeMargin = clean;
+        saveRequested();
+        return true;
+    }
+
+    function validLayoutPresetName(name: string): bool {
+        return typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9 _-]{0,23}$/.test(name.trim());
+    }
+
+    function _desktopLayoutPresetsSource(): var {
+        const source = plain(desktopLayoutPresets);
+        return source && typeof source === "object" && !Array.isArray(source) ? source : ({});
+    }
+
+    function _cleanLayoutPresetEntry(raw: var): var {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw))
+            return null;
+        const clean = {};
+        if (raw.widgets && typeof raw.widgets === "object" && !Array.isArray(raw.widgets)) {
+            const w = {};
+            for (const key of Object.keys(raw.widgets)) {
+                if (!validPluginId(key))
+                    continue;
+                const entry = raw.widgets[key];
+                if (!entry || typeof entry !== "object" || Array.isArray(entry))
+                    continue;
+                const item = {};
+                for (const fk of ["fx", "fy"]) {
+                    if (typeof entry[fk] === "number" && isFinite(entry[fk]))
+                        item[fk] = Math.round(Math.max(0, Math.min(1, entry[fk])) * 10000) / 10000;
+                }
+                for (const sk of ["width", "height"]) {
+                    if (typeof entry[sk] === "number" && isFinite(entry[sk]))
+                        item[sk] = Math.max(80, Math.min(4000, Math.round(entry[sk])));
+                }
+                if (Object.keys(item).length > 0)
+                    w[key] = item;
+            }
+            clean.widgets = w;
+        } else {
+            clean.widgets = {};
+        }
+        if (raw.styles && typeof raw.styles === "object" && !Array.isArray(raw.styles)) {
+            const s = {};
+            for (const key of Object.keys(raw.styles)) {
+                if (!validPluginId(key))
+                    continue;
+                const cleaned = _cleanWidgetStyleEntry(raw.styles[key]);
+                if (Object.keys(cleaned).length > 0)
+                    s[key] = cleaned;
+            }
+            clean.styles = s;
+        } else {
+            clean.styles = {};
+        }
+        if (raw.enabled && typeof raw.enabled === "object" && !Array.isArray(raw.enabled)) {
+            const e = {};
+            for (const key of Object.keys(raw.enabled)) {
+                if (validWidgetKey(key) && typeof raw.enabled[key] === "boolean")
+                    e[key] = raw.enabled[key];
+            }
+            clean.enabled = e;
+        } else {
+            clean.enabled = {};
+        }
+        if (raw.clock && typeof raw.clock === "object" && !Array.isArray(raw.clock))
+            clean.clock = plain(raw.clock) || ({});
+        if (raw.visualiser && typeof raw.visualiser === "object" && !Array.isArray(raw.visualiser))
+            clean.visualiser = plain(raw.visualiser) || ({});
+        return clean;
+    }
+
+    function desktopLayoutPresetNames(screenName: string): var {
+        const screenId = screenName || "default";
+        const screenMap = _desktopLayoutPresetsSource()[screenId];
+        if (!screenMap || typeof screenMap !== "object" || Array.isArray(screenMap))
+            return [];
+        return Object.keys(screenMap).filter(name => validLayoutPresetName(name));
+    }
+
+    function desktopLayoutPreset(screenName: string, presetName: string): var {
+        const screenId = screenName || "default";
+        const trimmed = typeof presetName === "string" ? presetName.trim() : "";
+        if (!validLayoutPresetName(trimmed))
+            return null;
+        const screenMap = _desktopLayoutPresetsSource()[screenId];
+        if (!screenMap || typeof screenMap !== "object" || Array.isArray(screenMap))
+            return null;
+        return _cleanLayoutPresetEntry(screenMap[trimmed]);
+    }
+
+    function saveDesktopLayoutPreset(screenName: string, presetName: string, snapshot: var): bool {
+        const trimmed = typeof presetName === "string" ? presetName.trim() : "";
+        if (!validLayoutPresetName(trimmed))
+            return false;
+        const cleaned = _cleanLayoutPresetEntry(snapshot);
+        if (!cleaned)
+            return false;
+        const screenId = screenName || "default";
+        const next = _desktopLayoutPresetsSource();
+        if (!next[screenId] || typeof next[screenId] !== "object" || Array.isArray(next[screenId]))
+            next[screenId] = {};
+        const existingNames = Object.keys(next[screenId]);
+        if (!Object.prototype.hasOwnProperty.call(next[screenId], trimmed) && existingNames.length >= maxLayoutPresetsPerScreen)
+            return false;
+        next[screenId][trimmed] = cleaned;
+        desktopLayoutPresets = next;
+        saveRequested();
+        return true;
+    }
+
+    function deleteDesktopLayoutPreset(screenName: string, presetName: string): bool {
+        const screenId = screenName || "default";
+        const trimmed = typeof presetName === "string" ? presetName.trim() : "";
+        const next = _desktopLayoutPresetsSource();
+        if (!next[screenId] || typeof next[screenId] !== "object" || !Object.prototype.hasOwnProperty.call(next[screenId], trimmed))
+            return false;
+        delete next[screenId][trimmed];
+        if (Object.keys(next[screenId]).length === 0)
+            delete next[screenId];
+        desktopLayoutPresets = next;
+        saveRequested();
+        return true;
+    }
+
     function _desktopWidgetStylesSource(): var {
         const source = plain(desktopWidgetStyles);
         return source && typeof source === "object" && !Array.isArray(source) ? source : ({});
@@ -343,7 +520,7 @@ JsonObject {
         if (typeof raw.surface === "string" && allowedDesktopWidgetSurfaces.includes(raw.surface))
             out.surface = raw.surface;
         if (typeof raw.opacity === "number" && isFinite(raw.opacity))
-            out.opacity = Math.round(Math.max(0.3, Math.min(1.0, raw.opacity)) * 1000) / 1000;
+            out.opacity = Math.round(Math.max(0.0, Math.min(1.0, raw.opacity)) * 1000) / 1000;
         if (typeof raw.accent === "string" && allowedDesktopWidgetAccents.includes(raw.accent))
             out.accent = raw.accent;
         if (typeof raw.density === "string" && allowedDesktopWidgetDensities.includes(raw.density))
@@ -358,6 +535,27 @@ JsonObject {
             out.variant = raw.variant;
         if (typeof raw.screen === "string" && raw.screen.length <= 128 && !/[\u0000-\u001f\u007f]/.test(raw.screen))
             out.screen = raw.screen;
+        if (typeof raw.radius === "number" && isFinite(raw.radius)) {
+            const r = Math.round(raw.radius);
+            out.radius = r < 0 ? -1 : Math.min(32, r);
+        }
+        if (typeof raw.borderStyle === "string" && allowedDesktopWidgetBorders.includes(raw.borderStyle))
+            out.borderStyle = raw.borderStyle;
+        if (typeof raw.shadow === "string" && allowedDesktopWidgetShadows.includes(raw.shadow))
+            out.shadow = raw.shadow;
+        if (typeof raw.padding === "number" && isFinite(raw.padding)) {
+            const p = Math.round(raw.padding);
+            out.padding = p < 0 ? -1 : Math.min(32, p);
+        }
+        if (typeof raw.tintColor === "string") {
+            const t = raw.tintColor.trim();
+            if (allowedDesktopWidgetTintTokens.includes(t) || /^#[0-9a-fA-F]{6}$/.test(t))
+                out.tintColor = t;
+        }
+        if (typeof raw.showHeader === "boolean")
+            out.showHeader = raw.showHeader;
+        if (typeof raw.clickThrough === "boolean")
+            out.clickThrough = raw.clickThrough;
         return out;
     }
 
@@ -372,14 +570,25 @@ JsonObject {
             locked: stored.locked === true,
             zOrder: stored.zOrder !== undefined ? stored.zOrder : 0,
             variant: stored.variant !== undefined ? stored.variant : "",
-            screen: stored.screen !== undefined ? stored.screen : ""
+            screen: stored.screen !== undefined ? stored.screen : "",
+            radius: stored.radius !== undefined ? stored.radius : -1,
+            borderStyle: stored.borderStyle !== undefined ? stored.borderStyle : "default",
+            shadow: stored.shadow !== undefined ? stored.shadow : "default",
+            padding: stored.padding !== undefined ? stored.padding : -1,
+            tintColor: stored.tintColor !== undefined ? stored.tintColor : "",
+            showHeader: stored.showHeader !== undefined ? stored.showHeader : true,
+            clickThrough: stored.clickThrough === true
         };
     }
 
     function setDesktopWidgetStyle(instanceKey: string, patch: var): bool {
         if (!validPluginId(instanceKey) || !patch || typeof patch !== "object" || Array.isArray(patch))
             return false;
-        const allowed = ["surface", "opacity", "accent", "density", "scale", "locked", "zOrder", "variant", "screen"];
+        const allowed = [
+            "surface", "opacity", "accent", "density", "scale", "locked",
+            "zOrder", "variant", "screen", "radius", "borderStyle", "shadow",
+            "padding", "tintColor", "showHeader", "clickThrough"
+        ];
         const next = _desktopWidgetStylesSource();
         const current = _cleanWidgetStyleEntry(next[instanceKey]);
         let changed = false;

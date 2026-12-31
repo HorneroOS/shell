@@ -1252,6 +1252,23 @@ Singleton {
         return entry.contributes.desktopWidgets;
     }
 
+    function _inferDesktopCategory(entry: var, widget: var): string {
+        const raw = ((widget && typeof widget.category === "string" ? widget.category : "")
+            || (entry && entry.marketplace && typeof entry.marketplace.category === "string" ? entry.marketplace.category : "")).trim().toLowerCase();
+        if (raw.includes("system") || raw.includes("monitor") || raw.includes("hardware") || raw.includes("network") || raw.includes("telemetry"))
+            return "system";
+        if (raw.includes("media") || raw.includes("audio") || raw.includes("music") || raw.includes("video"))
+            return "media";
+        if (raw.includes("prod") || raw.includes("calendar") || raw.includes("task") || raw.includes("note") || raw.includes("clock") || raw.includes("weather") || raw.includes("util"))
+            return "productivity";
+        const hay = `${entry?.id ?? ""} ${entry?.name ?? ""} ${entry?.description ?? ""} ${widget?.id ?? ""} ${widget?.title ?? ""} ${widget?.description ?? ""}`.toLowerCase();
+        if (/(cpu|gpu|ram|mem|disk|net|wifi|sys|temp|battery|telemetry|monitor)/.test(hay))
+            return "system";
+        if (/(audio|music|media|player|spotify|cava|volume|sound|spectrum)/.test(hay))
+            return "media";
+        return "productivity";
+    }
+
     // Full catalogue of desktop widgets across all enabled, installed
     // plugins (both single-surface `surfaces.desktop` and PluginKit 8
     // `contributes.desktopWidgets`). Powers the widget gallery and
@@ -1274,6 +1291,7 @@ Singleton {
                     widgetKey: entry.id,
                     title: entry.name || entry.id,
                     description: entry.description || "",
+                    category: root._inferDesktopCategory(entry, null),
                     glyph: "wallpaper",
                     entrypoint: declared.entrypoint,
                     width: width,
@@ -1284,6 +1302,8 @@ Singleton {
                     anchor: typeof declared.anchor === "string" ? declared.anchor : "bottom-right",
                     instances: declared.instances === true,
                     defaultEnabled: true,
+                    installed: true,
+                    pluginEnabled: true,
                     enabled: Config.plugins.isDesktopWidgetEnabled(entry.id, true),
                     variants: []
                 });
@@ -1299,6 +1319,7 @@ Singleton {
                     widgetKey: widgetKey,
                     title: widget.title,
                     description: widget.description || "",
+                    category: root._inferDesktopCategory(entry, widget),
                     glyph: widget.glyph || "layout-dashboard",
                     entrypoint: widget.entrypoint,
                     width: widget.width,
@@ -1309,10 +1330,45 @@ Singleton {
                     anchor: widget.anchor || "bottom-right",
                     instances: widget.instances === true,
                     defaultEnabled: defaultEnabled,
+                    installed: true,
+                    pluginEnabled: true,
                     enabled: Config.plugins.isDesktopWidgetEnabled(widgetKey, defaultEnabled),
                     variants: Array.isArray(widget.variants) ? widget.variants : []
                 });
             }
+        }
+        return result;
+    }
+
+    // Installed-but-disabled desktop-capable extensions for the Catalog tab in AddWidgetDrawer.
+    function catalogDesktopWidgetDescriptors(): var {
+        if (root.hostingBlocked)
+            return [];
+        const result = [];
+        for (const entry of root.entries) {
+            if (!entry.installed || entry.enabled)
+                continue;
+            const hasDesktopSurface = entry.placement === "desktop"
+                || (entry.surfaces && typeof entry.surfaces === "object" && entry.surfaces.desktop)
+                || (entry.contributes && Array.isArray(entry.contributes.desktopWidgets) && entry.contributes.desktopWidgets.length > 0);
+            if (!hasDesktopSurface)
+                continue;
+            result.push({
+                pluginId: entry.id,
+                pluginName: entry.name || entry.id,
+                widgetId: "",
+                widgetKey: entry.id,
+                title: entry.name || entry.id,
+                description: entry.description || "",
+                category: root._inferDesktopCategory(entry, null),
+                glyph: "puzzle",
+                installed: true,
+                pluginEnabled: false,
+                enabled: false,
+                width: 320,
+                height: 240,
+                instances: false
+            });
         }
         return result;
     }

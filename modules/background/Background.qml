@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import "../plugins/canvasguides.js" as CanvasGuides
 import qs.components
 import qs.components.controls
 import qs.components.containers
@@ -103,6 +104,8 @@ Loader {
                 }
 
                 Visualiser {
+                    id: visualiser
+
                     anchors.fill: parent
                     screen: win.modelData
                     wallpaper: wallpaper
@@ -110,6 +113,12 @@ Loader {
                     insetRight: win.barInsetRight
                     insetTop: win.barInsetTop
                     insetBottom: win.barInsetBottom
+                    peerRects: desktopWidgets.peerRectsFor("", false)
+                    overlayParent: win.contentItem
+                    onBeforeMutate: desktopWidgets.pushUndoSnapshot()
+                    onActiveGuidesChanged: guides => desktopWidgets.activeGuides = guides
+                    onUndoRequested: desktopWidgets.undo()
+                    onRedoRequested: desktopWidgets.redo()
                 }
             }
 
@@ -223,9 +232,11 @@ Loader {
                 }
             }
 
-            // Edit-mode drag/scale chrome for the built-in DesktopClock.
+            // Edit-mode drag/scale/inspect chrome for the built-in DesktopClock.
             Item {
                 id: clockEditFrame
+
+                property bool _inspectorOpen: false
 
                 visible: Plugins.desktopEditing && clockLoader.active && clockLoader.item !== null
                 x: clockLoader.x
@@ -233,6 +244,104 @@ Loader {
                 width: clockLoader.width
                 height: clockLoader.height
                 z: 1650
+                activeFocusOnTab: Plugins.desktopEditing
+
+                Accessible.role: Accessible.Pane
+                Accessible.name: qsTr("Desktop Clock")
+
+                Connections {
+                    target: Plugins
+                    function onDesktopEditingChanged(): void {
+                        if (!Plugins.desktopEditing)
+                            clockEditFrame._inspectorOpen = false;
+                    }
+                }
+
+                function _clockGuideOptions(altBypass: bool): var {
+                    return {
+                        gridEnabled: Config.plugins.desktopSnapGrid,
+                        guidesEnabled: Config.plugins.desktopSnapGuides,
+                        gridSize: Config.plugins.desktopGridSize,
+                        threshold: CanvasGuides.SNAP_THRESHOLD,
+                        gap: CanvasGuides.STANDARD_GAP,
+                        safeMargin: Config.plugins.desktopSafeMargin,
+                        bypassSnap: altBypass === true
+                    };
+                }
+
+                function _resetClockAnchor(): void {
+                    desktopWidgets.pushUndoSnapshot();
+                    Config.background.desktopClock.fx = -1;
+                    Config.background.desktopClock.fy = -1;
+                    Config.save();
+                }
+
+                function _nudgeClock(dx: real, dy: real, scaleStep: bool): void {
+                    desktopWidgets.pushUndoSnapshot();
+                    if (scaleStep) {
+                        const delta = (dx !== 0 ? dx : -dy) > 0 ? 0.05 : -0.05;
+                        Config.background.desktopClock.scale = Math.max(0.6, Math.min(2.0, Math.round((Config.background.desktopClock.scale + delta) * 20) / 20));
+                    } else {
+                        const freeW = Math.max(1, win.safeWidth - clockLoader.width);
+                        const freeH = Math.max(1, win.safeHeight - clockLoader.height);
+                        const nx = Math.max(0, Math.min(Math.max(0, win.safeWidth - clockLoader.width), (clockLoader.x - win.safeLeft) + dx));
+                        const ny = Math.max(0, Math.min(Math.max(0, win.safeHeight - clockLoader.height), (clockLoader.y - win.safeTop) + dy));
+                        Config.background.desktopClock.fx = Math.round((win.safeWidth - clockLoader.width <= 0 ? 0 : nx / freeW) * 10000) / 10000;
+                        Config.background.desktopClock.fy = Math.round((win.safeHeight - clockLoader.height <= 0 ? 0 : ny / freeH) * 10000) / 10000;
+                    }
+                    Config.save();
+                }
+
+                Keys.onPressed: event => {
+                    if (!Plugins.desktopEditing)
+                        return;
+                    if (event.key === Qt.Key_Escape) {
+                        if (clockEditFrame._inspectorOpen)
+                            clockEditFrame._inspectorOpen = false;
+                        else
+                            Plugins.setDesktopEditing(false);
+                        event.accepted = true;
+                        return;
+                    }
+                    const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                    const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                    if (ctrl && event.key === Qt.Key_Z) {
+                        if (shift)
+                            desktopWidgets.redo();
+                        else
+                            desktopWidgets.undo();
+                        event.accepted = true;
+                        return;
+                    }
+                    if (ctrl && event.key === Qt.Key_Y) {
+                        desktopWidgets.redo();
+                        event.accepted = true;
+                        return;
+                    }
+                    const step = shift ? 1 : Math.max(1, Config.plugins.desktopGridSize);
+                    if (event.key === Qt.Key_Left) {
+                        clockEditFrame._nudgeClock(-step, 0, ctrl);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Right) {
+                        clockEditFrame._nudgeClock(step, 0, ctrl);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Up) {
+                        clockEditFrame._nudgeClock(0, -step, ctrl);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Down) {
+                        clockEditFrame._nudgeClock(0, step, ctrl);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_I || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        clockEditFrame._inspectorOpen = !clockEditFrame._inspectorOpen;
+                        event.accepted = true;
+                    }
+                }
+
+                FocusRing {
+                    anchors.margins: -6
+                    radius: Appearance.rounding.small + 2
+                    visible: Plugins.desktopEditing && clockEditFrame.activeFocus && FocusMode.keyboard
+                }
 
                 Shape {
                     anchors.fill: parent
@@ -269,8 +378,9 @@ Loader {
                 MouseArea {
                     id: clockDragArea
 
-                    property real _startX: 0
-                    property real _startY: 0
+                    property real _startRelX: 0
+                    property real _startRelY: 0
+                    property bool _moved: false
                     property point _startMouse: Qt.point(0, 0)
 
                     anchors.fill: parent
@@ -278,28 +388,41 @@ Loader {
                     preventStealing: true
 
                     onPressed: mouse => {
+                        clockEditFrame.forceActiveFocus();
                         const p = mapToItem(win.contentItem, mouse.x, mouse.y);
                         clockDragArea._startMouse = p;
-                        clockDragArea._startX = clockLoader.x;
-                        clockDragArea._startY = clockLoader.y;
+                        clockDragArea._startRelX = clockLoader.x - win.safeLeft;
+                        clockDragArea._startRelY = clockLoader.y - win.safeTop;
+                        clockDragArea._moved = false;
+                        desktopWidgets.pushUndoSnapshot();
                         clockLoader._draggingClock = true;
-                        clockLoader.x = clockDragArea._startX;
-                        clockLoader.y = clockDragArea._startY;
+                        clockLoader.x = win.safeLeft + clockDragArea._startRelX;
+                        clockLoader.y = win.safeTop + clockDragArea._startRelY;
                         // Persist current position into free coordinates immediately so
                         // AnchorChanges releases before dragging.
                         const freeW = Math.max(1, win.safeWidth - clockLoader.width);
                         const freeH = Math.max(1, win.safeHeight - clockLoader.height);
-                        Config.background.desktopClock.fx = Math.max(0, Math.min(1, (clockLoader.x - win.safeLeft) / freeW));
-                        Config.background.desktopClock.fy = Math.max(0, Math.min(1, (clockLoader.y - win.safeTop) / freeH));
+                        Config.background.desktopClock.fx = Math.max(0, Math.min(1, clockDragArea._startRelX / freeW));
+                        Config.background.desktopClock.fy = Math.max(0, Math.min(1, clockDragArea._startRelY / freeH));
                     }
                     onPositionChanged: mouse => {
                         if (!clockLoader._draggingClock)
                             return;
                         const p = mapToItem(win.contentItem, mouse.x, mouse.y);
-                        const nx = Math.max(win.safeLeft, Math.min(win.safeLeft + Math.max(0, win.safeWidth - clockLoader.width), clockDragArea._startX + p.x - clockDragArea._startMouse.x));
-                        const ny = Math.max(win.safeTop, Math.min(win.safeTop + Math.max(0, win.safeHeight - clockLoader.height), clockDragArea._startY + p.y - clockDragArea._startMouse.y));
-                        clockLoader.x = Math.round(nx);
-                        clockLoader.y = Math.round(ny);
+                        clockDragArea._moved = true;
+                        const altBypass = (mouse.modifiers & Qt.AltModifier) !== 0;
+                        const snapped = CanvasGuides.computeDragGuides({
+                            x: clockDragArea._startRelX + p.x - clockDragArea._startMouse.x,
+                            y: clockDragArea._startRelY + p.y - clockDragArea._startMouse.y,
+                            width: clockLoader.width,
+                            height: clockLoader.height
+                        }, desktopWidgets.peerRectsFor("", false), {
+                            width: win.safeWidth,
+                            height: win.safeHeight
+                        }, clockEditFrame._clockGuideOptions(altBypass));
+                        clockLoader.x = win.safeLeft + snapped.x;
+                        clockLoader.y = win.safeTop + snapped.y;
+                        desktopWidgets.activeGuides = snapped.guides;
                     }
                     onReleased: {
                         if (!clockLoader._draggingClock)
@@ -311,12 +434,14 @@ Loader {
                         Config.background.desktopClock.fx = Math.round(fx * 10000) / 10000;
                         Config.background.desktopClock.fy = Math.round(fy * 10000) / 10000;
                         clockLoader._draggingClock = false;
+                        desktopWidgets.activeGuides = [];
                         clockLoader.x = Qt.binding(() => win.clockFreePlaced && !clockLoader._draggingClock ? clockLoader._freeX : 0);
                         clockLoader.y = Qt.binding(() => win.clockFreePlaced && !clockLoader._draggingClock ? clockLoader._freeY : 0);
                         Config.save();
                     }
                     onCanceled: {
                         clockLoader._draggingClock = false;
+                        desktopWidgets.activeGuides = [];
                         clockLoader.x = Qt.binding(() => win.clockFreePlaced && !clockLoader._draggingClock ? clockLoader._freeX : 0);
                         clockLoader.y = Qt.binding(() => win.clockFreePlaced && !clockLoader._draggingClock ? clockLoader._freeY : 0);
                     }
@@ -341,6 +466,8 @@ Loader {
                     preventStealing: true
 
                     onPressed: mouse => {
+                        clockEditFrame.forceActiveFocus();
+                        desktopWidgets.pushUndoSnapshot();
                         clockScaleGrip._startMouse = mapToItem(win.contentItem, mouse.x, mouse.y);
                         clockScaleGrip._startScale = Config.background.desktopClock.scale;
                         clockScaleGrip._scaling = true;
@@ -362,6 +489,7 @@ Loader {
                     onCanceled: clockScaleGrip._scaling = false
                     onDoubleClicked: {
                         clockScaleGrip._scaling = false;
+                        desktopWidgets.pushUndoSnapshot();
                         Config.background.desktopClock.scale = 1.0;
                         Config.save();
                     }
@@ -386,7 +514,7 @@ Loader {
                     Accessible.name: qsTr("Scale Desktop Clock")
                 }
 
-                // Header pill with scale readout and Reset to anchor.
+                // Header pill with scale readout, Inspector chip, and Reset to anchor.
                 Row {
                     x: 0
                     y: clockEditFrame.y < 36 ? clockEditFrame.height + 8 : -height - 8
@@ -412,6 +540,48 @@ Loader {
                     }
 
                     Rectangle {
+                        height: 24
+                        width: 24
+                        radius: Appearance.rounding.small
+                        color: clockEditFrame._inspectorOpen ? Signal.palette.signal : clockInspMouse.containsMouse ? Signal.palette.raised : Signal.palette.lifted
+                        border.width: 1
+                        border.color: clockEditFrame._inspectorOpen ? Signal.palette.signal : Signal.palette.ruleStrong
+                        activeFocusOnTab: true
+
+                        Keys.onReturnPressed: event => {
+                            clockEditFrame._inspectorOpen = !clockEditFrame._inspectorOpen;
+                            event.accepted = true;
+                        }
+                        Keys.onSpacePressed: event => {
+                            clockEditFrame._inspectorOpen = !clockEditFrame._inspectorOpen;
+                            event.accepted = true;
+                        }
+
+                        Accessible.role: Accessible.Button
+                        Accessible.name: qsTr("Inspect Desktop Clock")
+
+                        Glyph {
+                            anchors.centerIn: parent
+                            name: "adjustments"
+                            size: Appearance.font.size.small
+                            color: clockEditFrame._inspectorOpen ? Signal.palette.onSignal : Signal.palette.ink
+                        }
+
+                        FocusRing {
+                            radius: Appearance.rounding.small + 2
+                        }
+
+                        MouseArea {
+                            id: clockInspMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: clockEditFrame._inspectorOpen = !clockEditFrame._inspectorOpen
+                        }
+                    }
+
+                    Rectangle {
                         visible: win.clockFreePlaced
                         height: 24
                         width: resetAnchorLabel.implicitWidth + 12
@@ -422,15 +592,11 @@ Loader {
                         activeFocusOnTab: true
 
                         Keys.onReturnPressed: event => {
-                            Config.background.desktopClock.fx = -1;
-                            Config.background.desktopClock.fy = -1;
-                            Config.save();
+                            clockEditFrame._resetClockAnchor();
                             event.accepted = true;
                         }
                         Keys.onSpacePressed: event => {
-                            Config.background.desktopClock.fx = -1;
-                            Config.background.desktopClock.fy = -1;
-                            Config.save();
+                            clockEditFrame._resetClockAnchor();
                             event.accepted = true;
                         }
 
@@ -456,13 +622,24 @@ Loader {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                Config.background.desktopClock.fx = -1;
-                                Config.background.desktopClock.fy = -1;
-                                Config.save();
-                            }
+                            onClicked: clockEditFrame._resetClockAnchor()
                         }
                     }
+                }
+            }
+
+            // Lazy DesktopClock inspector popover.
+            Loader {
+                id: clockInspectorLoader
+
+                active: Plugins.desktopEditing && clockLoader.active && clockEditFrame._inspectorOpen
+                z: 2250
+                sourceComponent: DesktopClockInspector {
+                    anchorItem: clockEditFrame
+                    area: win.contentItem
+                    onBeforeMutate: desktopWidgets.pushUndoSnapshot()
+                    onResetAnchorRequested: clockEditFrame._resetClockAnchor()
+                    onCloseRequested: clockEditFrame._inspectorOpen = false
                 }
             }
 

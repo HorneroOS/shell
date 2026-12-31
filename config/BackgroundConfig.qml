@@ -30,6 +30,15 @@ JsonObject {
         property real fx: -1
         property real fy: -1
         property bool invertColors: false
+        property string timeFormat: "auto"
+        property bool showSeconds: false
+        property bool showDate: true
+        property string layout: "horizontal"
+        property string align: "left"
+        property int fontWeight: 500
+        property string surface: "inherit"
+        property int cornerRadius: -1
+        property string customColor: ""
         property DesktopClockBackground background: DesktopClockBackground {}
         property DesktopClockShadow shadow: DesktopClockShadow {}
     }
@@ -77,5 +86,12 @@ JsonObject {
         property real fy: 1.0
         property int width: 720
         property int height: 220
+        property int bands: 0
+        property string style: "bars"
+        property string direction: "bottom"
+        property bool peakHold: false
+        property string colorRole: "phosphor"
+        property string customColor: ""
+        property real opacity: 0.6
     }
 }

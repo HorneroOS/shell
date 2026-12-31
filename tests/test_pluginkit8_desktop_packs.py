@@ -368,7 +368,7 @@ TestCase {
 
     verify(c.setDesktopWidgetStyle("demo-pack:alpha", {
       surface: "frosted",
-      opacity: 0.1,
+      opacity: -0.2,
       accent: "cue",
       density: "compact",
       scale: 2.0,
@@ -379,7 +379,7 @@ TestCase {
     }))
     var st = c.desktopWidgetStyle("demo-pack:alpha")
     compare(st.surface, "frosted")
-    compare(st.opacity, 0.3)
+    compare(st.opacity, 0)
     compare(st.accent, "cue")
     compare(st.density, "compact")
     compare(st.scale, 1.5)

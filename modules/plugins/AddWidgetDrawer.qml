@@ -4,12 +4,15 @@ import qs.components
 import qs.components.controls
 import qs.services
 import qs.config
+import qs.modules.controlcenter
 import QtQuick
 import QtQuick.Layouts
 
 // Live searchable slide-open "+ Add Widget" drawer for Desktop Studio.
 // Lists built-in Desktop Clock & Audio Visualiser toggles alongside every
-// enabled plugin's `desktopWidgets` and `surfaces.desktop` descriptors.
+// enabled plugin's `desktopWidgets` and `surfaces.desktop` descriptors, with
+// category filter pills, live status badges ("On screen" / "No room" /
+// "Disabled"), and direct handoff to Control Center › Extensions.
 Rectangle {
     id: root
 
@@ -18,14 +21,27 @@ Rectangle {
     required property real hostHeight
 
     signal closeRequested
+    signal beforeMutate
+    signal widgetAdded(string widgetKey)
 
     property string searchQuery: ""
+    property string activeCategory: "all"
+
+    readonly property var categoryPills: [
+        { id: "all", label: qsTr("All") },
+        { id: "builtin", label: qsTr("Built-in") },
+        { id: "system", label: qsTr("System") },
+        { id: "media", label: qsTr("Media") },
+        { id: "productivity", label: qsTr("Productivity") },
+        { id: "catalog", label: qsTr("Catalog") }
+    ]
 
     readonly property var builtinItems: [
         {
             id: "builtin:clock",
             title: qsTr("Desktop Clock"),
             pluginName: qsTr("Built-in"),
+            category: "builtin",
             description: qsTr("Draggable clock and date overlay on the desktop canvas."),
             glyph: "clock",
             enabled: Config.background.desktopClock.enabled,
@@ -35,6 +51,7 @@ Rectangle {
             id: "builtin:visualiser",
             title: qsTr("Audio Visualiser"),
             pluginName: qsTr("Built-in"),
+            category: "builtin",
             description: qsTr("Live spectrum bars that can sit split-bottom or float freely."),
             glyph: "wave-sine",
             enabled: Config.background.visualiser.enabled,
@@ -43,20 +60,48 @@ Rectangle {
     ]
 
     readonly property var allDescriptors: Plugins.allDesktopWidgetDescriptors()
+    readonly property var catalogDescriptors: Plugins.catalogDesktopWidgetDescriptors()
 
     function matchesQuery(item: var, query: string): bool {
         if (query === "")
             return true;
-        const hay = `${item.title ?? ""} ${item.pluginName ?? ""} ${item.description ?? ""} ${item.widgetId ?? ""}`.toLowerCase();
+        const hay = `${item.title ?? ""} ${item.pluginName ?? ""} ${item.description ?? ""} ${item.widgetId ?? ""} ${item.category ?? ""}`.toLowerCase();
         return hay.includes(query);
     }
 
-    readonly property string normalizedQuery: root.searchQuery.trim().toLowerCase()
-    readonly property var filteredBuiltins: root.builtinItems.filter(it => root.matchesQuery(it, root.normalizedQuery))
-    readonly property var filteredPlugins: root.allDescriptors.filter(it => root.matchesQuery(it, root.normalizedQuery))
+    function matchesCategory(item: var, isBuiltin: bool): bool {
+        if (root.activeCategory === "all")
+            return true;
+        if (root.activeCategory === "builtin")
+            return isBuiltin;
+        if (root.activeCategory === "catalog")
+            return false;
+        return !isBuiltin && (item.category || "productivity") === root.activeCategory;
+    }
 
-    width: Math.min(360, Math.max(260, root.hostWidth - Appearance.padding.larger * 2))
-    height: Math.min(root.hostHeight - Appearance.padding.normal * 2, 560)
+    function statusFor(widgetKey: string, enabled: bool): string {
+        if (!enabled)
+            return "disabled";
+        if (Array.isArray(Plugins.desktopNoRoom) && Plugins.desktopNoRoom.includes(widgetKey))
+            return "no-room";
+        return "on-screen";
+    }
+
+    function openExtensions(): void {
+        WindowFactory.create(null, {
+            pane: "extensions"
+        });
+    }
+
+    readonly property string normalizedQuery: root.searchQuery.trim().toLowerCase()
+    readonly property var filteredBuiltins: root.builtinItems.filter(it => root.matchesCategory(it, true) && root.matchesQuery(it, root.normalizedQuery))
+    readonly property var filteredPlugins: root.allDescriptors.filter(it => root.matchesCategory(it, false) && root.matchesQuery(it, root.normalizedQuery))
+    readonly property var filteredCatalog: root.activeCategory === "catalog" || root.activeCategory === "all"
+        ? root.catalogDescriptors.filter(it => root.matchesQuery(it, root.normalizedQuery))
+        : []
+
+    width: Math.min(380, Math.max(270, root.hostWidth - Appearance.padding.larger * 2))
+    height: Math.min(root.hostHeight - Appearance.padding.normal * 2, 600)
     radius: Appearance.rounding.normal
     color: Signal.palette.lifted
     border.width: 1
@@ -71,6 +116,7 @@ Rectangle {
     }
 
     function toggleBuiltin(id: string): void {
+        root.beforeMutate();
         if (id === "builtin:clock")
             Config.background.desktopClock.enabled = !Config.background.desktopClock.enabled;
         else if (id === "builtin:visualiser")
@@ -78,14 +124,26 @@ Rectangle {
         Config.save();
     }
 
+    function togglePluginWidget(desc: var): void {
+        root.beforeMutate();
+        const nextEnabled = !desc.enabled;
+        Config.plugins.setDesktopWidgetEnabled(desc.widgetKey, nextEnabled);
+        if (nextEnabled)
+            root.widgetAdded(desc.widgetKey);
+    }
+
     function addExtraCopy(desc: var): void {
+        root.beforeMutate();
         const count = Config.plugins.instancesOf(desc.widgetKey).length + 2;
         const id = Config.plugins.addInstance(desc.widgetKey, `${desc.title} #${count}`, desc.widgetKey);
-        if (id !== "" && root.screenName !== "") {
+        if (id !== "") {
             const key = Config.plugins.instanceKey(desc.widgetKey, id);
-            Config.plugins.setDesktopWidgetStyle(key, {
-                screen: root.screenName
-            });
+            if (root.screenName !== "") {
+                Config.plugins.setDesktopWidgetStyle(key, {
+                    screen: root.screenName
+                });
+            }
+            root.widgetAdded(key);
         }
     }
 
@@ -136,6 +194,24 @@ Rectangle {
                     root.closeRequested();
                 }
                 event.accepted = true;
+            }
+        }
+
+        // Category filter pills.
+        Flow {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.smaller
+
+            Repeater {
+                model: root.categoryPills
+
+                delegate: DrawerButton {
+                    required property var modelData
+
+                    label: modelData.label
+                    primary: root.activeCategory === modelData.id
+                    onActivated: root.activeCategory = modelData.id
+                }
             }
         }
 
@@ -202,12 +278,21 @@ Rectangle {
                                 Layout.fillWidth: true
                                 spacing: 2
 
-                                StyledText {
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    font.weight: Font.Medium
-                                    color: Signal.palette.ink
-                                    text: modelData.title
-                                    elide: Text.ElideRight
+                                    spacing: Appearance.spacing.smaller
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        font.weight: Font.Medium
+                                        color: Signal.palette.ink
+                                        text: modelData.title
+                                        elide: Text.ElideRight
+                                    }
+
+                                    StatusBadge {
+                                        status: modelData.enabled ? "on-screen" : "disabled"
+                                    }
                                 }
 
                                 StyledText {
@@ -239,7 +324,7 @@ Rectangle {
 
                 // Plugin widgets & multi-widget packs.
                 StyledText {
-                    visible: root.filteredPlugins.length > 0 || root.normalizedQuery === ""
+                    visible: root.activeCategory !== "builtin" && root.activeCategory !== "catalog" && (root.filteredPlugins.length > 0 || root.normalizedQuery === "")
                     mono: true
                     font.pointSize: Appearance.font.size.small
                     font.capitalization: Font.AllUppercase
@@ -255,13 +340,14 @@ Rectangle {
                         id: card
 
                         required property var modelData
+                        readonly property string badgeStatus: root.statusFor(card.modelData.widgetKey, card.modelData.enabled === true)
 
                         Layout.fillWidth: true
                         implicitHeight: cardCol.implicitHeight + Appearance.padding.normal * 2
                         radius: Appearance.rounding.small
                         color: Signal.palette.panel
                         border.width: 1
-                        border.color: modelData.enabled ? Signal.palette.signal : Signal.palette.rule
+                        border.color: card.badgeStatus === "no-room" ? Signal.palette.alert : card.modelData.enabled ? Signal.palette.signal : Signal.palette.rule
 
                         ColumnLayout {
                             id: cardCol
@@ -293,12 +379,21 @@ Rectangle {
                                     Layout.fillWidth: true
                                     spacing: 2
 
-                                    StyledText {
+                                    RowLayout {
                                         Layout.fillWidth: true
-                                        font.weight: Font.Medium
-                                        color: Signal.palette.ink
-                                        text: card.modelData.title
-                                        elide: Text.ElideRight
+                                        spacing: Appearance.spacing.smaller
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            font.weight: Font.Medium
+                                            color: Signal.palette.ink
+                                            text: card.modelData.title
+                                            elide: Text.ElideRight
+                                        }
+
+                                        StatusBadge {
+                                            status: card.badgeStatus
+                                        }
                                     }
 
                                     StyledText {
@@ -364,31 +459,141 @@ Rectangle {
                                     primary: !card.modelData.enabled
                                     label: card.modelData.enabled ? qsTr("Hide") : qsTr("Add")
                                     accessibleName: card.modelData.enabled ? qsTr("Hide %1").arg(card.modelData.title) : qsTr("Add %1").arg(card.modelData.title)
-                                    onActivated: Config.plugins.setDesktopWidgetEnabled(card.modelData.widgetKey, !card.modelData.enabled)
+                                    onActivated: root.togglePluginWidget(card.modelData)
                                 }
                             }
                         }
                     }
                 }
 
+                // Catalog / installed-but-disabled desktop extensions.
                 StyledText {
-                    Layout.fillWidth: true
-                    visible: root.filteredPlugins.length === 0 && root.normalizedQuery === ""
+                    visible: root.activeCategory === "catalog" || root.filteredCatalog.length > 0
+                    mono: true
                     font.pointSize: Appearance.font.size.small
+                    font.capitalization: Font.AllUppercase
+                    font.letterSpacing: Appearance.font.size.small * 0.06
                     color: Signal.palette.inkMuted
-                    wrapMode: Text.WordWrap
-                    text: qsTr("No extension widgets are enabled yet. Install or enable widget packs in Control Center › Extensions.")
+                    text: qsTr("Catalog (%1)").arg(root.filteredCatalog.length)
+                }
+
+                Repeater {
+                    model: root.filteredCatalog
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        implicitHeight: catRow.implicitHeight + Appearance.padding.normal * 2
+                        radius: Appearance.rounding.small
+                        color: Signal.palette.panel
+                        border.width: 1
+                        border.color: Signal.palette.rule
+
+                        RowLayout {
+                            id: catRow
+
+                            anchors.fill: parent
+                            anchors.margins: Appearance.padding.normal
+                            spacing: Appearance.spacing.normal
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.smaller
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        font.weight: Font.Medium
+                                        color: Signal.palette.ink
+                                        text: modelData.title
+                                        elide: Text.ElideRight
+                                    }
+
+                                    StatusBadge {
+                                        status: "disabled"
+                                    }
+                                }
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    visible: Boolean(modelData.description)
+                                    font.pointSize: Appearance.font.size.small
+                                    color: Signal.palette.inkMuted
+                                    wrapMode: Text.WordWrap
+                                    text: modelData.description || ""
+                                }
+                            }
+
+                            DrawerButton {
+                                label: qsTr("Enable")
+                                onActivated: root.openExtensions()
+                            }
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: (root.activeCategory === "catalog" && root.filteredCatalog.length === 0)
+                        || (root.activeCategory !== "builtin" && root.activeCategory !== "catalog" && root.filteredPlugins.length === 0 && root.normalizedQuery === "")
+                    spacing: Appearance.spacing.small
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.inkMuted
+                        wrapMode: Text.WordWrap
+                        text: root.activeCategory === "catalog"
+                            ? qsTr("Install or enable desktop widget packs from the official Extensions catalog.")
+                            : qsTr("No extension widgets are enabled yet. Install or enable widget packs in Control Center › Extensions.")
+                    }
+
+                    DrawerButton {
+                        primary: true
+                        label: qsTr("Open in Extensions")
+                        onActivated: root.openExtensions()
+                    }
                 }
 
                 StyledText {
                     Layout.fillWidth: true
-                    visible: root.filteredBuiltins.length === 0 && root.filteredPlugins.length === 0 && root.normalizedQuery !== ""
+                    visible: root.filteredBuiltins.length === 0 && root.filteredPlugins.length === 0 && root.filteredCatalog.length === 0 && root.normalizedQuery !== ""
                     font.pointSize: Appearance.font.size.small
                     color: Signal.palette.inkMuted
                     wrapMode: Text.WordWrap
                     text: qsTr("No widgets match “%1”.").arg(root.searchQuery)
                 }
             }
+        }
+    }
+
+    component StatusBadge: Rectangle {
+        id: badge
+
+        property string status: "disabled"
+
+        readonly property string label: badge.status === "on-screen" ? qsTr("On screen") : badge.status === "no-room" ? qsTr("No room") : qsTr("Disabled")
+        readonly property color fg: badge.status === "on-screen" ? Signal.palette.signal : badge.status === "no-room" ? Signal.palette.alert : Signal.palette.inkMuted
+
+        width: badgeText.implicitWidth + Appearance.padding.normal
+        height: 18
+        radius: Appearance.rounding.small
+        color: Qt.alpha(badge.fg, 0.14)
+        border.width: 1
+        border.color: Qt.alpha(badge.fg, 0.45)
+
+        StyledText {
+            id: badgeText
+
+            anchors.centerIn: parent
+            mono: true
+            font.pointSize: Appearance.font.size.small
+            color: badge.fg
+            text: badge.label
         }
     }
 

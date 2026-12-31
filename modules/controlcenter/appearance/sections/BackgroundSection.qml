@@ -541,6 +541,61 @@ CollapsibleSection {
             contentSpacing: Appearance.spacing.small
 
             StyledText {
+                text: qsTr("Clock format & layout")
+                font.pointSize: Appearance.font.size.larger
+                font.weight: Appearance.font.weight.medium
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
+
+                Repeater {
+                    model: [
+                        { id: "auto", label: qsTr("Auto") },
+                        { id: "12h", label: qsTr("12-hour") },
+                        { id: "24h", label: qsTr("24-hour") }
+                    ]
+
+                    TextButton {
+                        required property var modelData
+
+                        text: modelData.label
+                        toggle: true
+                        checked: Config.background.desktopClock.timeFormat === modelData.id
+                        type: TextButton.Tonal
+                        Accessible.name: qsTr("Clock time format: %1").arg(modelData.label)
+                        onClicked: {
+                            Config.background.desktopClock.timeFormat = modelData.id;
+                            Config.save();
+                        }
+                    }
+                }
+            }
+
+            SwitchRow {
+                label: qsTr("Show seconds")
+                checked: Config.background.desktopClock.showSeconds
+                onToggled: checked => {
+                    Config.background.desktopClock.showSeconds = checked;
+                    Config.save();
+                }
+            }
+
+            SwitchRow {
+                label: qsTr("Show date")
+                checked: Config.background.desktopClock.showDate
+                onToggled: checked => {
+                    Config.background.desktopClock.showDate = checked;
+                    Config.save();
+                }
+            }
+        }
+
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
+
+            StyledText {
                 text: qsTr("Shadow")
                 font.pointSize: Appearance.font.size.larger
                 font.weight: Appearance.font.weight.medium
@@ -681,6 +736,152 @@ CollapsibleSection {
             onToggled: checked => {
                 rootPane.visualiserAutoHide = checked;
                 rootPane.saveConfig();
+            }
+        }
+
+        SwitchRow {
+            label: qsTr("Visualiser blur")
+            checked: Config.background.visualiser.blur
+            onToggled: checked => {
+                Config.background.visualiser.blur = checked;
+                Config.save();
+            }
+        }
+
+        SwitchRow {
+            label: qsTr("Visualiser peak hold")
+            checked: Config.background.visualiser.peakHold
+            onToggled: checked => {
+                Config.background.visualiser.peakHold = checked;
+                Config.save();
+            }
+        }
+
+        SectionContainer {
+            contentSpacing: Appearance.spacing.small
+
+            StyledText {
+                text: qsTr("Visualiser layout")
+                font.pointSize: Appearance.font.size.normal
+                color: Signal.palette.inkMuted
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
+
+                Repeater {
+                    model: [
+                        { id: "split-bottom", label: qsTr("Split bottom") },
+                        { id: "floating", label: qsTr("Floating") }
+                    ]
+
+                    TextButton {
+                        required property var modelData
+
+                        text: modelData.label
+                        toggle: true
+                        checked: Config.background.visualiser.layoutMode === modelData.id
+                        type: TextButton.Tonal
+                        Accessible.name: qsTr("Visualiser layout: %1").arg(modelData.label)
+                        onClicked: {
+                            Config.background.visualiser.layoutMode = modelData.id;
+                            Config.save();
+                        }
+                    }
+                }
+            }
+
+            StyledText {
+                text: qsTr("Visualiser style")
+                font.pointSize: Appearance.font.size.normal
+                color: Signal.palette.inkMuted
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
+
+                Repeater {
+                    model: [
+                        { id: "bars", label: qsTr("Bars") },
+                        { id: "segmented", label: qsTr("Segmented") }
+                    ]
+
+                    TextButton {
+                        required property var modelData
+
+                        text: modelData.label
+                        toggle: true
+                        checked: Config.background.visualiser.style === modelData.id
+                        type: TextButton.Tonal
+                        Accessible.name: qsTr("Visualiser style: %1").arg(modelData.label)
+                        onClicked: {
+                            Config.background.visualiser.style = modelData.id;
+                            Config.save();
+                        }
+                    }
+                }
+            }
+
+            StyledText {
+                text: qsTr("Visualiser direction")
+                font.pointSize: Appearance.font.size.normal
+                color: Signal.palette.inkMuted
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.small
+
+                Repeater {
+                    model: [
+                        { id: "bottom", label: qsTr("Bottom") },
+                        { id: "top", label: qsTr("Top") },
+                        { id: "left", label: qsTr("Left") },
+                        { id: "right", label: qsTr("Right") }
+                    ]
+
+                    TextButton {
+                        required property var modelData
+
+                        text: modelData.label
+                        toggle: true
+                        checked: Config.background.visualiser.direction === modelData.id
+                        type: TextButton.Tonal
+                        Accessible.name: qsTr("Visualiser direction: %1").arg(modelData.label)
+                        onClicked: {
+                            Config.background.visualiser.direction = modelData.id;
+                            Config.save();
+                        }
+                    }
+                }
+            }
+        }
+
+        SectionContainer {
+            contentSpacing: Appearance.spacing.normal
+
+            SliderInput {
+                Layout.fillWidth: true
+
+                label: qsTr("Visualiser bands (0 = Auto)")
+                value: Config.background.visualiser.bands
+                from: 0
+                to: 128
+                stepSize: 4
+                validator: IntValidator {
+                    bottom: 0
+                    top: 128
+                }
+                formatValueFunction: val => Math.round(val).toString()
+                parseValueFunction: text => parseInt(text)
+
+                onValueModified: newValue => {
+                    const v = Math.round(newValue);
+                    Config.background.visualiser.bands = v === 0 ? 0 : Math.max(16, Math.min(128, v));
+                    Config.save();
+                }
             }
         }
 

@@ -8,7 +8,7 @@
         <translation>Acento</translation>
     </message>
     <message>
-        <source>Your own accent colour over any theme: everywhere, per light or dark, or per experience mode. Reset returns to the theme's accent.</source>
+        <source>Your own accent colour over any theme: everywhere, per light or dark, or per experience mode. Reset returns to the theme&apos;s accent.</source>
         <translation>Tu propio color de acento sobre cualquier tema: en todos lados, según claro u oscuro, o por modo de experiencia. Restablecer vuelve al acento del tema.</translation>
     </message>
     <message>
@@ -52,7 +52,7 @@
         <translation>Acento %1 para %2</translation>
     </message>
     <message>
-        <source>An experience mode beats a light or dark choice, which beats Everywhere. Pastel presets are optional; pick any colour you like. The accent changes the accent, its glow and the text on it; surfaces and status colours stay the theme's.</source>
+        <source>An experience mode beats a light or dark choice, which beats Everywhere. Pastel presets are optional; pick any colour you like. The accent changes the accent, its glow and the text on it; surfaces and status colours stay the theme&apos;s.</source>
         <translation>Un modo de experiencia gana sobre la elección de claro u oscuro, que gana sobre En todos lados. Los presets pastel son opcionales; elegí el color que quieras. El acento cambia el acento, su brillo y el texto encima; las superficies y los colores de estado siguen siendo los del tema.</translation>
     </message>
 </context>
@@ -155,7 +155,7 @@
         <translation>Javi tranquilo (movimiento reducido)</translation>
     </message>
     <message>
-        <source>Javi's chat also honors reduced motion: no pulse or scanline shimmer while it is on.</source>
+        <source>Javi&apos;s chat also honors reduced motion: no pulse or scanline shimmer while it is on.</source>
         <translation>El chat de Javi también respeta el movimiento reducido: sin pulso ni brillo de líneas de escaneo mientras esté activado.</translation>
     </message>
     <message>
@@ -232,6 +232,26 @@
         <translation>Integrado</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Todos</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>Sistema</translation>
+    </message>
+    <message>
+        <source>Media</source>
+        <translation>Multimedia</translation>
+    </message>
+    <message>
+        <source>Productivity</source>
+        <translation>Productividad</translation>
+    </message>
+    <message>
+        <source>Catalog</source>
+        <translation>Catálogo</translation>
+    </message>
+    <message>
         <source>Draggable clock and date overlay on the desktop canvas.</source>
         <translation>Reloj y fecha arrastrables sobre el lienzo del escritorio.</translation>
     </message>
@@ -304,12 +324,40 @@
         <translation>Agregar %1</translation>
     </message>
     <message>
+        <source>Catalog (%1)</source>
+        <translation>Catálogo (%1)</translation>
+    </message>
+    <message>
+        <source>Enable</source>
+        <translation>Activar</translation>
+    </message>
+    <message>
+        <source>Install or enable desktop widget packs from the official Extensions catalog.</source>
+        <translation>Instalá o activá paquetes de widgets de escritorio desde el catálogo oficial de Extensiones.</translation>
+    </message>
+    <message>
         <source>No extension widgets are enabled yet. Install or enable widget packs in Control Center › Extensions.</source>
         <translation>Todavía no hay widgets de extensiones activos. Instalá o activá paquetes de widgets en Centro de control › Extensiones.</translation>
     </message>
     <message>
+        <source>Open in Extensions</source>
+        <translation>Abrir en Extensiones</translation>
+    </message>
+    <message>
         <source>No widgets match “%1”.</source>
         <translation>Ningún widget coincide con «%1».</translation>
+    </message>
+    <message>
+        <source>On screen</source>
+        <translation>En pantalla</translation>
+    </message>
+    <message>
+        <source>No room</source>
+        <translation>Sin lugar</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <translation>Desactivado</translation>
     </message>
 </context>
 <context>
@@ -378,7 +426,7 @@
         <translation>Asistentes de código en esta computadora y Javi</translation>
     </message>
     <message>
-        <source>Coding assistants found on this computer, plus Javi, Hornero's own assistant. Choose which one Hornero uses by default. Nothing is fetched or started from this page.</source>
+        <source>Coding assistants found on this computer, plus Javi, Hornero&apos;s own assistant. Choose which one Hornero uses by default. Nothing is fetched or started from this page.</source>
         <translation>Asistentes de código que encontramos en esta computadora, más Javi, el asistente propio de Hornero. Elegí cuál usa Hornero de forma predeterminada. Desde esta página no se descarga ni se inicia nada.</translation>
     </message>
     <message>
@@ -1153,7 +1201,7 @@
         <translation>Se gestiona a través de %1. Iniciá sesión directamente desde el lanzador oficial; Hornero nunca omite la autenticación ni inventa enlaces directos.</translation>
     </message>
     <message>
-        <source>Anti-cheat: %1. Online matchmaking depends on upstream publisher acceptance and uses the launcher's supported Proton runtime without forced overrides.</source>
+        <source>Anti-cheat: %1. Online matchmaking depends on upstream publisher acceptance and uses the launcher&apos;s supported Proton runtime without forced overrides.</source>
         <translation>Anti-cheat: %1. El emparejamiento en línea depende de la aceptación del editor y usa el entorno Proton admitido por el lanzador sin sobrescrituras forzadas.</translation>
     </message>
     <message>
@@ -1920,7 +1968,7 @@
         <translation>Centro de software Hornero Apps</translation>
     </message>
     <message>
-        <source>Find the apps you know. Discover the apps you'll love.</source>
+        <source>Find the apps you know. Discover the apps you&apos;ll love.</source>
         <translation>Encontrá las apps que ya conocés. Descubrí las que te van a encantar.</translation>
     </message>
     <message>
@@ -3072,6 +3120,10 @@
 <context>
     <name>Background</name>
     <message>
+        <source>Desktop Clock</source>
+        <translation>Reloj de escritorio</translation>
+    </message>
+    <message>
         <source>Move Desktop Clock</source>
         <translation>Mover reloj de escritorio</translation>
     </message>
@@ -3082,6 +3134,10 @@
     <message>
         <source>Clock · %1%</source>
         <translation>Reloj · %1%</translation>
+    </message>
+    <message>
+        <source>Inspect Desktop Clock</source>
+        <translation>Inspeccionar reloj de escritorio</translation>
     </message>
     <message>
         <source>Reset Desktop Clock to anchor</source>
@@ -3375,6 +3431,34 @@
         <translation>Invertir colores</translation>
     </message>
     <message>
+        <source>Clock format &amp; layout</source>
+        <translation>Formato y diseño del reloj</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <source>12-hour</source>
+        <translation>12 horas</translation>
+    </message>
+    <message>
+        <source>24-hour</source>
+        <translation>24 horas</translation>
+    </message>
+    <message>
+        <source>Clock time format: %1</source>
+        <translation>Formato de hora del reloj: %1</translation>
+    </message>
+    <message>
+        <source>Show seconds</source>
+        <translation>Mostrar segundos</translation>
+    </message>
+    <message>
+        <source>Show date</source>
+        <translation>Mostrar fecha</translation>
+    </message>
+    <message>
         <source>Shadow</source>
         <translation>Sombra</translation>
     </message>
@@ -3405,6 +3489,58 @@
     <message>
         <source>Visualiser auto hide</source>
         <translation>Ocultar visualizador automáticamente</translation>
+    </message>
+    <message>
+        <source>Visualiser blur</source>
+        <translation>Desenfoque del visualizador</translation>
+    </message>
+    <message>
+        <source>Visualiser peak hold</source>
+        <translation>Retención de picos del visualizador</translation>
+    </message>
+    <message>
+        <source>Visualiser layout</source>
+        <translation>Diseño del visualizador</translation>
+    </message>
+    <message>
+        <source>Split bottom</source>
+        <translation>Dividido abajo</translation>
+    </message>
+    <message>
+        <source>Floating</source>
+        <translation>Flotante</translation>
+    </message>
+    <message>
+        <source>Visualiser layout: %1</source>
+        <translation>Diseño del visualizador: %1</translation>
+    </message>
+    <message>
+        <source>Visualiser style</source>
+        <translation>Estilo del visualizador</translation>
+    </message>
+    <message>
+        <source>Bars</source>
+        <translation>Barras</translation>
+    </message>
+    <message>
+        <source>Segmented</source>
+        <translation>Segmentado</translation>
+    </message>
+    <message>
+        <source>Visualiser style: %1</source>
+        <translation>Estilo del visualizador: %1</translation>
+    </message>
+    <message>
+        <source>Visualiser direction</source>
+        <translation>Dirección del visualizador</translation>
+    </message>
+    <message>
+        <source>Visualiser direction: %1</source>
+        <translation>Dirección del visualizador: %1</translation>
+    </message>
+    <message>
+        <source>Visualiser bands (0 = Auto)</source>
+        <translation>Bandas del visualizador (0 = Automático)</translation>
     </message>
     <message>
         <source>Visualiser rounding</source>
@@ -3438,7 +3574,7 @@
         <translation>Barra restablecida al predeterminado del layout</translation>
     </message>
     <message>
-        <source>Undo brings back this bar's thickness, gap, style and density.</source>
+        <source>Undo brings back this bar&apos;s thickness, gap, style and density.</source>
         <translation>Deshacer te devuelve el grosor, la separación, el estilo y la densidad de esta barra.</translation>
     </message>
     <message>
@@ -3741,7 +3877,7 @@
         <translation>Secciones y orden</translation>
     </message>
     <message>
-        <source>Reorder or hide what each bar shows. Changes apply to the current layout right away; choosing another layout in Layout replaces them with that layout's order.</source>
+        <source>Reorder or hide what each bar shows. Changes apply to the current layout right away; choosing another layout in Layout replaces them with that layout&apos;s order.</source>
         <translation>Reordená u ocultá lo que muestra cada barra. Los cambios se aplican al layout actual al instante; si elegís otro layout en Layout, se reemplazan por el orden de ese layout.</translation>
     </message>
     <message>
@@ -5345,7 +5481,7 @@
         <translation>Fiel</translation>
     </message>
     <message>
-        <source>The image's own dominant colour becomes the accent when it passes the contrast gates.</source>
+        <source>The image&apos;s own dominant colour becomes the accent when it passes the contrast gates.</source>
         <translation>El color dominante de la imagen pasa a ser el acento cuando supera los controles de contraste.</translation>
     </message>
     <message>
@@ -6543,7 +6679,7 @@ Huella de la clave del autor: %3</translation>
         <translation>Personalidad y prompt del sistema</translation>
     </message>
     <message>
-        <source>This is Javi's full user-configurable system prompt (Hermes SOUL.md). Saving snapshots the previous version for rollback. Behaviour only: it can never widen permissions or the sandbox.</source>
+        <source>This is Javi&apos;s full user-configurable system prompt (Hermes SOUL.md). Saving snapshots the previous version for rollback. Behaviour only: it can never widen permissions or the sandbox.</source>
         <translation>Este es el prompt del sistema completo de Javi, configurable por vos (Hermes SOUL.md). Al guardar se respalda la versión anterior para poder volver atrás. Solo afecta el comportamiento: nunca puede ampliar los permisos ni el aislamiento.</translation>
     </message>
     <message>
@@ -6777,7 +6913,7 @@ Huella de la clave del autor: %3</translation>
         <translation>¿La IA se envía a la nube?</translation>
     </message>
     <message>
-        <source>Never by default. Javi's desktop animations are 100% local, and the optional Hermes gateway stays off until you enable it.</source>
+        <source>Never by default. Javi&apos;s desktop animations are 100% local, and the optional Hermes gateway stays off until you enable it.</source>
         <translation>Nunca por defecto. Las animaciones de escritorio de Javi son 100 % locales y la pasarela opcional de Hermes queda apagada hasta que la actives.</translation>
     </message>
     <message>
@@ -6805,7 +6941,7 @@ Huella de la clave del autor: %3</translation>
         <translation>Mascota solo local · IA opcional apagada por defecto</translation>
     </message>
     <message>
-        <source>Javi's animations and status reactions run 100% locally. Optional Hermes AI requires explicit consent per action and refuses secret files.</source>
+        <source>Javi&apos;s animations and status reactions run 100% locally. Optional Hermes AI requires explicit consent per action and refuses secret files.</source>
         <translation>Las animaciones y reacciones de estado de Javi corren 100 % en local. La IA opcional de Hermes pide confirmación explícita en cada acción y rechaza archivos con secretos.</translation>
     </message>
     <message>
@@ -7401,8 +7537,8 @@ Huella de la clave del autor: %3</translation>
 <context>
     <name>CurrentItem</name>
     <message>
-        <source>"%1" selected</source>
-        <translation>"%1" seleccionado</translation>
+        <source>&quot;%1&quot; selected</source>
+        <translation>&quot;%1&quot; seleccionado</translation>
     </message>
 </context>
 <context>
@@ -7611,7 +7747,7 @@ Huella de la clave del autor: %3</translation>
         <translation>Compartir un look</translation>
     </message>
     <message>
-        <source>Export turns your changes into text you can send to a friend. Paste someone else's text and press Import to try their look; only known look and size settings are accepted.</source>
+        <source>Export turns your changes into text you can send to a friend. Paste someone else&apos;s text and press Import to try their look; only known look and size settings are accepted.</source>
         <translation>Exportar convierte tus cambios en un texto que le podés mandar a alguien. Pegá el texto de otra persona y tocá Importar para probar su look; solo se aceptan ajustes conocidos de aspecto y tamaño.</translation>
     </message>
     <message>
@@ -8034,7 +8170,7 @@ Huella de la clave del autor: %3</translation>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <source>Anchor chooses the preferred side and which end of it a widget stacks from; order decides who is placed first when space runs out. Dragging a widget in Edit desktop overrides its anchor. Settings opens the extension's own options (metrics, units, formats…) in Extensions. Size, opacity, accent and density restyle the frame only; High Contrast keeps frames opaque. “Cozy corner” and “Kawaii night” are soft starting looks you can adjust.</source>
+        <source>Anchor chooses the preferred side and which end of it a widget stacks from; order decides who is placed first when space runs out. Dragging a widget in Edit desktop overrides its anchor. Settings opens the extension&apos;s own options (metrics, units, formats…) in Extensions. Size, opacity, accent and density restyle the frame only; High Contrast keeps frames opaque. “Cozy corner” and “Kawaii night” are soft starting looks you can adjust.</source>
         <translation>El anclaje elige el lado preferido y desde qué punta se apila el widget; el orden decide quién va primero cuando falta lugar. Arrastrar un widget en Editar escritorio reemplaza su anclaje. Ajustes abre las opciones propias de la extensión (métricas, unidades, formatos…) en Extensiones. Tamaño, opacidad, acento y densidad solo cambian el marco; Alto contraste mantiene los marcos opacos. “Cozy corner” y “Kawaii night” son looks suaves para arrancar, que podés ajustar.</translation>
     </message>
 </context>
@@ -8096,6 +8232,169 @@ Huella de la clave del autor: %3</translation>
     </message>
 </context>
 <context>
+    <name>DesktopClockInspector</name>
+    <message>
+        <source>Desktop Clock</source>
+        <translation>Reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Close Desktop Clock inspector</source>
+        <translation>Cerrar inspector del reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Time format</source>
+        <translation>Formato de hora</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>12h</source>
+        <translation>12h</translation>
+    </message>
+    <message>
+        <source>24h</source>
+        <translation>24h</translation>
+    </message>
+    <message>
+        <source>Seconds</source>
+        <translation>Segundos</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Fecha</translation>
+    </message>
+    <message>
+        <source>Layout &amp; align</source>
+        <translation>Diseño y alineación</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Stacked</source>
+        <translation>Apilado</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Escala</translation>
+    </message>
+    <message>
+        <source>Desktop Clock scale</source>
+        <translation>Escala del reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Font weight</source>
+        <translation>Grosor de fuente</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Fina</translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Media</translation>
+    </message>
+    <message>
+        <source>Semi</source>
+        <translation>Seminegrita</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Negrita</translation>
+    </message>
+    <message>
+        <source>Surface</source>
+        <translation>Superficie</translation>
+    </message>
+    <message>
+        <source>Inherit</source>
+        <translation>Heredar</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Ninguna</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Sólido</translation>
+    </message>
+    <message>
+        <source>Glass</source>
+        <translation>Vidrio</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <translation>Desenfoque</translation>
+    </message>
+    <message>
+        <source>Frosted</source>
+        <translation>Esmerilado</translation>
+    </message>
+    <message>
+        <source>Plate opacity</source>
+        <translation>Opacidad del fondo</translation>
+    </message>
+    <message>
+        <source>Desktop Clock plate opacity</source>
+        <translation>Opacidad del fondo del reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Corner radius</source>
+        <translation>Radio de esquinas</translation>
+    </message>
+    <message>
+        <source>Desktop Clock corner radius</source>
+        <translation>Radio de esquinas del reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Color &amp; shadow</source>
+        <translation>Color y sombra</translation>
+    </message>
+    <message>
+        <source>Shadow</source>
+        <translation>Sombra</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>Invertir</translation>
+    </message>
+    <message>
+        <source>Auto color</source>
+        <translation>Color auto</translation>
+    </message>
+    <message>
+        <source>Clock custom color %1</source>
+        <translation>Color personalizado del reloj %1</translation>
+    </message>
+    <message>
+        <source>Reset to anchor</source>
+        <translation>Volver al ancla</translation>
+    </message>
+    <message>
+        <source>Hide clock</source>
+        <translation>Ocultar reloj</translation>
+    </message>
+</context>
+<context>
     <name>DesktopStudioHud</name>
     <message>
         <source>Glass</source>
@@ -8121,10 +8420,6 @@ Huella de la clave del autor: %3</translation>
         <source>Desktop Studio</source>
         <translation>Estudio de escritorio</translation>
     </message>
-    <message>
-        <source>Arrows move · Ctrl+Arrows resize · Esc done</source>
-        <translation>Flechas mueven · Ctrl+Flechas redimensionan · Esc listo</translation>
-    </message>
     <message numerus="yes">
         <source>%n hidden: no room</source>
         <translation>
@@ -8149,8 +8444,40 @@ Huella de la clave del autor: %3</translation>
         <translation>Ajuste: Libre</translation>
     </message>
     <message>
+        <source>Snap: %1px</source>
+        <translation>Ajuste: %1px</translation>
+    </message>
+    <message>
+        <source>Grid: Off</source>
+        <translation>Grilla: No</translation>
+    </message>
+    <message>
+        <source>Grid: Lines</source>
+        <translation>Grilla: Líneas</translation>
+    </message>
+    <message>
+        <source>Grid: Dots</source>
+        <translation>Grilla: Puntos</translation>
+    </message>
+    <message>
+        <source>Arrows move · Alt free · Ctrl+Z undo · Esc done</source>
+        <translation>Flechas mueven · Alt libre · Ctrl+Z deshacer · Esc listo</translation>
+    </message>
+    <message>
+        <source>Guides: On</source>
+        <translation>Guías: Sí</translation>
+    </message>
+    <message>
+        <source>Guides: Off</source>
+        <translation>Guías: No</translation>
+    </message>
+    <message>
         <source>Surface: %1</source>
         <translation>Superficie: %1</translation>
+    </message>
+    <message>
+        <source>Presets</source>
+        <translation>Preajustes</translation>
     </message>
     <message>
         <source>Auto-arrange</source>
@@ -8165,12 +8492,80 @@ Huella de la clave del autor: %3</translation>
         <translation>Deshacer</translation>
     </message>
     <message>
+        <source>Redo</source>
+        <translation>Rehacer</translation>
+    </message>
+    <message>
         <source>Done</source>
         <translation>Listo</translation>
     </message>
     <message>
+        <source>%1 selected</source>
+        <translation>%1 seleccionados</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Center H</source>
+        <translation>Centrar H</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Center V</source>
+        <translation>Centrar V</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>Distribute H</source>
+        <translation>Distribuir H</translation>
+    </message>
+    <message>
+        <source>Distribute V</source>
+        <translation>Distribuir V</translation>
+    </message>
+    <message>
+        <source>Match W</source>
+        <translation>Igualar ancho</translation>
+    </message>
+    <message>
+        <source>Match H</source>
+        <translation>Igualar alto</translation>
+    </message>
+    <message>
         <source>No widgets on this screen yet — click + Add Widget to start.</source>
         <translation>Todavía no hay widgets en esta pantalla — tocá + Agregar widget para empezar.</translation>
+    </message>
+    <message>
+        <source>Screen layout presets</source>
+        <translation>Preajustes de diseño de pantalla</translation>
+    </message>
+    <message>
+        <source>Save snapshot…</source>
+        <translation>Guardar captura…</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Guardar</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <source>No saved presets for this screen yet.</source>
+        <translation>Todavía no hay preajustes guardados para esta pantalla.</translation>
     </message>
 </context>
 <context>
@@ -8311,8 +8706,72 @@ Huella de la clave del autor: %3</translation>
         <translation>Signal</translation>
     </message>
     <message>
+        <source>WCAG contrast floor active (%1%)</source>
+        <translation>Piso de contraste WCAG activo (%1%)</translation>
+    </message>
+    <message>
+        <source>Corner radius</source>
+        <translation>Radio de esquinas</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>Widget corner radius</source>
+        <translation>Radio de esquinas del widget</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Borde</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predeterminado</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Ninguno</translation>
+    </message>
+    <message>
+        <source>Hairline</source>
+        <translation>Fino</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Marcado</translation>
+    </message>
+    <message>
+        <source>Shadow</source>
+        <translation>Sombra</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Sutil</translation>
+    </message>
+    <message>
+        <source>Elevated</source>
+        <translation>Elevada</translation>
+    </message>
+    <message>
+        <source>Padding</source>
+        <translation>Relleno</translation>
+    </message>
+    <message>
+        <source>Widget inner padding</source>
+        <translation>Relleno interno del widget</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <translation>Tinte</translation>
+    </message>
+    <message>
         <source>Cue</source>
         <translation>Cue</translation>
+    </message>
+    <message>
+        <source>Phosphor</source>
+        <translation>Fósforo</translation>
     </message>
     <message>
         <source>Density</source>
@@ -8333,6 +8792,26 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Variant</source>
         <translation>Variante</translation>
+    </message>
+    <message>
+        <source>Header &amp; interaction</source>
+        <translation>Encabezado e interacción</translation>
+    </message>
+    <message>
+        <source>Header: On</source>
+        <translation>Encabezado: Sí</translation>
+    </message>
+    <message>
+        <source>Header: Off</source>
+        <translation>Encabezado: No</translation>
+    </message>
+    <message>
+        <source>Click-through: On</source>
+        <translation>Atravesar clics: Sí</translation>
+    </message>
+    <message>
+        <source>Click-through: Off</source>
+        <translation>Atravesar clics: No</translation>
     </message>
     <message>
         <source>Placement</source>
@@ -8848,8 +9327,8 @@ Huella de la clave del autor: %3</translation>
         <translation>El archivo de inicio no está incluido</translation>
     </message>
     <message>
-        <source>Niri config.kdl does not include outputs-user.kdl yet. Add `include "outputs-user.kdl"` to ~/.config/niri/config.kdl so confirmed settings load on login (%1).</source>
-        <translation>Tu config.kdl de Niri todavía no incluye outputs-user.kdl. Agregá `include "outputs-user.kdl"` en ~/.config/niri/config.kdl para que los ajustes confirmados carguen al iniciar sesión (%1).</translation>
+        <source>Niri config.kdl does not include outputs-user.kdl yet. Add `include &quot;outputs-user.kdl&quot;` to ~/.config/niri/config.kdl so confirmed settings load on login (%1).</source>
+        <translation>Tu config.kdl de Niri todavía no incluye outputs-user.kdl. Agregá `include &quot;outputs-user.kdl&quot;` en ~/.config/niri/config.kdl para que los ajustes confirmados carguen al iniciar sesión (%1).</translation>
     </message>
     <message>
         <source>Hyprland config does not reference %1 yet. Load it in hyprland.lua so confirmed settings apply on login.</source>
@@ -9748,8 +10227,8 @@ Huella de la clave del autor: %3</translation>
         <translation>Modo %1</translation>
     </message>
     <message>
-        <source>Switched automatically. Run "Revert mode" or open Settings › Experience to go back.</source>
-        <translation>Cambió automáticamente. Ejecutá "Revert mode" o abrí Ajustes › Experiencia para volver.</translation>
+        <source>Switched automatically. Run &quot;Revert mode&quot; or open Settings › Experience to go back.</source>
+        <translation>Cambió automáticamente. Ejecutá &quot;Revert mode&quot; o abrí Ajustes › Experiencia para volver.</translation>
     </message>
     <message>
         <source>Notifications held</source>
@@ -10149,7 +10628,7 @@ Huella de la clave del autor: %3</translation>
         <translation>Cambiar a Gaming automáticamente con juegos en pantalla completa</translation>
     </message>
     <message>
-        <source>Off by default and local-only: it reads the focused window's app id and fullscreen state, nothing else. An automatic switch can be undone with “Revert to previous mode”, and your explicit choice is never overridden.</source>
+        <source>Off by default and local-only: it reads the focused window&apos;s app id and fullscreen state, nothing else. An automatic switch can be undone with “Revert to previous mode”, and your explicit choice is never overridden.</source>
         <translation>Desactivado de forma predeterminada y solo local: lee el id de la app de la ventana enfocada y si está en pantalla completa, nada más. Un cambio automático se puede deshacer con “Volver al modo anterior”, y nunca pisa una elección tuya.</translation>
     </message>
     <message>
@@ -12001,7 +12480,7 @@ Snapshot del plugin: %3</translation>
         <translation>Fortnite (EAC Linux v2) en Hornero Apps</translation>
     </message>
     <message>
-        <source>Epic Games Launcher and launcher-managed Fortnite require explicit proprietary consent and an Epic account. Local gaming readiness never guarantees upstream Epic/EAC server-side acceptance and never overrides Epic's supported Proton runtime.</source>
+        <source>Epic Games Launcher and launcher-managed Fortnite require explicit proprietary consent and an Epic account. Local gaming readiness never guarantees upstream Epic/EAC server-side acceptance and never overrides Epic&apos;s supported Proton runtime.</source>
         <translation>Epic Games Launcher y Fortnite (gestionado por el lanzador) requieren consentimiento propietario explícito y una cuenta de Epic. La preparación local nunca garantiza aceptación del lado del servidor de Epic/EAC ni sobrescribe el entorno Proton admitido por Epic.</translation>
     </message>
     <message>
@@ -12135,8 +12614,8 @@ Snapshot del plugin: %3</translation>
         <translation>Ciudad o lat,lon</translation>
     </message>
     <message>
-        <source>Weather stays offline until you enter a location. City search and forecasts use Open-Meteo over HTTPS. When you enter coordinates, they are also sent to OpenStreetMap to find the city name. Clear the field to stop requests. &lt;a href="https://www.openstreetmap.org/copyright"&gt;© OpenStreetMap contributors&lt;/a&gt;</source>
-        <translation>El clima no se conecta hasta que ingreses una ubicación. La búsqueda de ciudades y los pronósticos usan Open-Meteo por HTTPS. Si ingresás coordenadas, también se mandan a OpenStreetMap para encontrar el nombre de la ciudad. Vaciá el campo para frenar las consultas. &lt;a href="https://www.openstreetmap.org/copyright"&gt;© colaboradores de OpenStreetMap&lt;/a&gt;</translation>
+        <source>Weather stays offline until you enter a location. City search and forecasts use Open-Meteo over HTTPS. When you enter coordinates, they are also sent to OpenStreetMap to find the city name. Clear the field to stop requests. &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;© OpenStreetMap contributors&lt;/a&gt;</source>
+        <translation>El clima no se conecta hasta que ingreses una ubicación. La búsqueda de ciudades y los pronósticos usan Open-Meteo por HTTPS. Si ingresás coordenadas, también se mandan a OpenStreetMap para encontrar el nombre de la ciudad. Vaciá el campo para frenar las consultas. &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;© colaboradores de OpenStreetMap&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Looking up weather…</source>
@@ -12233,7 +12712,7 @@ Snapshot del plugin: %3</translation>
         <translation>Buscando estilos GTK instalados…</translation>
     </message>
     <message>
-        <source>Hornero couldn't load the installed GTK styles.</source>
+        <source>Hornero couldn&apos;t load the installed GTK styles.</source>
         <translation>Hornero no pudo cargar los estilos GTK instalados.</translation>
     </message>
     <message>
@@ -12532,7 +13011,7 @@ Snapshot del plugin: %3</translation>
         <translation>Buscando estilos de íconos instalados…</translation>
     </message>
     <message>
-        <source>Hornero couldn't load the installed icon styles.</source>
+        <source>Hornero couldn&apos;t load the installed icon styles.</source>
         <translation>Hornero no pudo cargar los estilos de íconos instalados.</translation>
     </message>
     <message>
@@ -13357,7 +13836,7 @@ Snapshot del plugin: %3</translation>
         <translation>Las reasignaciones se guardan como cambios tuyos en keybindings-user.conf y se aplican al instante; los atajos de fábrica nunca se editan.</translation>
     </message>
     <message>
-        <source>This session's keybindings are read-only here: rebinding needs the Hornero Hyprland config. The list shows what the session actually runs.</source>
+        <source>This session&apos;s keybindings are read-only here: rebinding needs the Hornero Hyprland config. The list shows what the session actually runs.</source>
         <translation>Acá los atajos de esta sesión son de solo lectura: para reasignarlos hace falta la configuración de Hyprland de Hornero. La lista muestra lo que la sesión usa de verdad.</translation>
     </message>
     <message>
@@ -13595,7 +14074,7 @@ Snapshot del plugin: %3</translation>
         <translation>%1 valores guardados se vuelven a aplicar encima cada vez que se aplica este layout.</translation>
     </message>
     <message>
-        <source>Save your current bar sizes, text face and scales for this layout. Applying it later keeps them instead of the preset's values.</source>
+        <source>Save your current bar sizes, text face and scales for this layout. Applying it later keeps them instead of the preset&apos;s values.</source>
         <translation>Guardá los tamaños de barra, la tipografía y las escalas actuales para este layout. Cuando lo apliques más adelante, se mantienen en lugar de los valores del preset.</translation>
     </message>
     <message>
@@ -14332,7 +14811,7 @@ Snapshot del plugin: %3</translation>
         <translation>Explorar Hornero</translation>
     </message>
     <message>
-        <source>What's New</source>
+        <source>What&apos;s New</source>
         <translation>Novedades</translation>
     </message>
     <message>
@@ -17177,6 +17656,13 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>PluginDesktopWidgets</name>
+    <message>
+        <source>Select desktop widgets</source>
+        <translation>Seleccionar widgets de escritorio</translation>
+    </message>
+</context>
+<context>
     <name>PluginHost</name>
     <message>
         <source>This extension needs PluginKit %1 and the installed one is API level %2. Update the hornero-shell package.</source>
@@ -17267,11 +17753,11 @@ Snapshot del plugin: %3</translation>
         <translation>Ajustes personalizados</translation>
     </message>
     <message>
-        <source>This plugin's own settings UI runs in-process as your user, without a sandbox — the same trust as its other surfaces. Review its source before use.</source>
+        <source>This plugin&apos;s own settings UI runs in-process as your user, without a sandbox — the same trust as its other surfaces. Review its source before use.</source>
         <translation>La interfaz de ajustes propia de este plugin corre dentro del proceso con tu usuario, sin sandbox — la misma confianza que sus otras superficies. Revisá su código antes de usarla.</translation>
     </message>
     <message>
-        <source>This plugin's custom settings failed to load.</source>
+        <source>This plugin&apos;s custom settings failed to load.</source>
         <translation>Los ajustes personalizados de este plugin no se pudieron cargar.</translation>
     </message>
 </context>
@@ -17356,7 +17842,7 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>Plugins</name>
     <message>
-        <source>The installed PluginKit is too old (API level %1, this Shell needs %2). Update the hornero-shell package or point QML2_IMPORT_PATH at this Shell's plugin/qml. Extensions are not loaded until then.</source>
+        <source>The installed PluginKit is too old (API level %1, this Shell needs %2). Update the hornero-shell package or point QML2_IMPORT_PATH at this Shell&apos;s plugin/qml. Extensions are not loaded until then.</source>
         <translation>El PluginKit instalado es muy viejo (nivel de API %1, este Shell necesita %2). Actualizá el paquete hornero-shell o apuntá QML2_IMPORT_PATH al plugin/qml de este Shell. Hasta entonces, las extensiones no se cargan.</translation>
     </message>
     <message>
@@ -18173,8 +18659,8 @@ Snapshot del plugin: %3</translation>
         <translation>Fondo de pantalla</translation>
     </message>
     <message>
-        <source>Open Wallpaper Gallery: "%1"</source>
-        <translation>Abrir galería de fondos: "%1"</translation>
+        <source>Open Wallpaper Gallery: &quot;%1&quot;</source>
+        <translation>Abrir galería de fondos: &quot;%1&quot;</translation>
     </message>
     <message>
         <source>Open Cinematic Wallpaper Gallery</source>
@@ -18396,7 +18882,7 @@ Snapshot del plugin: %3</translation>
         <translation>Elemento de la barra</translation>
     </message>
     <message>
-        <source>Javi's menu</source>
+        <source>Javi&apos;s menu</source>
         <translation>Menú de Javi</translation>
     </message>
     <message>
@@ -18436,7 +18922,7 @@ Snapshot del plugin: %3</translation>
         <translation>Mantener Radio abierta después de una respuesta</translation>
     </message>
     <message>
-        <source>Show the answer in Javi's bubble</source>
+        <source>Show the answer in Javi&apos;s bubble</source>
         <translation>Mostrar la respuesta en el globo de Javi</translation>
     </message>
     <message>
@@ -18546,7 +19032,7 @@ Snapshot del plugin: %3</translation>
         <translation>PRIMER VUELO COMPLETO</translation>
     </message>
     <message>
-        <source>You're ready to fly</source>
+        <source>You&apos;re ready to fly</source>
         <translation>Ya estás listo para volar</translation>
     </message>
     <message>
@@ -18632,8 +19118,8 @@ Snapshot del plugin: %3</translation>
         <translation>¿Borrar la grabación?</translation>
     </message>
     <message>
-        <source>Recording '%1' will be permanently deleted.</source>
-        <translation>La grabación '%1' se va a borrar para siempre.</translation>
+        <source>Recording &apos;%1&apos; will be permanently deleted.</source>
+        <translation>La grabación &apos;%1&apos; se va a borrar para siempre.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -19420,7 +19906,7 @@ Snapshot del plugin: %3</translation>
         <translation>Creá, desarrollá y jugá</translation>
     </message>
     <message>
-        <source>Highlight what you use this machine for — we'll surface relevant guides in Explore Hornero.</source>
+        <source>Highlight what you use this machine for — we&apos;ll surface relevant guides in Explore Hornero.</source>
         <translation>Marcá para qué usás esta compu — vamos a priorizar guías relevantes en Explorar Hornero.</translation>
     </message>
     <message>
@@ -21140,15 +21626,15 @@ Snapshot del plugin: %3</translation>
         <translation>Elegí un fondo de pantalla antes de aplicar</translation>
     </message>
     <message>
-        <source>Couldn't verify GTK and icon styles</source>
+        <source>Couldn&apos;t verify GTK and icon styles</source>
         <translation>No se pudieron verificar los estilos GTK y de íconos</translation>
     </message>
     <message>
-        <source>Couldn't verify the GTK style</source>
+        <source>Couldn&apos;t verify the GTK style</source>
         <translation>No se pudo verificar el estilo GTK</translation>
     </message>
     <message>
-        <source>Couldn't verify the icon style</source>
+        <source>Couldn&apos;t verify the icon style</source>
         <translation>No se pudo verificar el estilo de íconos</translation>
     </message>
     <message>
@@ -21172,11 +21658,11 @@ Snapshot del plugin: %3</translation>
         <translation>Falta el estilo de íconos “%1”. Instalalo para usar este tema.</translation>
     </message>
     <message>
-        <source>Hornero couldn't check installed GTK styles. Reopen Appearance to try again.</source>
+        <source>Hornero couldn&apos;t check installed GTK styles. Reopen Appearance to try again.</source>
         <translation>Hornero no pudo revisar los estilos GTK instalados. Volvé a abrir Apariencia para intentarlo de nuevo.</translation>
     </message>
     <message>
-        <source>Hornero couldn't check installed icon styles. Reopen Appearance to try again.</source>
+        <source>Hornero couldn&apos;t check installed icon styles. Reopen Appearance to try again.</source>
         <translation>Hornero no pudo revisar los estilos de íconos instalados. Volvé a abrir Apariencia para intentarlo de nuevo.</translation>
     </message>
     <message>
@@ -22064,8 +22550,40 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>Visualiser</name>
     <message>
+        <source>Audio Visualiser</source>
+        <translation>Visualizador de audio</translation>
+    </message>
+    <message>
         <source>Move Audio Visualiser</source>
         <translation>Mover visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser top edge</source>
+        <translation>Redimensionar borde superior del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser bottom edge</source>
+        <translation>Redimensionar borde inferior del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser left edge</source>
+        <translation>Redimensionar borde izquierdo del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser right edge</source>
+        <translation>Redimensionar borde derecho del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser top-left corner</source>
+        <translation>Redimensionar esquina superior izquierda del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser top-right corner</source>
+        <translation>Redimensionar esquina superior derecha del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser bottom-left corner</source>
+        <translation>Redimensionar esquina inferior izquierda del visualizador de audio</translation>
     </message>
     <message>
         <source>Resize Audio Visualiser</source>
@@ -22080,12 +22598,159 @@ Snapshot del plugin: %3</translation>
         <translation>Visualizador · Dividido abajo</translation>
     </message>
     <message>
+        <source>Inspect Audio Visualiser</source>
+        <translation>Inspeccionar visualizador de audio</translation>
+    </message>
+    <message>
         <source>Reset Audio Visualiser to split bottom</source>
         <translation>Restablecer visualizador a dividido abajo</translation>
     </message>
     <message>
         <source>Reset to split bottom</source>
         <translation>Volver a dividido abajo</translation>
+    </message>
+</context>
+<context>
+    <name>VisualiserInspector</name>
+    <message>
+        <source>Audio Visualiser</source>
+        <translation>Visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Close Audio Visualiser inspector</source>
+        <translation>Cerrar inspector del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Diseño</translation>
+    </message>
+    <message>
+        <source>Split bottom</source>
+        <translation>Dividido abajo</translation>
+    </message>
+    <message>
+        <source>Floating</source>
+        <translation>Flotante</translation>
+    </message>
+    <message>
+        <source>Style &amp; direction</source>
+        <translation>Estilo y dirección</translation>
+    </message>
+    <message>
+        <source>Bars</source>
+        <translation>Barras</translation>
+    </message>
+    <message>
+        <source>Segmented</source>
+        <translation>Segmentado</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Bands</source>
+        <translation>Bandas</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>Auto (%1)</source>
+        <translation>Auto (%1)</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser bands</source>
+        <translation>Bandas del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Bar rounding</source>
+        <translation>Redondeo de barras</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser bar rounding</source>
+        <translation>Redondeo de barras del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Espaciado</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser spacing</source>
+        <translation>Espaciado del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Opacity</source>
+        <translation>Opacidad</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser opacity</source>
+        <translation>Opacidad del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opciones</translation>
+    </message>
+    <message>
+        <source>Peak hold</source>
+        <translation>Retención de picos</translation>
+    </message>
+    <message>
+        <source>Auto-hide</source>
+        <translation>Autoocultar</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <translation>Desenfoque</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Color</translation>
+    </message>
+    <message>
+        <source>Phosphor</source>
+        <translation>Fósforo</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Cue</source>
+        <translation>Cue</translation>
+    </message>
+    <message>
+        <source>Ink</source>
+        <translation>Tinta</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Personalizado</translation>
+    </message>
+    <message>
+        <source>Visualiser custom color %1</source>
+        <translation>Color personalizado del visualizador %1</translation>
+    </message>
+    <message>
+        <source>Reset to split bottom</source>
+        <translation>Volver a dividido abajo</translation>
+    </message>
+    <message>
+        <source>Hide visualiser</source>
+        <translation>Ocultar visualizador</translation>
     </message>
 </context>
 <context>
@@ -22746,8 +23411,8 @@ Snapshot del plugin: %3</translation>
         <translation>Hoy</translation>
     </message>
     <message>
-        <source>Weather: &lt;a href="https://open-meteo.com/"&gt;Open-Meteo&lt;/a&gt; · Geocoding: &lt;a href="https://www.openstreetmap.org/copyright"&gt;© OpenStreetMap contributors&lt;/a&gt;</source>
-        <translation>Clima: &lt;a href="https://open-meteo.com/"&gt;Open-Meteo&lt;/a&gt; · Geocodificación: &lt;a href="https://www.openstreetmap.org/copyright"&gt;© colaboradores de OpenStreetMap&lt;/a&gt;</translation>
+        <source>Weather: &lt;a href=&quot;https://open-meteo.com/&quot;&gt;Open-Meteo&lt;/a&gt; · Geocoding: &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;© OpenStreetMap contributors&lt;/a&gt;</source>
+        <translation>Clima: &lt;a href=&quot;https://open-meteo.com/&quot;&gt;Open-Meteo&lt;/a&gt; · Geocodificación: &lt;a href=&quot;https://www.openstreetmap.org/copyright&quot;&gt;© colaboradores de OpenStreetMap&lt;/a&gt;</translation>
     </message>
     <message>
         <source>Loading…</source>

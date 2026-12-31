@@ -32,13 +32,23 @@ Rectangle {
     required property string pinnedScreen
     required property bool canDuplicate
     required property bool isExtraInstance
+    property int radiusVal: -1
+    property string borderStyle: "default"
+    property string shadowStyle: "default"
+    property int paddingVal: -1
+    property string tintColor: ""
+    property bool showHeader: true
+    property bool clickThrough: false
+    property bool wcagClamped: false
+    property real effectiveAlpha: 1.0
 
     signal closeRequested
+    signal beforeMutate
     signal duplicateRequested
     signal resetGeometryRequested
     signal removeRequested
 
-    readonly property int popoverWidth: 276
+    readonly property int popoverWidth: 296
     readonly property int gap: Appearance.spacing.normal
     readonly property bool placeLeft: anchorItem && area ? (anchorItem.x + anchorItem.width + gap + popoverWidth > area.width && anchorItem.x - gap - popoverWidth >= 0) : false
     readonly property real preferredX: anchorItem ? (root.placeLeft ? anchorItem.x - root.popoverWidth - root.gap : anchorItem.x + anchorItem.width + root.gap) : 0
@@ -47,7 +57,7 @@ Rectangle {
     x: root.area ? Math.max(0, Math.min(root.area.width - width, Math.round(root.preferredX))) : 0
     y: root.area ? Math.max(0, Math.min(root.area.height - height, Math.round(root.preferredY))) : 0
     width: root.popoverWidth
-    height: Math.min(root.area ? Math.max(180, root.area.height) : 640, body.implicitHeight + Appearance.padding.larger * 2)
+    height: Math.min(root.area ? Math.max(200, root.area.height - Appearance.padding.normal * 2) : 640, body.implicitHeight + Appearance.padding.larger * 2)
     z: 2200
 
     radius: Appearance.rounding.normal
@@ -62,6 +72,7 @@ Rectangle {
     }
 
     function setStyleField(key: string, value: var): void {
+        root.beforeMutate();
         if (root.deck) {
             Experience.setDeckStyle(Experience.mode, root.widgetKey, key, value);
             return;
@@ -143,7 +154,7 @@ Rectangle {
                 }
             }
 
-            // Opacity (30–100%).
+            // Opacity (0–100% for user widgets, 30–100% for deck).
             RowLayout {
                 Layout.fillWidth: true
 
@@ -164,13 +175,46 @@ Rectangle {
                 id: opacitySlider
 
                 Layout.fillWidth: true
-                from: 30
+                from: root.deck ? 30 : 0
                 to: 100
                 stepSize: 1
                 value: Math.round(root.opacityVal * 100)
                 accessibleName: qsTr("Widget opacity")
                 enabled: !Config.appearance.highContrast
                 onMoved: root.setStyleField("opacity", Math.round(value) / 100)
+            }
+
+            // Honest inline indicator when WCAG 2.2 AA contrast floor clamps alpha above the slider.
+            Rectangle {
+                Layout.fillWidth: true
+                visible: root.wcagClamped && !root.deck
+                implicitHeight: wcagRow.implicitHeight + Appearance.padding.smaller * 2
+                radius: Appearance.rounding.small
+                color: Qt.alpha(Signal.palette.cue, 0.14)
+                border.width: 1
+                border.color: Qt.alpha(Signal.palette.cue, 0.55)
+
+                RowLayout {
+                    id: wcagRow
+
+                    anchors.fill: parent
+                    anchors.margins: Appearance.padding.smaller
+                    spacing: Appearance.spacing.smaller
+
+                    Glyph {
+                        name: "contrast"
+                        size: Appearance.font.size.small
+                        color: Signal.palette.cue
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.ink
+                        wrapMode: Text.WordWrap
+                        text: qsTr("WCAG contrast floor active (%1%)").arg(Math.round(root.effectiveAlpha * 100))
+                    }
+                }
             }
 
             // Scale (75–150%, user widgets).
@@ -202,6 +246,169 @@ Rectangle {
                 value: Math.round(root.scaleVal * 100)
                 accessibleName: qsTr("Widget content scale")
                 onMoved: root.setStyleField("scale", Math.round(value) / 100)
+            }
+
+            // Corner radius (Auto or 0–32 px).
+            RowLayout {
+                Layout.fillWidth: true
+                visible: !root.deck
+
+                SectionLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Corner radius")
+                }
+
+                InspectorPill {
+                    label: qsTr("Auto")
+                    active: root.radiusVal < 0
+                    onActivated: root.setStyleField("radius", -1)
+                }
+
+                StyledText {
+                    mono: true
+                    font.pointSize: Appearance.font.size.small
+                    color: Signal.palette.inkMuted
+                    text: root.radiusVal < 0 ? qsTr("Auto") : `${root.radiusVal}px`
+                }
+            }
+
+            StyledSlider {
+                id: radiusSlider
+
+                Layout.fillWidth: true
+                visible: !root.deck
+                from: 0
+                to: 32
+                stepSize: 1
+                value: root.radiusVal >= 0 ? root.radiusVal : Math.round(Appearance.rounding.small)
+                accessibleName: qsTr("Widget corner radius")
+                onMoved: root.setStyleField("radius", Math.round(value))
+            }
+
+            // Border style.
+            SectionLabel {
+                visible: !root.deck
+                text: qsTr("Border")
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                visible: !root.deck
+                spacing: Appearance.spacing.smaller
+
+                Repeater {
+                    model: [
+                        { id: "default", label: qsTr("Default") },
+                        { id: "none", label: qsTr("None") },
+                        { id: "hairline", label: qsTr("Hairline") },
+                        { id: "accent", label: qsTr("Accent") },
+                        { id: "strong", label: qsTr("Strong") }
+                    ]
+
+                    delegate: InspectorPill {
+                        required property var modelData
+
+                        label: modelData.label
+                        active: root.borderStyle === modelData.id
+                        onActivated: root.setStyleField("borderStyle", modelData.id)
+                    }
+                }
+            }
+
+            // Shadow.
+            SectionLabel {
+                visible: !root.deck
+                text: qsTr("Shadow")
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                visible: !root.deck
+                spacing: Appearance.spacing.smaller
+
+                Repeater {
+                    model: [
+                        { id: "default", label: qsTr("Default") },
+                        { id: "none", label: qsTr("None") },
+                        { id: "subtle", label: qsTr("Subtle") },
+                        { id: "elevated", label: qsTr("Elevated") }
+                    ]
+
+                    delegate: InspectorPill {
+                        required property var modelData
+
+                        label: modelData.label
+                        active: root.shadowStyle === modelData.id
+                        onActivated: root.setStyleField("shadow", modelData.id)
+                    }
+                }
+            }
+
+            // Padding (Auto = density default, or 0–32 px).
+            RowLayout {
+                Layout.fillWidth: true
+                visible: !root.deck
+
+                SectionLabel {
+                    Layout.fillWidth: true
+                    text: qsTr("Padding")
+                }
+
+                InspectorPill {
+                    label: qsTr("Auto")
+                    active: root.paddingVal < 0
+                    onActivated: root.setStyleField("padding", -1)
+                }
+
+                StyledText {
+                    mono: true
+                    font.pointSize: Appearance.font.size.small
+                    color: Signal.palette.inkMuted
+                    text: root.paddingVal < 0 ? qsTr("Auto") : `${root.paddingVal}px`
+                }
+            }
+
+            StyledSlider {
+                id: paddingSlider
+
+                Layout.fillWidth: true
+                visible: !root.deck
+                from: 0
+                to: 32
+                stepSize: 2
+                value: root.paddingVal >= 0 ? root.paddingVal : Math.round(Appearance.padding.larger)
+                accessibleName: qsTr("Widget inner padding")
+                onMoved: root.setStyleField("padding", Math.round(value))
+            }
+
+            // Surface tint.
+            SectionLabel {
+                visible: !root.deck
+                text: qsTr("Tint")
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                visible: !root.deck
+                spacing: Appearance.spacing.smaller
+
+                Repeater {
+                    model: [
+                        { id: "", label: qsTr("Default") },
+                        { id: "surface", label: qsTr("Surface") },
+                        { id: "signal", label: qsTr("Signal") },
+                        { id: "cue", label: qsTr("Cue") },
+                        { id: "phosphor", label: qsTr("Phosphor") }
+                    ]
+
+                    delegate: InspectorPill {
+                        required property var modelData
+
+                        label: modelData.label
+                        active: root.tintColor === modelData.id
+                        onActivated: root.setStyleField("tintColor", modelData.id)
+                    }
+                }
             }
 
             // Accent.
@@ -280,6 +487,30 @@ Rectangle {
                 }
             }
 
+            // Chrome & pointer options (user widgets).
+            SectionLabel {
+                visible: !root.deck
+                text: qsTr("Header & interaction")
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                visible: !root.deck
+                spacing: Appearance.spacing.smaller
+
+                InspectorPill {
+                    label: root.showHeader ? qsTr("Header: On") : qsTr("Header: Off")
+                    active: root.showHeader
+                    onActivated: root.setStyleField("showHeader", !root.showHeader)
+                }
+
+                InspectorPill {
+                    label: root.clickThrough ? qsTr("Click-through: On") : qsTr("Click-through: Off")
+                    active: root.clickThrough
+                    onActivated: root.setStyleField("clickThrough", !root.clickThrough)
+                }
+            }
+
             // Layer order & lock (user widgets).
             SectionLabel {
                 visible: !root.deck
@@ -293,12 +524,18 @@ Rectangle {
 
                 InspectorPill {
                     label: qsTr("Front")
-                    onActivated: Config.plugins.bringDesktopWidgetToFront(root.instanceKey)
+                    onActivated: {
+                        root.beforeMutate();
+                        Config.plugins.bringDesktopWidgetToFront(root.instanceKey);
+                    }
                 }
 
                 InspectorPill {
                     label: qsTr("Back")
-                    onActivated: Config.plugins.sendDesktopWidgetToBack(root.instanceKey)
+                    onActivated: {
+                        root.beforeMutate();
+                        Config.plugins.sendDesktopWidgetToBack(root.instanceKey);
+                    }
                 }
 
                 InspectorPill {

@@ -138,8 +138,15 @@ Searcher {
     }
 
     function wallpaperFor(screenName: string): string {
+        return wallpaperForScreen(screenName);
+    }
+
+    function wallpaperForScreen(screenName: string): string {
         if (showPreview && (!previewScreen || previewScreen === screenName))
             return previewPath;
+        const cfgMap = Config.background?.perScreenWallpapers;
+        if (screenName && cfgMap && typeof cfgMap === "object" && cfgMap[screenName])
+            return String(cfgMap[screenName]);
         if (screenName && screenWallpapers && screenWallpapers[screenName])
             return screenWallpapers[screenName];
         return actualCurrent;
@@ -152,11 +159,23 @@ Searcher {
         ThemePipeline.setWallpaper(path);
     }
 
-    function setWallpaperForScreen(path: string, screenName: string): void {
+    function setWallpaperForScreen(arg1: string, arg2: string): void {
+        let path = arg1;
+        let screenName = arg2;
+        if (arg2 && (arg2.includes("/") || arg2.startsWith("file://")) && !(arg1.includes("/") || arg1.startsWith("file://"))) {
+            screenName = arg1;
+            path = arg2;
+        }
+        if (path && path.startsWith("file://"))
+            path = Paths.toLocalFile(path) || path.replace(/^file:\/\//, "");
         if (!path)
             return;
         if (!screenName) {
             screenWallpapers = ({});
+            if (Config.background && typeof Config.background.perScreenWallpapers === "object") {
+                Config.background.perScreenWallpapers = ({});
+                Config.save();
+            }
             monitorsSaveTimer.restart();
             setWallpaper(path);
             return;
@@ -164,19 +183,43 @@ Searcher {
         const nextMap = Object.assign({}, screenWallpapers);
         nextMap[screenName] = path;
         screenWallpapers = nextMap;
+        if (Config.background) {
+            const nextCfg = Object.assign({}, Config.background.perScreenWallpapers || {});
+            nextCfg[screenName] = path;
+            Config.background.perScreenWallpapers = nextCfg;
+            Config.save();
+        }
         monitorsSaveTimer.restart();
         const primaryName = Compositor.focusedOutputName || (Quickshell.screens.length > 0 ? (Quickshell.screens[0]?.name ?? "") : "");
-        if (Quickshell.screens.length <= 1 || screenName === primaryName || !actualCurrent)
+        if (screenName === primaryName || !actualCurrent)
             setWallpaper(path);
     }
 
     function clearScreenWallpaper(screenName: string): void {
-        if (!screenName || !screenWallpapers || !screenWallpapers[screenName])
+        if (!screenName)
             return;
-        const nextMap = Object.assign({}, screenWallpapers);
-        delete nextMap[screenName];
-        screenWallpapers = nextMap;
-        monitorsSaveTimer.restart();
+        let changed = false;
+        if (screenWallpapers && screenWallpapers[screenName]) {
+            const nextMap = Object.assign({}, screenWallpapers);
+            delete nextMap[screenName];
+            screenWallpapers = nextMap;
+            monitorsSaveTimer.restart();
+            changed = true;
+        }
+        const cfgMap = Config.background?.perScreenWallpapers;
+        if (cfgMap && typeof cfgMap === "object" && cfgMap[screenName]) {
+            const nextCfg = Object.assign({}, cfgMap);
+            delete nextCfg[screenName];
+            Config.background.perScreenWallpapers = nextCfg;
+            Config.save();
+            changed = true;
+        }
+        if (!changed)
+            return;
+    }
+
+    function clearWallpaperForScreen(screenName: string): void {
+        clearScreenWallpaper(screenName);
     }
 
     function preview(path: string): void {
@@ -632,6 +675,13 @@ Searcher {
                             clean[k] = v;
                     }
                 }
+                const cfgMap = Config.background?.perScreenWallpapers;
+                if (cfgMap && typeof cfgMap === "object" && !Array.isArray(cfgMap)) {
+                    for (const k of Object.keys(cfgMap)) {
+                        if (!clean[k] && typeof cfgMap[k] === "string" && cfgMap[k].length > 0)
+                            clean[k] = cfgMap[k];
+                    }
+                }
                 root.screenWallpapers = clean;
             } catch (e) {
                 root.screenWallpapers = ({});
@@ -639,6 +689,9 @@ Searcher {
             root.monitorsLoaded = true;
         }
         onLoadFailed: {
+            const cfgMap = Config.background?.perScreenWallpapers;
+            if (cfgMap && typeof cfgMap === "object" && !Array.isArray(cfgMap))
+                root.screenWallpapers = Object.assign({}, cfgMap);
             root.monitorsLoaded = true;
         }
     }

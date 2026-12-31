@@ -118,6 +118,26 @@ CollapsibleSection {
                     {
                         id: "scanline",
                         label: qsTr("Scanline")
+                    },
+                    {
+                        id: "iris",
+                        label: qsTr("Iris")
+                    },
+                    {
+                        id: "wipe",
+                        label: qsTr("Wipe")
+                    },
+                    {
+                        id: "zoom",
+                        label: qsTr("Zoom")
+                    },
+                    {
+                        id: "curtain",
+                        label: qsTr("Curtain")
+                    },
+                    {
+                        id: "fade-black",
+                        label: qsTr("Fade to black")
                     }
                 ]
 

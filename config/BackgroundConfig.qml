@@ -14,6 +14,8 @@ JsonObject {
     property string wallpaperTransition: "circular"
     property string wallpaperTransitionOrigin: "cursor"
     property int wallpaperTransitionMs: 650
+    // Per-monitor wallpaper overrides (screenName -> path).
+    property var perScreenWallpapers: ({})
     property DesktopClock desktopClock: DesktopClock {}
     property Visualiser visualiser: Visualiser {}
     property Video video: Video {}

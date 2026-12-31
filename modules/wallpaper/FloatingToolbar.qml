@@ -20,6 +20,7 @@ Item {
     property bool colorExpanded: false
     property string resolutionFilter: "all" // "all" | "1080p" | "4k"
     property string targetMonitor: "" // "" = all monitors, else screen.name
+    property string hostScreenName: ""
     property string discoverSource: "wikimedia" // "wikimedia" | "wallhaven" | ...
     property string discoverSourceLabel: qsTr("Wikimedia")
     property string discoverSourceLicense: ""
@@ -37,6 +38,8 @@ Item {
     signal randomRequested()
     signal slideshowToggled()
     signal cycleMonitorRequested()
+    signal toggleThisMonitorOnlyRequested()
+    signal clearMonitorOverrideRequested()
     signal cycleResolutionRequested()
     signal cycleTransitionRequested()
     signal cycleDiscoverSourceRequested()
@@ -96,6 +99,16 @@ Item {
             return qsTr("Crossfade");
         case "scanline":
             return qsTr("Scanline");
+        case "iris":
+            return qsTr("Iris");
+        case "wipe":
+            return qsTr("Wipe");
+        case "zoom":
+            return qsTr("Zoom");
+        case "curtain":
+            return qsTr("Curtain");
+        case "fade-black":
+            return qsTr("Fade to black");
         default:
             return qsTr("Circular");
         }
@@ -498,6 +511,41 @@ Item {
                     verticalPadding: Appearance.padding.small
                     Accessible.name: qsTr("Target display: %1").arg(toolbar.monitorLabel)
                     onClicked: toolbar.cycleMonitorRequested()
+                }
+
+                IconTextButton {
+                    id: thisMonitorOnlyBtn
+
+                    readonly property bool thisOnlyActive: toolbar.targetMonitor !== "" && toolbar.targetMonitor === toolbar.hostScreenName
+
+                    visible: Quickshell.screens.length > 1 && toolbar.hostScreenName !== ""
+                    icon: "pin"
+                    text: qsTr("Apply to this monitor only")
+                    toggle: true
+                    checked: thisOnlyActive
+                    type: thisOnlyActive ? IconTextButton.Filled : IconTextButton.Tonal
+                    horizontalPadding: Appearance.padding.normal
+                    verticalPadding: Appearance.padding.small
+                    Accessible.name: qsTr("Apply wallpaper to this monitor only")
+                    onClicked: toolbar.toggleThisMonitorOnlyRequested()
+                }
+
+                IconButton {
+                    id: clearMonitorBtn
+
+                    readonly property string activeMon: toolbar.targetMonitor || toolbar.hostScreenName
+                    readonly property bool hasOverride: Boolean(activeMon && (Wallpapers.screenWallpapers?.[activeMon] || Config.background?.perScreenWallpapers?.[activeMon]))
+
+                    visible: Quickshell.screens.length > 1 && hasOverride
+                    icon: "x"
+                    type: IconButton.Tonal
+                    accessibleName: qsTr("Clear per-monitor wallpaper override")
+                    onClicked: toolbar.clearMonitorOverrideRequested()
+
+                    Tooltip {
+                        target: clearMonitorBtn
+                        text: qsTr("Reset monitor wallpaper to global default")
+                    }
                 }
 
                 IconTextButton {

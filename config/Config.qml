@@ -446,6 +446,7 @@ Singleton {
             wallpaperTransition: background.wallpaperTransition,
             wallpaperTransitionOrigin: background.wallpaperTransitionOrigin,
             wallpaperTransitionMs: background.wallpaperTransitionMs,
+            perScreenWallpapers: background.perScreenWallpapers,
             desktopClock: {
                 enabled: background.desktopClock.enabled,
                 scale: background.desktopClock.scale,
@@ -785,6 +786,13 @@ Singleton {
             enableFprint: lock.enableFprint,
             maxFprintTries: lock.maxFprintTries,
             diagonalRule: lock.diagonalRule,
+            layout: lock.layout,
+            clockScale: lock.clockScale,
+            showMediaCard: lock.showMediaCard,
+            showWeather: lock.showWeather,
+            showSystemBadges: lock.showSystemBadges,
+            blurWallpaper: lock.blurWallpaper,
+            scrimOpacity: lock.scrimOpacity,
             sizes: {
                 heightMult: lock.sizes.heightMult,
                 ratio: lock.sizes.ratio,

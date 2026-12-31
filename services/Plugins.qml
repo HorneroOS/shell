@@ -83,6 +83,8 @@ Singleton {
     // Session state, never persisted; entered from Control Center or
     // `qs ipc call plugins editDesktop`.
     property bool desktopEditing: false
+    // Request flag to open the "+ Add Widget" drawer inside Desktop Studio.
+    property bool desktopDrawerRequested: false
     // Ids of enabled desktop widgets the solver could not place (no room);
     // reported by `plugins status`, never drawn overlapping another.
     property var desktopNoRoom: []
@@ -1480,6 +1482,19 @@ Singleton {
 
     function setDesktopEditing(editing: bool): void {
         root.desktopEditing = editing && !root.safeMode;
+        if (!root.desktopEditing)
+            root.desktopDrawerRequested = false;
+    }
+
+    function openAddWidgetDrawer(): void {
+        if (root.safeMode)
+            return;
+        root.desktopEditing = true;
+        root.desktopDrawerRequested = true;
+    }
+
+    function clearAddWidgetDrawerRequest(): void {
+        root.desktopDrawerRequested = false;
     }
 
     function backgroundPlugins(): var {

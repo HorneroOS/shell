@@ -173,6 +173,8 @@
       "enabled": true,
       "scale": 1.0,
       "position": "bottom-right",
+      "fx": -1,
+      "fy": -1,
       "invertColors": false,
       "background": {
         "enabled": false,
@@ -190,7 +192,12 @@
       "autoHide": true,
       "blur": false,
       "rounding": 1,
-      "spacing": 1
+      "spacing": 1,
+      "layoutMode": "split-bottom",
+      "fx": 0.5,
+      "fy": 1.0,
+      "width": 720,
+      "height": 220
     },
     "video": {
       "enabled": true,

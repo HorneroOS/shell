@@ -414,6 +414,33 @@ CollapsibleSection {
         }
 
         SectionContainer {
+            contentSpacing: Appearance.spacing.normal
+
+            SliderInput {
+                Layout.fillWidth: true
+
+                label: qsTr("Desktop Clock Scale")
+                enabled: rootPane.desktopClockEnabled
+                value: Math.round(rootPane.desktopClockScale * 100)
+                from: 60
+                to: 200
+                stepSize: 5
+                suffix: "%"
+                validator: IntValidator {
+                    bottom: 60
+                    top: 200
+                }
+                formatValueFunction: val => Math.round(val).toString()
+                parseValueFunction: text => parseInt(text)
+
+                onValueModified: newValue => {
+                    rootPane.desktopClockScale = Math.round(newValue) / 100;
+                    rootPane.saveConfig();
+                }
+            }
+        }
+
+        SectionContainer {
             id: posContainer
 
             contentSpacing: Appearance.spacing.small

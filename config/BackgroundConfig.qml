@@ -25,6 +25,10 @@ JsonObject {
         property bool enabled: true
         property real scale: 1.0
         property string position: "bottom-right"
+        // Optional free-placed coordinates as fractions (0..1) of safe canvas space.
+        // -1 uses the 9-slot `position` anchor.
+        property real fx: -1
+        property real fy: -1
         property bool invertColors: false
         property DesktopClockBackground background: DesktopClockBackground {}
         property DesktopClockShadow shadow: DesktopClockShadow {}
@@ -66,5 +70,12 @@ JsonObject {
         property bool blur: false
         property real rounding: 1
         property real spacing: 1
+        // "split-bottom" preserves the default split edge spectrum; "floating"
+        // positions a draggable/resizable box using fx/fy/width/height.
+        property string layoutMode: "split-bottom"
+        property real fx: 0.5
+        property real fy: 1.0
+        property int width: 720
+        property int height: 220
     }
 }

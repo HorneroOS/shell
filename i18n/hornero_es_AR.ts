@@ -222,6 +222,97 @@
     </message>
 </context>
 <context>
+    <name>AddWidgetDrawer</name>
+    <message>
+        <source>Desktop Clock</source>
+        <translation>Reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Built-in</source>
+        <translation>Integrado</translation>
+    </message>
+    <message>
+        <source>Draggable clock and date overlay on the desktop canvas.</source>
+        <translation>Reloj y fecha arrastrables sobre el lienzo del escritorio.</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser</source>
+        <translation>Visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Live spectrum bars that can sit split-bottom or float freely.</source>
+        <translation>Barras de espectro en vivo abajo en los extremos o flotando libremente.</translation>
+    </message>
+    <message>
+        <source>Split bottom</source>
+        <translation>Dividido abajo</translation>
+    </message>
+    <message>
+        <source>Add widget</source>
+        <translation>Agregar widget</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Close Add Widget drawer</source>
+        <translation>Cerrar el panel de agregar widgets</translation>
+    </message>
+    <message>
+        <source>Search widgets &amp; packs…</source>
+        <translation>Buscar widgets y paquetes…</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Mostrar</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>Ocultar %1</translation>
+    </message>
+    <message>
+        <source>Show %1</source>
+        <translation>Mostrar %1</translation>
+    </message>
+    <message>
+        <source>Extensions (%1)</source>
+        <translation>Extensiones (%1)</translation>
+    </message>
+    <message>
+        <source>Multi</source>
+        <translation>Multi</translation>
+    </message>
+    <message>
+        <source>+ Copy</source>
+        <translation>+ Copia</translation>
+    </message>
+    <message>
+        <source>Add copy of %1</source>
+        <translation>Agregar copia de %1</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Agregar</translation>
+    </message>
+    <message>
+        <source>Add %1</source>
+        <translation>Agregar %1</translation>
+    </message>
+    <message>
+        <source>No extension widgets are enabled yet. Install or enable widget packs in Control Center › Extensions.</source>
+        <translation>Todavía no hay widgets de extensiones activos. Instalá o activá paquetes de widgets en Centro de control › Extensiones.</translation>
+    </message>
+    <message>
+        <source>No widgets match “%1”.</source>
+        <translation>Ningún widget coincide con «%1».</translation>
+    </message>
+</context>
+<context>
     <name>AdvancedDisclosure</name>
     <message>
         <source>Advanced</source>
@@ -2979,6 +3070,29 @@
     </message>
 </context>
 <context>
+    <name>Background</name>
+    <message>
+        <source>Move Desktop Clock</source>
+        <translation>Mover reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Scale Desktop Clock</source>
+        <translation>Escalar reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Clock · %1%</source>
+        <translation>Reloj · %1%</translation>
+    </message>
+    <message>
+        <source>Reset Desktop Clock to anchor</source>
+        <translation>Restablecer reloj de escritorio al anclaje</translation>
+    </message>
+    <message>
+        <source>Reset to anchor</source>
+        <translation>Volver al anclaje</translation>
+    </message>
+</context>
+<context>
     <name>BackgroundSection</name>
     <message>
         <source>Background</source>
@@ -3215,6 +3329,10 @@
     <message>
         <source>Desktop Clock enabled</source>
         <translation>Reloj de escritorio activado</translation>
+    </message>
+    <message>
+        <source>Desktop Clock Scale</source>
+        <translation>Escala del reloj de escritorio</translation>
     </message>
     <message>
         <source>Positioning</source>
@@ -7943,7 +8061,124 @@ Huella de la clave del autor: %3</translation>
     </message>
 </context>
 <context>
+    <name>DeskMenu</name>
+    <message>
+        <source>Edit desktop &amp; widgets</source>
+        <translation>Editar escritorio y widgets</translation>
+    </message>
+    <message>
+        <source>Add widget…</source>
+        <translation>Agregar widget…</translation>
+    </message>
+    <message>
+        <source>Change wallpaper…</source>
+        <translation>Cambiar fondo de pantalla…</translation>
+    </message>
+    <message>
+        <source>Appearance &amp; Nests…</source>
+        <translation>Apariencia y Nidos…</translation>
+    </message>
+    <message>
+        <source>Open Hornero Apps…</source>
+        <translation>Abrir Hornero Apps…</translation>
+    </message>
+    <message>
+        <source>Control Center…</source>
+        <translation>Centro de control…</translation>
+    </message>
+    <message>
+        <source>Lock screen</source>
+        <translation>Bloquear pantalla</translation>
+    </message>
+    <message>
+        <source>Desktop menu</source>
+        <translation>Menú del escritorio</translation>
+    </message>
+</context>
+<context>
+    <name>DesktopStudioHud</name>
+    <message>
+        <source>Glass</source>
+        <translation>Vidrio</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <translation>Desenfoque</translation>
+    </message>
+    <message>
+        <source>Frosted</source>
+        <translation>Esmerilado</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Transparente</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Sólido</translation>
+    </message>
+    <message>
+        <source>Desktop Studio</source>
+        <translation>Estudio de escritorio</translation>
+    </message>
+    <message>
+        <source>Arrows move · Ctrl+Arrows resize · Esc done</source>
+        <translation>Flechas mueven · Ctrl+Flechas redimensionan · Esc listo</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hidden: no room</source>
+        <translation>
+            <numerusform>%n oculto: sin espacio</numerusform>
+            <numerusform>%n ocultos: sin espacio</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close drawer</source>
+        <translation>Cerrar panel</translation>
+    </message>
+    <message>
+        <source>+ Add Widget</source>
+        <translation>+ Agregar widget</translation>
+    </message>
+    <message>
+        <source>Snap: 8px</source>
+        <translation>Ajuste: 8px</translation>
+    </message>
+    <message>
+        <source>Snap: Free</source>
+        <translation>Ajuste: Libre</translation>
+    </message>
+    <message>
+        <source>Surface: %1</source>
+        <translation>Superficie: %1</translation>
+    </message>
+    <message>
+        <source>Auto-arrange</source>
+        <translation>Autoordenar</translation>
+    </message>
+    <message>
+        <source>Reset layout</source>
+        <translation>Restablecer diseño</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Deshacer</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Listo</translation>
+    </message>
+    <message>
+        <source>No widgets on this screen yet — click + Add Widget to start.</source>
+        <translation>Todavía no hay widgets en esta pantalla — tocá + Agregar widget para empezar.</translation>
+    </message>
+</context>
+<context>
     <name>DesktopWidgetFrame</name>
+    <message>
+        <source>Use arrow keys to move, Ctrl plus arrows to resize, L to lock, Delete to remove, or Escape to finish editing.</source>
+        <translation>Usá las flechas para mover, Ctrl más flechas para redimensionar, L para bloquear, Supr para quitar o Escape para terminar.</translation>
+    </message>
     <message>
         <source>This widget failed to load.</source>
         <translation>Este widget no se pudo cargar.</translation>
@@ -7953,8 +8188,195 @@ Huella de la clave del autor: %3</translation>
         <translation>Mover %1</translation>
     </message>
     <message>
+        <source>Resize %1 top edge</source>
+        <translation>Redimensionar borde superior de %1</translation>
+    </message>
+    <message>
+        <source>Resize %1 bottom edge</source>
+        <translation>Redimensionar borde inferior de %1</translation>
+    </message>
+    <message>
+        <source>Resize %1 left edge</source>
+        <translation>Redimensionar borde izquierdo de %1</translation>
+    </message>
+    <message>
+        <source>Resize %1 right edge</source>
+        <translation>Redimensionar borde derecho de %1</translation>
+    </message>
+    <message>
+        <source>Resize %1 top-left corner</source>
+        <translation>Redimensionar esquina superior izquierda de %1</translation>
+    </message>
+    <message>
+        <source>Resize %1 top-right corner</source>
+        <translation>Redimensionar esquina superior derecha de %1</translation>
+    </message>
+    <message>
+        <source>Resize %1 bottom-left corner</source>
+        <translation>Redimensionar esquina inferior izquierda de %1</translation>
+    </message>
+    <message>
         <source>Resize %1</source>
         <translation>Cambiar tamaño de %1</translation>
+    </message>
+    <message>
+        <source>Widget style and inspector for %1</source>
+        <translation>Estilo e inspector de %1</translation>
+    </message>
+    <message>
+        <source>Show %1 on all monitors</source>
+        <translation>Mostrar %1 en todos los monitores</translation>
+    </message>
+    <message>
+        <source>Pin %1 to this monitor</source>
+        <translation>Fijar %1 a este monitor</translation>
+    </message>
+    <message>
+        <source>Duplicate %1</source>
+        <translation>Duplicar %1</translation>
+    </message>
+    <message>
+        <source>Reset geometry for %1</source>
+        <translation>Restablecer posición y tamaño de %1</translation>
+    </message>
+    <message>
+        <source>Remove copy of %1</source>
+        <translation>Quitar copia de %1</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>Ocultar %1</translation>
+    </message>
+</context>
+<context>
+    <name>DesktopWidgetInspector</name>
+    <message>
+        <source>Close widget inspector</source>
+        <translation>Cerrar inspector del widget</translation>
+    </message>
+    <message>
+        <source>Surface (forced solid by High Contrast)</source>
+        <translation>Superficie (sólida por Alto contraste)</translation>
+    </message>
+    <message>
+        <source>Surface</source>
+        <translation>Superficie</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Sólido</translation>
+    </message>
+    <message>
+        <source>Glass</source>
+        <translation>Vidrio</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <translation>Desenfoque</translation>
+    </message>
+    <message>
+        <source>Frosted</source>
+        <translation>Esmerilado</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Transparente</translation>
+    </message>
+    <message>
+        <source>Opacity</source>
+        <translation>Opacidad</translation>
+    </message>
+    <message>
+        <source>Widget opacity</source>
+        <translation>Opacidad del widget</translation>
+    </message>
+    <message>
+        <source>Content scale</source>
+        <translation>Escala del contenido</translation>
+    </message>
+    <message>
+        <source>Widget content scale</source>
+        <translation>Escala del contenido del widget</translation>
+    </message>
+    <message>
+        <source>Accent</source>
+        <translation>Acento</translation>
+    </message>
+    <message>
+        <source>Plain</source>
+        <translation>Neutro</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Cue</source>
+        <translation>Cue</translation>
+    </message>
+    <message>
+        <source>Density</source>
+        <translation>Densidad</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <translation>Compacta</translation>
+    </message>
+    <message>
+        <source>Cozy</source>
+        <translation>Cómoda</translation>
+    </message>
+    <message>
+        <source>Roomy</source>
+        <translation>Amplia</translation>
+    </message>
+    <message>
+        <source>Variant</source>
+        <translation>Variante</translation>
+    </message>
+    <message>
+        <source>Placement</source>
+        <translation>Ubicación</translation>
+    </message>
+    <message>
+        <source>Front</source>
+        <translation>Al frente</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Atrás</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Desbloquear</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Bloquear</translation>
+    </message>
+    <message>
+        <source>All monitors</source>
+        <translation>Todos los monitores</translation>
+    </message>
+    <message>
+        <source>This monitor</source>
+        <translation>Este monitor</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Duplicar</translation>
+    </message>
+    <message>
+        <source>Reset size &amp; pos</source>
+        <translation>Restablecer tamaño y pos.</translation>
+    </message>
+    <message>
+        <source>Remove copy</source>
+        <translation>Quitar copia</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
     </message>
 </context>
 <context>
@@ -16755,32 +17177,6 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
-    <name>PluginDesktopWidgets</name>
-    <message>
-        <source>Edit widgets</source>
-        <translation>Editar widgets</translation>
-    </message>
-    <message>
-        <source>Drag to move · corner to resize · 8 px grid</source>
-        <translation>Arrastrá para mover · esquina para cambiar el tamaño · cuadrícula de 8 px</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n hidden: no room</source>
-        <translation>
-            <numerusform>%n oculto: no hay lugar</numerusform>
-            <numerusform>%n ocultos: no hay lugar</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Reset layout</source>
-        <translation>Restablecer layout</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Listo</translation>
-    </message>
-</context>
-<context>
     <name>PluginHost</name>
     <message>
         <source>This extension needs PluginKit %1 and the installed one is API level %2. Update the hornero-shell package.</source>
@@ -21663,6 +22059,33 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Album disc</source>
         <translation>Disco del álbum</translation>
+    </message>
+</context>
+<context>
+    <name>Visualiser</name>
+    <message>
+        <source>Move Audio Visualiser</source>
+        <translation>Mover visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser</source>
+        <translation>Redimensionar visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Visualiser · %1 × %2</source>
+        <translation>Visualizador · %1 × %2</translation>
+    </message>
+    <message>
+        <source>Visualiser · Split bottom</source>
+        <translation>Visualizador · Dividido abajo</translation>
+    </message>
+    <message>
+        <source>Reset Audio Visualiser to split bottom</source>
+        <translation>Restablecer visualizador a dividido abajo</translation>
+    </message>
+    <message>
+        <source>Reset to split bottom</source>
+        <translation>Volver a dividido abajo</translation>
     </message>
 </context>
 <context>

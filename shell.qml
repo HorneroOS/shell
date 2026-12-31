@@ -30,7 +30,9 @@ ShellRoot {
     readonly property string uiLanguage: Language.active
     readonly property bool keepAwakeActive: IdleInhibitor.enabled
 
-    Background {}
+    Background {
+        lock: lock
+    }
     Drawers {}
     AreaPicker {}
     Lock {

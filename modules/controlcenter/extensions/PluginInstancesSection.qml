@@ -21,11 +21,20 @@ ColumnLayout {
     id: root
 
     required property string pluginId
+    // Optional PluginKit 8 pack widget key (`<pluginId>:<widgetId>`).
+    property string widgetKey: ""
+    readonly property string targetKey: root.widgetKey !== "" ? root.widgetKey : root.pluginId
     // "" = the primary instance, else an extra instance id.
     property string selected: ""
 
-    readonly property bool supported: (Plugins.surfaceFor(Plugins.entryFor(root.pluginId), "desktop")?.instances ?? false) === true
-    readonly property var extras: Config.plugins.instancesOf(root.pluginId)
+    readonly property bool supported: {
+        if (root.widgetKey !== "") {
+            const widget = Plugins.desktopWidgetsForPlugin(root.pluginId).find(w => `${root.pluginId}:${w.id}` === root.widgetKey);
+            return (widget?.instances ?? false) === true;
+        }
+        return (Plugins.surfaceFor(Plugins.entryFor(root.pluginId), "desktop")?.instances ?? false) === true;
+    }
+    readonly property var extras: Config.plugins.instancesOf(root.targetKey)
     readonly property bool atLimit: root.extras.length >= Config.plugins.maxInstances
 
     // A removed instance falls back to the primary.
@@ -98,7 +107,7 @@ ColumnLayout {
             }
             onVisibleChanged: if (visible)
                 text = root.extras.find(item => item.id === root.selected)?.label ?? ""
-            onEditingFinished: Config.plugins.renameInstance(root.pluginId, root.selected, text)
+            onEditingFinished: Config.plugins.renameInstance(root.targetKey, root.selected, text)
 
             Connections {
                 target: root
@@ -114,7 +123,7 @@ ColumnLayout {
             text: root.selected === "" ? qsTr("Add instance") : qsTr("Duplicate")
             type: TextButton.Tonal
             onClicked: {
-                const id = Config.plugins.addInstance(root.pluginId, "", Config.plugins.instanceKey(root.pluginId, root.selected));
+                const id = Config.plugins.addInstance(root.targetKey, "", Config.plugins.instanceKey(root.targetKey, root.selected));
                 if (id !== "")
                     root.selected = id;
             }
@@ -124,7 +133,7 @@ ColumnLayout {
             visible: root.selected !== ""
             text: qsTr("Remove instance")
             type: TextButton.Text
-            onClicked: Config.plugins.removeInstance(root.pluginId, root.selected)
+            onClicked: Config.plugins.removeInstance(root.targetKey, root.selected)
         }
 
         StyledText {

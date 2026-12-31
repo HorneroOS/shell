@@ -456,6 +456,94 @@ Scope {
                                 }
                             }
                         }
+                        // PluginKit 8 multi-widget desktop packs: strict
+                        // runtime gate mirroring scripts/validate_plugin.py.
+                        if (manifest.contributes && manifest.contributes.desktopWidgets !== undefined) {
+                            if (!Number.isInteger(manifest.pluginKit) || manifest.pluginKit < 8) {
+                                Plugins.markFailed(slot.modelData.id, "manifest contributes.desktopWidgets needs PluginKit 8; declare \"pluginKit\": 8");
+                                return;
+                            }
+                            const pack = manifest.contributes.desktopWidgets;
+                            if (!Array.isArray(pack) || pack.length === 0 || pack.length > 8) {
+                                Plugins.markFailed(slot.modelData.id, "manifest contributes.desktopWidgets must be an array of 1 to 8 objects");
+                                return;
+                            }
+                            const widgetIdRe = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/;
+                            const anchorNames = ["top-left", "top-center", "top-right", "middle-left", "middle-center", "middle-right", "bottom-left", "bottom-center", "bottom-right"];
+                            const allowedWidgetFields = ["id", "title", "entrypoint", "description", "glyph", "width", "height", "minWidth", "minHeight", "resizable", "anchor", "instances", "defaultEnabled", "variants"];
+                            const seenWidgetIds = new Set();
+                            for (const widget of pack) {
+                                if (!widget || typeof widget !== "object" || Array.isArray(widget)) {
+                                    Plugins.markFailed(slot.modelData.id, "manifest contributes.desktopWidgets entries must be objects");
+                                    return;
+                                }
+                                const extraW = Object.keys(widget).filter(k => !allowedWidgetFields.includes(k));
+                                if (extraW.length > 0) {
+                                    Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets contains unknown fields: ${extraW.join(", ")}`);
+                                    return;
+                                }
+                                if (typeof widget.id !== "string" || !widgetIdRe.test(widget.id) || seenWidgetIds.has(widget.id)) {
+                                    Plugins.markFailed(slot.modelData.id, "manifest contributes.desktopWidgets entries need unique valid ids");
+                                    return;
+                                }
+                                seenWidgetIds.add(widget.id);
+                                if (typeof widget.title !== "string" || !/\S/.test(widget.title) || widget.title.length > 48) {
+                                    Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].title must be a non-empty string of at most 48 characters`);
+                                    return;
+                                }
+                                if (!safeEntrypoint(widget.entrypoint) || !manifest.files.includes(widget.entrypoint)) {
+                                    Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].entrypoint must be a safe relative .qml path listed in files`);
+                                    return;
+                                }
+                                if (widget.description !== undefined && (typeof widget.description !== "string" || !/\S/.test(widget.description) || widget.description.length > 140)) {
+                                    Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].description must be a non-empty string of at most 140 characters`);
+                                    return;
+                                }
+                                for (const dim of ["width", "height", "minWidth", "minHeight"]) {
+                                    if (widget[dim] !== undefined && (!Number.isInteger(widget[dim]) || widget[dim] < 80 || widget[dim] > 1600)) {
+                                        Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].${dim} must be an integer between 80 and 1600`);
+                                        return;
+                                    }
+                                }
+                                if (widget.minWidth !== undefined && widget.width !== undefined && widget.minWidth > widget.width) {
+                                    Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].minWidth must not exceed width`);
+                                    return;
+                                }
+                                if (widget.minHeight !== undefined && widget.height !== undefined && widget.minHeight > widget.height) {
+                                    Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].minHeight must not exceed height`);
+                                    return;
+                                }
+                                for (const flag of ["resizable", "instances", "defaultEnabled"]) {
+                                    if (widget[flag] !== undefined && typeof widget[flag] !== "boolean") {
+                                        Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].${flag} must be a boolean`);
+                                        return;
+                                    }
+                                }
+                                if (widget.anchor !== undefined && !anchorNames.includes(widget.anchor)) {
+                                    Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].anchor is invalid`);
+                                    return;
+                                }
+                                if (widget.variants !== undefined) {
+                                    if (!Array.isArray(widget.variants) || widget.variants.length === 0 || widget.variants.length > 6) {
+                                        Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].variants must be an array of 1 to 6 entries`);
+                                        return;
+                                    }
+                                    const seenVariants = new Set();
+                                    for (const variant of widget.variants) {
+                                        if (!variant || typeof variant !== "object" || Array.isArray(variant)
+                                                || Object.keys(variant).some(k => k !== "id" && k !== "label" && k !== "width" && k !== "height")
+                                                || typeof variant.id !== "string" || !widgetIdRe.test(variant.id) || seenVariants.has(variant.id)
+                                                || typeof variant.label !== "string" || !/\S/.test(variant.label) || variant.label.length > 48
+                                                || (variant.width !== undefined && (!Number.isInteger(variant.width) || variant.width < 80 || variant.width > 1600))
+                                                || (variant.height !== undefined && (!Number.isInteger(variant.height) || variant.height < 80 || variant.height > 1600))) {
+                                            Plugins.markFailed(slot.modelData.id, `manifest contributes.desktopWidgets[${widget.id}].variants contains an invalid entry`);
+                                            return;
+                                        }
+                                        seenVariants.add(variant.id);
+                                    }
+                                }
+                            }
+                        }
                         // Provider permission declarations (RFC §5b):
                         // the shared data domains the extension reads.
                         const providerDomains = ["system", "network", "spectrum", "media", "audio", "power", "weather", "time", "workspaces"];
@@ -565,13 +653,26 @@ Scope {
                                 if (manifest.surfaces && typeof manifest.surfaces === "object" && !Array.isArray(manifest.surfaces)) {
                                     for (const name of Object.keys(manifest.surfaces)) {
                                         const surface = manifest.surfaces[name];
-                                        if (["background", "bar", "dashboard", "desktop", "launcher", "settings"].includes(name) && surface && typeof surface === "object" && safe(surface.entrypoint))
+                                        if (["background", "bar", "dashboard", "desktop", "launcher", "settings", "commands", "quickSetting", "panel", "dashboardTab"].includes(name) && surface && typeof surface === "object" && safe(surface.entrypoint))
                                             effective[name] = Object.assign({}, surface, {
                                                 enabled: surface.enabled !== false
                                             });
                                     }
                                 }
                                 Plugins.markPlacement(previewSlot.modelData.id, placement, manifest.entrypoint, manifest.capabilities && manifest.capabilities.settings || ({}), effective);
+                                if (manifest.contributes && typeof manifest.contributes === "object" && !Array.isArray(manifest.contributes)) {
+                                    const previewContributes = Object.assign({}, manifest.contributes);
+                                    if (previewContributes.desktopWidgets !== undefined) {
+                                        if (!Number.isInteger(manifest.pluginKit) || manifest.pluginKit < 8 || !Array.isArray(previewContributes.desktopWidgets)) {
+                                            delete previewContributes.desktopWidgets;
+                                        } else {
+                                            previewContributes.desktopWidgets = previewContributes.desktopWidgets.filter(w => w && typeof w === "object" && safe(w.entrypoint));
+                                        }
+                                    }
+                                    Plugins.markContributes(previewSlot.modelData.id, previewContributes);
+                                } else {
+                                    Plugins.markContributes(previewSlot.modelData.id, null);
+                                }
                             }
                         }
                         if (manifest.id === previewSlot.modelData.id)

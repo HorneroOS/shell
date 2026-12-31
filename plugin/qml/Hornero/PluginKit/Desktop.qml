@@ -13,14 +13,17 @@ QtObject {
     // may hide interactive controls while editing (the frame takes the
     // pointer).
     readonly property bool editing: Plugins.desktopEditing
+    // Global desktop widget appearance preferences (PluginKit 8).
+    readonly property string surfaceStyle: Config.plugins.desktopSurfaceStyle
+    readonly property bool snapGrid: Config.plugins.desktopSnapGrid
 
     // The anchor a widget starts from on a screen (one of nine names,
     // e.g. "top-right"), before the person moves it.
-    // `pluginId` may be an instance key (`<id>#<instanceId>`, RFC 0003
-    // section 6): pass `hostInstanceKey`-style keys through unchanged.
+    // `pluginId` may be a widget/instance key (`<id>`, `<id>#<instanceId>`,
+    // `<id>:<widgetId>`, or `<id>:<widgetId>#<instanceId>`).
     function anchor(pluginId: string, screenName: string): string {
-        const base = String(pluginId).split("#")[0];
-        if (!Plugins.hasPlacement(base, "desktop") && !Plugins.hasSurface(base, "desktop"))
+        const base = String(pluginId).split("#")[0].split(":")[0];
+        if (!Plugins.hasPlacement(base, "desktop") && !Plugins.hasSurface(base, "desktop") && Plugins.desktopWidgetsForPlugin(base).length === 0)
             return "bottom-right";
         return Config.plugins.desktopWidgetSlot(pluginId, screenName);
     }

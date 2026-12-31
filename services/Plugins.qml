@@ -721,37 +721,85 @@ Singleton {
                 panels: [],
                 dashboardTabs: [],
                 companions: [],
-                companionAddons: []
+                companionAddons: [],
+                desktopWidgets: []
             });
         if (!contributes || typeof contributes !== "object" || Array.isArray(contributes))
             return normalized;
         const glyph = /^[a-z0-9-]+$/;
+        const desktopAnchors = [
+            "top-left", "top-center", "top-right",
+            "middle-left", "middle-center", "middle-right",
+            "bottom-left", "bottom-center", "bottom-right"
+        ];
+        const safePath = value => typeof value === "string"
+            && /^(?!\/)(?!\.{1,2}(\/|$))(?!.*\/\.{1,2}(\/|$))(?!.*\/\/)[A-Za-z0-9._\/-]+$/.test(value)
+            && value.length <= 240;
         const limits = {
             commands: 16,
             quickSettings: 4,
             panels: 4,
             dashboardTabs: 2,
             companions: 4,
-            companionAddons: 4
+            companionAddons: 4,
+            desktopWidgets: 8
         };
         for (const kind of Object.keys(limits)) {
             const list = contributes[kind];
             if (!Array.isArray(list))
                 continue;
             const seen = new Set();
+            const idRe = kind === "desktopWidgets" ? /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/ : /^[a-z][a-zA-Z0-9]{0,31}$/;
             for (const item of list) {
                 if (normalized[kind].length >= limits[kind])
                     break;
                 if (!item || typeof item !== "object" || Array.isArray(item)
-                        || typeof item.id !== "string" || !/^[a-z][a-zA-Z0-9]{0,31}$/.test(item.id) || seen.has(item.id)
+                        || typeof item.id !== "string" || !idRe.test(item.id) || seen.has(item.id)
                         || typeof item.title !== "string" || !/\S/.test(item.title) || item.title.length > 48)
                     continue;
-                seen.add(item.id);
                 const entry = {
                     id: item.id,
                     title: item.title,
-                    glyph: typeof item.glyph === "string" && glyph.test(item.glyph) ? item.glyph : (kind === "commands" ? "command" : kind === "panels" ? "layout-sidebar" : kind === "dashboardTabs" ? "layout-grid" : "bolt")
+                    glyph: typeof item.glyph === "string" && glyph.test(item.glyph) ? item.glyph : (kind === "commands" ? "command" : kind === "panels" ? "layout-sidebar" : kind === "dashboardTabs" ? "layout-grid" : kind === "desktopWidgets" ? "layout-dashboard" : "bolt")
                 };
+                if (kind === "desktopWidgets") {
+                    if (!safePath(item.entrypoint) || !item.entrypoint.endsWith(".qml"))
+                        continue;
+                    entry.entrypoint = item.entrypoint;
+                    entry.description = typeof item.description === "string" && /\S/.test(item.description) && item.description.length <= 140 ? item.description : "";
+                    const width = Number.isInteger(item.width) && item.width >= 80 && item.width <= 1600 ? item.width : 320;
+                    const height = Number.isInteger(item.height) && item.height >= 80 && item.height <= 1600 ? item.height : 240;
+                    const rawMinW = Number.isInteger(item.minWidth) && item.minWidth >= 80 && item.minWidth <= 1600 ? item.minWidth : Math.min(160, width);
+                    const rawMinH = Number.isInteger(item.minHeight) && item.minHeight >= 80 && item.minHeight <= 1600 ? item.minHeight : Math.min(96, height);
+                    entry.width = width;
+                    entry.height = height;
+                    entry.minWidth = Math.min(rawMinW, width);
+                    entry.minHeight = Math.min(rawMinH, height);
+                    entry.resizable = item.resizable !== false;
+                    entry.anchor = typeof item.anchor === "string" && desktopAnchors.includes(item.anchor) ? item.anchor : "bottom-right";
+                    entry.instances = item.instances === true;
+                    entry.defaultEnabled = item.defaultEnabled !== false;
+                    const variants = [];
+                    if (Array.isArray(item.variants)) {
+                        const seenVariants = new Set();
+                        for (const v of item.variants) {
+                            if (variants.length >= 6)
+                                break;
+                            if (!v || typeof v !== "object" || Array.isArray(v)
+                                    || typeof v.id !== "string" || !idRe.test(v.id) || seenVariants.has(v.id)
+                                    || typeof v.label !== "string" || !/\S/.test(v.label) || v.label.length > 48)
+                                continue;
+                            seenVariants.add(v.id);
+                            const variant = { id: v.id, label: v.label };
+                            if (Number.isInteger(v.width) && v.width >= 80 && v.width <= 1600)
+                                variant.width = v.width;
+                            if (Number.isInteger(v.height) && v.height >= 80 && v.height <= 1600)
+                                variant.height = v.height;
+                            variants.push(variant);
+                        }
+                    }
+                    entry.variants = variants;
+                }
                 if (kind === "commands") {
                     entry.description = typeof item.description === "string" && /\S/.test(item.description) && item.description.length <= 120 ? item.description : "";
                     entry.keywords = Array.isArray(item.keywords) ? item.keywords.filter(k => typeof k === "string" && /\S/.test(k) && k.length <= 24).slice(0, 8) : [];
@@ -759,9 +807,6 @@ Singleton {
                 if (kind === "quickSettings")
                     entry.kind = item.kind === "button" ? "button" : "toggle";
                 if (kind === "companionAddons") {
-                    const safePath = value => typeof value === "string"
-                        && /^(?!\/)(?!\.{1,2}(\/|$))(?!.*\/\.{1,2}(\/|$))(?!.*\/\/)[A-Za-z0-9._\/-]+$/.test(value)
-                        && value.length <= 240;
                     if (!safePath(item.definition) || !item.definition.toLowerCase().endsWith(".json")
                             || typeof item.forCharacter !== "string" || !/^[a-z][a-zA-Z0-9]{0,31}$/.test(item.forCharacter))
                         continue;
@@ -769,15 +814,13 @@ Singleton {
                     entry.forCharacter = item.forCharacter;
                 }
                 if (kind === "companions") {
-                    const safePath = value => typeof value === "string"
-                        && /^(?!\/)(?!\.{1,2}(\/|$))(?!.*\/\.{1,2}(\/|$))(?!.*\/\/)[A-Za-z0-9._\/-]+$/.test(value)
-                        && value.length <= 240;
                     if (!safePath(item.definition) || !item.definition.toLowerCase().endsWith(".json"))
                         continue;
                     entry.definition = item.definition;
                     if (safePath(item.preview) && /\.(?:png|webp|jpg|jpeg)$/i.test(item.preview))
                         entry.preview = item.preview;
                 }
+                seen.add(item.id);
                 normalized[kind].push(entry);
             }
         }
@@ -1199,20 +1242,106 @@ Singleton {
         return root.pluginsForSurface("dashboard");
     }
 
-    // Desktop widgets, one host copy per instance (RFC 0003 section 6).
+    // PluginKit 8 multi-widget pack entries declared by one plugin.
+    function desktopWidgetsForPlugin(pluginId: string): var {
+        const entry = root.entryFor(pluginId);
+        if (!entry || !entry.contributes || !Array.isArray(entry.contributes.desktopWidgets))
+            return [];
+        return entry.contributes.desktopWidgets;
+    }
+
+    // Full catalogue of desktop widgets across all enabled, installed
+    // plugins (both single-surface `surfaces.desktop` and PluginKit 8
+    // `contributes.desktopWidgets`). Powers the widget gallery and
+    // Control Center.
+    function allDesktopWidgetDescriptors(): var {
+        if (root.hostingBlocked)
+            return [];
+        const result = [];
+        for (const entry of root.entries) {
+            if (!entry.enabled || !entry.installed)
+                continue;
+            const declared = root.surfaceFor(entry, "desktop");
+            if (declared && declared.enabled !== false && typeof declared.entrypoint === "string" && declared.entrypoint !== "") {
+                const width = Number.isInteger(declared.width) ? declared.width : 320;
+                const height = Number.isInteger(declared.height) ? declared.height : 240;
+                result.push({
+                    pluginId: entry.id,
+                    pluginName: entry.name || entry.id,
+                    widgetId: "",
+                    widgetKey: entry.id,
+                    title: entry.name || entry.id,
+                    description: entry.description || "",
+                    glyph: "wallpaper",
+                    entrypoint: declared.entrypoint,
+                    width: width,
+                    height: height,
+                    minWidth: Number.isInteger(declared.minWidth) ? declared.minWidth : Math.min(160, width),
+                    minHeight: Number.isInteger(declared.minHeight) ? declared.minHeight : Math.min(96, height),
+                    resizable: declared.resizable !== false,
+                    anchor: typeof declared.anchor === "string" ? declared.anchor : "bottom-right",
+                    instances: declared.instances === true,
+                    defaultEnabled: true,
+                    enabled: Config.plugins.isDesktopWidgetEnabled(entry.id, true),
+                    variants: []
+                });
+            }
+            const packWidgets = entry.contributes && Array.isArray(entry.contributes.desktopWidgets) ? entry.contributes.desktopWidgets : [];
+            for (const widget of packWidgets) {
+                const widgetKey = `${entry.id}:${widget.id}`;
+                const defaultEnabled = widget.defaultEnabled !== false;
+                result.push({
+                    pluginId: entry.id,
+                    pluginName: entry.name || entry.id,
+                    widgetId: widget.id,
+                    widgetKey: widgetKey,
+                    title: widget.title,
+                    description: widget.description || "",
+                    glyph: widget.glyph || "layout-dashboard",
+                    entrypoint: widget.entrypoint,
+                    width: widget.width,
+                    height: widget.height,
+                    minWidth: widget.minWidth,
+                    minHeight: widget.minHeight,
+                    resizable: widget.resizable !== false,
+                    anchor: widget.anchor || "bottom-right",
+                    instances: widget.instances === true,
+                    defaultEnabled: defaultEnabled,
+                    enabled: Config.plugins.isDesktopWidgetEnabled(widgetKey, defaultEnabled),
+                    variants: Array.isArray(widget.variants) ? widget.variants : []
+                });
+            }
+        }
+        return result;
+    }
+
+    // Desktop widgets, one host copy per instance (RFC 0003 section 6,
+    // PluginKit 8 multi-widget packs).
     // The primary instance is the widget every enabled extension already
-    // has (instanceId "", key = plugin id). Extra instances exist only for
-    // an extension whose desktop surface declares `instances: true` (it
+    // has (instanceId "", key = plugin id or `<pluginId>:<widgetId>`).
+    // Extra instances exist only when `instances: true` is declared (it
     // reads its own settings through hostInstanceId), so an extension that
     // never opted in can never render a second copy sharing one state.
     // Every copy keeps `id` = the plugin id (load state, diagnostics and
-    // safe mode stay per plugin) and adds instanceId / instanceKey /
-    // instanceLabel for geometry, anchor and settings.
+    // safe mode stay per plugin) and adds widgetId / widgetKey /
+    // widgetTitle / variants / desktopHint / pinnedScreen / instanceId /
+    // instanceKey / instanceLabel for geometry, anchor, style and settings.
     function desktopPlugins(): var {
+        if (root.hostingBlocked)
+            return [];
         const result = [];
         for (const entry of root.pluginsForSurface("desktop")) {
             const declared = root.surfaceFor(entry, "desktop");
+            if (!Config.plugins.isDesktopWidgetEnabled(entry.id, true))
+                continue;
+            const baseStyle = Config.plugins.desktopWidgetStyle(entry.id);
             result.push(Object.assign({}, entry, {
+                widgetId: "",
+                widgetKey: entry.id,
+                widgetTitle: "",
+                variants: [],
+                desktopHint: declared,
+                pinnedScreen: baseStyle.screen || "",
                 instanceId: "",
                 instanceKey: entry.id,
                 instanceLabel: ""
@@ -1220,11 +1349,73 @@ Singleton {
             if (!declared || declared.instances !== true)
                 continue;
             for (const instance of Config.plugins.instancesOf(entry.id)) {
+                const key = Config.plugins.instanceKey(entry.id, instance.id);
+                const style = Config.plugins.desktopWidgetStyle(key);
                 result.push(Object.assign({}, entry, {
+                    widgetId: "",
+                    widgetKey: entry.id,
+                    widgetTitle: "",
+                    variants: [],
+                    desktopHint: declared,
+                    pinnedScreen: style.screen || "",
                     instanceId: instance.id,
-                    instanceKey: Config.plugins.instanceKey(entry.id, instance.id),
+                    instanceKey: key,
                     instanceLabel: instance.label
                 }));
+            }
+        }
+        for (const entry of root.entries) {
+            if (!entry.enabled || !entry.installed)
+                continue;
+            const packWidgets = entry.contributes && Array.isArray(entry.contributes.desktopWidgets) ? entry.contributes.desktopWidgets : [];
+            for (const widget of packWidgets) {
+                const widgetKey = `${entry.id}:${widget.id}`;
+                if (!Config.plugins.isDesktopWidgetEnabled(widgetKey, widget.defaultEnabled !== false))
+                    continue;
+                const desktopHint = {
+                    entrypoint: widget.entrypoint,
+                    enabled: true,
+                    width: widget.width,
+                    height: widget.height,
+                    minWidth: widget.minWidth,
+                    minHeight: widget.minHeight,
+                    resizable: widget.resizable !== false,
+                    anchor: widget.anchor || "bottom-right",
+                    instances: widget.instances === true
+                };
+                const baseStyle = Config.plugins.desktopWidgetStyle(widgetKey);
+                result.push(Object.assign({}, entry, {
+                    entrypoint: widget.entrypoint,
+                    surface: "desktop",
+                    widgetId: widget.id,
+                    widgetKey: widgetKey,
+                    widgetTitle: widget.title,
+                    variants: Array.isArray(widget.variants) ? widget.variants : [],
+                    desktopHint: desktopHint,
+                    pinnedScreen: baseStyle.screen || "",
+                    instanceId: "",
+                    instanceKey: widgetKey,
+                    instanceLabel: ""
+                }));
+                if (widget.instances !== true)
+                    continue;
+                for (const instance of Config.plugins.instancesOf(widgetKey)) {
+                    const key = Config.plugins.instanceKey(widgetKey, instance.id);
+                    const style = Config.plugins.desktopWidgetStyle(key);
+                    result.push(Object.assign({}, entry, {
+                        entrypoint: widget.entrypoint,
+                        surface: "desktop",
+                        widgetId: widget.id,
+                        widgetKey: widgetKey,
+                        widgetTitle: widget.title,
+                        variants: Array.isArray(widget.variants) ? widget.variants : [],
+                        desktopHint: desktopHint,
+                        pinnedScreen: style.screen || "",
+                        instanceId: instance.id,
+                        instanceKey: key,
+                        instanceLabel: instance.label
+                    }));
+                }
             }
         }
         return result;

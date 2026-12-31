@@ -1,6 +1,6 @@
 # Hornero Shell extension contract
 
-**Status: PluginKit 3 (Hornero Signal), apiLevel 7 (Platform).** The design of the contribution surfaces is [RFC 0003](https://github.com/HorneroOS/docs/blob/main/development/rfc-0003-pluginkit-contribution-surfaces.md); [PluginKit levels](#pluginkit-levels) states what each level adds. The Shell discovers plugins that
+**Status: PluginKit 3 (Hornero Signal), apiLevel 8 (Multi-Widget Desktop Packs).** The design of the contribution surfaces is [RFC 0003](https://github.com/HorneroOS/docs/blob/main/development/rfc-0003-pluginkit-contribution-surfaces.md); [PluginKit levels](#pluginkit-levels) states what each level adds. The Shell discovers plugins that
 `horneroctl plugin list` reports as enabled and installed, then instantiates
 each manifest entrypoint in its own Loader
 (`modules/plugins/PluginHost.qml`, state in `services/Plugins.qml`; inspect
@@ -557,6 +557,66 @@ status` reports the plugin once. The curated Signal deck keeps one widget per
 extension. `Desktop.anchor()` and `Desktop.geometry()` accept an instance key.
 
 `examples/plugins/example-instance-clock` is a complete example.
+
+### Multi-widget desktop packs (PluginKit 8)
+
+PluginKit 8 (`"pluginKit": 8`) lets a single plugin ship 1–8 independently
+loadable desktop widgets under `contributes.desktopWidgets`, while staying
+compatible with single-surface `surfaces.desktop` plugins:
+
+```json
+{
+  "pluginKit": 8,
+  "contributes": {
+    "desktopWidgets": [
+      {
+        "id": "clock",
+        "title": "World Clock",
+        "entrypoint": "Clock.qml",
+        "description": "Compact timezone clock",
+        "glyph": "clock",
+        "width": 320,
+        "height": 180,
+        "minWidth": 160,
+        "minHeight": 96,
+        "resizable": true,
+        "anchor": "top-right",
+        "instances": true,
+        "defaultEnabled": true,
+        "variants": [
+          { "id": "compact", "label": "Compact", "width": 220, "height": 120 },
+          { "id": "wide", "label": "Wide", "width": 440, "height": 160 }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Each widget is stored under `<pluginId>:<widgetId>` (and `<pluginId>:<widgetId>#<instanceId>`
+for extra instances when `instances: true`). When `instances: true`, the
+widget entrypoint must declare `hostInstanceId` and bind `Settings.instanceId`,
+just like `surfaces.desktop.instances`. Users can enable or disable each
+widget individually (`plugins.desktopWidgetEnabled`), customize per-instance
+appearance and placement (`plugins.desktopWidgetStyles`: `surface`, `opacity`,
+`accent`, `density`, `scale`, `locked`, `zOrder`, `variant`, `screen`), and
+set global defaults (`plugins.desktopSurfaceStyle`, `plugins.desktopSnapGrid`).
+
+Read-only host properties injected into desktop widgets when declared on the
+widget root (in addition to `hostSurface`, `hostAvailableWidth`,
+`hostAvailableHeight`, `hostCompact`, `hostInstanceId`, `hostScreenName`,
+`hostCalendarEvents`):
+
+- `hostEditing` (`bool`) — edit mode state.
+- `hostWidgetId` (`string`) — pack widget id (`""` for single-surface plugins).
+- `hostVariant` (`string`) — selected variant id (`""` for default).
+- `hostScale` (`real`) — per-widget scale factor (`0.75..1.5`).
+- `hostDensity` (`string`) — `"compact"`, `"cozy"`, or `"roomy"`.
+- `hostAccent` (`string`) — `"default"`, `"signal"`, or `"cue"`.
+- `hostSurfaceStyle` (`string`) — resolved surface (`"solid"`, `"glass"`, `"blur"`, `"frosted"`, or `"clear"`).
+- `hostLocked` (`bool`) — whether drag/resize is locked in edit mode.
+
+`Desktop.surfaceStyle` and `Desktop.snapGrid` expose the global defaults.
 
 ### Content that does not fit: UiScrollArea
 
@@ -1600,7 +1660,7 @@ it as a banner, and `qs ipc call plugins status` reports
 
 ```sh
 python3 scripts/validate_plugin.py path/to/example-clock
-python3 scripts/validate_plugin.py --info   # {"schemaVersions": [3], "pluginKit": 7}
+python3 scripts/validate_plugin.py --info   # {"schemaVersions": [3], "pluginKit": 8}
 ```
 
 `horneroctl plugin ...` runs the validator that matches the running Shell:

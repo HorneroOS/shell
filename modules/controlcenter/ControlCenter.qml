@@ -31,6 +31,12 @@ Item {
     implicitWidth: implicitHeight * Config.controlCenter.sizes.ratio
     implicitHeight: screen.height * Config.controlCenter.sizes.heightMult
 
+    StyledRect {
+        anchors.fill: parent
+        radius: root.rounding
+        color: Signal.surface(Signal.palette.base, "controlcenter")
+    }
+
     GridLayout {
         anchors.fill: parent
 
@@ -58,7 +64,7 @@ Item {
             topLeftRadius: root.rounding
             bottomLeftRadius: root.rounding
             implicitWidth: navRail.implicitWidth
-            color: Signal.tPalette.panel
+            color: Signal.surface(Signal.palette.panel, "controlcenter")
 
             CustomMouseArea {
                 anchors.fill: parent

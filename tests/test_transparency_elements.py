@@ -22,6 +22,10 @@ ELEMENTS = {
     "osd",
     "lock",
     "layoutpicker",
+    "popouts",
+    "toasts",
+    "overlays",
+    "controlcenter",
 }
 
 
@@ -75,8 +79,10 @@ def test_every_element_has_a_consumer():
     """Each slider key must reach a surface() or elementAlpha() call site,
     otherwise the UI promises control it cannot deliver."""
     hits = {}
-    for path in list((ROOT / "modules").rglob("*.qml")) + list(
-        (ROOT / "services").rglob("*.qml")
+    for path in (
+        list((ROOT / "modules").rglob("*.qml"))
+        + list((ROOT / "services").rglob("*.qml"))
+        + list((ROOT / "components").rglob("*.qml"))
     ):
         if path.name in {"TransparencySection.qml"}:
             continue

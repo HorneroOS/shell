@@ -29,11 +29,13 @@ Item {
     implicitWidth: layout.implicitWidth + 16
     implicitHeight: layout.implicitHeight + 16
 
+    readonly property bool onLeft: Config.osd.edge === "left"
+
     AtmosphereTexture {
-        topLeftRadius: VisualTokens.surfaceRadius
-        topRightRadius: 0
-        bottomLeftRadius: VisualTokens.surfaceRadius
-        bottomRightRadius: 0
+        topLeftRadius: root.onLeft ? 0 : VisualTokens.surfaceRadius
+        topRightRadius: root.onLeft ? VisualTokens.surfaceRadius : 0
+        bottomLeftRadius: root.onLeft ? 0 : VisualTokens.surfaceRadius
+        bottomRightRadius: root.onLeft ? VisualTokens.surfaceRadius : 0
     }
 
     // One channel strip: glyph, vertical segmented meter, tabular value.
@@ -46,7 +48,7 @@ Item {
 
         // Speaker volume
         Channel {
-            shown: root.channel === "out"
+            shown: root.channel === "out" && Config.osd.enableVolume
             label: qsTr("OUT")
             glyph: Icons.getVolumeIcon(root.volume, root.muted)
             muted: root.muted
@@ -219,11 +221,11 @@ Item {
 
     // Atmosphere: warm lamp, soft inner light, vignette, grain (section 17).
     AtmosphereLayer {
-        lampOrigin: "topRight"
+        lampOrigin: root.onLeft ? "topLeft" : "topRight"
         lampReach: 0.9
-        topLeftRadius: VisualTokens.surfaceRadius
-        topRightRadius: 0
-        bottomLeftRadius: VisualTokens.surfaceRadius
-        bottomRightRadius: 0
+        topLeftRadius: root.onLeft ? 0 : VisualTokens.surfaceRadius
+        topRightRadius: root.onLeft ? VisualTokens.surfaceRadius : 0
+        bottomLeftRadius: root.onLeft ? 0 : VisualTokens.surfaceRadius
+        bottomRightRadius: root.onLeft ? VisualTokens.surfaceRadius : 0
     }
 }

@@ -19,6 +19,80 @@ Item {
 
     required property Session session
 
+    readonly property var defaultActions: ["lock", "suspend", "logout", "shutdown", "hibernate", "reboot"]
+    readonly property var orderedActions: {
+        const order = Config.session.actionsOrder ?? [];
+        const out = [];
+        for (let i = 0; i < order.length; i++) {
+            const id = String(order[i]);
+            if (defaultActions.includes(id) && !out.includes(id))
+                out.push(id);
+        }
+        for (let j = 0; j < defaultActions.length; j++) {
+            if (!out.includes(defaultActions[j]))
+                out.push(defaultActions[j]);
+        }
+        return out;
+    }
+    readonly property int visibleCount: orderedActions.filter(id => !(Config.session.hiddenActions ?? []).includes(id)).length
+
+    function actionLabel(id: string): string {
+        switch (id) {
+        case "lock":
+            return qsTr("Lock");
+        case "suspend":
+            return qsTr("Suspend");
+        case "logout":
+            return qsTr("Log out");
+        case "shutdown":
+            return qsTr("Shut down");
+        case "hibernate":
+            return qsTr("Hibernate");
+        case "reboot":
+            return qsTr("Restart");
+        default:
+            return id;
+        }
+    }
+
+    function actionIcon(id: string): string {
+        return Config.session.icons[id] ?? "power";
+    }
+
+    function moveAction(id: string, delta: int): void {
+        const list = root.orderedActions.slice();
+        const idx = list.indexOf(id);
+        const target = idx + delta;
+        if (idx < 0 || target < 0 || target >= list.length)
+            return;
+        const item = list.splice(idx, 1)[0];
+        list.splice(target, 0, item);
+        Config.session.actionsOrder = list;
+        Config.save();
+    }
+
+    function setActionVisible(id: string, shown: bool): void {
+        const hidden = Array.from(Config.session.hiddenActions ?? []).map(x => String(x));
+        const idx = hidden.indexOf(id);
+        if (shown) {
+            if (idx >= 0)
+                hidden.splice(idx, 1);
+        } else {
+            if (root.visibleCount <= 1)
+                return;
+            if (idx < 0)
+                hidden.push(id);
+        }
+        Config.session.hiddenActions = hidden;
+        Config.save();
+    }
+
+    function resetActions(): void {
+        Config.session.actionsOrder = root.defaultActions.slice();
+        Config.session.hiddenActions = [];
+        Config.save();
+    }
+
     anchors.fill: parent
 
     ClippingRectangle {
@@ -93,6 +167,44 @@ Item {
                             }
                         }
 
+                        SwitchRow {
+                            label: qsTr("Require second press for destructive actions only")
+                            checked: Config.session.confirmDestructiveOnly
+                            onToggled: checked => {
+                                Config.session.confirmDestructiveOnly = checked;
+                                Config.save();
+                            }
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: qsTr("When enabled, Lock and Suspend run immediately while Shut down, Restart, Log out, and Hibernate still require a second press.")
+                            font.pointSize: Appearance.font.size.small
+                            color: Signal.palette.inkMuted
+                            wrapMode: Text.WordWrap
+                        }
+
+                        ChoiceRow {
+                            target: Config.session
+                            key: "align"
+                            label: qsTr("Vertical alignment on the right edge")
+                            defaultValue: "center"
+                            options: [
+                                {
+                                    id: "top",
+                                    label: qsTr("Top")
+                                },
+                                {
+                                    id: "center",
+                                    label: qsTr("Centre")
+                                },
+                                {
+                                    id: "bottom",
+                                    label: qsTr("Bottom")
+                                }
+                            ]
+                        }
+
                         SizeSlider {
                             target: Config.session.sizes
                             key: "button"
@@ -121,6 +233,100 @@ Item {
                             onValueModified: newValue => {
                                 Config.session.dragThreshold = Math.round(newValue);
                                 Config.save();
+                            }
+                        }
+                    }
+                }
+
+                ChannelPanel {
+                    title: qsTr("Session actions")
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.margins: Appearance.padding.large
+                        spacing: Appearance.spacing.small
+
+                        RowLayout {
+                            Layout.fillWidth: true
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: qsTr("Reorder or hide power actions. At least one action always stays visible.")
+                                font.pointSize: Appearance.font.size.small
+                                color: Signal.palette.inkMuted
+                                wrapMode: Text.WordWrap
+                            }
+
+                            TextButton {
+                                text: qsTr("Reset")
+                                type: TextButton.Text
+                                visible: (Config.session.hiddenActions?.length ?? 0) > 0
+                                    || JSON.stringify(root.orderedActions) !== JSON.stringify(root.defaultActions)
+                                Accessible.name: qsTr("Reset session actions to default order and visibility")
+                                onClicked: root.resetActions()
+                            }
+                        }
+
+                        Repeater {
+                            model: root.orderedActions
+
+                            StyledRect {
+                                id: actionRow
+
+                                required property string modelData
+                                required property int index
+
+                                readonly property bool isHidden: (Config.session.hiddenActions ?? []).includes(modelData)
+
+                                Layout.fillWidth: true
+                                implicitHeight: actionRowLayout.implicitHeight + Appearance.padding.small * 2
+                                radius: Appearance.rounding.small
+                                color: Signal.palette.sunken
+
+                                RowLayout {
+                                    id: actionRowLayout
+
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Appearance.padding.normal
+                                    anchors.rightMargin: Appearance.padding.small
+                                    spacing: Appearance.spacing.small
+
+                                    Glyph {
+                                        name: root.actionIcon(actionRow.modelData)
+                                        color: actionRow.isHidden ? Signal.palette.inkMuted : Signal.palette.ink
+                                        font.pointSize: Appearance.font.size.normal
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: root.actionLabel(actionRow.modelData)
+                                        color: actionRow.isHidden ? Signal.palette.inkMuted : Signal.palette.ink
+                                        font.strikeout: actionRow.isHidden
+                                    }
+
+                                    IconButton {
+                                        icon: "arrow-up"
+                                        type: IconButton.Text
+                                        accessibleName: qsTr("Move %1 up").arg(root.actionLabel(actionRow.modelData))
+                                        disabled: actionRow.index <= 0
+                                        onClicked: root.moveAction(actionRow.modelData, -1)
+                                    }
+
+                                    IconButton {
+                                        icon: "arrow-down"
+                                        type: IconButton.Text
+                                        accessibleName: qsTr("Move %1 down").arg(root.actionLabel(actionRow.modelData))
+                                        disabled: actionRow.index >= root.orderedActions.length - 1
+                                        onClicked: root.moveAction(actionRow.modelData, 1)
+                                    }
+
+                                    StyledSwitch {
+                                        checked: !actionRow.isHidden
+                                        enabled: actionRow.isHidden || root.visibleCount > 1
+                                        Accessible.name: qsTr("Show %1 action").arg(root.actionLabel(actionRow.modelData))
+                                        onToggled: root.setActionVisible(actionRow.modelData, checked)
+                                    }
+                                }
                             }
                         }
                     }

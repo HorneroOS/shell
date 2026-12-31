@@ -390,6 +390,7 @@
       "batteryWidth": 250,
       "networkWidth": 320,
       "kbLayoutWidth": 320,
+      "popoutScale": 1.0,
       "autoDensity": true,
       "densityScale": 1,
       "contentScale": 1.25,
@@ -410,12 +411,22 @@
   "dashboard": {
     "enabled": true,
     "showOnHover": true,
+    "align": "center",
+    "scale": 1.0,
+    "paneWidth": 968,
+    "columns": 3,
     "composition": "console",
     "hiddenTiles": [],
     "tileSpans": {},
     "tileOrder": [],
     "tabOrder": [],
     "hiddenTabs": [],
+    "quickTogglesOrder": [
+      "night",
+      "game",
+      "record"
+    ],
+    "hiddenQuickToggles": [],
     "mediaUpdateInterval": 500,
     "resourceUpdateInterval": 1000,
     "sensorUpdateInterval": 2000,
@@ -475,7 +486,10 @@
   "launcher": {
     "enabled": true,
     "showOnHover": false,
+    "edge": "bottom",
     "align": "center",
+    "searchPosition": "bottom",
+    "showCategoryBar": true,
     "maxShown": 8,
     "maxWallpapers": 9,
     "specialPrefix": "@",
@@ -722,6 +736,7 @@
   },
   "notifs": {
     "expire": true,
+    "edge": "top",
     "align": "right",
     "defaultExpireTimeout": 5000,
     "clearThreshold": 0.3,
@@ -739,7 +754,9 @@
   "osd": {
     "enabled": true,
     "hideDelay": 2000,
+    "edge": "right",
     "align": "center",
+    "enableVolume": true,
     "enableBrightness": true,
     "enableMicrophone": true,
     "sizes": {
@@ -751,6 +768,17 @@
     "enabled": true,
     "dragThreshold": 30,
     "vimKeybinds": false,
+    "align": "center",
+    "confirmDestructiveOnly": false,
+    "actionsOrder": [
+      "lock",
+      "suspend",
+      "logout",
+      "shutdown",
+      "hibernate",
+      "reboot"
+    ],
+    "hiddenActions": [],
     "icons": {
       "lock": "lock",
       "suspend": "moon",
@@ -832,11 +860,32 @@
   },
   "utilities": {
     "enabled": true,
+    "showOnHover": true,
+    "align": "right",
     "maxToasts": 4,
+    "toastCorner": "bottom-right",
     "cardOrder": [],
     "cardDensity": {},
     "hiddenCards": [],
     "toggleSpans": {},
+    "toggleOrder": [
+      "wifi",
+      "bluetooth",
+      "microphone",
+      "networkSettings",
+      "gaming",
+      "dnd",
+      "vpn"
+    ],
+    "hiddenToggles": [],
+    "toggleColumns": 4,
+    "showCaptureStrip": true,
+    "tabOrder": [
+      "controls",
+      "tools",
+      "window"
+    ],
+    "hiddenTabs": [],
     "sizes": {
       "width": 430,
       "toastWidth": 430
@@ -865,6 +914,7 @@
   "sidebar": {
     "enabled": true,
     "showOnHover": true,
+    "edge": "right",
     "hoverIntentMs": 240,
     "dragThreshold": 80,
     "sizes": {

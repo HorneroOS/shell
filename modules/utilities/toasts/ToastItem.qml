@@ -39,7 +39,7 @@ StyledRect {
     implicitHeight: layout.implicitHeight + 20
 
     radius: Appearance.rounding.small
-    color: Signal.palette.panel
+    color: Signal.surface(Signal.palette.panel, "toasts")
     border.width: 1
     // Every severity shares the same 1 px rule edge and 2 px status bar;
     // an error differs by tone and the `Error` word, never a heavier frame.

@@ -18,7 +18,9 @@ import QtQuick.Layouts
 Item {
     id: root
 
-    implicitWidth: 968
+    property int paneWidth: Math.round(Math.max(720, Math.min(1400, Config.dashboard.paneWidth)) * Math.max(0.75, Math.min(1.35, Config.dashboard.scale)))
+
+    implicitWidth: paneWidth
     implicitHeight: Weather.ready ? layout.implicitHeight : notice.implicitHeight
 
     // Stale data stays on screen while a background refresh runs.

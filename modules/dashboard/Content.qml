@@ -46,10 +46,12 @@ Item {
     // designed to fit; extension pages scroll inside this height.
     readonly property int paneAvailableHeight: Math.max(280, Screen.height - 220)
     readonly property int paneAvailableWidth: Math.max(640, Screen.width - 260)
+    readonly property real dashScale: Math.max(0.75, Math.min(1.35, Config.dashboard.scale))
+    readonly property int targetPaneWidth: Math.round(Math.max(720, Math.min(1400, Config.dashboard.paneWidth)) * dashScale)
     // Minimum pane footprint so empty/loading tabs (e.g. Extensions) never
     // collapse the top dashboard drawer or squash the tab bar.
-    readonly property int minPaneWidth: 720
-    readonly property int minPaneHeight: 300
+    readonly property int minPaneWidth: Math.max(540, Math.round(720 * dashScale))
+    readonly property int minPaneHeight: Math.max(220, Math.round(300 * dashScale))
     readonly property var extensionTabs: extStable.list
     readonly property var nativeTabDefs: [
         { key: "dash", glyph: "dashboard", label: "Dashboard" },
@@ -289,6 +291,8 @@ Item {
                         state: root.state
                         facePicker: root.facePicker
                         customizing: root.customizing
+                        dashScale: root.dashScale
+                        paneWidth: root.targetPaneWidth
                     }
                 }
 
@@ -297,6 +301,7 @@ Item {
                     tabKey: "media"
                     sourceComponent: Media {
                         visibilities: root.visibilities
+                        paneWidth: root.targetPaneWidth
                     }
                 }
 
@@ -305,19 +310,24 @@ Item {
                     tabKey: "performance"
                     sourceComponent: Performance {
                         maxHeight: root.paneAvailableHeight
+                        paneWidth: root.targetPaneWidth
                     }
                 }
 
                 Pane {
                     index: 3
                     tabKey: "weather"
-                    sourceComponent: Weather {}
+                    sourceComponent: Weather {
+                        paneWidth: root.targetPaneWidth
+                    }
                 }
 
                 Pane {
                     index: 4
                     tabKey: "workspaces"
-                    sourceComponent: Workspaces {}
+                    sourceComponent: Workspaces {
+                        paneWidth: root.targetPaneWidth
+                    }
                 }
 
                 Repeater {

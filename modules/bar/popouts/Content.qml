@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import qs.components.placement
+import qs.config
 import qs.services as Services
 import Quickshell
 import Quickshell.Services.SystemTray
@@ -26,10 +27,12 @@ Item {
     }
     readonly property Item current: currentPopout?.item ?? null
 
+    readonly property real popoutScale: Math.max(0.8, Math.min(1.35, Config.bar.sizes.popoutScale))
+
     // No matching popout (unknown or hidden trigger) means no surface at
     // all, never an empty padded square.
-    readonly property real preferredWidth: currentPopout && currentPopout.contentWidth > 0 ? currentPopout.preferredWidth : 0
-    readonly property real preferredHeight: currentPopout && currentPopout.contentHeight > 0 ? currentPopout.preferredHeight : 0
+    readonly property real preferredWidth: currentPopout && currentPopout.contentWidth > 0 ? Math.round(currentPopout.preferredWidth * popoutScale) : 0
+    readonly property real preferredHeight: currentPopout && currentPopout.contentHeight > 0 ? Math.round(currentPopout.preferredHeight * popoutScale) : 0
 
     function pageFor(name: string): Item {
         for (const c of content.children)
@@ -263,5 +266,7 @@ Item {
         surface: root.wrapper
         pageKey: name
         current: root.wrapper.hasCurrent && !root.wrapper.isDetached && root.wrapper.currentName === name
+        loader.scale: root.popoutScale
+        loader.transformOrigin: Item.TopLeft
     }
 }

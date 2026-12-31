@@ -45,19 +45,24 @@ Item {
         id: osd
         objectName: "osd"
 
-        clip: session.width > 0 || sidebar.width > 0
+        readonly property string edge: Config.osd.edge === "left" ? "left" : "right"
+        readonly property string align: ["top", "bottom"].includes(Config.osd.align) ? Config.osd.align : "center"
+
+        clip: (edge === "right" && (session.width > 0 || (Config.sidebar.edge !== "left" && sidebar.width > 0)))
+            || (edge === "left" && Config.sidebar.edge === "left" && sidebar.width > 0)
         screen: root.screen
         visibilities: root.visibilities
 
-        // User placement along the edge (Config.osd.align), centred by default.
-        readonly property string align: ["top", "bottom"].includes(Config.osd.align) ? Config.osd.align : "center"
+        // User placement along the vertical edge (Config.osd.edge + Config.osd.align).
         anchors.verticalCenter: align === "center" ? parent.verticalCenter : undefined
         anchors.top: align === "top" ? parent.top : undefined
         anchors.bottom: align === "bottom" ? parent.bottom : undefined
         anchors.topMargin: align === "top" ? Appearance.spacing.large : 0
         anchors.bottomMargin: align === "bottom" ? Appearance.spacing.large : 0
-        anchors.right: parent.right
-        anchors.rightMargin: session.width + sidebar.width
+        anchors.right: edge === "right" ? parent.right : undefined
+        anchors.left: edge === "left" ? parent.left : undefined
+        anchors.rightMargin: edge === "right" ? (session.width + (Config.sidebar.edge === "left" ? 0 : sidebar.width)) : 0
+        anchors.leftMargin: edge === "left" ? (Config.sidebar.edge === "left" ? sidebar.width : 0) : 0
     }
 
     Notifications.Wrapper {
@@ -67,11 +72,11 @@ Item {
         visibilities: root.visibilities
         panels: root
 
-        // User placement along the top edge (Config.notifs.align), right by
-        // default. Only the popup stack moves: the notification centre
-        // (sidebar) stays on the right edge.
+        // User placement along the horizontal edge (Config.notifs.edge + Config.notifs.align).
+        readonly property string edge: Config.notifs.edge === "bottom" ? "bottom" : "top"
         readonly property string align: ["left", "center"].includes(Config.notifs.align) ? Config.notifs.align : "right"
-        anchors.top: parent.top
+        anchors.top: edge === "top" ? parent.top : undefined
+        anchors.bottom: edge === "bottom" ? parent.bottom : undefined
         anchors.right: align === "right" ? parent.right : undefined
         anchors.left: align === "left" ? parent.left : undefined
         anchors.horizontalCenter: align === "center" ? parent.horizontalCenter : undefined
@@ -81,13 +86,19 @@ Item {
         id: session
         objectName: "session"
 
-        clip: sidebar.width > 0
+        readonly property string align: ["top", "bottom"].includes(Config.session.align) ? Config.session.align : "center"
+
+        clip: Config.sidebar.edge !== "left" && sidebar.width > 0
         visibilities: root.visibilities
         panels: root
 
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenter: align === "center" ? parent.verticalCenter : undefined
+        anchors.top: align === "top" ? parent.top : undefined
+        anchors.bottom: align === "bottom" ? parent.bottom : undefined
+        anchors.topMargin: align === "top" ? Appearance.spacing.large : 0
+        anchors.bottomMargin: align === "bottom" ? Appearance.spacing.large : 0
         anchors.right: parent.right
-        anchors.rightMargin: sidebar.width
+        anchors.rightMargin: Config.sidebar.edge === "left" ? 0 : sidebar.width
     }
 
     Launcher.Wrapper {
@@ -98,14 +109,17 @@ Item {
         visibilities: root.visibilities
         panels: root
 
-        // User placement along the edge (Config.launcher.align), centred by default.
+        // User placement (Config.launcher.edge + Config.launcher.align).
+        readonly property string edge: ["top", "center"].includes(Config.launcher.edge) ? Config.launcher.edge : "bottom"
         readonly property string align: ["left", "right"].includes(Config.launcher.align) ? Config.launcher.align : "center"
         anchors.horizontalCenter: align === "center" ? parent.horizontalCenter : undefined
         anchors.left: align === "left" ? parent.left : undefined
         anchors.right: align === "right" ? parent.right : undefined
         anchors.leftMargin: align === "left" ? Appearance.spacing.large : 0
         anchors.rightMargin: align === "right" ? Appearance.spacing.large : 0
-        anchors.bottom: parent.bottom
+        anchors.bottom: edge === "bottom" ? parent.bottom : undefined
+        anchors.top: edge === "top" ? parent.top : undefined
+        anchors.verticalCenter: edge === "center" ? parent.verticalCenter : undefined
     }
 
     Dashboard.Wrapper {
@@ -114,7 +128,13 @@ Item {
 
         visibilities: root.visibilities
 
-        anchors.horizontalCenter: parent.horizontalCenter
+        // User placement along the top edge (Config.dashboard.align).
+        readonly property string align: ["left", "right"].includes(Config.dashboard.align) ? Config.dashboard.align : "center"
+        anchors.horizontalCenter: align === "center" ? parent.horizontalCenter : undefined
+        anchors.left: align === "left" ? parent.left : undefined
+        anchors.right: align === "right" ? parent.right : undefined
+        anchors.leftMargin: align === "left" ? Appearance.spacing.large : 0
+        anchors.rightMargin: align === "right" ? Appearance.spacing.large : 0
         anchors.top: parent.top
     }
 
@@ -147,19 +167,30 @@ Item {
         id: utilities
         objectName: "utilities"
 
+        readonly property string align: Config.utilities.align === "left" ? "left" : "right"
+
         visibilities: root.visibilities
         sidebar: sidebar
         popouts: popouts
 
         anchors.bottom: parent.bottom
-        anchors.right: parent.right
+        anchors.right: align === "right" ? parent.right : undefined
+        anchors.left: align === "left" ? parent.left : undefined
     }
 
     Toasts.Toasts {
         id: toasts
 
-        anchors.bottom: sidebar.visible ? parent.bottom : utilities.top
-        anchors.right: sidebar.left
+        readonly property string corner: ["bottom-left", "top-right", "top-left"].includes(Config.utilities.toastCorner) ? Config.utilities.toastCorner : "bottom-right"
+        readonly property bool bottomCorner: corner === "bottom-right" || corner === "bottom-left"
+        readonly property bool rightCorner: corner === "bottom-right" || corner === "top-right"
+        readonly property bool sharesUtilCorner: bottomCorner && ((rightCorner && Config.utilities.align !== "left") || (!rightCorner && Config.utilities.align === "left"))
+        readonly property bool sharesSidebarEdge: (rightCorner && Config.sidebar.edge !== "left") || (!rightCorner && Config.sidebar.edge === "left")
+
+        anchors.bottom: bottomCorner ? (sharesUtilCorner && !(sidebar.visible && sharesSidebarEdge) ? utilities.top : parent.bottom) : undefined
+        anchors.top: bottomCorner ? undefined : parent.top
+        anchors.right: rightCorner ? (sharesSidebarEdge ? sidebar.left : parent.right) : undefined
+        anchors.left: rightCorner ? undefined : (sharesSidebarEdge ? sidebar.right : parent.left)
         anchors.margins: Appearance.padding.normal
     }
 
@@ -167,12 +198,16 @@ Item {
         id: sidebar
         objectName: "sidebar"
 
+        readonly property string edge: Config.sidebar.edge === "left" ? "left" : "right"
+        readonly property bool sharesUtilitiesSide: (edge === "left") === (Config.utilities.align === "left")
+
         visibilities: root.visibilities
         panels: root
 
-        anchors.top: notifications.bottom
-        anchors.bottom: utilities.top
-        anchors.right: parent.right
+        anchors.top: Config.notifs.edge === "bottom" ? parent.top : notifications.bottom
+        anchors.bottom: sharesUtilitiesSide ? utilities.top : parent.bottom
+        anchors.right: edge === "right" ? parent.right : undefined
+        anchors.left: edge === "left" ? parent.left : undefined
     }
 
     LayoutPicker.Wrapper {

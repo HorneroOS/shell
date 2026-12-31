@@ -3,6 +3,13 @@ import Quickshell.Io
 JsonObject {
     property bool enabled: true
     property bool showOnHover: true
+    // Where the dashboard sits along the top edge: "left", "center" or "right".
+    property string align: "center"
+    // Overall dashboard scale multiplier (0.75..1.35), default pane width
+    // (720..1400 px), and custom tile grid columns (2..4).
+    property real scale: 1.0
+    property int paneWidth: 968
+    property int columns: 3
     // Home composition: "console" (clock, tall media deck hero, thin weather
     // strip), "classic" (the earlier even grid) or "compact" (classic
     // without the media row).
@@ -13,6 +20,8 @@ JsonObject {
     property list<string> tileOrder: []
     property list<string> tabOrder: []
     property list<string> hiddenTabs: []
+    property list<string> quickTogglesOrder: ["night", "game", "record"]
+    property list<string> hiddenQuickToggles: []
     property int mediaUpdateInterval: 500
     property int resourceUpdateInterval: 1000
     // Probes that fork a process (sensors, GPU read) and the lsblk disk scan

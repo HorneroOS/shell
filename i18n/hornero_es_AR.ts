@@ -7516,6 +7516,34 @@ Huella de la clave del autor: %3</translation>
         <translation>Layout</translation>
     </message>
     <message>
+        <source>Position along the top edge</source>
+        <translation>Posición en el borde superior</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Centre</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Dashboard scale</source>
+        <translation>Escala del panel</translation>
+    </message>
+    <message>
+        <source>Pane width</source>
+        <translation>Ancho de la vista</translation>
+    </message>
+    <message>
+        <source>Tile grid columns</source>
+        <translation>Columnas de la grilla de módulos</translation>
+    </message>
+    <message>
         <source>Home composition</source>
         <translation>Composición del inicio</translation>
     </message>
@@ -8112,6 +8140,10 @@ Huella de la clave del autor: %3</translation>
         <translation>Mostrar Acciones rápidas en el módulo Estación</translation>
     </message>
     <message>
+        <source>Hide Quick actions in Station tile</source>
+        <translation>Ocultar Acciones rápidas en el módulo Estación</translation>
+    </message>
+    <message>
         <source>Reset to preset</source>
         <translation>Volver al preset</translation>
     </message>
@@ -8327,6 +8359,18 @@ Huella de la clave del autor: %3</translation>
         <translation>Extensiones</translation>
     </message>
     <message>
+        <source>Night light</source>
+        <translation>Luz nocturna</translation>
+    </message>
+    <message>
+        <source>Gaming mode</source>
+        <translation>Modo Gaming</translation>
+    </message>
+    <message>
+        <source>Screen recorder</source>
+        <translation>Grabador de pantalla</translation>
+    </message>
+    <message>
         <source>Clock</source>
         <translation>Reloj</translation>
     </message>
@@ -8393,6 +8437,26 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Show %1 tile</source>
         <translation>Mostrar módulo %1</translation>
+    </message>
+    <message>
+        <source>Show Quick actions bar in Station tile</source>
+        <translation>Mostrar barra de Acciones rápidas en el módulo Estación</translation>
+    </message>
+    <message>
+        <source>Quick toggles</source>
+        <translation>Accesos rápidos</translation>
+    </message>
+    <message>
+        <source>Move %1 toggle earlier</source>
+        <translation>Mover acceso %1 antes</translation>
+    </message>
+    <message>
+        <source>Move %1 toggle later</source>
+        <translation>Mover acceso %1 después</translation>
+    </message>
+    <message>
+        <source>Show %1 quick toggle</source>
+        <translation>Mostrar acceso rápido %1</translation>
     </message>
     <message>
         <source>Dashboard tabs</source>
@@ -15155,6 +15219,14 @@ Snapshot del plugin: %3</translation>
         <translation>El deck del inicio del dashboard: el hueco de la portada con los canales izquierdo y derecho a cada lado, un contador de cinta y los controles de reproducción. El espectro solo se mueve mientras algo suena y queda quieto cuando el movimiento está desactivado.</translation>
     </message>
     <message>
+        <source>Vinyl disc cover art</source>
+        <translation>Carátula en disco de vinilo</translation>
+    </message>
+    <message>
+        <source>Playback position poll interval</source>
+        <translation>Intervalo de actualización de reproducción</translation>
+    </message>
+    <message>
         <source>Stereo spectrum</source>
         <translation>Espectro estéreo</translation>
     </message>
@@ -16104,6 +16176,18 @@ Snapshot del plugin: %3</translation>
         <translation>Notificaciones</translation>
     </message>
     <message>
+        <source>DND</source>
+        <translation>No molestar</translation>
+    </message>
+    <message>
+        <source>Turn off do not disturb</source>
+        <translation>Desactivar no molestar</translation>
+    </message>
+    <message>
+        <source>Turn on do not disturb</source>
+        <translation>Activar no molestar</translation>
+    </message>
+    <message>
         <source>Clear all notifications</source>
         <translation>Borrar todas las notificaciones</translation>
     </message>
@@ -16200,16 +16284,48 @@ Snapshot del plugin: %3</translation>
         <translation>Abrir al hacer clic</translation>
     </message>
     <message>
-        <source>Show notification centre on right-edge hover</source>
-        <translation>Mostrar centro de notificaciones al pasar por el borde derecho</translation>
-    </message>
-    <message>
         <source>Placement</source>
         <translation>Ubicación</translation>
     </message>
     <message>
-        <source>Popup position on the top edge</source>
-        <translation>Posición en el borde superior</translation>
+        <source>Open notifications expanded</source>
+        <translation>Abrir notificaciones expandidas</translation>
+    </message>
+    <message>
+        <source>Swipe-to-clear threshold</source>
+        <translation>Umbral para descartar deslizando</translation>
+    </message>
+    <message>
+        <source>Notification centre enabled</source>
+        <translation>Centro de notificaciones activado</translation>
+    </message>
+    <message>
+        <source>Show notification centre on edge hover</source>
+        <translation>Mostrar centro de notificaciones al apoyar el cursor en el borde</translation>
+    </message>
+    <message>
+        <source>Notification centre hover delay</source>
+        <translation>Demora de apertura del centro de notificaciones</translation>
+    </message>
+    <message>
+        <source>Notification centre drag threshold</source>
+        <translation>Umbral de arrastre del centro de notificaciones</translation>
+    </message>
+    <message>
+        <source>Popup edge</source>
+        <translation>Borde de ventanas emergentes</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>Popup position along the edge</source>
+        <translation>Posición de las ventanas emergentes en el borde</translation>
     </message>
     <message>
         <source>Left</source>
@@ -16224,6 +16340,10 @@ Snapshot del plugin: %3</translation>
         <translation>Derecha</translation>
     </message>
     <message>
+        <source>Notification centre edge</source>
+        <translation>Borde del centro de notificaciones</translation>
+    </message>
+    <message>
         <source>Sizes</source>
         <translation>Tamaños</translation>
     </message>
@@ -16234,6 +16354,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Notification image</source>
         <translation>Imagen de la notificación</translation>
+    </message>
+    <message>
+        <source>Notification app badge</source>
+        <translation>Insignia de aplicación en notificaciones</translation>
     </message>
     <message>
         <source>Notification centre width</source>
@@ -16527,6 +16651,10 @@ Snapshot del plugin: %3</translation>
         <translation>Activado</translation>
     </message>
     <message>
+        <source>Volume indicator</source>
+        <translation>Indicador de volumen</translation>
+    </message>
+    <message>
         <source>Brightness indicator</source>
         <translation>Indicador de brillo</translation>
     </message>
@@ -16547,8 +16675,20 @@ Snapshot del plugin: %3</translation>
         <translation>Ubicación</translation>
     </message>
     <message>
-        <source>Position on the right edge</source>
-        <translation>Posición en el borde derecho</translation>
+        <source>Screen edge</source>
+        <translation>Borde de la pantalla</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Position along the edge</source>
+        <translation>Posición en el borde</translation>
     </message>
     <message>
         <source>Top</source>
@@ -16847,6 +16987,14 @@ Snapshot del plugin: %3</translation>
         <translation>Elegí el contenido y el comportamiento del dashboard</translation>
     </message>
     <message>
+        <source>Utilities</source>
+        <translation>Utilidades</translation>
+    </message>
+    <message>
+        <source>Quick Settings drawer, toggles, cards, tabs, and toast corner</source>
+        <translation>Cajón de ajustes rápidos, accesos, tarjetas, pestañas y esquina de avisos</translation>
+    </message>
+    <message>
         <source>Launcher</source>
         <translation>Lanzador</translation>
     </message>
@@ -16933,6 +17081,18 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>System updates, Kernel Manager, and config backups</source>
         <translation>Actualizaciones del sistema, Gestor de Kernels y copias de seguridad</translation>
+    </message>
+    <message>
+        <source>Utilities &amp; Quick Settings drawer</source>
+        <translation>Cajón de utilidades y ajustes rápidos</translation>
+    </message>
+    <message>
+        <source>Quick toggles &amp; capture strip</source>
+        <translation>Accesos rápidos y barra de captura</translation>
+    </message>
+    <message>
+        <source>Toast notifications corner</source>
+        <translation>Esquina de avisos emergentes</translation>
     </message>
     <message>
         <source>Kernel Manager</source>
@@ -18425,6 +18585,10 @@ Snapshot del plugin: %3</translation>
         <translation>Tamaños de las ventanas emergentes</translation>
     </message>
     <message>
+        <source>Popup scale</source>
+        <translation>Escala de ventanas emergentes</translation>
+    </message>
+    <message>
         <source>Advanced popup dimensions</source>
         <translation>Dimensiones avanzadas de ventanas emergentes</translation>
     </message>
@@ -19913,10 +20077,6 @@ Snapshot del plugin: %3</translation>
         <translation>Mapa de ubicación en pantalla</translation>
     </message>
     <message>
-        <source>Click any slot on the miniature screen to position Notifications, OSD, and Launcher. Click an edge rail to customize that bar.</source>
-        <translation>Hacé clic en cualquier casilla de la pantalla en miniatura para ubicar Notificaciones, OSD y Lanzador. Hacé clic en un riel de borde para personalizar esa barra.</translation>
-    </message>
-    <message>
         <source>Customize top bar</source>
         <translation>Personalizar barra superior</translation>
     </message>
@@ -19935,6 +20095,22 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>BARS: %1</source>
         <translation>BARRAS: %1</translation>
+    </message>
+    <message>
+        <source>Open Dashboard settings</source>
+        <translation>Abrir ajustes del Dashboard</translation>
+    </message>
+    <message>
+        <source>Open Notification centre settings</source>
+        <translation>Abrir ajustes del centro de notificaciones</translation>
+    </message>
+    <message>
+        <source>Open Session settings</source>
+        <translation>Abrir ajustes de sesión</translation>
+    </message>
+    <message>
+        <source>Open Utilities settings</source>
+        <translation>Abrir ajustes de utilidades</translation>
     </message>
     <message>
         <source>Left</source>
@@ -19965,8 +20141,36 @@ Snapshot del plugin: %3</translation>
         <translation>Abajo</translation>
     </message>
     <message>
+        <source>%1 (%2) — open settings</source>
+        <translation>%1 (%2) — abrir ajustes</translation>
+    </message>
+    <message>
         <source>OSD</source>
         <translation>OSD</translation>
+    </message>
+    <message>
+        <source>Dashboard</source>
+        <translation>Dashboard</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notificaciones</translation>
+    </message>
+    <message>
+        <source>Session</source>
+        <translation>Sesión</translation>
+    </message>
+    <message>
+        <source>Sidebar</source>
+        <translation>Barra lateral</translation>
+    </message>
+    <message>
+        <source>Utilities</source>
+        <translation>Utilidades</translation>
+    </message>
+    <message>
+        <source>Click any slot on the miniature screen to position Notifications, OSD, and Launcher. Click an edge rail or panel badge to open its settings.</source>
+        <translation>Hacé clic en cualquier espacio de la pantalla en miniatura para ubicar Notificaciones, OSD y Lanzador. Hacé clic en un riel de borde o insignia de panel para abrir sus ajustes.</translation>
     </message>
     <message>
         <source>OSD placement: %1</source>
@@ -19979,18 +20183,6 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Launcher placement: %1</source>
         <translation>Ubicación del Lanzador: %1</translation>
-    </message>
-    <message>
-        <source>Launcher: %1</source>
-        <translation>Lanzador: %1</translation>
-    </message>
-    <message>
-        <source>Notifications: %1</source>
-        <translation>Notificaciones: %1</translation>
-    </message>
-    <message>
-        <source>OSD: %1</source>
-        <translation>OSD: %1</translation>
     </message>
 </context>
 <context>
@@ -20010,6 +20202,30 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>SessionPane</name>
     <message>
+        <source>Lock</source>
+        <translation>Bloquear</translation>
+    </message>
+    <message>
+        <source>Suspend</source>
+        <translation>Suspender</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <translation>Cerrar sesión</translation>
+    </message>
+    <message>
+        <source>Shut down</source>
+        <translation>Apagar</translation>
+    </message>
+    <message>
+        <source>Hibernate</source>
+        <translation>Hibernar</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Reiniciar</translation>
+    </message>
+    <message>
         <source>The power/session menu and how it responds to keyboard and drag.</source>
         <translation>El menú de energía y sesión, y cómo responde al teclado y al arrastre.</translation>
     </message>
@@ -20026,12 +20242,64 @@ Snapshot del plugin: %3</translation>
         <translation>Atajos de Vim en los menús</translation>
     </message>
     <message>
+        <source>Require second press for destructive actions only</source>
+        <translation>Pedir una segunda pulsación solo para acciones destructivas</translation>
+    </message>
+    <message>
+        <source>When enabled, Lock and Suspend run immediately while Shut down, Restart, Log out, and Hibernate still require a second press.</source>
+        <translation>Cuando está activado, Bloquear y Suspender se ejecutan de inmediato, mientras que Apagar, Reiniciar, Cerrar sesión e Hibernar siguen pidiendo una segunda pulsación.</translation>
+    </message>
+    <message>
+        <source>Vertical alignment on the right edge</source>
+        <translation>Alineación vertical en el borde derecho</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Centre</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
         <source>Button size</source>
         <translation>Tamaño de los botones</translation>
     </message>
     <message>
         <source>Drag threshold</source>
         <translation>Umbral de arrastre</translation>
+    </message>
+    <message>
+        <source>Session actions</source>
+        <translation>Acciones de sesión</translation>
+    </message>
+    <message>
+        <source>Reorder or hide power actions. At least one action always stays visible.</source>
+        <translation>Reordená u ocultá las acciones de energía. Al menos una acción siempre queda visible.</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Restablecer</translation>
+    </message>
+    <message>
+        <source>Reset session actions to default order and visibility</source>
+        <translation>Restablecer el orden y la visibilidad predeterminados de las acciones de sesión</translation>
+    </message>
+    <message>
+        <source>Move %1 up</source>
+        <translation>Subir %1</translation>
+    </message>
+    <message>
+        <source>Move %1 down</source>
+        <translation>Bajar %1</translation>
+    </message>
+    <message>
+        <source>Show %1 action</source>
+        <translation>Mostrar acción %1</translation>
     </message>
 </context>
 <context>
@@ -20153,14 +20421,6 @@ Snapshot del plugin: %3</translation>
         <translation>Activar acciones peligrosas</translation>
     </message>
     <message>
-        <source>Placement</source>
-        <translation>Ubicación</translation>
-    </message>
-    <message>
-        <source>Where the launcher opens along the bottom edge</source>
-        <translation>Dónde se abre el lanzador a lo largo del borde inferior</translation>
-    </message>
-    <message>
         <source>Launcher position</source>
         <translation>Posición del lanzador</translation>
     </message>
@@ -20177,14 +20437,6 @@ Snapshot del plugin: %3</translation>
         <translation>Derecha</translation>
     </message>
     <message>
-        <source>Display</source>
-        <translation>Visualización</translation>
-    </message>
-    <message>
-        <source>Display and appearance settings</source>
-        <translation>Ajustes de visualización y apariencia</translation>
-    </message>
-    <message>
         <source>Max shown items</source>
         <translation>Máximo de elementos visibles</translation>
     </message>
@@ -20195,10 +20447,6 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Advanced</source>
         <translation>Avanzado</translation>
-    </message>
-    <message>
-        <source>Dangerous actions, drag threshold, prefixes, fuzzy search, item dimensions, hidden apps, and FX cache.</source>
-        <translation>Acciones peligrosas, umbral de arrastre, prefijos, búsqueda aproximada, tamaño de elementos, apps ocultas y caché de cotizaciones.</translation>
     </message>
     <message>
         <source>Drag threshold</source>
@@ -20237,14 +20485,6 @@ Snapshot del plugin: %3</translation>
         <translation>Acciones</translation>
     </message>
     <message>
-        <source>Sizes</source>
-        <translation>Tamaños</translation>
-    </message>
-    <message>
-        <source>Size of launcher items; each has a Reset to the factory value</source>
-        <translation>Tamaño de los elementos del lanzador; cada uno tiene Restablecer para volver al valor de fábrica</translation>
-    </message>
-    <message>
         <source>Item width</source>
         <translation>Ancho del elemento</translation>
     </message>
@@ -20273,12 +20513,56 @@ Snapshot del plugin: %3</translation>
         <translation>Divisas de la calculadora (FX)</translation>
     </message>
     <message>
+        <source>Layout &amp; size</source>
+        <translation>Disposición y tamaño</translation>
+    </message>
+    <message>
+        <source>Where the launcher opens, search bar placement, and item dimensions</source>
+        <translation>Dónde se abre el lanzador, posición de la barra de búsqueda y dimensiones de elementos</translation>
+    </message>
+    <message>
+        <source>Launcher anchor</source>
+        <translation>Anclaje del lanzador</translation>
+    </message>
+    <message>
+        <source>Bottom edge</source>
+        <translation>Borde inferior</translation>
+    </message>
+    <message>
+        <source>Top edge</source>
+        <translation>Borde superior</translation>
+    </message>
+    <message>
+        <source>Centred modal</source>
+        <translation>Modal centrado</translation>
+    </message>
+    <message>
+        <source>Search bar position</source>
+        <translation>Posición de la barra de búsqueda</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Show category filter bar</source>
+        <translation>Mostrar barra de filtros de categoría</translation>
+    </message>
+    <message>
         <source>Optional daily currency rates for launcher calculations</source>
         <translation>Cotizaciones diarias opcionales para los cálculos del lanzador</translation>
     </message>
     <message>
         <source>Online currency exchange rates</source>
         <translation>Cotizaciones de divisas en línea</translation>
+    </message>
+    <message>
+        <source>Dangerous actions, drag threshold, prefixes, fuzzy search, hidden apps, and FX cache.</source>
+        <translation>Acciones peligrosas, umbral de arrastre, prefijos, búsqueda difusa, aplicaciones ocultas y caché de cambio.</translation>
     </message>
     <message>
         <source>Refreshing FX rates…</source>
@@ -22531,6 +22815,34 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>Toggles</name>
     <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation>Micrófono</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Ajustes de red</translation>
+    </message>
+    <message>
+        <source>Gaming mode</source>
+        <translation>Modo Gaming</translation>
+    </message>
+    <message>
+        <source>Do not disturb</source>
+        <translation>No molestar</translation>
+    </message>
+    <message>
+        <source>VPN</source>
+        <translation>VPN</translation>
+    </message>
+    <message>
         <source>OCR copied</source>
         <translation>OCR copiado</translation>
     </message>
@@ -22595,6 +22907,10 @@ Snapshot del plugin: %3</translation>
         <translation>Activar o desactivar VPN</translation>
     </message>
     <message>
+        <source>Restore %1 toggle</source>
+        <translation>Restaurar acceso %1</translation>
+    </message>
+    <message>
         <source>Capture strip</source>
         <translation>Barra de captura</translation>
     </message>
@@ -22611,8 +22927,20 @@ Snapshot del plugin: %3</translation>
         <translation>Color</translation>
     </message>
     <message>
+        <source>Move %1 toggle earlier</source>
+        <translation>Mover acceso %1 antes</translation>
+    </message>
+    <message>
         <source>%1 column span %2x</source>
         <translation>Ancho de %1 en columnas: %2x</translation>
+    </message>
+    <message>
+        <source>Move %1 toggle later</source>
+        <translation>Mover acceso %1 después</translation>
+    </message>
+    <message>
+        <source>Hide %1 toggle</source>
+        <translation>Ocultar acceso %1</translation>
     </message>
 </context>
 <context>
@@ -22731,6 +23059,22 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Layout picker</source>
         <translation>Selector de layout</translation>
+    </message>
+    <message>
+        <source>Bar popouts</source>
+        <translation>Ventanas emergentes de la barra</translation>
+    </message>
+    <message>
+        <source>Toasts</source>
+        <translation>Avisos emergentes</translation>
+    </message>
+    <message>
+        <source>Overlays</source>
+        <translation>Superposiciones</translation>
+    </message>
+    <message>
+        <source>Control Center</source>
+        <translation>Centro de control</translation>
     </message>
     <message>
         <source>Transparency enabled</source>
@@ -23130,6 +23474,209 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>up %1</source>
         <translation>activo hace %1</translation>
+    </message>
+</context>
+<context>
+    <name>UtilitiesPane</name>
+    <message>
+        <source>Controls</source>
+        <translation>Controles</translation>
+    </message>
+    <message>
+        <source>Tools</source>
+        <translation>Herramientas</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>Ventana</translation>
+    </message>
+    <message>
+        <source>Keep awake</source>
+        <translation>Mantener despierto</translation>
+    </message>
+    <message>
+        <source>Night light</source>
+        <translation>Luz nocturna</translation>
+    </message>
+    <message>
+        <source>Screen recorder</source>
+        <translation>Grabador de pantalla</translation>
+    </message>
+    <message>
+        <source>Quick toggles</source>
+        <translation>Accesos rápidos</translation>
+    </message>
+    <message>
+        <source>Quick calc &amp; units</source>
+        <translation>Calculadora rápida y unidades</translation>
+    </message>
+    <message>
+        <source>Timer &amp; notes</source>
+        <translation>Temporizador y notas</translation>
+    </message>
+    <message>
+        <source>Focused window</source>
+        <translation>Ventana enfocada</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Bluetooth</source>
+        <translation>Bluetooth</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation>Micrófono</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Ajustes de red</translation>
+    </message>
+    <message>
+        <source>Gaming mode</source>
+        <translation>Modo Gaming</translation>
+    </message>
+    <message>
+        <source>Do not disturb</source>
+        <translation>No molestar</translation>
+    </message>
+    <message>
+        <source>VPN</source>
+        <translation>VPN</translation>
+    </message>
+    <message>
+        <source>Customize the Quick Settings / Utilities drawer, its tabs, cards, quick toggles, capture strip, and toast stack corner.</source>
+        <translation>Personalizá el cajón de Ajustes rápidos / Utilidades, sus pestañas, tarjetas, accesos rápidos, barra de captura y esquina de avisos.</translation>
+    </message>
+    <message>
+        <source>Drawer &amp; placement</source>
+        <translation>Cajón y ubicación</translation>
+    </message>
+    <message>
+        <source>Utilities drawer enabled</source>
+        <translation>Cajón de utilidades activado</translation>
+    </message>
+    <message>
+        <source>Open on bottom-edge hover</source>
+        <translation>Abrir al apoyar el cursor en el borde inferior</translation>
+    </message>
+    <message>
+        <source>Drawer width</source>
+        <translation>Ancho del cajón</translation>
+    </message>
+    <message>
+        <source>Drawer corner on bottom edge</source>
+        <translation>Esquina del cajón en el borde inferior</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Abajo a la izquierda</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Abajo a la derecha</translation>
+    </message>
+    <message>
+        <source>Toast notifications corner</source>
+        <translation>Esquina de avisos emergentes</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Arriba a la izquierda</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Arriba a la derecha</translation>
+    </message>
+    <message>
+        <source>Quick toggles &amp; capture</source>
+        <translation>Accesos rápidos y captura</translation>
+    </message>
+    <message>
+        <source>Quick toggle columns</source>
+        <translation>Columnas de accesos rápidos</translation>
+    </message>
+    <message>
+        <source>Show capture strip (Screenshot, OCR, Color)</source>
+        <translation>Mostrar barra de captura (Captura, OCR, Color)</translation>
+    </message>
+    <message>
+        <source>%1 span %2x</source>
+        <translation>Ancho de %1: %2x</translation>
+    </message>
+    <message>
+        <source>Move %1 toggle up</source>
+        <translation>Subir acceso %1</translation>
+    </message>
+    <message>
+        <source>Move %1 toggle down</source>
+        <translation>Bajar acceso %1</translation>
+    </message>
+    <message>
+        <source>Show %1 toggle</source>
+        <translation>Mostrar acceso %1</translation>
+    </message>
+    <message>
+        <source>Tabs &amp; cards</source>
+        <translation>Pestañas y tarjetas</translation>
+    </message>
+    <message>
+        <source>Drawer tabs</source>
+        <translation>Pestañas del cajón</translation>
+    </message>
+    <message>
+        <source>Reset layout</source>
+        <translation>Restablecer disposición</translation>
+    </message>
+    <message>
+        <source>Reset utilities tabs, cards, and toggles to defaults</source>
+        <translation>Restablecer pestañas, tarjetas y accesos de utilidades a sus valores predeterminados</translation>
+    </message>
+    <message>
+        <source>Move %1 tab earlier</source>
+        <translation>Mover pestaña %1 antes</translation>
+    </message>
+    <message>
+        <source>Move %1 tab later</source>
+        <translation>Mover pestaña %1 después</translation>
+    </message>
+    <message>
+        <source>Show %1 tab</source>
+        <translation>Mostrar pestaña %1</translation>
+    </message>
+    <message>
+        <source>Cards</source>
+        <translation>Tarjetas</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <translation>Compacto</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>Contraída</translation>
+    </message>
+    <message>
+        <source>%1 density: %2</source>
+        <translation>Densidad de %1: %2</translation>
+    </message>
+    <message>
+        <source>Move %1 card up</source>
+        <translation>Subir tarjeta %1</translation>
+    </message>
+    <message>
+        <source>Move %1 card down</source>
+        <translation>Bajar tarjeta %1</translation>
+    </message>
+    <message>
+        <source>Show %1 card</source>
+        <translation>Mostrar tarjeta %1</translation>
     </message>
 </context>
 <context>
@@ -25007,6 +25554,45 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>No workspaces open</source>
         <translation>No hay espacios de trabajo abiertos</translation>
+    </message>
+</context>
+<context>
+    <name>WorkspacesSection</name>
+    <message>
+        <source>Workspaces tab</source>
+        <translation>Pestaña de espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Configure live window previews, badges, special workspaces, and window actions in the Dashboard Workspaces tab.</source>
+        <translation>Configurá las vistas previas en vivo, insignias, espacios especiales y acciones de ventana en la pestaña Espacios de trabajo del Dashboard.</translation>
+    </message>
+    <message>
+        <source>Show live workspace preview</source>
+        <translation>Mostrar vista previa en vivo del espacio de trabajo</translation>
+    </message>
+    <message>
+        <source>Show special workspaces</source>
+        <translation>Mostrar espacios de trabajo especiales</translation>
+    </message>
+    <message>
+        <source>Show window badges</source>
+        <translation>Mostrar insignias de ventanas</translation>
+    </message>
+    <message>
+        <source>Show monitor badge</source>
+        <translation>Mostrar insignia del monitor</translation>
+    </message>
+    <message>
+        <source>Enable window actions</source>
+        <translation>Activar acciones de ventana</translation>
+    </message>
+    <message>
+        <source>Max app icons per workspace</source>
+        <translation>Máximo de íconos por espacio de trabajo</translation>
+    </message>
+    <message>
+        <source>Preview height</source>
+        <translation>Altura de vista previa</translation>
     </message>
 </context>
 <context>

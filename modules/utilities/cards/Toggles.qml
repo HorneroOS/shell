@@ -41,13 +41,81 @@ StyledRect {
         captureDelayTimer.restart();
     }
 
+    readonly property var visibleToggles: UtilitiesCustomize.visibleToggles(Config.utilities.toggleOrder, Config.utilities.hiddenToggles)
+    readonly property var hiddenToggles: UtilitiesCustomize.hiddenToggleIds(Config.utilities.toggleOrder, Config.utilities.hiddenToggles)
+    readonly property int gridColumns: Math.max(2, Math.min(6, Config.utilities.toggleColumns))
+
+    function toggleLabel(toggleId: string): string {
+        switch (toggleId) {
+        case "wifi":
+            return qsTr("Wi-Fi");
+        case "bluetooth":
+            return qsTr("Bluetooth");
+        case "microphone":
+            return qsTr("Microphone");
+        case "networkSettings":
+            return qsTr("Network settings");
+        case "gaming":
+            return qsTr("Gaming mode");
+        case "dnd":
+            return qsTr("Do not disturb");
+        case "vpn":
+            return qsTr("VPN");
+        default:
+            return toggleId;
+        }
+    }
+
     function spanFor(toggleId: string): int {
-        return UtilitiesCustomize.toggleSpanFor(toggleId, Config.utilities.toggleSpans);
+        return Math.min(root.gridColumns, UtilitiesCustomize.toggleSpanFor(toggleId, Config.utilities.toggleSpans));
     }
 
     function setSpan(toggleId: string, span: int): void {
         Config.utilities.toggleSpans = UtilitiesCustomize.setToggleSpan(Config.utilities.toggleSpans, toggleId, span);
         Config.save();
+    }
+
+    function moveToggle(toggleId: string, delta: int): void {
+        Config.utilities.toggleOrder = UtilitiesCustomize.moveToggle(Config.utilities.toggleOrder, toggleId, delta);
+        Config.save();
+    }
+
+    function setToggleHidden(toggleId: string, hidden: bool): void {
+        Config.utilities.hiddenToggles = UtilitiesCustomize.setToggleHidden(Config.utilities.hiddenToggles, toggleId, hidden);
+        Config.save();
+    }
+
+    function activateToggle(toggleId: string): void {
+        switch (toggleId) {
+        case "wifi":
+            Network.toggleWifi();
+            break;
+        case "bluetooth": {
+            const adapter = Bluetooth.defaultAdapter;
+            if (adapter)
+                adapter.enabled = !adapter.enabled;
+            break;
+        }
+        case "microphone": {
+            const audio = Audio.source?.audio;
+            if (audio)
+                audio.muted = !audio.muted;
+            break;
+        }
+        case "networkSettings":
+            root.visibilities.utilities = false;
+            root.popouts.detach("network");
+            break;
+        case "gaming":
+            Experience.toggle("gaming");
+            break;
+        case "dnd":
+            Notifs.dnd = !Notifs.dnd;
+            break;
+        case "vpn":
+            VPN.toggle();
+            break;
+        }
     }
 
     Layout.fillWidth: true
@@ -134,78 +202,67 @@ StyledRect {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: 4
+            columns: root.gridColumns
             rowSpacing: Appearance.spacing.small
             columnSpacing: Appearance.spacing.small
 
-            ToggleCell {
-                toggleId: "wifi"
-                icon: "wifi"
-                accessibleName: qsTr("Toggle Wi-Fi")
-                checked: Network.wifiEnabled
-                onClicked: Network.toggleWifi()
-            }
+            Repeater {
+                model: root.visibleToggles
 
-            ToggleCell {
-                toggleId: "bluetooth"
-                icon: "bluetooth"
-                accessibleName: qsTr("Toggle Bluetooth")
-                checked: Bluetooth.defaultAdapter?.enabled ?? false
-                onClicked: {
-                    const adapter = Bluetooth.defaultAdapter;
-                    if (adapter)
-                        adapter.enabled = !adapter.enabled;
+                ToggleCell {
+                    required property string modelData
+                    required property int index
+
+                    toggleId: modelData
+                    cellIndex: index
+                    cellCount: root.visibleToggles.length
+                    icon: UtilitiesCustomize.TOGGLE_CATALOG[modelData]?.icon ?? "bolt"
+                    accessibleName: {
+                        switch (modelData) {
+                        case "wifi":
+                            return qsTr("Toggle Wi-Fi");
+                        case "bluetooth":
+                            return qsTr("Toggle Bluetooth");
+                        case "microphone":
+                            return qsTr("Toggle microphone");
+                        case "networkSettings":
+                            return qsTr("Open network settings");
+                        case "gaming":
+                            return qsTr("Toggle gaming mode");
+                        case "dnd":
+                            return qsTr("Toggle do not disturb");
+                        case "vpn":
+                            return qsTr("Toggle VPN");
+                        default:
+                            return root.toggleLabel(modelData);
+                        }
+                    }
+                    toggle: modelData !== "networkSettings"
+                    inactiveOnColour: modelData === "networkSettings" ? Signal.palette.inkMuted : Signal.palette.ink
+                    checked: {
+                        switch (modelData) {
+                        case "wifi":
+                            return Network.wifiEnabled;
+                        case "bluetooth":
+                            return Bluetooth.defaultAdapter?.enabled ?? false;
+                        case "microphone":
+                            return !Audio.sourceMuted;
+                        case "gaming":
+                            return Experience.gaming;
+                        case "dnd":
+                            return Notifs.dnd;
+                        case "vpn":
+                            return VPN.connected;
+                        default:
+                            return false;
+                        }
+                    }
+                    enabled: modelData === "vpn" ? !VPN.connecting : true
+                    visible: modelData === "vpn"
+                        ? (root.customizing || Config.utilities.vpn.provider.some(p => typeof p === "object" ? (p.enabled === true) : false))
+                        : true
+                    onClicked: root.activateToggle(modelData)
                 }
-            }
-
-            ToggleCell {
-                toggleId: "microphone"
-                icon: "microphone"
-                accessibleName: qsTr("Toggle microphone")
-                checked: !Audio.sourceMuted
-                onClicked: {
-                    const audio = Audio.source?.audio;
-                    if (audio)
-                        audio.muted = !audio.muted;
-                }
-            }
-
-            ToggleCell {
-                toggleId: "networkSettings"
-                icon: "settings"
-                accessibleName: qsTr("Open network settings")
-                inactiveOnColour: Signal.palette.inkMuted
-                toggle: false
-                onClicked: {
-                    root.visibilities.utilities = false;
-                    root.popouts.detach("network");
-                }
-            }
-
-            ToggleCell {
-                toggleId: "gaming"
-                icon: "device-gamepad"
-                accessibleName: qsTr("Toggle gaming mode")
-                checked: Experience.gaming
-                onClicked: Experience.toggle("gaming")
-            }
-
-            ToggleCell {
-                toggleId: "dnd"
-                icon: "bell-off"
-                accessibleName: qsTr("Toggle do not disturb")
-                checked: Notifs.dnd
-                onClicked: Notifs.dnd = !Notifs.dnd
-            }
-
-            ToggleCell {
-                toggleId: "vpn"
-                icon: "key"
-                accessibleName: qsTr("Toggle VPN")
-                checked: VPN.connected
-                enabled: !VPN.connecting
-                visible: Config.utilities.vpn.provider.some(p => typeof p === "object" ? (p.enabled === true) : false)
-                onClicked: VPN.toggle()
             }
 
             Repeater {
@@ -220,11 +277,35 @@ StyledRect {
             }
         }
 
+        Flow {
+            Layout.fillWidth: true
+            visible: root.customizing && root.hiddenToggles.length > 0
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: root.hiddenToggles
+
+                TextButton {
+                    required property string modelData
+
+                    text: "+ " + root.toggleLabel(modelData)
+                    type: TextButton.Tonal
+                    horizontalPadding: Appearance.padding.small
+                    verticalPadding: 2
+                    font.pointSize: Appearance.font.size.smaller
+                    Accessible.name: qsTr("Restore %1 toggle").arg(root.toggleLabel(modelData))
+                    onClicked: root.setToggleHidden(modelData, false)
+                }
+            }
+        }
+
         Hairline {
             Layout.fillWidth: true
+            visible: Config.utilities.showCaptureStrip
         }
 
         StyledText {
+            visible: Config.utilities.showCaptureStrip
             text: qsTr("Capture strip")
             font.family: Appearance.font.family.mono
             font.capitalization: Font.AllUppercase
@@ -235,6 +316,7 @@ StyledRect {
 
         RowLayout {
             Layout.fillWidth: true
+            visible: Config.utilities.showCaptureStrip
             spacing: Appearance.spacing.small
 
             IconTextButton {
@@ -285,6 +367,8 @@ StyledRect {
         id: cell
 
         required property string toggleId
+        property int cellIndex: 0
+        property int cellCount: 1
         property alias icon: btn.icon
         property alias accessibleName: btn.accessibleName
         property alias checked: btn.checked
@@ -313,6 +397,17 @@ StyledRect {
             visible: root.customizing
             spacing: 2
 
+            IconButton {
+                icon: "chevron-left"
+                type: IconButton.Text
+                accessibleName: qsTr("Move %1 toggle earlier").arg(root.toggleLabel(cell.toggleId))
+                disabled: cell.cellIndex <= 0
+                implicitWidth: 18
+                implicitHeight: 18
+                font.pointSize: Appearance.font.size.smaller
+                onClicked: root.moveToggle(cell.toggleId, -1)
+            }
+
             Repeater {
                 model: [1, 2]
 
@@ -331,6 +426,27 @@ StyledRect {
                     Accessible.name: qsTr("%1 column span %2x").arg(cell.accessibleName).arg(modelData)
                     onClicked: root.setSpan(cell.toggleId, modelData)
                 }
+            }
+
+            IconButton {
+                icon: "chevron-right"
+                type: IconButton.Text
+                accessibleName: qsTr("Move %1 toggle later").arg(root.toggleLabel(cell.toggleId))
+                disabled: cell.cellIndex >= cell.cellCount - 1
+                implicitWidth: 18
+                implicitHeight: 18
+                font.pointSize: Appearance.font.size.smaller
+                onClicked: root.moveToggle(cell.toggleId, 1)
+            }
+
+            IconButton {
+                icon: "eye-off"
+                type: IconButton.Text
+                accessibleName: qsTr("Hide %1 toggle").arg(root.toggleLabel(cell.toggleId))
+                implicitWidth: 18
+                implicitHeight: 18
+                font.pointSize: Appearance.font.size.smaller
+                onClicked: root.setToggleHidden(cell.toggleId, true)
             }
         }
     }

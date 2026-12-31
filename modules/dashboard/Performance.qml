@@ -144,8 +144,9 @@ Item {
     }
 
     property real maxHeight: Math.max(360, Screen.height - 220)
+    property int paneWidth: Math.round(Math.max(720, Math.min(1400, Config.dashboard.paneWidth)) * Math.max(0.75, Math.min(1.35, Config.dashboard.scale)))
 
-    implicitWidth: 968
+    implicitWidth: paneWidth
     implicitHeight: (hasLeft || hasRight) ? Math.min(mainCol.implicitHeight, root.maxHeight) : placeholder.implicitHeight
 
     Ref {
@@ -297,9 +298,10 @@ Item {
             }
 
             ColumnLayout {
-                Layout.minimumWidth: 560
-                Layout.preferredWidth: 560
-                Layout.maximumWidth: 560
+                readonly property int leftColW: Math.max(400, Math.round(root.paneWidth * 0.56))
+                Layout.minimumWidth: leftColW
+                Layout.preferredWidth: leftColW
+                Layout.maximumWidth: leftColW
                 Layout.fillHeight: true
                 visible: root.hasLeft
                 spacing: Appearance.spacing.small

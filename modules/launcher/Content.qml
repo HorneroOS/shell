@@ -20,6 +20,10 @@ Item {
 
     readonly property int padding: Appearance.padding.larger
     readonly property int rounding: Appearance.rounding.small
+    readonly property bool searchOnTop: Config.launcher.searchPosition === "top"
+    readonly property string launcherEdge: ["top", "center"].includes(Config.launcher.edge) ? Config.launcher.edge : "bottom"
+    readonly property real topCornerRadius: launcherEdge === "top" ? 0 : VisualTokens.surfaceRadius
+    readonly property real bottomCornerRadius: launcherEdge === "bottom" ? 0 : VisualTokens.surfaceRadius
     readonly property string modeLabel: {
         const st = list.currentList?.state ?? "";
         if (list.showWallpapers)
@@ -44,10 +48,10 @@ Item {
     implicitHeight: header.height + (categoryBar.visible ? categoryBar.implicitHeight + 8 : 0) + listWrapper.height + searchWrapper.height + padding * 2 + 1
 
     AtmosphereTexture {
-        topLeftRadius: VisualTokens.surfaceRadius
-        topRightRadius: VisualTokens.surfaceRadius
-        bottomLeftRadius: 0
-        bottomRightRadius: 0
+        topLeftRadius: root.topCornerRadius
+        topRightRadius: root.topCornerRadius
+        bottomLeftRadius: root.bottomCornerRadius
+        bottomRightRadius: root.bottomCornerRadius
     }
 
     // Header: channel eyebrow left, result count + key cues right.
@@ -97,8 +101,8 @@ Item {
             { id: "system", label: qsTr("System") }
         ]
 
-        visible: (list.currentList?.state ?? "apps") === "apps" && !list.showWallpapers
-        anchors.top: headerRule.bottom
+        visible: Config.launcher.showCategoryBar && (list.currentList?.state ?? "apps") === "apps" && !list.showWallpapers
+        anchors.top: root.searchOnTop ? searchWrapper.bottom : headerRule.bottom
         anchors.topMargin: visible ? 8 : 0
         anchors.left: parent.left
         anchors.leftMargin: root.padding + 4
@@ -131,8 +135,10 @@ Item {
         implicitHeight: list.height + root.padding
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: searchWrapper.top
-        anchors.bottomMargin: root.padding
+        anchors.top: root.searchOnTop ? (categoryBar.visible ? categoryBar.bottom : searchWrapper.bottom) : undefined
+        anchors.topMargin: root.searchOnTop ? root.padding : 0
+        anchors.bottom: root.searchOnTop ? undefined : searchWrapper.top
+        anchors.bottomMargin: root.searchOnTop ? 0 : root.padding
 
         ContentList {
             id: list
@@ -156,7 +162,8 @@ Item {
 
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.top: root.searchOnTop ? headerRule.bottom : undefined
+        anchors.bottom: root.searchOnTop ? undefined : parent.bottom
         anchors.margins: root.padding
 
         implicitHeight: Math.max(searchIcon.implicitHeight, search.implicitHeight, clearIcon.implicitHeight)
@@ -360,11 +367,11 @@ Item {
 
     // Atmosphere: warm lamp, soft inner light, vignette, grain (section 17).
     AtmosphereLayer {
-        lampOrigin: "top"
+        lampOrigin: root.launcherEdge === "top" ? "bottom" : "top"
         lampReach: 0.8
-        topLeftRadius: VisualTokens.surfaceRadius
-        topRightRadius: VisualTokens.surfaceRadius
-        bottomLeftRadius: 0
-        bottomRightRadius: 0
+        topLeftRadius: root.topCornerRadius
+        topRightRadius: root.topCornerRadius
+        bottomLeftRadius: root.bottomCornerRadius
+        bottomRightRadius: root.bottomCornerRadius
     }
 }

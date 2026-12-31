@@ -29,13 +29,18 @@ Shape {
 
     Osd.Background {
         wrapper: root.panels.osd
-        // Only against the frame: next to an open session or sidebar the
-        // neighbour's own outline would cross the fillet.
-        fillet: root.panels.session.width > 0 || root.panels.sidebar.width > 0 ? 0 : root.bar.filletOn("right")
-        rule: root.bar.filletRule("right")
+        edge: Config.osd.edge === "left" ? "left" : "right"
+        // Only against the frame: next to an open session or sidebar on the
+        // same edge the neighbour's own outline would cross the fillet.
+        fillet: edge === "left"
+            ? ((Config.sidebar.edge === "left" && root.panels.sidebar.width > 0) ? 0 : root.bar.filletOn("left"))
+            : ((root.panels.session.width > 0 || (Config.sidebar.edge !== "left" && root.panels.sidebar.width > 0)) ? 0 : root.bar.filletOn("right"))
+        rule: root.bar.filletRule(edge)
 
-        startX: root.width - root.panels.session.width - root.panels.sidebar.width
-        startY: (root.height - wrapper.height) / 2 - rounding
+        startX: edge === "left"
+            ? (Config.sidebar.edge === "left" ? root.panels.sidebar.width : 0)
+            : (root.width - root.panels.session.width - (Config.sidebar.edge === "left" ? 0 : root.panels.sidebar.width))
+        startY: wrapper.y - rounding
     }
 
     Notifications.Background {
@@ -48,23 +53,24 @@ Shape {
 
     Session.Background {
         wrapper: root.panels.session
-        fillet: root.panels.sidebar.width > 0 ? 0 : root.bar.filletOn("right")
+        fillet: (Config.sidebar.edge !== "left" && root.panels.sidebar.width > 0) ? 0 : root.bar.filletOn("right")
         rule: root.bar.filletRule("right")
 
-        startX: root.width - root.panels.sidebar.width
-        startY: (root.height - wrapper.height) / 2 - rounding
+        startX: root.width - (Config.sidebar.edge === "left" ? 0 : root.panels.sidebar.width)
+        startY: wrapper.y - rounding
     }
 
     Launcher.Background {
         wrapper: root.panels.launcher
-        fillet: root.bar.filletOn("bottom")
-        rule: root.bar.filletRule("bottom")
+        edge: ["top", "center"].includes(Config.launcher.edge) ? Config.launcher.edge : "bottom"
+        fillet: edge === "center" ? 0 : root.bar.filletOn(edge)
+        rule: edge === "center" ? 0 : root.bar.filletRule(edge)
 
         // Track the wrapper's outer edge: identical to the panel edge when the
-        // bar is attached, but stops at the wrapper when the bar floats
-        // (otherwise the connection "wings" dangle next to the floating pill)
-        startX: (root.width - wrapper.width) / 2 - rounding
-        startY: wrapper.y + wrapper.height
+        // bar is attached, stops at the wrapper when the bar floats, and
+        // follows Config.launcher.align (left / center / right) cleanly.
+        startX: wrapper.x - rounding
+        startY: edge === "bottom" ? (wrapper.y + wrapper.height) : wrapper.y
     }
 
     Dashboard.Background {
@@ -72,20 +78,21 @@ Shape {
         fillet: root.bar.filletOn("top")
         rule: root.bar.filletRule("top")
 
-        startX: (root.width - wrapper.width) / 2 - rounding
+        startX: wrapper.x - rounding
         startY: wrapper.y
     }
 
     Utilities.Background {
         wrapper: root.panels.utilities
         sidebar: sidebar
+        align: Config.utilities.align === "left" ? "left" : "right"
         fillet: root.bar.filletOn("bottom")
         rule: root.bar.filletRule("bottom")
-        // The right-edge junction is shared with the sidebar while it is open.
-        filletEnd: root.panels.sidebar.width > 0 ? 0 : root.bar.filletOn("right")
-        ruleEnd: root.bar.filletRule("right")
+        // The vertical-edge junction is shared with the sidebar while it is open on the same side.
+        filletEnd: ((align === "left") === (Config.sidebar.edge === "left") && root.panels.sidebar.width > 0) ? 0 : root.bar.filletOn(align)
+        ruleEnd: root.bar.filletRule(align)
 
-        startX: root.width
+        startX: align === "left" ? 0 : root.width
         startY: wrapper.y + wrapper.height
     }
 
@@ -94,10 +101,11 @@ Shape {
 
         wrapper: root.panels.sidebar
         panels: root.panels
-        fillet: root.bar.filletOn("right")
-        rule: root.bar.filletRule("right")
+        edge: Config.sidebar.edge === "left" ? "left" : "right"
+        fillet: root.bar.filletOn(edge)
+        rule: root.bar.filletRule(edge)
 
-        startX: root.width
-        startY: root.panels.notifications.height
+        startX: edge === "left" ? 0 : root.width
+        startY: wrapper.y
     }
 }

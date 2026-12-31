@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import "cards"
 import "utilitiescustomize.js" as UtilitiesCustomize
 import qs.components
+import qs.components.containers
 import qs.components.controls
 import qs.components.motion
 import qs.services
@@ -20,7 +21,10 @@ Item {
 
     readonly property bool isPinned: root.props?.pinned === true
     readonly property bool isCollapsed: root.props?.collapsed === true
-    readonly property string activeTab: root.props?.activeTab || "controls"
+    readonly property var visibleTabIds: UtilitiesCustomize.visibleTabs(Config.utilities.tabOrder, Config.utilities.hiddenTabs)
+    readonly property string rawActiveTab: root.props?.activeTab || "controls"
+    readonly property string activeTab: visibleTabIds.includes(rawActiveTab) ? rawActiveTab : (visibleTabIds[0] ?? "controls")
+    readonly property real maxBodyHeight: Math.max(240, (Screen ? Screen.height : 900) - 220)
     property bool customizing: false
     property bool _tabMotionReady: false
 
@@ -29,8 +33,25 @@ Item {
         Config.utilities.cardOrder,
         Config.utilities.cardDensity,
         Config.utilities.hiddenCards,
-        Config.utilities.toggleSpans
+        Config.utilities.toggleSpans,
+        Config.utilities.toggleOrder,
+        Config.utilities.hiddenToggles,
+        Config.utilities.tabOrder,
+        Config.utilities.hiddenTabs
     )
+
+    function tabLabel(tabId: string): string {
+        switch (tabId) {
+        case "controls":
+            return qsTr("Controls");
+        case "tools":
+            return qsTr("Tools");
+        case "window":
+            return qsTr("Window");
+        default:
+            return tabId;
+        }
+    }
 
     function cardLabel(cardId: string): string {
         switch (cardId) {
@@ -101,6 +122,10 @@ Item {
         Config.utilities.cardDensity = ({});
         Config.utilities.hiddenCards = [];
         Config.utilities.toggleSpans = ({});
+        Config.utilities.toggleOrder = UtilitiesCustomize.DEFAULT_TOGGLE_ORDER.slice();
+        Config.utilities.hiddenToggles = [];
+        Config.utilities.tabOrder = UtilitiesCustomize.DEFAULT_TAB_ORDER.slice();
+        Config.utilities.hiddenTabs = [];
         Config.save();
     }
 
@@ -171,27 +196,24 @@ Item {
                 Accessible.name: qsTr("Quick actions sections")
 
                 Repeater {
-                    model: [
-                        { id: "controls", label: qsTr("Controls") },
-                        { id: "tools", label: qsTr("Tools") },
-                        { id: "window", label: qsTr("Window") }
-                    ]
+                    model: root.visibleTabIds
 
                     delegate: StyledRect {
                         id: tabBtn
 
-                        required property var modelData
-                        readonly property bool selected: root.activeTab === modelData.id
+                        required property string modelData
+                        readonly property bool selected: root.activeTab === modelData
+                        readonly property string label: root.tabLabel(modelData)
 
                         Layout.fillWidth: true
-                        implicitWidth: tabLabel.implicitWidth + Appearance.padding.normal * 2
-                        implicitHeight: Math.max(28, tabLabel.implicitHeight + Appearance.padding.smaller * 2)
+                        implicitWidth: tabLabelText.implicitWidth + Appearance.padding.normal * 2
+                        implicitHeight: Math.max(28, tabLabelText.implicitHeight + Appearance.padding.smaller * 2)
 
                         radius: Appearance.rounding.small
                         color: selected ? Signal.palette.signalWell : "transparent"
 
                         Accessible.role: Accessible.PageTab
-                        Accessible.name: modelData.label
+                        Accessible.name: tabBtn.label
                         Accessible.selected: tabBtn.selected
 
                         Interactive {
@@ -199,16 +221,16 @@ Item {
                             color: tabBtn.selected ? Signal.palette.onSignalWell : Signal.palette.ink
 
                             function onClicked(): void {
-                                root._selectTab(tabBtn.modelData.id);
+                                root._selectTab(tabBtn.modelData);
                             }
                         }
 
                         StyledText {
-                            id: tabLabel
+                            id: tabLabelText
 
                             anchors.centerIn: parent
                             mono: true
-                            text: tabBtn.modelData.label
+                            text: tabBtn.label
                             color: tabBtn.selected ? Signal.palette.onSignalWell : Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small
                             font.capitalization: Font.AllUppercase
@@ -274,7 +296,8 @@ Item {
         id: tabBody
 
         readonly property Item activePage: root.activeTab === "tools" ? toolsTab : root.activeTab === "window" ? windowTab : controlsTab
-        readonly property real targetHeight: root.isCollapsed ? 0 : (activePage ? activePage.implicitHeight : 0)
+        readonly property real naturalHeight: root.isCollapsed ? 0 : (activePage ? activePage.implicitHeight : 0)
+        readonly property real targetHeight: Math.min(naturalHeight, root.maxBodyHeight)
 
         anchors.top: deckHeader.bottom
         anchors.topMargin: tabBody.implicitHeight > 0 ? Math.min(Appearance.spacing.normal, tabBody.implicitHeight) : 0
@@ -290,98 +313,108 @@ Item {
             }
         }
 
-        ColumnLayout {
-            id: controlsTab
+        StyledFlickable {
+            id: bodyFlick
 
-            readonly property bool active: !root.isCollapsed && root.activeTab === "controls"
-            readonly property var cards: UtilitiesCustomize.cardsForTab("controls", Config.utilities.cardOrder, Config.utilities.hiddenCards)
+            anchors.fill: parent
+            flickableDirection: Flickable.VerticalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            contentWidth: width
+            contentHeight: tabBody.naturalHeight
+            interactive: contentHeight > height + 1
+            clip: true
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            spacing: Appearance.spacing.normal
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            enabled: active
+            StyledScrollBar.vertical: StyledScrollBar {
+                flickable: bodyFlick
+            }
 
-            Behavior on opacity {
-                FadeAnim {
-                    leaving: !controlsTab.active
+            ColumnLayout {
+                id: controlsTab
+
+                readonly property bool active: !root.isCollapsed && root.activeTab === "controls"
+                readonly property var cards: UtilitiesCustomize.cardsForTab("controls", Config.utilities.cardOrder, Config.utilities.hiddenCards)
+
+                width: bodyFlick.width
+                spacing: Appearance.spacing.normal
+                opacity: active ? 1 : 0
+                visible: opacity > 0
+                enabled: active
+
+                Behavior on opacity {
+                    FadeAnim {
+                        leaving: !controlsTab.active
+                    }
+                }
+
+                CustomizeStrip {}
+
+                Repeater {
+                    model: controlsTab.cards
+
+                    CardSlot {
+                        tabId: "controls"
+                        cardCount: controlsTab.cards.length
+                    }
                 }
             }
 
-            CustomizeStrip {}
+            ColumnLayout {
+                id: toolsTab
 
-            Repeater {
-                model: controlsTab.cards
+                readonly property bool active: !root.isCollapsed && root.activeTab === "tools"
+                readonly property var cards: UtilitiesCustomize.cardsForTab("tools", Config.utilities.cardOrder, Config.utilities.hiddenCards)
 
-                CardSlot {
-                    tabId: "controls"
-                    cardCount: controlsTab.cards.length
+                width: bodyFlick.width
+                spacing: Appearance.spacing.normal
+                opacity: active ? 1 : 0
+                visible: opacity > 0
+                enabled: active
+
+                Behavior on opacity {
+                    FadeAnim {
+                        leaving: !toolsTab.active
+                    }
                 }
-            }
-        }
 
-        ColumnLayout {
-            id: toolsTab
+                CustomizeStrip {}
 
-            readonly property bool active: !root.isCollapsed && root.activeTab === "tools"
-            readonly property var cards: UtilitiesCustomize.cardsForTab("tools", Config.utilities.cardOrder, Config.utilities.hiddenCards)
+                Repeater {
+                    model: toolsTab.cards
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            spacing: Appearance.spacing.normal
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            enabled: active
-
-            Behavior on opacity {
-                FadeAnim {
-                    leaving: !toolsTab.active
-                }
-            }
-
-            CustomizeStrip {}
-
-            Repeater {
-                model: toolsTab.cards
-
-                CardSlot {
-                    tabId: "tools"
-                    cardCount: toolsTab.cards.length
-                }
-            }
-        }
-
-        ColumnLayout {
-            id: windowTab
-
-            readonly property bool active: !root.isCollapsed && root.activeTab === "window"
-            readonly property var cards: UtilitiesCustomize.cardsForTab("window", Config.utilities.cardOrder, Config.utilities.hiddenCards)
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            spacing: Appearance.spacing.normal
-            opacity: active ? 1 : 0
-            visible: opacity > 0
-            enabled: active
-
-            Behavior on opacity {
-                FadeAnim {
-                    leaving: !windowTab.active
+                    CardSlot {
+                        tabId: "tools"
+                        cardCount: toolsTab.cards.length
+                    }
                 }
             }
 
-            CustomizeStrip {}
+            ColumnLayout {
+                id: windowTab
 
-            Repeater {
-                model: windowTab.cards
+                readonly property bool active: !root.isCollapsed && root.activeTab === "window"
+                readonly property var cards: UtilitiesCustomize.cardsForTab("window", Config.utilities.cardOrder, Config.utilities.hiddenCards)
 
-                CardSlot {
-                    tabId: "window"
-                    cardCount: windowTab.cards.length
+                width: bodyFlick.width
+                spacing: Appearance.spacing.normal
+                opacity: active ? 1 : 0
+                visible: opacity > 0
+                enabled: active
+
+                Behavior on opacity {
+                    FadeAnim {
+                        leaving: !windowTab.active
+                    }
+                }
+
+                CustomizeStrip {}
+
+                Repeater {
+                    model: windowTab.cards
+
+                    CardSlot {
+                        tabId: "window"
+                        cardCount: windowTab.cards.length
+                    }
                 }
             }
         }

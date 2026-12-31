@@ -314,5 +314,6 @@ JsonObject {
         property int batteryWidth: 250
         property int networkWidth: 320
         property int kbLayoutWidth: 320
+        property real popoutScale: 1.0
     }
 }

@@ -62,12 +62,33 @@ ColumnLayout {
 
     SectionHeader {
         Layout.topMargin: Appearance.spacing.large
-        title: qsTr("Placement")
-        description: qsTr("Where the launcher opens along the bottom edge")
+        title: qsTr("Layout & size")
+        description: qsTr("Where the launcher opens, search bar placement, and item dimensions")
     }
 
     SectionContainer {
         contentSpacing: Appearance.spacing.small
+
+        ChoiceRow {
+            target: Config.launcher
+            key: "edge"
+            label: qsTr("Launcher anchor")
+            defaultValue: "bottom"
+            options: [
+                {
+                    id: "bottom",
+                    label: qsTr("Bottom edge")
+                },
+                {
+                    id: "top",
+                    label: qsTr("Top edge")
+                },
+                {
+                    id: "center",
+                    label: qsTr("Centred modal")
+                }
+            ]
+        }
 
         ChoiceRow {
             target: Config.launcher
@@ -89,16 +110,32 @@ ColumnLayout {
                 }
             ]
         }
-    }
 
-    SectionHeader {
-        Layout.topMargin: Appearance.spacing.large
-        title: qsTr("Display")
-        description: qsTr("Display and appearance settings")
-    }
+        ChoiceRow {
+            target: Config.launcher
+            key: "searchPosition"
+            label: qsTr("Search bar position")
+            defaultValue: "bottom"
+            options: [
+                {
+                    id: "bottom",
+                    label: qsTr("Bottom")
+                },
+                {
+                    id: "top",
+                    label: qsTr("Top")
+                }
+            ]
+        }
 
-    SectionContainer {
-        contentSpacing: Appearance.spacing.small / 2
+        ToggleRow {
+            label: qsTr("Show category filter bar")
+            checked: Config.launcher.showCategoryBar
+            toggle.onToggled: {
+                Config.launcher.showCategoryBar = checked;
+                Config.save();
+            }
+        }
 
         SizeSlider {
             target: Config.launcher
@@ -109,6 +146,26 @@ ColumnLayout {
             defaultValue: 8
             stepSize: 1
             suffix: ""
+        }
+
+        SizeSlider {
+            target: Config.launcher.sizes
+            key: "itemWidth"
+            label: qsTr("Item width")
+            from: 400
+            to: 1000
+            defaultValue: 640
+            stepSize: 10
+        }
+
+        SizeSlider {
+            target: Config.launcher.sizes
+            key: "itemHeight"
+            label: qsTr("Item height")
+            from: 32
+            to: 80
+            defaultValue: 44
+            stepSize: 2
         }
     }
 
@@ -142,7 +199,7 @@ ColumnLayout {
         session: root.session
         sectionId: "launcher-advanced"
         title: qsTr("Advanced")
-        summary: qsTr("Dangerous actions, drag threshold, prefixes, fuzzy search, item dimensions, hidden apps, and FX cache.")
+        summary: qsTr("Dangerous actions, drag threshold, prefixes, fuzzy search, hidden apps, and FX cache.")
 
         ToggleRow {
             label: qsTr("Enable dangerous actions")
@@ -170,17 +227,66 @@ ColumnLayout {
 
         SectionContainer {
             Layout.fillWidth: true
-            contentSpacing: Appearance.spacing.small / 2
+            contentSpacing: Appearance.spacing.small
 
-            PropertyRow {
-                label: qsTr("Special prefix")
-                value: Config.launcher.specialPrefix || qsTr("None")
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.normal
+
+                StyledText {
+                    text: qsTr("Special prefix")
+                    font.pointSize: Appearance.font.size.normal
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                StyledTextField {
+                    implicitWidth: 96
+                    text: Config.launcher.specialPrefix
+                    placeholderText: "@"
+                    Accessible.name: qsTr("Special prefix")
+                    onEditingFinished: {
+                        const next = text.trim();
+                        if (next !== "" && next !== Config.launcher.specialPrefix) {
+                            Config.launcher.specialPrefix = next;
+                            Config.save();
+                        } else if (next === "") {
+                            text = Config.launcher.specialPrefix;
+                        }
+                    }
+                }
             }
 
-            PropertyRow {
-                showTopMargin: true
-                label: qsTr("Action prefix")
-                value: Config.launcher.actionPrefix || qsTr("None")
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Appearance.spacing.normal
+
+                StyledText {
+                    text: qsTr("Action prefix")
+                    font.pointSize: Appearance.font.size.normal
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                StyledTextField {
+                    implicitWidth: 96
+                    text: Config.launcher.actionPrefix
+                    placeholderText: ">"
+                    Accessible.name: qsTr("Action prefix")
+                    onEditingFinished: {
+                        const next = text.trim();
+                        if (next !== "" && next !== Config.launcher.actionPrefix) {
+                            Config.launcher.actionPrefix = next;
+                            Config.save();
+                        } else if (next === "") {
+                            text = Config.launcher.actionPrefix;
+                        }
+                    }
+                }
             }
         }
 
@@ -208,35 +314,6 @@ ColumnLayout {
                     Config.launcher.useFuzzy.actions = checked;
                     Config.save();
                 }
-            }
-        }
-
-        SectionHeader {
-            title: qsTr("Sizes")
-            description: qsTr("Size of launcher items; each has a Reset to the factory value")
-        }
-
-        SectionContainer {
-            Layout.fillWidth: true
-            contentSpacing: Appearance.spacing.small
-
-            SizeSlider {
-                target: Config.launcher.sizes
-                key: "itemWidth"
-                label: qsTr("Item width")
-                from: 400
-                to: 1000
-                defaultValue: 640
-                stepSize: 10
-            }
-            SizeSlider {
-                target: Config.launcher.sizes
-                key: "itemHeight"
-                label: qsTr("Item height")
-                from: 32
-                to: 80
-                defaultValue: 44
-                stepSize: 2
             }
         }
 

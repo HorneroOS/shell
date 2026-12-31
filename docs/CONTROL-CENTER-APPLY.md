@@ -127,6 +127,7 @@ before this change when it differed.
 | VPN | Provider list Live | Same | `vpn/VpnPane.qml:142` |
 | Notifications | Live | Same | `notifications/NotificationsPane.qml:117` |
 | OSD | Live | Same | `osd/OsdPane.qml:73` |
+| Utilities | Live | Same | `utilities/UtilitiesPane.qml:160` |
 | Session | Live | Same | `session/SessionPane.qml:83` |
 | Lock screen | Live (next lock reads it) | Same | `lockscreen/LockScreenPane.qml:84` |
 | Launcher | Live | Same | `launcher/Settings.qml:39` |

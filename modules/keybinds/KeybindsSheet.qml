@@ -47,7 +47,7 @@ StyledRect {
         return out;
     }
 
-    color: Signal.palette.panel
+    color: Signal.surface(Signal.palette.panel, "overlays")
     radius: Appearance.rounding.large
     border.width: 1
     border.color: Signal.palette.ruleStrong

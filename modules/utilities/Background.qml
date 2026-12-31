@@ -19,10 +19,14 @@ ShapePath {
 
     required property Wrapper wrapper
     required property var sidebar
+    property string align: "right"
     property real fillet: 0
     property real rule: 0
     property real filletEnd: 0
     property real ruleEnd: 0
+    readonly property real dirX: align === "left" ? 1 : -1
+    readonly property int filletArcDir: align === "left" ? PathArc.Clockwise : PathArc.Counterclockwise
+    readonly property int cornerArcDir: align === "left" ? PathArc.Counterclockwise : PathArc.Clockwise
     readonly property real r: Math.min(VisualTokens.surfaceRadius, wrapper.width / 2, wrapper.height / 2)
     readonly property bool open: wrapper.width > 0 && wrapper.height > 0
     readonly property real f: Fillet.fit(fillet, wrapper.height, r, rule)
@@ -42,39 +46,40 @@ ShapePath {
         relativeY: -root.rule
     }
     PathLine {
-        relativeX: -(root.wrapper.width + root.f)
+        relativeX: root.dirX * (root.wrapper.width + root.f)
         relativeY: 0
     }
     PathArc {
-        relativeX: root.f
+        relativeX: -root.dirX * root.f
         relativeY: -root.f
         radiusX: root.f
         radiusY: root.f
-        direction: PathArc.Counterclockwise
+        direction: root.filletArcDir
     }
     PathLine {
         relativeX: 0
         relativeY: -(root.wrapper.height - root.r - root.f - root.rule)
     }
     PathArc {
-        relativeX: root.r
+        relativeX: -root.dirX * root.r
         relativeY: -root.r
         radiusX: root.r
         radiusY: root.r
+        direction: root.cornerArcDir
     }
     PathLine {
-        relativeX: root.wrapper.width - root.r - root.fEnd - root.cEnd
+        relativeX: -root.dirX * (root.wrapper.width - root.r - root.fEnd - root.cEnd)
         relativeY: 0
     }
     PathArc {
-        relativeX: root.fEnd
+        relativeX: -root.dirX * root.fEnd
         relativeY: -root.fEnd
         radiusX: root.fEnd
         radiusY: root.fEnd
-        direction: PathArc.Counterclockwise
+        direction: root.filletArcDir
     }
     PathLine {
-        relativeX: root.cEnd
+        relativeX: -root.dirX * root.cEnd
         relativeY: 0
     }
 

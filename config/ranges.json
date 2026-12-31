@@ -61,6 +61,12 @@
       "step": 10,
       "default": 320
     },
+    "bar.sizes.popoutScale": {
+      "min": 0.8,
+      "max": 1.35,
+      "step": 0.05,
+      "default": 1
+    },
     "bar.sizes.trayMenuWidth": {
       "min": 200,
       "max": 600,
@@ -109,11 +115,47 @@
       "step": 1,
       "default": 10
     },
+    "dashboard.columns": {
+      "min": 2,
+      "max": 4,
+      "step": 1,
+      "default": 3
+    },
     "dashboard.media.bands": {
       "min": 8,
       "max": 24,
       "step": 1,
       "default": 12
+    },
+    "dashboard.mediaUpdateInterval": {
+      "min": 100,
+      "max": 5000,
+      "step": 100,
+      "default": 500
+    },
+    "dashboard.paneWidth": {
+      "min": 720,
+      "max": 1400,
+      "step": 16,
+      "default": 968
+    },
+    "dashboard.scale": {
+      "min": 0.75,
+      "max": 1.35,
+      "step": 0.05,
+      "default": 1
+    },
+    "dashboard.workspaces.maxAppIcons": {
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 4
+    },
+    "dashboard.workspaces.previewHeight": {
+      "min": 100,
+      "max": 400,
+      "step": 10,
+      "default": 200
     },
     "keybinds.superHold.holdMs": {
       "min": 200,
@@ -169,6 +211,12 @@
       "step": 10,
       "default": 600
     },
+    "notifs.clearThreshold": {
+      "min": 0.1,
+      "max": 0.8,
+      "step": 0.05,
+      "default": 0.3
+    },
     "notifs.expandThreshold": {
       "min": 5,
       "max": 80,
@@ -180,6 +228,12 @@
       "max": 8,
       "step": 1,
       "default": 3
+    },
+    "notifs.sizes.badge": {
+      "min": 12,
+      "max": 40,
+      "step": 1,
+      "default": 20
     },
     "notifs.sizes.image": {
       "min": 24,
@@ -193,11 +247,41 @@
       "step": 10,
       "default": 400
     },
+    "osd.hideDelay": {
+      "min": 500,
+      "max": 10000,
+      "step": 100,
+      "default": 2000
+    },
+    "osd.sizes.sliderHeight": {
+      "min": 80,
+      "max": 300,
+      "step": 10,
+      "default": 150
+    },
+    "osd.sizes.sliderWidth": {
+      "min": 20,
+      "max": 80,
+      "step": 2,
+      "default": 30
+    },
     "session.sizes.button": {
       "min": 56,
       "max": 128,
       "step": 4,
       "default": 80
+    },
+    "sidebar.dragThreshold": {
+      "min": 10,
+      "max": 200,
+      "step": 5,
+      "default": 80
+    },
+    "sidebar.hoverIntentMs": {
+      "min": 0,
+      "max": 1000,
+      "step": 20,
+      "default": 240
     },
     "sidebar.sizes.width": {
       "min": 320,
@@ -222,6 +306,18 @@
       "max": 640,
       "step": 10,
       "default": 430
+    },
+    "utilities.sizes.width": {
+      "min": 320,
+      "max": 640,
+      "step": 10,
+      "default": 430
+    },
+    "utilities.toggleColumns": {
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 4
     }
   }
 }

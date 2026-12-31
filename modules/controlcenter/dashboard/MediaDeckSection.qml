@@ -51,6 +51,26 @@ SectionContainer {
     }
 
     SwitchRow {
+        label: qsTr("Vinyl disc cover art")
+        checked: Config.dashboard.vinylMode
+        onToggled: checked => {
+            Config.dashboard.vinylMode = checked;
+            Config.save();
+        }
+    }
+
+    SizeSlider {
+        target: Config.dashboard
+        key: "mediaUpdateInterval"
+        label: qsTr("Playback position poll interval")
+        from: 100
+        to: 5000
+        defaultValue: 500
+        stepSize: 100
+        suffix: "ms"
+    }
+
+    SwitchRow {
         label: qsTr("Stereo spectrum")
         checked: root.media.spectrum
         onToggled: checked => {

@@ -43,7 +43,9 @@ Item {
 
     Component.onCompleted: root.selectedWsId = Compositor.activeWorkspaceIdForScreen({ name: Compositor.focusedOutputName }) ?? nativeWorkspaces[0]?.id ?? 1
 
-    implicitWidth: 968
+    property int paneWidth: Math.round(Math.max(720, Math.min(1400, Config.dashboard.paneWidth)) * Math.max(0.75, Math.min(1.35, Config.dashboard.scale)))
+
+    implicitWidth: paneWidth
     implicitHeight: content.implicitHeight
 
     ColumnLayout {

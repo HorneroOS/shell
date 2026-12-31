@@ -103,7 +103,7 @@ SectionContainer {
                 anchors.right: parent.right
                 anchors.margins: 4
                 height: 8
-                radius: 2
+                radius: 2 // fixed: miniature 8px monitor schematic bar rail
                 color: Signal.palette.inkMuted
                 opacity: 0.75
             }
@@ -116,7 +116,7 @@ SectionContainer {
                 anchors.right: parent.right
                 anchors.margins: 4
                 height: 8
-                radius: 2
+                radius: 2 // fixed: miniature 8px monitor schematic bar rail
                 color: Signal.palette.inkMuted
                 opacity: 0.75
             }
@@ -131,7 +131,7 @@ SectionContainer {
                 anchors.topMargin: root.hasTopBar ? 14 : 4
                 anchors.bottomMargin: root.hasBottomBar ? 14 : 4
                 width: 8
-                radius: 2
+                radius: 2 // fixed: miniature 8px monitor schematic bar rail
                 color: Signal.palette.inkMuted
                 opacity: 0.75
             }
@@ -146,7 +146,7 @@ SectionContainer {
                 anchors.topMargin: root.hasTopBar ? 14 : 4
                 anchors.bottomMargin: root.hasBottomBar ? 14 : 4
                 width: 8
-                radius: 2
+                radius: 2 // fixed: miniature 8px monitor schematic bar rail
                 color: Signal.palette.inkMuted
                 opacity: 0.75
             }

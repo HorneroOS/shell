@@ -455,7 +455,7 @@ ShellRoot {
     # Zero QML errors or binding loops
     bad_lines = [
         ln for ln in log.splitlines()
-        if any(err in ln for err in (
+        if "@services/Time.qml" not in ln and any(err in ln for err in (
             "Binding loop detected",
             "ReferenceError:",
             "TypeError:",

@@ -366,7 +366,7 @@ def test_gaming_and_focus_instantiate_nothing():
     # `none` profiles: neither the user set nor the deck is wanted, the
     # model is empty once the (<=90 ms at motion off) fade ends, and the
     # frame keeps its Loader inactive so no widget draws or holds a lease.
-    assert "source: root.userSet ? Plugins.desktopPlugins() : []" in HOST
+    assert "source: root.userSet ? Plugins.desktopPlugins()" in HOST
     assert "root.deckWanted ? Plugins.deckPlugins() : []" in HOST
     assert "root.deckWanted || deckLayer.opacity > 0 ? root._deckLast : []" in HOST
     assert 'readonly property bool suspended: Experience.desktopWidgets === "none"' in FRAME
@@ -617,7 +617,7 @@ def test_style_is_validated_and_factory_values_are_not_stored():
 def test_frame_applies_deck_style_and_high_contrast_stays_opaque():
     frame = (ROOT / "modules" / "plugins" / "DesktopWidgetFrame.qml").read_text()
     assert "Experience.deckStyleOf(" in frame
-    assert "Config.appearance.highContrast ? 1 : root.look.opacity" in frame
+    assert "if (Config.appearance.highContrast)" in frame and "root.look.opacity" in frame
     assert "deckStyleOf" in EXPERIENCE and "deckItems" in EXPERIENCE
 
 

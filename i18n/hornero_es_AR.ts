@@ -9875,6 +9875,10 @@ Ajustes que guarda: %5</translation>
         <translation>PluginKit 3</translation>
     </message>
     <message>
+        <source>PluginKit 8</source>
+        <translation>PluginKit 8</translation>
+    </message>
+    <message>
         <source>Needs PluginKit 3</source>
         <translation>Necesita PluginKit 3</translation>
     </message>
@@ -9957,6 +9961,14 @@ Ajustes que guarda: %5</translation>
         <translation>Ver permisos</translation>
     </message>
     <message>
+        <source>Done editing widgets</source>
+        <translation>Terminar de editar widgets</translation>
+    </message>
+    <message>
+        <source>Edit desktop widgets</source>
+        <translation>Editar widgets del escritorio</translation>
+    </message>
+    <message>
         <source>Updates</source>
         <translation>Actualizaciones</translation>
     </message>
@@ -9991,6 +10003,14 @@ Ajustes que guarda: %5</translation>
     <message>
         <source>Removed from your user session (bundled system files remain on disk). Enable to restore.</source>
         <translation>Quitada de tu sesión (los archivos del sistema quedan en disco). Activala para restaurarla.</translation>
+    </message>
+    <message>
+        <source>Desktop widget: %1</source>
+        <translation>Widget del escritorio: %1</translation>
+    </message>
+    <message>
+        <source>Show %1 on the desktop</source>
+        <translation>Mostrar %1 en el escritorio</translation>
     </message>
     <message>
         <source>Re-authorize…</source>

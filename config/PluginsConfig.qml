@@ -15,6 +15,20 @@ JsonObject {
     // relative place; width/height are logical pixels. Written only when
     // the person moves or resizes a widget in edit mode.
     property var desktopWidgets: ({})
+    // Per-widget enabled overrides (PluginKit 8):
+    // { "<pluginId>" | "<pluginId>:<widgetId>": bool }.
+    property var desktopWidgetEnabled: ({})
+    // Per-instance desktop widget appearance & placement preferences (PluginKit 8):
+    // { "<instanceKey>": { surface?, opacity?, accent?, density?, scale?, locked?, zOrder?, variant?, screen? } }.
+    property var desktopWidgetStyles: ({})
+    // Global default surface style for user desktop widgets (PluginKit 8).
+    property string desktopSurfaceStyle: "solid"
+    // Snap user desktop widgets to an 8 px grid while dragging/resizing.
+    property bool desktopSnapGrid: true
+    readonly property var allowedDesktopWidgetSurfaces: ["default", "solid", "glass", "blur", "frosted", "clear"]
+    readonly property var allowedDesktopSurfaceStyles: ["solid", "glass", "blur", "frosted", "clear"]
+    readonly property var allowedDesktopWidgetAccents: ["default", "signal", "cue"]
+    readonly property var allowedDesktopWidgetDensities: ["compact", "cozy", "roomy"]
     // Persisted dashboard extension layout (shell#378):
     // {order: [pluginId], pinned: [pluginId], sizes: {pluginId:
     // "compact"|"standard"|"wide"}}. User-owned like settings above;
@@ -269,11 +283,206 @@ JsonObject {
     }
 
     // Namespace for stored per-instance data: a plugin id, optionally
-    // followed by `#<instanceId>` for an extra instance. Plugin ids and
-    // instance ids are validated separately, so a key can never collide
-    // with another plugin's id (`#` is not a plugin id character).
+    // followed by `:<widgetId>` (PluginKit 8 multi-widget pack) and
+    // optionally `#<instanceId>` for an extra instance. Plugin ids,
+    // widget ids and instance ids are validated separately so keys
+    // can never collide (`:` and `#` are not plugin id characters).
+    function validWidgetKey(key: string): bool {
+        return /^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-zA-Z0-9][a-zA-Z0-9_-]{0,31})?$/.test(key);
+    }
+
     function validPluginId(pluginId: string): bool {
-        return /^[a-z0-9]+(?:-[a-z0-9]+)*(?:#[a-z0-9]{1,8})?$/.test(pluginId);
+        return /^[a-z0-9]+(?:-[a-z0-9]+)*(?::[a-zA-Z0-9][a-zA-Z0-9_-]{0,31})?(?:#[a-z0-9]{1,8})?$/.test(pluginId);
+    }
+
+    function isDesktopWidgetEnabled(widgetKey: string, defaultEnabled: bool): bool {
+        const source = plain(desktopWidgetEnabled);
+        if (source && typeof source === "object" && !Array.isArray(source)
+                && Object.prototype.hasOwnProperty.call(source, widgetKey)
+                && typeof source[widgetKey] === "boolean")
+            return source[widgetKey];
+        return defaultEnabled !== false;
+    }
+
+    function setDesktopWidgetEnabled(widgetKey: string, enabled: bool): bool {
+        if (!validWidgetKey(widgetKey) || typeof enabled !== "boolean")
+            return false;
+        const source = plain(desktopWidgetEnabled);
+        const next = source && typeof source === "object" && !Array.isArray(source) ? source : ({});
+        next[widgetKey] = enabled;
+        desktopWidgetEnabled = next;
+        saveRequested();
+        return true;
+    }
+
+    function setDesktopSurfaceStyle(style: string): bool {
+        if (!allowedDesktopSurfaceStyles.includes(style) || desktopSurfaceStyle === style)
+            return false;
+        desktopSurfaceStyle = style;
+        saveRequested();
+        return true;
+    }
+
+    function setDesktopSnapGrid(enabled: bool): bool {
+        if (typeof enabled !== "boolean" || desktopSnapGrid === enabled)
+            return false;
+        desktopSnapGrid = enabled;
+        saveRequested();
+        return true;
+    }
+
+    function _desktopWidgetStylesSource(): var {
+        const source = plain(desktopWidgetStyles);
+        return source && typeof source === "object" && !Array.isArray(source) ? source : ({});
+    }
+
+    function _cleanWidgetStyleEntry(raw: var): var {
+        const out = ({});
+        if (!raw || typeof raw !== "object" || Array.isArray(raw))
+            return out;
+        if (typeof raw.surface === "string" && allowedDesktopWidgetSurfaces.includes(raw.surface))
+            out.surface = raw.surface;
+        if (typeof raw.opacity === "number" && isFinite(raw.opacity))
+            out.opacity = Math.round(Math.max(0.3, Math.min(1.0, raw.opacity)) * 1000) / 1000;
+        if (typeof raw.accent === "string" && allowedDesktopWidgetAccents.includes(raw.accent))
+            out.accent = raw.accent;
+        if (typeof raw.density === "string" && allowedDesktopWidgetDensities.includes(raw.density))
+            out.density = raw.density;
+        if (typeof raw.scale === "number" && isFinite(raw.scale))
+            out.scale = Math.round(Math.max(0.75, Math.min(1.5, raw.scale)) * 1000) / 1000;
+        if (typeof raw.locked === "boolean")
+            out.locked = raw.locked;
+        if (typeof raw.zOrder === "number" && isFinite(raw.zOrder))
+            out.zOrder = Math.max(0, Math.min(1000, Math.round(raw.zOrder)));
+        if (typeof raw.variant === "string" && (raw.variant === "" || /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/.test(raw.variant)))
+            out.variant = raw.variant;
+        if (typeof raw.screen === "string" && raw.screen.length <= 128 && !/[\u0000-\u001f\u007f]/.test(raw.screen))
+            out.screen = raw.screen;
+        return out;
+    }
+
+    function desktopWidgetStyle(instanceKey: string): var {
+        const stored = _cleanWidgetStyleEntry(_desktopWidgetStylesSource()[instanceKey]);
+        return {
+            surface: stored.surface !== undefined ? stored.surface : "default",
+            opacity: stored.opacity !== undefined ? stored.opacity : 1,
+            accent: stored.accent !== undefined ? stored.accent : "default",
+            density: stored.density !== undefined ? stored.density : "cozy",
+            scale: stored.scale !== undefined ? stored.scale : 1,
+            locked: stored.locked === true,
+            zOrder: stored.zOrder !== undefined ? stored.zOrder : 0,
+            variant: stored.variant !== undefined ? stored.variant : "",
+            screen: stored.screen !== undefined ? stored.screen : ""
+        };
+    }
+
+    function setDesktopWidgetStyle(instanceKey: string, patch: var): bool {
+        if (!validPluginId(instanceKey) || !patch || typeof patch !== "object" || Array.isArray(patch))
+            return false;
+        const allowed = ["surface", "opacity", "accent", "density", "scale", "locked", "zOrder", "variant", "screen"];
+        const next = _desktopWidgetStylesSource();
+        const current = _cleanWidgetStyleEntry(next[instanceKey]);
+        let changed = false;
+        for (const key of allowed) {
+            if (!Object.prototype.hasOwnProperty.call(patch, key))
+                continue;
+            if (patch[key] === null) {
+                if (Object.prototype.hasOwnProperty.call(current, key)) {
+                    delete current[key];
+                    changed = true;
+                }
+                continue;
+            }
+            const probe = ({});
+            probe[key] = patch[key];
+            const cleaned = _cleanWidgetStyleEntry(probe);
+            if (!Object.prototype.hasOwnProperty.call(cleaned, key))
+                continue;
+            current[key] = cleaned[key];
+            changed = true;
+        }
+        if (!changed)
+            return false;
+        if (Object.keys(current).length > 0)
+            next[instanceKey] = current;
+        else
+            delete next[instanceKey];
+        desktopWidgetStyles = next;
+        saveRequested();
+        return true;
+    }
+
+    function clearDesktopWidgetStyle(instanceKey: string): bool {
+        if (!validPluginId(instanceKey))
+            return false;
+        const next = _desktopWidgetStylesSource();
+        if (!Object.prototype.hasOwnProperty.call(next, instanceKey))
+            return false;
+        delete next[instanceKey];
+        desktopWidgetStyles = next;
+        saveRequested();
+        return true;
+    }
+
+    function bringDesktopWidgetToFront(instanceKey: string): bool {
+        if (!validPluginId(instanceKey))
+            return false;
+        const next = _desktopWidgetStylesSource();
+        let maxZ = 0;
+        for (const key of Object.keys(next)) {
+            if (key === instanceKey)
+                continue;
+            const entry = _cleanWidgetStyleEntry(next[key]);
+            if (entry.zOrder !== undefined && entry.zOrder > maxZ)
+                maxZ = entry.zOrder;
+        }
+        if (maxZ >= 1000) {
+            const others = Object.keys(next).filter(k => k !== instanceKey).sort((a, b) => {
+                const za = _cleanWidgetStyleEntry(next[a]).zOrder ?? 0;
+                const zb = _cleanWidgetStyleEntry(next[b]).zOrder ?? 0;
+                return za - zb;
+            });
+            for (let i = 0; i < others.length; i++) {
+                const entry = _cleanWidgetStyleEntry(next[others[i]]);
+                entry.zOrder = Math.min(999, i);
+                next[others[i]] = entry;
+            }
+            const target = _cleanWidgetStyleEntry(next[instanceKey]);
+            target.zOrder = Math.min(1000, others.length);
+            next[instanceKey] = target;
+            desktopWidgetStyles = next;
+            saveRequested();
+            return true;
+        }
+        return setDesktopWidgetStyle(instanceKey, {
+            zOrder: Math.min(1000, maxZ + 1)
+        });
+    }
+
+    function sendDesktopWidgetToBack(instanceKey: string): bool {
+        if (!validPluginId(instanceKey))
+            return false;
+        const next = _desktopWidgetStylesSource();
+        const others = Object.keys(next).filter(k => k !== instanceKey);
+        let minZ = others.length > 0 ? 1000 : 0;
+        for (const key of others) {
+            const z = _cleanWidgetStyleEntry(next[key]).zOrder ?? 0;
+            if (z < minZ)
+                minZ = z;
+        }
+        if (others.length > 0 && minZ <= 0) {
+            for (const key of others) {
+                const entry = _cleanWidgetStyleEntry(next[key]);
+                entry.zOrder = Math.min(1000, (entry.zOrder ?? 0) + 1);
+                next[key] = entry;
+            }
+        }
+        const target = _cleanWidgetStyleEntry(next[instanceKey]);
+        target.zOrder = others.length > 0 && minZ > 0 ? Math.max(0, minZ - 1) : 0;
+        next[instanceKey] = target;
+        desktopWidgetStyles = next;
+        saveRequested();
+        return true;
     }
 
     function validInstanceId(instanceId: string): bool {
@@ -357,7 +566,7 @@ JsonObject {
     // instance starts from the declared defaults, or from a copy of the
     // stored settings of `copyFrom` (an instance key, e.g. the primary).
     function addInstance(pluginId: string, label: string, copyFrom: string): string {
-        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pluginId))
+        if (!validWidgetKey(pluginId))
             return "";
         const current = instancesOf(pluginId);
         if (current.length >= maxInstances)
@@ -440,6 +649,9 @@ JsonObject {
         const nextSettings = withoutKey(settings);
         if (nextSettings)
             settings = nextSettings;
+        const nextStyles = withoutKey(desktopWidgetStyles);
+        if (nextStyles)
+            desktopWidgetStyles = nextStyles;
         const nextWidgets = withoutKeyPerScreen(desktopWidgets);
         if (nextWidgets)
             desktopWidgets = nextWidgets;

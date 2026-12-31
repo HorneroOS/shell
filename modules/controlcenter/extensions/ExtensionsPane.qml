@@ -285,7 +285,7 @@ Item {
     function kitStatus(entry): var {
         const version = entry?.schemaVersion;
         if (version === 3)
-            return { "label": entry?.pluginKit >= 4 ? qsTr("PluginKit 4") : qsTr("PluginKit 3"), "tone": "good", "icon": "circle-check" };
+            return { "label": entry?.pluginKit >= 8 ? qsTr("PluginKit 8") : entry?.pluginKit >= 4 ? qsTr("PluginKit 4") : qsTr("PluginKit 3"), "tone": "good", "icon": "circle-check" };
         if (version === 1 || version === 2 || /built for PluginKit [12]/.test(entry?.detail ?? ""))
             return { "label": qsTr("Needs PluginKit 3"), "tone": "bad", "icon": "alert-triangle" };
         return { "label": qsTr("PluginKit: not reported"), "tone": "neutral", "icon": "help-circle" };
@@ -580,6 +580,13 @@ Item {
                         text: Plugins.entries.length === 1 ? qsTr("1 extension installed") : qsTr("%1 extensions installed").arg(Plugins.entries.length)
                         font.pointSize: Appearance.font.size.normal
                         font.weight: Appearance.font.weight.strong
+                    }
+
+                    TextButton {
+                        visible: !Plugins.safeMode
+                        text: Plugins.desktopEditing ? qsTr("Done editing widgets") : qsTr("Edit desktop widgets")
+                        type: Plugins.desktopEditing ? TextButton.Filled : TextButton.Tonal
+                        onClicked: Plugins.setDesktopEditing(!Plugins.desktopEditing)
                     }
 
                     TextButton {
@@ -1341,8 +1348,67 @@ Item {
                                 entrypoint: root.settingsSurfaceEntrypoint(row.entry)
                             }
 
+                            // PluginKit 8 multi-widget desktop pack toggles.
                             Repeater {
-                                model: row.entry.placement === "desktop" ? Quickshell.screens : []
+                                model: root.expandedPluginId === row.entry.id && row.entry.enabled ? Plugins.desktopWidgetsForPlugin(row.entry.id) : []
+
+                                delegate: ColumnLayout {
+                                    id: packWidgetRow
+
+                                    required property var modelData
+                                    readonly property string widgetKey: `${row.entry.id}:${modelData.id}`
+
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small / 2
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: Appearance.spacing.small
+
+                                        Glyph {
+                                            name: packWidgetRow.modelData.glyph || "layout-dashboard"
+                                            font.pointSize: Appearance.font.size.normal
+                                            color: Signal.palette.inkMuted
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+
+                                            StyledText {
+                                                Layout.fillWidth: true
+                                                text: qsTr("Desktop widget: %1").arg(packWidgetRow.modelData.title)
+                                                wrapMode: Text.Wrap
+                                            }
+
+                                            StyledText {
+                                                Layout.fillWidth: true
+                                                visible: (packWidgetRow.modelData.description || "").length > 0
+                                                text: packWidgetRow.modelData.description || ""
+                                                font.pointSize: Appearance.font.size.small
+                                                color: Signal.palette.inkMuted
+                                                wrapMode: Text.Wrap
+                                            }
+                                        }
+
+                                        StyledSwitch {
+                                            Accessible.name: qsTr("Show %1 on the desktop").arg(packWidgetRow.modelData.title)
+                                            checked: Config.plugins.isDesktopWidgetEnabled(packWidgetRow.widgetKey, packWidgetRow.modelData.defaultEnabled !== false)
+                                            onToggled: Config.plugins.setDesktopWidgetEnabled(packWidgetRow.widgetKey, checked)
+                                        }
+                                    }
+
+                                    PluginInstancesSection {
+                                        Layout.fillWidth: true
+                                        visible: packWidgetRow.modelData.instances === true
+                                        pluginId: row.entry.id
+                                        widgetKey: packWidgetRow.widgetKey
+                                    }
+                                }
+                            }
+
+                            Repeater {
+                                model: (Plugins.hasSurface(row.entry.id, "desktop") || Plugins.desktopWidgetsForPlugin(row.entry.id).length > 0) ? Quickshell.screens : []
 
                                 delegate: DesktopWidgetPosition {
                                     required property var modelData

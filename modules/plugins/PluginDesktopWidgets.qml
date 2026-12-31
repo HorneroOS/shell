@@ -34,7 +34,7 @@ Item {
     StableList {
         id: userStable
 
-        source: root.userSet ? Plugins.desktopPlugins() : []
+        source: root.userSet ? Plugins.desktopPlugins().filter(e => !e.pinnedScreen || e.pinnedScreen === root.screenName) : []
     }
 
     // Placement of the person's own widgets. The same solver as the Signal
@@ -52,11 +52,14 @@ Item {
         const perScreen = slots && typeof slots === "object" ? slots[root.screenName || "default"] : null;
         let priority = 0;
         for (const entry of userStable.list) {
-            const hint = Plugins.surfaceFor(entry, "desktop") ?? ({});
+            const hint = entry.desktopHint ?? Plugins.surfaceFor(entry, "desktop") ?? ({});
             const explicit = perScreen && typeof perScreen === "object" ? perScreen[entry.instanceKey] : undefined;
             const slot = Config.plugins.allowedDesktopSlots.includes(explicit) ? explicit : (Config.plugins.allowedDesktopSlots.includes(hint.anchor) ? hint.anchor : "bottom-right");
             const minWidth = hint.minWidth ?? 160;
             const minHeight = hint.minHeight ?? 96;
+            const style = Config.plugins.desktopWidgetStyle(entry.instanceKey);
+            const variants = Array.isArray(entry.variants) ? entry.variants : [];
+            const activeVariant = style.variant ? variants.find(v => v && v.id === style.variant) : null;
             items.push({
                 id: entry.instanceKey,
                 priority: priority++,
@@ -64,8 +67,8 @@ Item {
                 edge: slot.startsWith("bottom") ? "bottom" : "top",
                 minWidth: minWidth,
                 minHeight: minHeight,
-                width: Math.max(minWidth, hint.width ?? 320),
-                height: Math.max(minHeight, hint.height ?? 300)
+                width: Math.max(minWidth, activeVariant?.width ?? hint.width ?? 320),
+                height: Math.max(minHeight, activeVariant?.height ?? hint.height ?? 300)
             });
             const geometry = Config.plugins.desktopWidgetGeometry(entry.instanceKey, root.screenName);
             if (geometry)
@@ -204,7 +207,7 @@ Item {
         color: Signal.palette.lifted
         border.width: 1
         border.color: Signal.palette.ruleStrong
-        z: 10
+        z: 2000
 
         Row {
             id: toolbarRow

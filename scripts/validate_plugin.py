@@ -82,7 +82,7 @@ BAR_SECTIONS = ("status", "actions", "clock", "end")
 SCHEMA_VERSIONS = (3,)
 # PluginKit API level this validator targets; must equal
 # plugin/qml/Hornero/PluginKit/PluginKitInfo.qml apiLevel (tested).
-PLUGINKIT_API_LEVEL = 7
+PLUGINKIT_API_LEVEL = 8
 # Material-era manifests (PluginKit 1/2) are refused with a migration hint.
 LEGACY_SCHEMA_VERSIONS = (1, 2)
 DESKTOP_ANCHORS = (
@@ -309,9 +309,15 @@ CONTRIBUTION_SURFACES = {"commands": "commands", "quickSettings": "quickSetting"
                          "dashboardTabs": "dashboardTab"}
 # Companions are deliberately not a QML surface: PluginKit 6 renders
 # validated data-only character definitions with trusted native code.
-CONTRIBUTION_KINDS = tuple(CONTRIBUTION_SURFACES) + ("companions", "companionAddons")
+# desktopWidgets (PluginKit 8) ships 1-8 independently loadable desktop
+# widgets in a single package without requiring a surfaces.desktop entry.
+CONTRIBUTION_KINDS = tuple(CONTRIBUTION_SURFACES) + ("companions", "companionAddons", "desktopWidgets")
 COMMAND_ID = re.compile(r"^[a-z][a-zA-Z0-9]{0,31}$")
-CONTRIBUTION_LIMITS = {"commands": 16, "quickSettings": 4, "panels": 4, "dashboardTabs": 2, "companions": 4, "companionAddons": 4}
+DESKTOP_WIDGET_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$")
+CONTRIBUTION_LIMITS = {
+    "commands": 16, "quickSettings": 4, "panels": 4, "dashboardTabs": 2,
+    "companions": 4, "companionAddons": 4, "desktopWidgets": 8,
+}
 CONTRIBUTION_FIELDS = {
     "commands": {"id", "title", "description", "glyph", "keywords"},
     "quickSettings": {"id", "title", "glyph", "kind"},
@@ -319,6 +325,11 @@ CONTRIBUTION_FIELDS = {
     "dashboardTabs": {"id", "title", "glyph"},
     "companions": {"id", "title", "glyph", "definition", "preview"},
     "companionAddons": {"id", "title", "glyph", "forCharacter", "definition"},
+    "desktopWidgets": {
+        "id", "title", "entrypoint", "description", "glyph",
+        "width", "height", "minWidth", "minHeight", "resizable",
+        "anchor", "instances", "defaultEnabled", "variants",
+    },
 }
 
 COMPANION_ACTIONS = {
@@ -896,6 +907,8 @@ def _validate_contributes(manifest: dict, declared_level: int, root: Path | None
                     "extension provides so the Shell can list it"
                 )
         return {}
+    if "desktopWidgets" in (manifest.get("contributes") or {}) and declared_level < 8:
+        raise ValidationError('contributes.desktopWidgets needs PluginKit 8; declare "pluginKit": 8 in the manifest')
     if declared_level < 4:
         raise ValidationError('contributes needs PluginKit 4; declare "pluginKit": 4 in the manifest')
     if "dashboardTabs" in (manifest.get("contributes") or {}) and declared_level < 5:
@@ -937,13 +950,23 @@ def _validate_contributes(manifest: dict, declared_level: int, root: Path | None
                     f"{where} contains unknown fields: {', '.join(sorted(extra))} "
                     f"(allowed: {', '.join(sorted(CONTRIBUTION_FIELDS[kind]))})"
                 )
-            required = {"id", "title", "definition"} if kind == "companions" else {"id", "title", "forCharacter", "definition"} if kind == "companionAddons" else {"id", "title"}
+            required = (
+                {"id", "title", "definition"} if kind == "companions"
+                else {"id", "title", "forCharacter", "definition"} if kind == "companionAddons"
+                else {"id", "title", "entrypoint"} if kind == "desktopWidgets"
+                else {"id", "title"}
+            )
             if not required <= set(entry):
-                wanted = "id, title and definition" if kind in ("companions", "companionAddons") else "id and title"
+                wanted = (
+                    "id, title and definition" if kind in ("companions", "companionAddons")
+                    else "id, title and entrypoint" if kind == "desktopWidgets"
+                    else "id and title"
+                )
                 raise ValidationError(f"{where} must contain {wanted}")
             entry_id = entry["id"]
-            if not isinstance(entry_id, str) or not COMMAND_ID.fullmatch(entry_id):
-                raise ValidationError(f"{where}.id must match {COMMAND_ID.pattern}")
+            id_pattern = DESKTOP_WIDGET_ID if kind == "desktopWidgets" else COMMAND_ID
+            if not isinstance(entry_id, str) or not id_pattern.fullmatch(entry_id):
+                raise ValidationError(f"{where}.id must match {id_pattern.pattern}")
             if entry_id in seen:
                 raise ValidationError(f"{where}.id duplicates another entry: {entry_id}")
             seen.add(entry_id)
@@ -956,9 +979,56 @@ def _validate_contributes(manifest: dict, declared_level: int, root: Path | None
                         "dashboard", "media", "performance", "weather", "workspaces", "extensions"):
                     raise ValidationError(f"{where}.title must not reuse a native Dashboard tab title")
             if "description" in entry:
-                _string(entry["description"], f"{where}.description", 120)
+                _string(entry["description"], f"{where}.description", 140 if kind == "desktopWidgets" else 120)
             if "glyph" in entry and (not isinstance(entry["glyph"], str) or (glyphs and entry["glyph"] not in glyphs)):
                 raise ValidationError(f"{where}.glyph must be a Hornero Glyph name (assets/fonts/hornero-glyphs.names)")
+            if kind == "desktopWidgets":
+                if safe_files is None:
+                    raise ValidationError("desktopWidgets contributions require package file validation")
+                widget_entrypoint = _safe_relative(entry["entrypoint"], f"{where}.entrypoint", qml=True)
+                if widget_entrypoint not in safe_files:
+                    raise ValidationError(
+                        f"{where}.entrypoint must be listed in files (add {widget_entrypoint!r} to files)"
+                    )
+                for key in DESKTOP_SIZE_KEYS:
+                    if key in entry:
+                        value = entry[key]
+                        if type(value) is not int or not 80 <= value <= 1600:
+                            raise ValidationError(
+                                f"{where}.{key} must be an integer between 80 and 1600 (logical pixels)"
+                            )
+                for low, high in (("minWidth", "width"), ("minHeight", "height")):
+                    if low in entry and high in entry and entry[low] > entry[high]:
+                        raise ValidationError(f"{where}.{low} must not exceed {where}.{high}")
+                for flag in ("resizable", "instances", "defaultEnabled"):
+                    if flag in entry and not isinstance(entry[flag], bool):
+                        raise ValidationError(f"{where}.{flag} must be a boolean")
+                if "anchor" in entry and entry["anchor"] not in DESKTOP_ANCHORS:
+                    raise ValidationError(
+                        f"{where}.anchor must be one of {', '.join(DESKTOP_ANCHORS)}"
+                    )
+                if "variants" in entry:
+                    variants = entry["variants"]
+                    if not isinstance(variants, list) or not variants or len(variants) > 6:
+                        raise ValidationError(f"{where}.variants must be a list of 1 to 6 entries")
+                    seen_variants: set[str] = set()
+                    for v_index, raw_variant in enumerate(variants):
+                        v_where = f"{where}.variants[{v_index}]"
+                        variant = _closed_object(
+                            raw_variant, v_where, {"id", "label", "width", "height"}, {"id", "label"}
+                        )
+                        v_id = variant["id"]
+                        if not isinstance(v_id, str) or not DESKTOP_WIDGET_ID.fullmatch(v_id):
+                            raise ValidationError(f"{v_where}.id must match {DESKTOP_WIDGET_ID.pattern}")
+                        if v_id in seen_variants:
+                            raise ValidationError(f"{v_where}.id duplicates another variant: {v_id}")
+                        seen_variants.add(v_id)
+                        _string(variant["label"], f"{v_where}.label", 48)
+                        for axis in ("width", "height"):
+                            if axis in variant and (type(variant[axis]) is not int or not 80 <= variant[axis] <= 1600):
+                                raise ValidationError(
+                                    f"{v_where}.{axis} must be an integer between 80 and 1600 (logical pixels)"
+                                )
             if "kind" in entry and entry["kind"] not in TILE_KINDS:
                 raise ValidationError(f"{where}.kind must be one of: {', '.join(TILE_KINDS)}")
             if "keywords" in entry:
@@ -983,6 +1053,8 @@ def _validate_contributes(manifest: dict, declared_level: int, root: Path | None
             budget = {"pixels": 0, "frames": 0, "images": {}}
             for entry in items:
                 _validate_companion_addon(root, safe_files, entry, declared, budget)
+        elif kind == "desktopWidgets":
+            pass
         elif CONTRIBUTION_SURFACES[kind] not in surfaces:
             raise ValidationError(
                 f"contributes.{kind} needs surfaces.{CONTRIBUTION_SURFACES[kind]}: the entrypoint that implements it"
@@ -1133,6 +1205,12 @@ def effective_surfaces(manifest: dict) -> dict[str, dict]:
                 effective[name]["size"] = surface["size"]
             if "category" in surface:
                 effective[name]["category"] = surface["category"]
+        if name == "bar" and "section" in surface:
+            effective[name]["section"] = surface["section"]
+        if name == "desktop":
+            for key in DESKTOP_KEYS:
+                if key in surface:
+                    effective[name][key] = surface[key]
     return effective
 
 
@@ -1941,6 +2019,16 @@ def _validate_manifest(manifest: dict, root: Path) -> None:
                 "read its instance: declare `property string hostInstanceId: \"\"` on the "
                 "root and bind `Settings { pluginId: ...; instanceId: root.hostInstanceId }`"
             )
+
+    for index, widget in enumerate((manifest.get("contributes") or {}).get("desktopWidgets") or []):
+        if widget.get("instances") is True:
+            entry_source = (root / widget["entrypoint"]).read_text(encoding="utf-8")
+            if "hostInstanceId" not in entry_source or not re.search(r"\binstanceId\s*:", entry_source):
+                raise ValidationError(
+                    f"contributes.desktopWidgets[{index}].instances is true but its entrypoint does not "
+                    "read its instance: declare `property string hostInstanceId: \"\"` on the "
+                    "root and bind `Settings { pluginId: ...; instanceId: root.hostInstanceId }`"
+                )
 
     commands_surface = (manifest.get("surfaces") or {}).get("commands")
     if commands_surface:

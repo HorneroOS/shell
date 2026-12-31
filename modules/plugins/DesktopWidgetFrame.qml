@@ -52,12 +52,14 @@ Item {
     readonly property bool deck: root.deckPlacement !== null
 
     readonly property string pluginId: entry.id
-    // Per-instance namespace (RFC 0003 section 6): the plugin id for the
-    // primary widget, `<id>#<instanceId>` for an extra instance. Geometry,
-    // anchor and settings are stored under it; load state stays per plugin.
+    readonly property string widgetId: entry.widgetId ?? ""
+    readonly property string loadSurfaceKey: root.widgetId !== "" ? `desktop:${root.widgetId}` : "desktop"
+    // Per-instance namespace (RFC 0003 section 6, PluginKit 8):
+    // `<id>`, `<id>#<instanceId>`, `<id>:<widgetId>`, or `<id>:<widgetId>#<instanceId>`.
+    // Geometry, anchor, style and settings are stored under it; load state stays per plugin.
     readonly property string instanceId: entry.instanceId ?? ""
     readonly property string instanceKey: entry.instanceKey ?? entry.id
-    readonly property var hint: Plugins.surfaceFor(entry, "desktop") ?? ({})
+    readonly property var hint: entry.desktopHint ?? Plugins.surfaceFor(entry, "desktop") ?? ({})
     readonly property var saved: root.deck ? ({
             fx: root.deckPlacement.fx,
             fy: root.deckPlacement.fy,
@@ -78,26 +80,58 @@ Item {
     // fullscreen window also suspends them.
     readonly property bool suspended: Experience.desktopWidgets === "none" || !Experience.desktopWidgetsVisible
 
-    // Deck appearance (Control Center › Experience › Desktop widgets):
-    // frame opacity, accent and padding density per widget and mode.
-    // Content is never made translucent, High Contrast forces an opaque
-    // frame, and user widgets keep the factory look.
+    // User widget appearance & placement style (PluginKit 8), or deck
+    // appearance (Control Center › Experience › Desktop widgets).
+    // High Contrast always forces an opaque solid frame.
+    readonly property var userStyle: root.deck ? null : Config.plugins.desktopWidgetStyle(root.instanceKey)
+    readonly property string resolvedSurface: {
+        if (root.deck)
+            return "solid";
+        const s = root.userStyle?.surface ?? "default";
+        return s === "default" ? (Config.plugins.desktopSurfaceStyle || "solid") : s;
+    }
+    readonly property bool locked: !root.deck && root.userStyle?.locked === true
+    readonly property string variantId: !root.deck ? (root.userStyle?.variant ?? "") : ""
+    readonly property var activeVariant: {
+        const list = Array.isArray(entry.variants) ? entry.variants : [];
+        if (root.variantId === "")
+            return null;
+        return list.find(v => v && v.id === root.variantId) ?? null;
+    }
+    readonly property real widgetScale: !root.deck ? (root.userStyle?.scale ?? 1) : 1
+    readonly property real surfaceAlpha: {
+        if (Config.appearance.highContrast)
+            return 1;
+        const base = root.look.opacity;
+        if (root.resolvedSurface === "clear")
+            return 0;
+        if (root.resolvedSurface === "frosted")
+            return base * 0.58;
+        if (root.resolvedSurface === "blur")
+            return base * 0.68;
+        if (root.resolvedSurface === "glass")
+            return base * 0.78;
+        return base;
+    }
     readonly property var look: {
-        const _deck = Config.experience.deck;
-        return root.deck ? Experience.deckStyleOf(Experience.mode, root.pluginId) : ({
-                opacity: 1,
-                accent: "default",
-                density: "cozy"
-            });
+        if (root.deck) {
+            const _deck = Config.experience.deck;
+            return Experience.deckStyleOf(Experience.mode, root.pluginId);
+        }
+        return {
+            opacity: root.userStyle?.opacity ?? 1,
+            accent: root.userStyle?.accent ?? "default",
+            density: root.userStyle?.density ?? "cozy"
+        };
     }
     readonly property color accentColor: root.look.accent === "signal" ? Signal.palette.signal : root.look.accent === "cue" ? Signal.palette.cue : Signal.palette.rule
     readonly property int padding: root.look.density === "compact" ? Appearance.padding.normal : root.look.density === "roomy" ? Math.round(Appearance.padding.larger * 1.5) : Appearance.padding.larger
     readonly property int headerHeight: 28
     readonly property int minWidth: root.hint.minWidth ?? 160
     readonly property int minHeight: root.hint.minHeight ?? 96
-    // Size: saved → manifest default → content's implicit size.
-    readonly property int naturalWidth: root.saved?.width ?? root.hint.width ?? Math.max(root.minWidth, (pluginLoader.item?.implicitWidth ?? 240) + root.padding * 2)
-    readonly property int naturalHeight: root.saved?.height ?? root.hint.height ?? Math.max(root.minHeight, (pluginLoader.item?.implicitHeight ?? 120) + root.headerHeight + root.padding * 2)
+    // Size: saved → active variant → manifest default → content's implicit size.
+    readonly property int naturalWidth: root.saved?.width ?? root.activeVariant?.width ?? root.hint.width ?? Math.max(root.minWidth, (pluginLoader.item?.implicitWidth ?? 240) + root.padding * 2)
+    readonly property int naturalHeight: root.saved?.height ?? root.activeVariant?.height ?? root.hint.height ?? Math.max(root.minHeight, (pluginLoader.item?.implicitHeight ?? 120) + root.headerHeight + root.padding * 2)
     readonly property int frameWidth: Math.min(root.area.width, Math.max(root.minWidth, root._resizing ? root._liveWidth : root.naturalWidth))
     readonly property int frameHeight: Math.min(root.area.height, Math.max(root.minHeight, root._resizing ? root._liveHeight : root.naturalHeight))
     // Position: saved fraction → anchor.
@@ -145,9 +179,10 @@ Item {
     y: root._homeY
     width: root.frameWidth
     height: root.frameHeight
+    z: root.deck ? 0 : (root.userStyle?.zOrder ?? 0)
 
     function _snap(v: real): real {
-        return Math.round(v / 8) * 8;
+        return Config.plugins.desktopSnapGrid ? Math.round(v / 8) * 8 : Math.round(v);
     }
 
     function _persist(nx: real, ny: real, w: real, h: real): void {
@@ -167,6 +202,7 @@ Item {
 
     RectangularShadow {
         anchors.fill: frame
+        visible: Config.appearance.highContrast || root.resolvedSurface !== "clear"
         offset.y: 4
         blur: 12
         radius: frame.radius
@@ -178,9 +214,9 @@ Item {
 
         anchors.fill: parent
         radius: Appearance.rounding.small
-        color: Qt.alpha(Signal.palette.panel, Config.appearance.highContrast ? 1 : root.look.opacity)
+        color: Qt.alpha(Signal.palette.panel, root.surfaceAlpha)
         border.width: 1
-        border.color: root.accentColor
+        border.color: !Config.appearance.highContrast && root.resolvedSurface === "clear" && !root.editing ? Qt.alpha(root.accentColor, 0.25) : root.accentColor
 
         // Header: channel eyebrow + context eyebrow.
         StyledText {
@@ -193,7 +229,7 @@ Item {
             font.capitalization: Font.AllUppercase
             font.letterSpacing: Appearance.font.size.small * 0.08
             color: Signal.palette.inkMuted
-            text: `${String(root.channel).padStart(2, "0")} · ${(pluginLoader.item?.widgetTitle || root.entry.name || root.pluginId) + (root.entry.instanceLabel ? ` · ${root.entry.instanceLabel}` : "")}`
+            text: `${String(root.channel).padStart(2, "0")} · ${(pluginLoader.item?.widgetTitle || root.entry.widgetTitle || root.entry.name || root.pluginId) + (root.entry.instanceLabel ? ` · ${root.entry.instanceLabel}` : "")}`
             elide: Text.ElideRight
             width: Math.min(implicitWidth, root.width - root.padding * 2 - context.implicitWidth - Appearance.spacing.larger)
         }
@@ -236,9 +272,9 @@ Item {
                 if (status === Loader.Loading)
                     Plugins.markLoading(root.pluginId);
                 else if (status === Loader.Ready)
-                    Plugins.markLoaded(root.pluginId, "desktop");
+                    Plugins.markLoaded(root.pluginId, root.loadSurfaceKey);
                 else if (status === Loader.Error)
-                    Plugins.markFailed(root.pluginId, Plugins.loaderError(pluginLoader.errorString, pluginLoader.source) || "desktop entrypoint failed to load (see shell log)", "desktop");
+                    Plugins.markFailed(root.pluginId, Plugins.loaderError(pluginLoader.errorString, pluginLoader.source) || "desktop entrypoint failed to load (see shell log)", root.loadSurfaceKey);
             }
 
             Binding {
@@ -288,6 +324,62 @@ Item {
                 property: "hostInstanceId"
                 value: root.instanceId
                 when: pluginLoader.item !== null && "hostInstanceId" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
+            Binding {
+                target: pluginLoader.item
+                property: "hostEditing"
+                value: root.editing
+                when: pluginLoader.item !== null && "hostEditing" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
+            Binding {
+                target: pluginLoader.item
+                property: "hostWidgetId"
+                value: root.widgetId
+                when: pluginLoader.item !== null && "hostWidgetId" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
+            Binding {
+                target: pluginLoader.item
+                property: "hostVariant"
+                value: root.variantId
+                when: pluginLoader.item !== null && "hostVariant" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
+            Binding {
+                target: pluginLoader.item
+                property: "hostScale"
+                value: root.widgetScale
+                when: pluginLoader.item !== null && "hostScale" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
+            Binding {
+                target: pluginLoader.item
+                property: "hostDensity"
+                value: root.look.density
+                when: pluginLoader.item !== null && "hostDensity" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
+            Binding {
+                target: pluginLoader.item
+                property: "hostAccent"
+                value: root.look.accent
+                when: pluginLoader.item !== null && "hostAccent" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
+            Binding {
+                target: pluginLoader.item
+                property: "hostSurfaceStyle"
+                value: root.resolvedSurface
+                when: pluginLoader.item !== null && "hostSurfaceStyle" in pluginLoader.item
+                restoreMode: Binding.RestoreNone
+            }
+            Binding {
+                target: pluginLoader.item
+                property: "hostLocked"
+                value: root.locked
+                when: pluginLoader.item !== null && "hostLocked" in pluginLoader.item
                 restoreMode: Binding.RestoreNone
             }
             Binding {
@@ -366,7 +458,7 @@ Item {
         visible: root.editing
 
         ShapePath {
-            strokeColor: Signal.palette.cue
+            strokeColor: root.locked ? Signal.palette.ruleStrong : Signal.palette.cue
             strokeWidth: 1
             strokeStyle: ShapePath.DashLine
             dashPattern: [4, 3]
@@ -397,7 +489,7 @@ Item {
         id: dragArea
 
         anchors.fill: parent
-        visible: root.editing
+        visible: root.editing && !root.locked
         cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         drag.target: root
         drag.minimumX: 0
@@ -434,7 +526,7 @@ Item {
         property real _startH: 0
         property point _start: Qt.point(0, 0)
 
-        visible: root.editing && root.resizable
+        visible: root.editing && root.resizable && !root.locked
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         width: 24

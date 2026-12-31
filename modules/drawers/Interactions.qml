@@ -558,7 +558,8 @@ CustomMouseArea {
         }
 
         if (Config.bar.showOnHover && (!popouts.hasCurrent || (!popoutsResizeGraceTimer.running && !popouts.animating && !popoutsClickLatched))) {
-            bar.hoveredEdge = "";
+            if ("hoveredEdge" in bar)
+                bar.hoveredEdge = "";
             bar.isHovered = false;
         }
     }
@@ -577,15 +578,18 @@ CustomMouseArea {
         // Show/clear bar hover state per edge, including when moving from a
         // bar onto another shell drawer inside this window.
         if (inBar) {
-            bar.hoveredEdge = bar.barAt(x, y)?.position ?? "";
+            if ("hoveredEdge" in bar && typeof bar.barAt === "function")
+                bar.hoveredEdge = bar.barAt(x, y)?.position ?? "";
             if (!visibilities.bar && Config.bar.showOnHover)
                 bar.isHovered = true;
         } else if (revealEdge !== "") {
-            bar.hoveredEdge = revealEdge;
+            if ("hoveredEdge" in bar)
+                bar.hoveredEdge = revealEdge;
             if (!visibilities.bar && Config.bar.showOnHover)
                 bar.isHovered = true;
         } else if (!inPopout) {
-            bar.hoveredEdge = "";
+            if ("hoveredEdge" in bar)
+                bar.hoveredEdge = "";
             if (Config.bar.showOnHover && (!popouts.hasCurrent || (!popoutsResizeGraceTimer.running && !popouts.animating && !popoutsClickLatched)))
                 bar.isHovered = false;
         }

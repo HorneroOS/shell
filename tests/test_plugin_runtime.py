@@ -244,8 +244,9 @@ def test_multi_root_host_and_desktop_a11y_contracts():
     assert 'property: "hostCalendarEvents"' in WIDGETS_DESKTOP
     assert "CalendarEvents.upcomingEvents" in WIDGETS_DESKTOP
 
-    # PluginDesktopWidgets ToolbarButton: keyboard focusable, Enter/Return/Space, focus ring, >=24x24.
-    tb = DESKTOP_HOST[DESKTOP_HOST.index("component ToolbarButton:"):]
+    # DesktopStudioHud ToolbarButton: keyboard focusable, Enter/Return/Space, focus ring, >=24x24.
+    hud_src = (ROOT / "modules" / "plugins" / "DesktopStudioHud.qml").read_text()
+    tb = hud_src[hud_src.index("component ToolbarButton:"):]
     assert "activeFocusOnTab: true" in tb
     assert "Keys.onReturnPressed" in tb and "Keys.onEnterPressed" in tb and "Keys.onSpacePressed" in tb
     assert "Signal.palette.focus" in tb and "FocusMode.keyboard" in tb

@@ -202,8 +202,8 @@ ShellRoot {
         Item {
             anchors.fill: parent
             OrbitalClockWeather { id: ocw }
-            Dash.Calendar { id: calDefault; state: QtObject { property date currentDate: new Date(2026, 10, 30) } }
-            Dash.Calendar { id: calAgenda; showAgenda: true; state: QtObject { property date currentDate: new Date(2026, 10, 30) } }
+            Dash.Calendar { id: calDefault; state: QtObject { property date currentDate: new Date() } }
+            Dash.Calendar { id: calAgenda; showAgenda: true; state: QtObject { property date currentDate: new Date() } }
             Dash.DateTime { id: dtView }
             Dash.Weather { id: dashWeather }
             Dashboard.Weather { id: fullWeather }
@@ -221,8 +221,10 @@ ShellRoot {
             if (stage === 0) {
                 const formatted = Time.formatDate(new Date(2026, 10, 30, 12, 0, 0), "dddd dd MMMM yyyy");
                 const wind = Weather.formatWind(18);
-                const startMs = new Date(2026, 10, 30, 14, 0, 0).getTime();
-                const endMs = new Date(2026, 10, 30, 15, 0, 0).getTime();
+                const now = new Date();
+                const dayAnchor = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+                const startMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 0, 0).getTime();
+                const endMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 15, 0, 0).getTime();
                 const added = CalendarEvents.addLocalEvent({
                     title: "Signal Sync",
                     startMs: startMs,
@@ -230,7 +232,7 @@ ShellRoot {
                     location: "Lab",
                     allDay: false
                 });
-                const nextEv = CalendarEvents.nextEvent(new Date(2026, 10, 30, 12, 0, 0).getTime());
+                const nextEv = CalendarEvents.nextEvent(dayAnchor.getTime());
                 const dayCount = calAgenda.selectedDayEvents.length;
                 console.log(
                     "TEMPORAL_STAGE0",

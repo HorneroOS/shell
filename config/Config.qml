@@ -451,6 +451,8 @@ Singleton {
                 enabled: background.desktopClock.enabled,
                 scale: background.desktopClock.scale,
                 position: background.desktopClock.position,
+                fx: background.desktopClock.fx,
+                fy: background.desktopClock.fy,
                 invertColors: background.desktopClock.invertColors,
                 background: {
                     enabled: background.desktopClock.background.enabled,
@@ -468,7 +470,12 @@ Singleton {
                 autoHide: background.visualiser.autoHide,
                 blur: background.visualiser.blur,
                 rounding: background.visualiser.rounding,
-                spacing: background.visualiser.spacing
+                spacing: background.visualiser.spacing,
+                layoutMode: background.visualiser.layoutMode,
+                fx: background.visualiser.fx,
+                fy: background.visualiser.fy,
+                width: background.visualiser.width,
+                height: background.visualiser.height
             },
             video: {
                 enabled: background.video.enabled,

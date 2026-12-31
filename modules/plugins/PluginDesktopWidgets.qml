@@ -7,17 +7,14 @@ import qs.config
 import Quickshell
 import QtQuick
 
-// Desktop widget host (PluginKit 3, RFC 0001 §5b): renders every enabled
+// Desktop widget host (PluginKit 3/8, RFC 0001 §5b): renders every enabled
 // extension with an enabled desktop surface on this screen's desktop
 // layer, each in its own DesktopWidgetFrame (own Loader, own geometry).
-// Bar indicators, dashboard cards and desktop widgets share one widget
-// API (PluginKit), one token set and one data-provider layer — there is
-// no second widget engine. Plugin QML runs with the logged-in user's
-// permissions; it is NOT sandboxed.
 //
-// Edit mode (Plugins.desktopEditing, `qs ipc call plugins editDesktop`
-// or Control Center) shows move/resize affordances and a toolbar; the
-// person's geometry persists per screen in Config.plugins.desktopWidgets.
+// Edit mode (Plugins.desktopEditing, `qs ipc call plugins editDesktop`,
+// Control Center, or DeskMenu) always shows DesktopStudioHud — even when
+// 0 widgets are on the desktop — plus smart alignment guides, a live
+// collision/landing ghost, and the lazy searchable AddWidgetDrawer.
 Item {
     id: root
 
@@ -25,10 +22,11 @@ Item {
     // Zones to keep clear, in this item's coordinates (the desktop clock).
     property var reserved: []
 
-    // `user`: the person's own enabled desktop widgets. `instruments`
-    // (Signal): the curated deck, composed per screen by services/deck.js.
-    // `none` (Focus, Gaming): nothing is instantiated, so nothing draws and
-    // no widget holds a provider lease.
+    property bool drawerOpen: false
+    property var activeGuides: []
+    property var landingGhost: null
+    property var _undoSnapshot: null
+
     readonly property bool userSet: Experience.desktopWidgets === "user" && Experience.desktopWidgetsVisible
     readonly property bool deckWanted: Experience.instruments && Experience.desktopWidgetsVisible
     StableList {
@@ -37,15 +35,24 @@ Item {
         source: root.userSet ? Plugins.desktopPlugins().filter(e => !e.pinnedScreen || e.pinnedScreen === root.screenName) : []
     }
 
-    // Placement of the person's own widgets. The same solver as the Signal
-    // deck (services/deck.js) lays them out: saved positions are honoured
-    // first, the rest flow down the left and right rails by priority
-    // (enable order), around the reserved zones (desktop clock, Companion).
-    // A widget that does not fit is not drawn rather than drawn on top of
-    // another; it is listed in Plugins.desktopNoRoom (plugins status) and
-    // comes back when there is room or it is moved in edit mode.
+    Connections {
+        target: Plugins
+        function onDesktopEditingChanged(): void {
+            if (!Plugins.desktopEditing) {
+                root.drawerOpen = false;
+                root.activeGuides = [];
+                root.landingGhost = null;
+            }
+        }
+        function onDesktopDrawerRequestedChanged(): void {
+            if (Plugins.desktopDrawerRequested) {
+                root.drawerOpen = true;
+                Plugins.clearAddWidgetDrawerRequest();
+            }
+        }
+    }
+
     readonly property var userComposition: {
-        const hints = ({});
         const items = [];
         const saved = ({});
         const slots = Config.plugins.desktopWidgetSlots;
@@ -95,9 +102,6 @@ Item {
     readonly property var noRoomIds: root.userComposition.dropped.map(d => d.id)
     onNoRoomIdsChanged: Plugins.desktopNoRoom = root.userSet ? root.noRoomIds : []
 
-    // Frame heights the loaded deck widgets need to show all their content
-    // (DesktopWidgetFrame.needMeasured); the deck solver never lays a widget
-    // out shorter than this. Grows only, so a settling widget cannot loop.
     property var measuredNeed: ({})
 
     function noteNeed(id: string, need: real): void {
@@ -127,9 +131,6 @@ Item {
             saved: Experience.deckSaved(root.screenName)
         });
     }
-    // Placements that fit. The model only changes when a placement does
-    // (not on every plugin state update), and is kept while the deck fades
-    // out so leaving the mode exits cleanly before the widgets unload.
     readonly property string deckKey: JSON.stringify(root.deckComposition.placements)
     property var _deckLast: []
     onDeckKeyChanged: if (root.deckWanted)
@@ -138,11 +139,147 @@ Item {
         root._deckLast = root.deckComposition.placements
     readonly property var deckModel: root.deckWanted || deckLayer.opacity > 0 ? root._deckLast : []
 
-    // Status for the Experience pane: why each curated widget is or is
-    // not on screen (not installed, untrusted, hidden, no room, ...).
     readonly property var deckStatus: Experience.deckStatus(root.deckComposition, Plugins.deckAvailability(), Experience.deckHidden)
-
     readonly property bool hasContent: root.widgets.length > 0 || root.deckModel.length > 0
+
+    function peerRectsFor(excludeId: string, isDeck: bool): var {
+        const list = isDeck ? root.deckComposition.placements : root.userComposition.placements;
+        const out = [];
+        for (const p of list) {
+            if (p.id === excludeId)
+                continue;
+            out.push({
+                id: p.id,
+                x: p.x,
+                y: p.y,
+                width: p.width,
+                height: p.height
+            });
+        }
+        return out;
+    }
+
+    function _captureUndoSnapshot(): void {
+        const screenId = root.screenName || "default";
+        if (root.deckWanted) {
+            root._undoSnapshot = {
+                kind: "deck",
+                mode: Experience.mode,
+                screen: screenId,
+                saved: JSON.parse(JSON.stringify(Experience.deckSaved(root.screenName)))
+            };
+            return;
+        }
+        const source = Config.plugins.desktopWidgets && typeof Config.plugins.desktopWidgets === "object" ? Config.plugins.desktopWidgets : ({});
+        const screenMap = source[screenId] && typeof source[screenId] === "object" ? source[screenId] : ({});
+        root._undoSnapshot = {
+            kind: "user",
+            screen: screenId,
+            saved: JSON.parse(JSON.stringify(screenMap))
+        };
+    }
+
+    function resetLayout(): void {
+        root._captureUndoSnapshot();
+        if (root.deckWanted) {
+            Experience.resetDeck(Experience.mode, root.screenName);
+            return;
+        }
+        for (const widget of root.widgets)
+            Config.plugins.resetDesktopWidgetGeometry(widget.instanceKey, root.screenName);
+    }
+
+    function autoArrange(): void {
+        // Clearing saved custom coords lets deck.js cleanly reflow all widgets
+        // around the desktop clock and Companion perch.
+        root.resetLayout();
+    }
+
+    function undoLastLayoutChange(): void {
+        const snap = root._undoSnapshot;
+        if (!snap)
+            return;
+        if (snap.kind === "deck") {
+            for (const pid of Object.keys(snap.saved))
+                Experience.setDeckGeometry(snap.screen, pid, snap.saved[pid]);
+        } else {
+            for (const key of Object.keys(snap.saved))
+                Config.plugins.setDesktopWidgetGeometry(key, snap.screen, snap.saved[key], true);
+        }
+        root._undoSnapshot = null;
+    }
+
+    function handleDuplicate(entry: var): void {
+        if (!entry)
+            return;
+        const widgetKey = entry.widgetKey ?? entry.id;
+        const count = Config.plugins.instancesOf(widgetKey).length + 2;
+        const label = `${entry.widgetTitle || entry.name || entry.id} #${count}`;
+        const newId = Config.plugins.addInstance(widgetKey, label, entry.instanceKey ?? widgetKey);
+        if (newId !== "" && root.screenName !== "") {
+            const newKey = Config.plugins.instanceKey(widgetKey, newId);
+            Config.plugins.setDesktopWidgetStyle(newKey, {
+                screen: root.screenName
+            });
+        }
+    }
+
+    function handleRemove(entry: var): void {
+        if (!entry)
+            return;
+        if (entry.deck) {
+            Experience.setDeckHidden(Experience.mode, entry.id, true);
+            return;
+        }
+        const widgetKey = entry.widgetKey ?? entry.id;
+        if (entry.instanceId && entry.instanceId !== "")
+            Config.plugins.removeInstance(widgetKey, entry.instanceId);
+        else
+            Config.plugins.setDesktopWidgetEnabled(widgetKey, false);
+    }
+
+    Keys.onEscapePressed: event => {
+        if (!Plugins.desktopEditing)
+            return;
+        if (root.drawerOpen)
+            root.drawerOpen = false;
+        else
+            Plugins.setDesktopEditing(false);
+        event.accepted = true;
+    }
+
+    // Smart alignment guide lines rendered while dragging or resizing.
+    Repeater {
+        model: Plugins.desktopEditing ? root.activeGuides : []
+
+        delegate: Rectangle {
+            required property var modelData
+
+            readonly property bool isVertical: modelData.axis === "v"
+            readonly property color lineColor: modelData.kind === "center" || modelData.kind === "margin" ? Signal.palette.signal : Signal.palette.cue
+
+            x: isVertical ? Math.round(modelData.pos) : 0
+            y: isVertical ? 0 : Math.round(modelData.pos)
+            width: isVertical ? 1 : root.width
+            height: isVertical ? root.height : 1
+            color: Qt.alpha(lineColor, 0.85)
+            z: 1750
+        }
+    }
+
+    // Live collision & landing ghost preview during active drag/resize.
+    Rectangle {
+        visible: Plugins.desktopEditing && root.landingGhost !== null
+        x: root.landingGhost ? Math.round(root.landingGhost.x) : 0
+        y: root.landingGhost ? Math.round(root.landingGhost.y) : 0
+        width: root.landingGhost ? Math.round(root.landingGhost.width) : 0
+        height: root.landingGhost ? Math.round(root.landingGhost.height) : 0
+        radius: Appearance.rounding.small
+        color: Qt.alpha(root.landingGhost && root.landingGhost.colliding ? Signal.palette.alert : Signal.palette.signal, 0.14)
+        border.width: 1
+        border.color: root.landingGhost && root.landingGhost.colliding ? Signal.palette.alert : Signal.palette.signal
+        z: 1760
+    }
 
     Repeater {
         model: root.widgets
@@ -155,8 +292,13 @@ Item {
             screenName: root.screenName
             area: root
             autoPlacement: root.userPlacements[modelData.instanceKey] ?? null
-            // Channel numbers count from 01 in manifest order.
+            peerRects: root.peerRectsFor(modelData.instanceKey, false)
+            reservedRects: root.reserved
             channel: index + 1
+            onActiveGuidesChanged: guides => root.activeGuides = guides
+            onLandingGhostChanged: ghost => root.landingGhost = ghost
+            onDuplicateRequested: entry => root.handleDuplicate(entry)
+            onRemoveRequested: entry => root.handleRemove(entry)
         }
     }
 
@@ -185,7 +327,12 @@ Item {
                         entrypoint: ""
                     })
                 deckPlacement: modelData
+                peerRects: root.peerRectsFor(modelData.id, true)
+                reservedRects: root.reserved
                 onNeedMeasured: (id, need) => root.noteNeed(id, need)
+                onActiveGuidesChanged: guides => root.activeGuides = guides
+                onLandingGhostChanged: ghost => root.landingGhost = ghost
+                onRemoveRequested: entry => root.handleRemove(entry)
                 screenName: root.screenName
                 area: root
                 channel: index + 1
@@ -193,145 +340,40 @@ Item {
         }
     }
 
-    // Edit toolbar: a lifted strip in the middle of the widget area, where the
-    // solver keeps the centre open (a strip at the top covered the header of
-    // top-row widgets). The hint line only shows when the screen is wide.
-    Rectangle {
-        id: toolbar
+    // Always-visible Desktop Studio HUD whenever editing — even at 0 widgets.
+    DesktopStudioHud {
+        id: studioHud
 
-        visible: Plugins.desktopEditing && root.hasContent
+        visible: Plugins.desktopEditing
         anchors.centerIn: parent
-        width: toolbarRow.implicitWidth + Appearance.padding.larger * 2
-        height: 36
-        radius: Appearance.rounding.small
-        color: Signal.palette.lifted
-        border.width: 1
-        border.color: Signal.palette.ruleStrong
-        z: 2000
+        hasContent: root.hasContent
+        deckWanted: root.deckWanted
+        noRoomCount: root.noRoomIds.length
+        drawerOpen: root.drawerOpen
+        canUndo: root._undoSnapshot !== null
+        hostWidth: root.width
 
-        Row {
-            id: toolbarRow
-
-            anchors.centerIn: parent
-            spacing: Appearance.spacing.normal
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 2
-                height: 14
-                color: Signal.palette.cue
-            }
-
-            StyledText {
-                anchors.verticalCenter: parent.verticalCenter
-                mono: true
-                font.pointSize: Appearance.font.size.small
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: Appearance.font.size.small * 0.08
-                color: Signal.palette.ink
-                text: qsTr("Edit widgets")
-            }
-
-            StyledText {
-                anchors.verticalCenter: parent.verticalCenter
-                font.pointSize: Appearance.font.size.small
-                color: Signal.palette.inkMuted
-                visible: root.width >= 1500
-                text: qsTr("Drag to move · corner to resize · 8 px grid")
-            }
-
-            StyledText {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.noRoomIds.length > 0
-                font.pointSize: Appearance.font.size.small
-                color: Signal.palette.alert
-                text: qsTr("%n hidden: no room", "", root.noRoomIds.length)
-            }
-
-            ToolbarButton {
-                label: qsTr("Reset layout")
-                onActivated: {
-                    if (root.deckWanted) {
-                        // Restore the factory deck on this display.
-                        Experience.resetDeck(Experience.mode, root.screenName);
-                        return;
-                    }
-                    for (const widget of root.widgets)
-                        Config.plugins.resetDesktopWidgetGeometry(widget.instanceKey, root.screenName);
-                }
-            }
-
-            ToolbarButton {
-                label: qsTr("Done")
-                primary: true
-                onActivated: Plugins.setDesktopEditing(false)
-            }
-        }
+        onToggleDrawerRequested: root.drawerOpen = !root.drawerOpen
+        onAutoArrangeRequested: root.autoArrange()
+        onResetLayoutRequested: root.resetLayout()
+        onUndoRequested: root.undoLastLayoutChange()
+        onDoneRequested: Plugins.setDesktopEditing(false)
     }
 
-    component ToolbarButton: Rectangle {
-        id: button
+    // Lazy searchable "+ Add Widget" drawer (zero idle cost).
+    Loader {
+        id: drawerLoader
 
-        property string label: ""
-        property bool primary: false
+        active: Plugins.desktopEditing && root.drawerOpen
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        z: 2100
 
-        signal activated
-
-        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-        width: Math.max(24, buttonLabel.implicitWidth + Appearance.padding.larger * 2)
-        height: 24
-        implicitWidth: width
-        implicitHeight: 24
-        radius: Appearance.rounding.small
-        color: button.primary ? Signal.palette.signal : buttonArea.containsMouse ? Signal.palette.raised : Signal.palette.panel
-        border.width: button.primary ? 0 : 1
-        border.color: Signal.palette.ruleStrong
-        activeFocusOnTab: true
-
-        Keys.onReturnPressed: event => {
-            button.activated();
-            event.accepted = true;
-        }
-        Keys.onEnterPressed: event => {
-            button.activated();
-            event.accepted = true;
-        }
-        Keys.onSpacePressed: event => {
-            button.activated();
-            event.accepted = true;
-        }
-
-        Accessible.role: Accessible.Button
-        Accessible.name: button.label
-        Accessible.onPressAction: button.activated()
-
-        StyledText {
-            id: buttonLabel
-
-            anchors.centerIn: parent
-            font.pointSize: Appearance.font.size.small
-            font.weight: button.primary ? Font.Medium : Font.Normal
-            color: button.primary ? Signal.palette.onSignal : Signal.palette.ink
-            text: button.label
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: -2
-            radius: button.radius + 2
-            color: "transparent"
-            border.width: 2
-            border.color: Signal.palette.focus
-            visible: button.activeFocus && FocusMode.keyboard
-        }
-
-        MouseArea {
-            id: buttonArea
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: button.activated()
+        sourceComponent: AddWidgetDrawer {
+            screenName: root.screenName
+            hostWidth: root.width
+            hostHeight: root.height
+            onCloseRequested: root.drawerOpen = false
         }
     }
 }

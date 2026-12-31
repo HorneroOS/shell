@@ -87,7 +87,7 @@ ColumnLayout {
 
     // Rack rhythm: rows inside one popout module sit 8 apart.
     spacing: Appearance.spacing.smaller
-    implicitWidth: Math.max(240, Config.bar.sizes.networkWidth)
+    implicitWidth: Math.max(296, Config.bar.sizes.networkWidth)
 
     // Wireless section
     StyledText {

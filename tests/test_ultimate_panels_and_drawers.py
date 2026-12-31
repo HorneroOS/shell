@@ -288,16 +288,16 @@ def test_launcher_sidebar_notifs_osd_and_popouts_contracts():
     assert 'key: "edge"' in osd_cc
     assert osd_cc.count("SizeSlider {") >= 4
 
-    # Popouts scale & network/bluetooth clamp alignment
+    # Popouts scale & network/bluetooth anti-clipping floor alignment
     assert FACTORY["bar"]["sizes"]["popoutScale"] == 1.0
     assert "bar.sizes.popoutScale" in RANGES
     pop_content = _read("modules/bar/popouts/Content.qml")
     assert "Config.bar.sizes.popoutScale" in pop_content
-    assert "Math.max(240, Config.bar.sizes.networkWidth)" in _read("modules/bar/popouts/Network.qml")
-    assert "Math.max(240, Config.bar.sizes.networkWidth)" in _read("modules/bar/popouts/Bluetooth.qml")
+    assert "Math.max(296, Config.bar.sizes.networkWidth)" in _read("modules/bar/popouts/Network.qml")
+    assert "Math.max(352, Config.bar.sizes.networkWidth)" in _read("modules/bar/popouts/Bluetooth.qml")
 
     # Unified transparency keys
-    assert 'Signal.surface(Signal.palette.panel, "popouts")' in _read("components/placement/AnchoredSurface.qml")
+    assert 'Signal.surface(Signal.palette.panel, "popouts")' in _read("modules/bar/popouts/Wrapper.qml")
     assert 'Signal.surface(Signal.palette.panel, "toasts")' in _read("modules/utilities/toasts/ToastItem.qml")
     assert 'Signal.surface(Signal.palette.panel, "overlays")' in _read("modules/clipboard/ClipboardWindow.qml")
     assert 'Signal.surface(Signal.palette.panel, "overlays")' in _read("modules/overview/OverviewWindow.qml")

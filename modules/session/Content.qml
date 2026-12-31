@@ -13,11 +13,13 @@ import QtQuick
 // Session menu: one armed action per button — first press arms (with a
 // confirm label), second press runs. Mirrors the control-center
 // PowerTile pattern so destructive actions never fire on a stray key.
-Column {
+Item {
     id: root
 
     required property PersistentProperties visibilities
 
+    readonly property int padding: 12
+    readonly property int spacing: 2
     readonly property int buttonSize: Math.max(56, Math.min(128, Config.session.sizes.button))
     readonly property int rowHeight: Math.round(Math.max(36, buttonSize * 0.55))
     readonly property var defaultActions: ["lock", "suspend", "logout", "shutdown", "hibernate", "reboot"]
@@ -40,42 +42,75 @@ Column {
         const filtered = orderedActions.filter(id => !hidden.includes(id));
         return filtered.length > 0 ? filtered : [orderedActions[0] ?? "lock"];
     }
+    // Header (28) + spacing (2) + rule (1) + spacing (2) + gap (6) + spacing (2)
+    readonly property real actionsTopY: root.padding + 28 + root.spacing + 1 + root.spacing + 6 + root.spacing
 
-    padding: 12
-    spacing: 2
     width: Math.round(Math.max(240, buttonSize * 3.5))
+    implicitWidth: width
+    implicitHeight: footerRow.y + footerRow.implicitHeight + root.padding
 
-    function actionMeta(action: string): var {
+    function buttonFor(action: string): Item {
         switch (action) {
         case "lock":
-            return { label: qsTr("Lock"), icon: Config.session.icons.lock, command: Config.session.commands.lock, destructive: false };
+            return lockBtn;
         case "suspend":
-            return { label: qsTr("Suspend"), icon: Config.session.icons.suspend, command: Config.session.commands.suspend, destructive: false };
+            return suspend;
         case "logout":
-            return { label: qsTr("Log out"), icon: Config.session.icons.logout, command: Config.session.commands.logout, destructive: true };
+            return logout;
         case "shutdown":
-            return { label: qsTr("Shut down"), icon: Config.session.icons.shutdown, command: Config.session.commands.shutdown, destructive: true };
+            return shutdown;
         case "hibernate":
-            return { label: qsTr("Hibernate"), icon: Config.session.icons.hibernate, command: Config.session.commands.hibernate, destructive: true };
+            return hibernate;
         case "reboot":
-            return { label: qsTr("Restart"), icon: Config.session.icons.reboot, command: Config.session.commands.reboot, destructive: true };
+            return reboot;
         default:
-            return { label: action, icon: "power", command: [], destructive: true };
+            return null;
         }
     }
 
-    function focusActionAt(idx: int, reason: int): void {
-        const n = actionRepeater.count;
+    function focusRelative(currentAction: string, delta: int, reason: int): void {
+        const list = root.visibleActions;
+        const n = list.length;
         if (n <= 0)
             return;
-        const wrapped = ((idx % n) + n) % n;
-        const item = actionRepeater.itemAt(wrapped);
+        const curIdx = list.indexOf(currentAction);
+        const targetIdx = curIdx < 0 ? 0 : ((curIdx + delta) % n + n) % n;
+        const item = root.buttonFor(list[targetIdx]);
         if (item)
             item.forceActiveFocus(reason);
     }
 
+    function focusFirstAction(): void {
+        const first = root.buttonFor(root.visibleActions[0] ?? "lock");
+        if (first)
+            first.forceActiveFocus();
+    }
+
+    function _needsConfirm(action: string): bool {
+        if (!Config.session.confirmDestructiveOnly)
+            return true;
+        return action !== "lock" && action !== "suspend";
+    }
+
+    function _resolveCommand(command: var): var {
+        const resolved = [];
+        const currentUser = (typeof Quickshell !== "undefined" ? Quickshell.env("USER") : "") ?? "";
+        for (let i = 0; i < command.length; i++) {
+            const arg = String(command[i]);
+            if (arg === "" && i > 0 && String(command[i - 1]) === "terminate-user" && currentUser !== "")
+                resolved.push(currentUser);
+            else
+                resolved.push(arg);
+        }
+        return resolved;
+    }
+
     // Header: channel eyebrow + the honest context (uptime).
     Item {
+        id: headerRow
+
+        x: root.padding
+        y: root.padding
         width: root.width - root.padding * 2
         height: 28
 
@@ -97,14 +132,11 @@ Column {
     }
 
     Rectangle {
+        x: root.padding
+        y: headerRow.y + headerRow.height + root.spacing
         width: root.width - root.padding * 2
         height: 1
         color: Signal.palette.rule
-    }
-
-    Item {
-        width: 1
-        height: 6
     }
 
     // Two-step confirm for armed actions: first press arms, second press
@@ -117,7 +149,7 @@ Column {
 
     Component.onCompleted: {
         SysInfo.refreshUptime();
-        Qt.callLater(() => root.focusActionAt(0, Qt.OtherFocusReason));
+        Qt.callLater(root.focusFirstAction);
     }
 
     Connections {
@@ -126,55 +158,106 @@ Column {
         function onSessionChanged(): void {
             if (root.visibilities.session) {
                 SysInfo.refreshUptime();
-                Qt.callLater(() => root.focusActionAt(0, Qt.OtherFocusReason));
+                Qt.callLater(root.focusFirstAction);
             } else {
                 root.armedAction = "";
             }
         }
     }
 
-    function runOrArm(action: string, command: var, destructive: bool): void {
-        const needsConfirm = !Config.session.confirmDestructiveOnly || destructive;
-        if (needsConfirm && root.armedAction !== action) {
+    function runOrArm(action: string, command: var): void {
+        const skipConfirm = (typeof Config !== "undefined" && Config.session && Config.session.confirmDestructiveOnly)
+            && (action === "lock" || action === "suspend");
+        if (!skipConfirm && root.armedAction !== action) {
             root.armedAction = action; // first press arms
             return;
         }
         root.armedAction = "";
-        root.visibilities.session = false;
-        const resolved = [];
-        const currentUser = Quickshell.env("USER") ?? "";
-        for (let i = 0; i < command.length; i++) {
-            const arg = String(command[i]);
-            if (arg === "" && i > 0 && String(command[i - 1]) === "terminate-user" && currentUser !== "")
-                resolved.push(currentUser);
-            else
-                resolved.push(arg);
-        }
-        Quickshell.execDetached(resolved);
+        if ("visibilities" in root && root.visibilities)
+            root.visibilities.session = false;
+        if (typeof root._resolveCommand === "function")
+            command = root._resolveCommand(command);
+        Quickshell.execDetached(command);
     }
 
-    Repeater {
-        id: actionRepeater
+    SessionButton {
+        id: lockBtn
 
-        model: root.visibleActions
+        action: "lock"
+        label: qsTr("Lock")
+        icon: Config.session.icons.lock
+        command: Config.session.commands.lock
 
-        SessionButton {
-            required property string modelData
-            required property int index
+        KeyNavigation.up: reboot
+        KeyNavigation.down: suspend
+    }
 
-            readonly property var meta: root.actionMeta(modelData)
+    SessionButton {
+        id: suspend
 
-            actionIndex: index
-            action: modelData
-            label: meta.label
-            icon: meta.icon
-            command: meta.command
-            destructive: meta.destructive
-        }
+        action: "suspend"
+        label: qsTr("Suspend")
+        icon: Config.session.icons.suspend
+        command: Config.session.commands.suspend
+
+        KeyNavigation.up: lockBtn
+        KeyNavigation.down: logout
+    }
+
+    SessionButton {
+        id: logout
+
+        action: "logout"
+        label: qsTr("Log out")
+        icon: Config.session.icons.logout
+        command: Config.session.commands.logout
+
+        KeyNavigation.up: suspend
+        KeyNavigation.down: shutdown
+    }
+
+    SessionButton {
+        id: shutdown
+
+        action: "shutdown"
+        label: qsTr("Shut down")
+        icon: Config.session.icons.shutdown
+        command: Config.session.commands.shutdown
+
+        KeyNavigation.up: logout
+        KeyNavigation.down: hibernate
+    }
+
+    SessionButton {
+        id: hibernate
+
+        action: "hibernate"
+        label: qsTr("Hibernate")
+        icon: Config.session.icons.hibernate
+        command: Config.session.commands.hibernate
+
+        KeyNavigation.up: shutdown
+        KeyNavigation.down: reboot
+    }
+
+    SessionButton {
+        id: reboot
+
+        action: "reboot"
+        label: qsTr("Restart")
+        icon: Config.session.icons.reboot
+        command: Config.session.commands.reboot
+
+        KeyNavigation.up: hibernate
+        KeyNavigation.down: lockBtn
     }
 
     // Footer: the hornero dozing beside a quiet hint, in the active voice.
     Row {
+        id: footerRow
+
+        x: root.padding
+        y: root.actionsTopY + root.visibleActions.length * (root.rowHeight + root.spacing)
         topPadding: 8
         leftPadding: 4
         spacing: Appearance.spacing.smaller
@@ -196,33 +279,35 @@ Column {
     component SessionButton: Column {
         id: entry
 
-        required property int actionIndex
         required property string action
         required property string label
         required property string icon
         required property list<string> command
-        property bool destructive: true
 
+        readonly property int orderIndex: root.visibleActions.indexOf(entry.action)
         readonly property bool armed: root.armedAction === entry.action
 
+        visible: orderIndex >= 0
+        x: root.padding
+        y: root.actionsTopY + Math.max(0, orderIndex) * (root.rowHeight + root.spacing)
         spacing: 0
         focus: true
         activeFocusOnTab: true
 
         Keys.onUpPressed: {
-            root.focusActionAt(entry.actionIndex - 1, Qt.BacktabFocusReason);
+            root.focusRelative(entry.action, -1, Qt.BacktabFocusReason);
             FocusMode.keyboard = true;
         }
         Keys.onDownPressed: {
-            root.focusActionAt(entry.actionIndex + 1, Qt.TabFocusReason);
+            root.focusRelative(entry.action, 1, Qt.TabFocusReason);
             FocusMode.keyboard = true;
         }
-        Keys.onEnterPressed: root.runOrArm(entry.action, entry.command, entry.destructive)
-        Keys.onReturnPressed: root.runOrArm(entry.action, entry.command, entry.destructive)
+        Keys.onEnterPressed: root.runOrArm(entry.action, entry.command)
+        Keys.onReturnPressed: root.runOrArm(entry.action, entry.command)
         Keys.onSpacePressed: event => {
             event.accepted = true;
             if (!event.isAutoRepeat)
-                root.runOrArm(entry.action, entry.command, entry.destructive);
+                root.runOrArm(entry.action, entry.command);
         }
         Keys.onEscapePressed: event => {
             if (root.armedAction.length > 0) {
@@ -234,13 +319,13 @@ Column {
         }
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier))) {
-                root.focusActionAt(entry.actionIndex - 1, Qt.BacktabFocusReason);
+                root.focusRelative(entry.action, -1, Qt.BacktabFocusReason);
                 FocusMode.keyboard = true;
                 event.accepted = true;
                 return;
             }
             if (event.key === Qt.Key_Tab) {
-                root.focusActionAt(entry.actionIndex + 1, Qt.TabFocusReason);
+                root.focusRelative(entry.action, 1, Qt.TabFocusReason);
                 FocusMode.keyboard = true;
                 event.accepted = true;
                 return;
@@ -250,11 +335,11 @@ Column {
 
             if (event.modifiers & Qt.ControlModifier) {
                 if (event.key === Qt.Key_J) {
-                    root.focusActionAt(entry.actionIndex + 1, Qt.TabFocusReason);
+                    root.focusRelative(entry.action, 1, Qt.TabFocusReason);
                     FocusMode.keyboard = true;
                     event.accepted = true;
                 } else if (event.key === Qt.Key_K) {
-                    root.focusActionAt(entry.actionIndex - 1, Qt.BacktabFocusReason);
+                    root.focusRelative(entry.action, -1, Qt.BacktabFocusReason);
                     FocusMode.keyboard = true;
                     event.accepted = true;
                 }
@@ -282,7 +367,7 @@ Column {
 
             Accessible.role: Accessible.Button
             Accessible.name: entry.armed ? qsTr("Confirm %1").arg(entry.label) : entry.label
-            Accessible.onPressAction: root.runOrArm(entry.action, entry.command, entry.destructive)
+            Accessible.onPressAction: root.runOrArm(entry.action, entry.command)
 
             StateLayer {
                 id: rowStateLayer
@@ -300,7 +385,7 @@ Column {
                 function onClicked(): void {
                     entry.forceActiveFocus(Qt.MouseFocusReason);
                     FocusMode.reportPointer();
-                    root.runOrArm(entry.action, entry.command, entry.destructive);
+                    root.runOrArm(entry.action, entry.command);
                 }
             }
 

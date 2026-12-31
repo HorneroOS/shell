@@ -120,6 +120,7 @@ lockscreen|Lock screen
 audio|Audio
 notifications|Notifications
 osd|On-screen display
+utilities|Utilities
 displays|Displays
 input|Input
 keybinds|Keybinds

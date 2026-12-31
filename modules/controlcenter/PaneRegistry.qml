@@ -140,16 +140,6 @@ QtObject {
             readonly property list<string> keywords: ["weather", "location", "widgets", "desktop"]
         },
         QtObject {
-            readonly property string id: "utilities"
-            readonly property string label: "utilities"
-            readonly property string title: qsTr("Utilities")
-            readonly property string icon: "bolt"
-            readonly property string component: "utilities/UtilitiesPane.qml"
-            readonly property string category: "desktop"
-            readonly property string description: qsTr("Quick Settings drawer, toggles, cards, tabs, and toast corner")
-            readonly property list<string> keywords: ["utilities", "quick settings", "quick actions", "toggles", "capture strip", "toast corner", "caffeine", "drawer"]
-        },
-        QtObject {
             readonly property string id: "launcher"
             readonly property string label: "launcher"
             readonly property string title: qsTr("Launcher")
@@ -208,6 +198,16 @@ QtObject {
             readonly property string category: "sound-alerts"
             readonly property string description: qsTr("Configure on-screen volume and brightness feedback")
             readonly property list<string> keywords: ["osd", "volume popup", "brightness popup", "feedback"]
+        },
+        QtObject {
+            readonly property string id: "utilities"
+            readonly property string label: "utilities"
+            readonly property string title: qsTr("Utilities")
+            readonly property string icon: "bolt"
+            readonly property string component: "utilities/UtilitiesPane.qml"
+            readonly property string category: "sound-alerts"
+            readonly property string description: qsTr("Quick Settings drawer, toggles, cards, tabs, and toast corner")
+            readonly property list<string> keywords: ["utilities", "quick settings", "quick actions", "toggles", "capture strip", "toast corner", "caffeine", "drawer"]
         },
         QtObject {
             readonly property string id: "displays"

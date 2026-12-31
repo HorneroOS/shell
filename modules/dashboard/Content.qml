@@ -339,9 +339,7 @@ Item {
                 Pane {
                     index: 5 + root.extensionTabs.length
                     tabKey: "extensions"
-                    sourceComponent: Extensions {
-                        paneWidth: root.targetPaneWidth
-                    }
+                    sourceComponent: Extensions {}
                 }
             }
 

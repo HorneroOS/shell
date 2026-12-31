@@ -71,7 +71,7 @@ Item {
     property bool morphs: true
     property int travelDuration: Choreography.brief
     property int elevation: 2
-    property color fill: Signal.surface(Signal.palette.panel, "popouts")
+    property color fill: Signal.palette.panel
     property real radius: VisualTokens.surfaceRadius
     // Machined fillet at an attached junction (SurfaceFrame), 0 = flush,
     // and the junction outline's offset from the anchor line.

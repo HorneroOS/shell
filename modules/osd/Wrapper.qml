@@ -96,26 +96,34 @@ Item {
         target: Audio
 
         function onMutedChanged(): void {
-            if (root.isTargetScreen && Config.osd.enableVolume)
-                root.show("out");
+            if (root.isTargetScreen) {
+                if (Config.osd.enableVolume)
+                    root.show("out");
+            }
             root.muted = Audio.muted;
         }
 
         function onVolumeChanged(): void {
-            if (root.isTargetScreen && Config.osd.enableVolume)
-                root.show("out");
+            if (root.isTargetScreen) {
+                if (Config.osd.enableVolume)
+                    root.show("out");
+            }
             root.volume = Audio.volume;
         }
 
         function onSourceMutedChanged(): void {
-            if (root.isTargetScreen && Config.osd.enableMicrophone)
-                root.show("mic");
+            if (root.isTargetScreen) {
+                if (Config.osd.enableMicrophone)
+                    root.show("mic");
+            }
             root.sourceMuted = Audio.sourceMuted;
         }
 
         function onSourceVolumeChanged(): void {
-            if (root.isTargetScreen && Config.osd.enableMicrophone)
-                root.show("mic");
+            if (root.isTargetScreen) {
+                if (Config.osd.enableMicrophone)
+                    root.show("mic");
+            }
             root.sourceVolume = Audio.sourceVolume;
         }
     }

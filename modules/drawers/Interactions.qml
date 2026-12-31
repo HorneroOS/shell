@@ -155,7 +155,10 @@ CustomMouseArea {
         // Utilities and OSD hover zones take priority when sharing the same side
         if (((Config.utilities.align === "left") === isLeft) && root.inBottomPanel(root.panels.utilities, x, y))
             return false;
-        if (((Config.osd.edge === "left") === isLeft) && (root.inOsdPanel(x, y) || root.withinPanelHeight(root.panels.osd, x, y)))
+        const inOsd = Config.osd.edge === "left"
+            ? root.inLeftPanel(root.panels.osd, x, y)
+            : root.inRightPanel(root.panels.osd, x, y);
+        if (((Config.osd.edge === "left") === isLeft) && (inOsd || root.withinPanelHeight(root.panels.osd, x, y)))
             return false;
         if (root.panels.sidebar.width > 0)
             return root.inSidebarPanel(x, y);

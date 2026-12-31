@@ -20242,8 +20242,8 @@ Snapshot del plugin: %3</translation>
         <translation>Atajos de Vim en los menús</translation>
     </message>
     <message>
-        <source>Confirm destructive actions only</source>
-        <translation>Confirmar solo acciones destructivas</translation>
+        <source>Require second press for destructive actions only</source>
+        <translation>Pedir una segunda pulsación solo para acciones destructivas</translation>
     </message>
     <message>
         <source>When enabled, Lock and Suspend run immediately while Shut down, Restart, Log out, and Hibernate still require a second press.</source>

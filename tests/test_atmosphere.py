@@ -195,8 +195,6 @@ def test_atmosphere_clips_vignette_lamp_and_texture_to_surface_corner_radii():
 
     drawer_specs = (
         ("modules/dashboard/Content.qml", "Services.VisualTokens.surfaceRadius", ("bottomLeftRadius", "bottomRightRadius"), ("topLeftRadius", "topRightRadius")),
-        ("modules/launcher/Content.qml", "VisualTokens.surfaceRadius", ("topLeftRadius", "topRightRadius"), ("bottomLeftRadius", "bottomRightRadius")),
-        ("modules/osd/Content.qml", "VisualTokens.surfaceRadius", ("topLeftRadius", "bottomLeftRadius"), ("topRightRadius", "bottomRightRadius")),
         ("modules/session/Wrapper.qml", "VisualTokens.surfaceRadius", ("topLeftRadius", "bottomLeftRadius"), ("topRightRadius", "bottomRightRadius")),
     )
     for rel, token, rounded, square in drawer_specs:
@@ -207,6 +205,16 @@ def test_atmosphere_clips_vignette_lamp_and_texture_to_surface_corner_radii():
                 assert f"{corner}: {token}" in block, (rel, comp, corner)
             for corner in square:
                 assert f"{corner}: 0" in block, (rel, comp, corner)
+
+    # Edge-configurable drawers (Launcher: bottom/top/center; OSD: right/left)
+    # dynamically clip all 4 corners to VisualTokens.surfaceRadius or 0 per edge.
+    for rel in ("modules/launcher/Content.qml", "modules/osd/Content.qml"):
+        text = _read(rel)
+        assert "VisualTokens.surfaceRadius" in text
+        for comp in ("AtmosphereTexture {", "AtmosphereLayer {"):
+            block = text.split(comp, 1)[1].split("}", 1)[0]
+            for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
+                assert f"{corner}:" in block, (rel, comp, corner)
 
     cc = _read("modules/controlcenter/ControlCenter.qml")
     for comp in ("AtmosphereTexture {", "AtmosphereLayer {"):

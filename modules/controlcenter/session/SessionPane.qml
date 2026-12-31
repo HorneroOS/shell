@@ -168,7 +168,7 @@ Item {
                         }
 
                         SwitchRow {
-                            label: qsTr("Confirm destructive actions only")
+                            label: qsTr("Require second press for destructive actions only")
                             checked: Config.session.confirmDestructiveOnly
                             onToggled: checked => {
                                 Config.session.confirmDestructiveOnly = checked;

@@ -466,7 +466,7 @@ def test_gaming_hides_the_desktop_layer_under_fullscreen():
     assert "policy.desktopWidgetsVisible" in line
     background = (ROOT / "modules" / "background" / "Background.qml").read_text()
     assert "Config.background.desktopClock.enabled && Experience.desktopWidgetsVisible" in background
-    assert "opacity: Experience.desktopWidgetsVisible ? 1 : 0" in background
+    assert "opacity: Experience.desktopWidgetsVisible || Plugins.desktopEditing ? 1 : 0" in background
 
 
 def test_studio_audio_hook_uses_the_reversible_horneroctl_profile():

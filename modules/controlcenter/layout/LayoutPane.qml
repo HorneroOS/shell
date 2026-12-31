@@ -119,6 +119,8 @@ Item {
                     Layout.fillWidth: true
                 }
 
+                ScreenPlacementMap {}
+
                 LayoutTweaksRow {
                     Layout.fillWidth: true
                     layoutId: grid.currentPreset?.name ?? ""

@@ -172,6 +172,7 @@ Column {
 
     QuickToggles {
         width: parent.width
+        visible: !Config.dashboard.hiddenTiles.includes("quickActions")
     }
 
     component Fact: Row {

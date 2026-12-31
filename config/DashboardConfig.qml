@@ -7,6 +7,12 @@ JsonObject {
     // strip), "classic" (the earlier even grid) or "compact" (classic
     // without the media row).
     property string composition: "console"
+    // Per-tile and per-tab customization (empty = composition default).
+    property list<string> hiddenTiles: []
+    property var tileSpans: ({})
+    property list<string> tileOrder: []
+    property list<string> tabOrder: []
+    property list<string> hiddenTabs: []
     property int mediaUpdateInterval: 500
     property int resourceUpdateInterval: 1000
     // Probes that fork a process (sensors, GPU read) and the lsblk disk scan

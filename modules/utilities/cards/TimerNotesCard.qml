@@ -15,6 +15,7 @@ StyledRect {
     id: root
 
     property var props: null
+    property bool compact: false
     property int _localMinutes: 5
     property int _localRemaining: 300
     property bool _localRunning: false
@@ -70,7 +71,7 @@ StyledRect {
     }
 
     Layout.fillWidth: true
-    implicitHeight: layout.implicitHeight + Appearance.padding.large * 2
+    implicitHeight: layout.implicitHeight + (root.compact ? Appearance.padding.normal : Appearance.padding.large) * 2
 
     radius: Appearance.rounding.small
     color: Signal.palette.panel
@@ -157,8 +158,8 @@ StyledRect {
         id: layout
 
         anchors.fill: parent
-        anchors.margins: Appearance.padding.large
-        spacing: Appearance.spacing.normal
+        anchors.margins: root.compact ? Appearance.padding.normal : Appearance.padding.large
+        spacing: root.compact ? Appearance.spacing.smaller : Appearance.spacing.normal
 
         // Section 1: Local countdown timer
         RowLayout {

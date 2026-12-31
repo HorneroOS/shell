@@ -127,6 +127,9 @@ Item {
                 // Home composition (dashboard.composition)
                 CompositionSection {}
 
+                // Home tile & tab customization
+                CustomizationSection {}
+
                 // Media deck (dashboard.media)
                 MediaDeckSection {}
 

@@ -33,6 +33,9 @@ Item {
     // Clear backdrop: no slab, no frame strip, no scrim; components sit on the
     // wallpaper with adaptive per-region ink (signal-visual-language §12).
     readonly property bool clear: spec.backdrop === "clear"
+    // Hide the center section on empty desktops when enabled (novae-style breathing room).
+    readonly property bool desktopEmpty: root.screen ? !Compositor.activeWorkspaceHasWindows(root.screen) : false
+    readonly property bool hideMiddle: Config.bar.hideMiddleOnDesktop && root.desktopEmpty
     // Narrow horizontal bars (laptop panels, split screens) tighten wide
     // components instead of letting groups collide. A width breakpoint, not
     // a content measurement, so compacting can never feed back into itself.
@@ -97,7 +100,7 @@ Item {
             children: entryLoaders
         })
     // Island rectangles in bar coordinates (input mask, hit testing).
-    readonly property var visualRects: islands.filter(i => i.visible && i.width > 0 && i.height > 0).map(i => ({
+    readonly property var visualRects: islands.filter(i => i.visible && i.opacity > 0.01 && i.width > 0 && i.height > 0).map(i => ({
                 x: i.x,
                 y: i.y,
                 width: i.width,
@@ -129,7 +132,7 @@ Item {
     // below/beside the glyph and must not count as leaving the component.
     function entryAt(lx: real, ly: real): var {
         for (const g of allGroups()) {
-            if (!g.visible)
+            if (!g.visible || g.opacity <= 0.01)
                 continue;
             const pt = g.layout.mapFromItem(root, lx, ly);
             if (vertical)
@@ -561,10 +564,18 @@ Item {
         Component.onCompleted: Qt.callLater(() => island._settled = true)
 
         visible: fits
+        opacity: (align === "center" && root.hideMiddle) ? 0 : 1
+        enabled: !(align === "center" && root.hideMiddle)
         width: root.vertical ? root.pillThickness : mainLen
         height: root.vertical ? mainLen : root.pillThickness
         x: root.vertical ? (root.edge === "left" ? root.floatGap : root.width - width - root.floatGap) : mainPos
         y: root.vertical ? mainPos : (root.edge === "top" ? root.floatGap : root.height - height - root.floatGap)
+
+        Behavior on opacity {
+            FadeAnim {
+                leaving: island.align === "center" && root.hideMiddle
+            }
+        }
 
         Behavior on width {
             enabled: !island.fill && !root.vertical && island._settled && Choreography.spatial
@@ -654,8 +665,16 @@ Item {
             name: "center"
             active: island.modelData.groups.includes("center")
             visible: active && entries.some(e => e.enabled) && hasRoom
+            opacity: root.hideMiddle ? 0 : 1
+            enabled: !root.hideMiddle
             x: root.vertical ? (island.width - width) / 2 : mainOffset
             y: root.vertical ? mainOffset : (island.height - height) / 2
+
+            Behavior on opacity {
+                FadeAnim {
+                    leaving: root.hideMiddle
+                }
+            }
         }
 
         BarGroup {

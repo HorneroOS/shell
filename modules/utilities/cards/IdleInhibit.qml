@@ -13,6 +13,7 @@ StyledRect {
     id: root
 
     property var props: null
+    property bool compact: false
     property int _localMinutes: 0
     property int _localRemaining: 0
 
@@ -51,7 +52,7 @@ StyledRect {
     }
 
     Layout.fillWidth: true
-    implicitHeight: layout.implicitHeight + (IdleInhibitor.enabled ? activeChip.implicitHeight + activeChip.anchors.topMargin : 0) + Appearance.padding.large * 2
+    implicitHeight: layout.implicitHeight + (IdleInhibitor.enabled ? activeChip.implicitHeight + activeChip.anchors.topMargin : 0) + (root.compact ? Appearance.padding.normal : Appearance.padding.large) * 2
 
     radius: Appearance.rounding.small
     color: Signal.palette.panel
@@ -83,8 +84,8 @@ StyledRect {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: Appearance.padding.large
-        spacing: Appearance.spacing.small
+        anchors.margins: root.compact ? Appearance.padding.normal : Appearance.padding.large
+        spacing: root.compact ? Appearance.spacing.smaller : Appearance.spacing.small
 
         RowLayout {
             Layout.fillWidth: true

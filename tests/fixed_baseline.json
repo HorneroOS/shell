@@ -7,7 +7,6 @@
  "modules/companion/CompanionHost.qml": 1,
  "modules/controlcenter/WindowTitle.qml": 1,
  "modules/controlcenter/appearance/ThemeSwatch.qml": 2,
- "modules/controlcenter/appearance/sections/ChromaticSpecimenBoard.qml": 9,
  "modules/controlcenter/bluetooth/DeviceList.qml": 1,
  "modules/controlcenter/components/WallpaperGrid.qml": 1,
  "modules/controlcenter/experience/DeckMiniature.qml": 1,

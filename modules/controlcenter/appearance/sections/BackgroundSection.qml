@@ -135,6 +135,40 @@ CollapsibleSection {
         }
     }
 
+    StyledText {
+        Layout.topMargin: Appearance.spacing.small
+        text: qsTr("Reveal origin")
+        font.pointSize: Appearance.font.size.normal
+        font.weight: Appearance.font.weight.medium
+    }
+
+    Flow {
+        Layout.fillWidth: true
+        spacing: Appearance.spacing.small
+
+        Repeater {
+            model: [
+                { id: "cursor", label: qsTr("Cursor") },
+                { id: "center", label: qsTr("Center") },
+                { id: "thumbnail", label: qsTr("Thumbnail") }
+            ]
+
+            TextButton {
+                required property var modelData
+
+                text: modelData.label
+                toggle: true
+                checked: Config.background.wallpaperTransitionOrigin === modelData.id
+                type: TextButton.Tonal
+                Accessible.name: qsTr("Wallpaper reveal origin: %1").arg(modelData.label)
+                onClicked: {
+                    Config.background.wallpaperTransitionOrigin = modelData.id;
+                    Config.save();
+                }
+            }
+        }
+    }
+
     SectionContainer {
         contentSpacing: Appearance.spacing.small
 

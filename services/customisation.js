@@ -25,7 +25,11 @@ var EXCLUDED = [
 // Path prefix -> [pane id, section id] (see PaneRegistry.qml).
 var WHERE = [
     ["appearance.glow", "appearance", "look"],
-    ["appearance.anim", "appearance", "look"],
+    ["appearance.atmosphere", "appearance", "atmosphere"],
+    ["appearance.anim", "appearance", "animations"],
+    ["appearance.motionProfile", "appearance", "animations"],
+    ["appearance.reducedMotion", "appearance", "animations"],
+    ["appearance.personality", "appearance", ""],
     ["appearance.font", "appearance", "fonts"],
     ["appearance.transparency", "appearance", "transparency"],
     ["appearance", "appearance", "scales"],

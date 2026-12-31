@@ -168,6 +168,11 @@ Item {
                 intro: qsTr("HorneroOS ships its best defaults, and every value here is yours to change. This page lists what you have changed, so you can find it, edit it or put it back.")
             }
 
+            VisualStudioQuickBar {
+                session: root.session
+                currentPane: "customisation"
+            }
+
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Appearance.spacing.normal

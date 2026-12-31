@@ -44,12 +44,76 @@ CollapsibleSection {
         return -1;
     }
 
+    readonly property var roundingPresets: [
+        {
+            id: "sharp",
+            label: qsTr("Sharp 0×"),
+            scale: 0.0
+        },
+        {
+            id: "crisp",
+            label: qsTr("Crisp 0.5×"),
+            scale: 0.5
+        },
+        {
+            id: "default",
+            label: qsTr("Default 1×"),
+            scale: 1.0
+        },
+        {
+            id: "soft",
+            label: qsTr("Soft 1.4×"),
+            scale: 1.4
+        },
+        {
+            id: "plush",
+            label: qsTr("Plush 1.8×"),
+            scale: 1.8
+        }
+    ]
+
+    readonly property bool isFactoryScales: Math.abs(rootPane.roundingScale - 1.0) < 0.005
+        && Math.abs(rootPane.spacingScale - 1.0) < 0.005
+        && Math.abs(rootPane.paddingScale - 1.0) < 0.005
+        && Math.abs(rootPane.fontSizeScale - 1.0) < 0.005
+
     function applyDensity(index: int): void {
         const d = root.densities[index];
         if (!d)
             return;
         rootPane.spacingScale = d.scale;
         rootPane.paddingScale = d.scale;
+        rootPane.saveConfig();
+    }
+
+    function applyRoundingPreset(scale: real): void {
+        rootPane.roundingScale = scale;
+        rootPane.saveConfig();
+    }
+
+    function resetScales(): void {
+        Undo.offerValues("scales-reset", qsTr("Scales reset to factory"), [
+            {
+                "obj": Config.appearance.rounding,
+                "keys": ["scale"]
+            },
+            {
+                "obj": Config.appearance.spacing,
+                "keys": ["scale"]
+            },
+            {
+                "obj": Config.appearance.padding,
+                "keys": ["scale"]
+            },
+            {
+                "obj": Config.appearance.font.size,
+                "keys": ["scale"]
+            }
+        ], qsTr("Undo restores your corner rounding, spacing, padding, and font scales."));
+        rootPane.roundingScale = 1.0;
+        rootPane.spacingScale = 1.0;
+        rootPane.paddingScale = 1.0;
+        rootPane.fontSizeScale = 1.0;
         rootPane.saveConfig();
     }
 
@@ -86,6 +150,52 @@ CollapsibleSection {
             enabled: root.densityIndex !== 1
             Accessible.name: qsTr("Reset density to Cosy")
             onClicked: root.applyDensity(1)
+        }
+    }
+
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
+
+        StyledText {
+            text: qsTr("Corner radius")
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.smaller
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: root.roundingPresets
+
+                TextButton {
+                    required property var modelData
+
+                    text: modelData.label
+                    toggle: true
+                    checked: Math.abs(rootPane.roundingScale - modelData.scale) < 0.05
+                    type: TextButton.Tonal
+                    Accessible.name: qsTr("Corner radius preset: %1").arg(modelData.label)
+                    onClicked: root.applyRoundingPreset(modelData.scale)
+                }
+            }
+        }
+
+        StyledText {
+            Layout.fillWidth: true
+            text: qsTr("Choose sharp 0× corners, crisp edges, or softer curves across cards, menus, and buttons.")
+            font.pointSize: Appearance.font.size.small
+            color: Signal.palette.inkMuted
+            wrapMode: Text.WordWrap
+        }
+
+        TextButton {
+            text: qsTr("Reset scales")
+            type: TextButton.Tonal
+            disabled: root.isFactoryScales
+            Accessible.name: qsTr("Reset corner rounding, spacing, padding, and font scales to defaults")
+            onClicked: root.resetScales()
         }
     }
 
@@ -127,12 +237,12 @@ CollapsibleSection {
 
                 label: qsTr("Rounding scale")
                 value: rootPane.roundingScale
-                from: 0.1
+                from: 0
                 to: 5.0
                 decimals: 1
                 suffix: "×"
                 validator: DoubleValidator {
-                    bottom: 0.1
+                    bottom: 0
                     top: 5.0
                 }
 

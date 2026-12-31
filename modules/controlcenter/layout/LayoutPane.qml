@@ -56,6 +56,11 @@ Item {
                     paneId: "layout"
                 }
 
+                VisualStudioQuickBar {
+                    session: root.session
+                    currentPane: "layout"
+                }
+
                 // Readout of what the preset catalogue says is live. Real
                 // data only: with no catalogue (horneroctl missing) it says
                 // so instead of showing a stale name.

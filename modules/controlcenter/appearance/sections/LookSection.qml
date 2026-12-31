@@ -170,8 +170,8 @@ CollapsibleSection {
     }
 
     AdvancedDisclosure {
-        title: qsTr("Advanced look, window & curve tuning")
-        summary: qsTr("Glow limits, Control Center dimensions, undo timer, text weight, and motion curves")
+        title: qsTr("Advanced look & window tuning")
+        summary: qsTr("Glow limits, Control Center dimensions, and undo timer")
         session: root.rootPane?.session ?? null
         sectionId: "look-advanced"
 
@@ -255,64 +255,52 @@ CollapsibleSection {
         SectionContainer {
             contentSpacing: Appearance.spacing.small
 
-            SizeSlider {
-                target: Config.appearance.font.weight
-                key: "shift"
-                label: qsTr("Text weight shift")
-                from: -200
-                to: 200
-                defaultValue: 0
-                stepSize: 100
-                suffix: ""
-            }
-
-            StyledText {
-                text: qsTr("Motion style")
-                font.pointSize: Appearance.font.size.normal
-            }
-
-            Flow {
+            RowLayout {
                 Layout.fillWidth: true
-                spacing: Appearance.spacing.small
+                spacing: Appearance.spacing.normal
 
-                Repeater {
-                    model: [
-                        {
-                            id: "smooth",
-                            label: qsTr("Smooth")
-                        },
-                        {
-                            id: "snappy",
-                            label: qsTr("Snappy")
-                        },
-                        {
-                            id: "lively",
-                            label: qsTr("Lively")
-                        }
-                    ]
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: qsTr("Motion style & text weight")
+                        font.pointSize: Appearance.font.size.normal
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: qsTr("Fine-tune Smooth, Snappy, and Lively curves in Animations, or text weight in Fonts.")
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.inkMuted
+                        wrapMode: Text.WordWrap
+                    }
+                }
+
+                Flow {
+                    spacing: Appearance.spacing.small
 
                     TextButton {
-                        required property var modelData
-
-                        text: modelData.label
-                        toggle: true
-                        checked: Appearance.anim.curves.style === modelData.id
+                        text: qsTr("Open Animations")
                         type: TextButton.Tonal
-                        Accessible.name: qsTr("%1 motion style").arg(modelData.label)
+                        Accessible.name: qsTr("Jump to Animations section to adjust curve style")
                         onClicked: {
-                            Config.appearance.anim.curveStyle = modelData.id;
-                            Config.save();
+                            if (rootPane && typeof rootPane.revealSection === "function")
+                                rootPane.revealSection("animations");
+                        }
+                    }
+
+                    TextButton {
+                        text: qsTr("Open Fonts")
+                        type: TextButton.Tonal
+                        Accessible.name: qsTr("Jump to Fonts section to adjust text weight")
+                        onClicked: {
+                            if (rootPane && typeof rootPane.revealSection === "function")
+                                rootPane.revealSection("fonts");
                         }
                     }
                 }
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                text: qsTr("Smooth (factory) settles like a needle, at most 4 % past the mark; Snappy never overshoots; Lively adds a spring, capped at 6 %. Opacity and colour never overshoot, and reduced motion still wins.")
-                font.pointSize: Appearance.font.size.small
-                color: Signal.palette.inkMuted
-                wrapMode: Text.WordWrap
             }
         }
 

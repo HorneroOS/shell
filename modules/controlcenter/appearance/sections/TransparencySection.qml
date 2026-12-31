@@ -55,12 +55,70 @@ CollapsibleSection {
         rootPane.saveConfig();
     }
 
+    readonly property bool isFactory: !rootPane.transparencyEnabled
+        && Math.abs(rootPane.transparencyBase - 0.85) < 0.005
+        && Math.abs(rootPane.transparencyLayers - 0.4) < 0.005
+        && Object.keys(rootPane.transparencyElements || {}).length === 0
+
+    function resetTransparency(): void {
+        Undo.offerValues("transparency-reset", qsTr("Transparency reset to factory"), [
+            {
+                "obj": Config.appearance.transparency,
+                "keys": ["enabled", "base", "layers", "elements"]
+            }
+        ], qsTr("Undo restores your transparency switch, opacity sliders, and per-surface overrides."));
+        rootPane.transparencyEnabled = false;
+        rootPane.transparencyBase = 0.85;
+        rootPane.transparencyLayers = 0.4;
+        rootPane.transparencyElements = ({});
+        rootPane.saveConfig();
+    }
+
     SwitchRow {
         label: qsTr("Transparency enabled")
         checked: rootPane.transparencyEnabled
         onToggled: checked => {
             rootPane.transparencyEnabled = checked;
             rootPane.saveConfig();
+        }
+    }
+
+    Rectangle {
+        id: legibilityWarning
+
+        Layout.fillWidth: true
+        visible: rootPane.transparencyEnabled && rootPane.transparencyBase < 0.35
+        implicitHeight: warnRow.implicitHeight + Appearance.padding.normal * 2
+        radius: VisualTokens.wellRadius
+        color: Signal.palette.alertWell
+        border.width: 1
+        border.color: Signal.palette.alert
+
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: qsTr("Legibility warning: very low opacity may reduce contrast on bright wallpapers.")
+
+        RowLayout {
+            id: warnRow
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: Appearance.padding.normal
+            spacing: Appearance.spacing.small
+
+            Glyph {
+                name: "alert-triangle"
+                color: Signal.palette.onAlertWell
+                font.pointSize: Appearance.font.size.normal
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: qsTr("Very low opacity may reduce text contrast on bright or busy wallpapers.")
+                color: Signal.palette.onAlertWell
+                font.pointSize: Appearance.font.size.small
+                wrapMode: Text.WordWrap
+            }
         }
     }
 
@@ -111,6 +169,50 @@ CollapsibleSection {
                 rootPane.transparencyLayers = newValue / 100;
                 rootPane.saveConfig();
             }
+        }
+    }
+
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.normal
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: qsTr("Per-widget surface styles")
+                    font.pointSize: Appearance.font.size.normal
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: qsTr("Switch individual desktop widgets between Solid, Glass, Blur, Frosted, and Clear in Desktop Studio.")
+                    font.pointSize: Appearance.font.size.small
+                    color: Signal.palette.inkMuted
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            IconTextButton {
+                icon: "layout-grid"
+                text: qsTr("Desktop Studio")
+                type: IconTextButton.Tonal
+                Accessible.name: qsTr("Open Desktop Studio to customize per-widget surface styles")
+                onClicked: Plugins.setDesktopEditing(true)
+            }
+        }
+
+        TextButton {
+            text: qsTr("Reset transparency")
+            type: TextButton.Tonal
+            disabled: root.isFactory
+            Accessible.name: qsTr("Reset transparency enabled state, base, layers, and per-surface overrides to factory defaults")
+            onClicked: root.resetTransparency()
         }
     }
 

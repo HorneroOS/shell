@@ -49,6 +49,20 @@ SectionContainer {
         return edges.length > 0 ? edges.join(", ") : qsTr("none");
     }
 
+    function openBarSettings(edge: string): void {
+        const screenName = Screen?.name ?? "";
+        const section = `bar:${screenName}:${edge}`;
+        let p = root.parent;
+        while (p) {
+            if ("session" in p && p.session && typeof p.session.navigateTo === "function") {
+                p.session.navigateTo("taskbar", section);
+                return;
+            }
+            p = p.parent;
+        }
+        ShellActions.openControlCenter("taskbar", section);
+    }
+
     RowLayout {
         Layout.fillWidth: true
 
@@ -68,7 +82,7 @@ SectionContainer {
 
     StyledText {
         Layout.fillWidth: true
-        text: qsTr("Click any slot on the miniature screen to position Notifications, OSD, and Launcher. Edge rails reflect your live bars.")
+        text: qsTr("Click any slot on the miniature screen to position Notifications, OSD, and Launcher. Click an edge rail to customize that bar.")
         font.pointSize: Appearance.font.size.small
         color: Signal.palette.inkMuted
         wrapMode: Text.WordWrap
@@ -94,7 +108,7 @@ SectionContainer {
             border.width: 2
             border.color: Signal.palette.ruleStrong
 
-            // Live bar edge indicators
+            // Live bar edge indicators (clickable to open Bars pane for that edge)
             Rectangle {
                 id: topBarStrip
                 visible: root.hasTopBar
@@ -104,8 +118,23 @@ SectionContainer {
                 anchors.margins: 4
                 height: 8
                 radius: 2 // fixed: miniature 8px monitor schematic bar rail
-                color: Signal.palette.inkMuted
-                opacity: 0.75
+                color: topBarHit.containsMouse ? Signal.palette.signal : Signal.palette.inkMuted
+                opacity: topBarHit.containsMouse ? 1.0 : 0.75
+
+                Interactive {
+                    id: topBarHit
+                    radius: 2 // fixed: miniature 8px monitor schematic bar rail
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Customize top bar")
+                    function onClicked(): void {
+                        root.openBarSettings("top");
+                    }
+                }
+
+                Tooltip {
+                    target: topBarStrip
+                    text: qsTr("Customize top bar")
+                }
             }
 
             Rectangle {
@@ -117,8 +146,23 @@ SectionContainer {
                 anchors.margins: 4
                 height: 8
                 radius: 2 // fixed: miniature 8px monitor schematic bar rail
-                color: Signal.palette.inkMuted
-                opacity: 0.75
+                color: bottomBarHit.containsMouse ? Signal.palette.signal : Signal.palette.inkMuted
+                opacity: bottomBarHit.containsMouse ? 1.0 : 0.75
+
+                Interactive {
+                    id: bottomBarHit
+                    radius: 2 // fixed: miniature 8px monitor schematic bar rail
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Customize bottom bar")
+                    function onClicked(): void {
+                        root.openBarSettings("bottom");
+                    }
+                }
+
+                Tooltip {
+                    target: bottomBarStrip
+                    text: qsTr("Customize bottom bar")
+                }
             }
 
             Rectangle {
@@ -132,8 +176,23 @@ SectionContainer {
                 anchors.bottomMargin: root.hasBottomBar ? 14 : 4
                 width: 8
                 radius: 2 // fixed: miniature 8px monitor schematic bar rail
-                color: Signal.palette.inkMuted
-                opacity: 0.75
+                color: leftBarHit.containsMouse ? Signal.palette.signal : Signal.palette.inkMuted
+                opacity: leftBarHit.containsMouse ? 1.0 : 0.75
+
+                Interactive {
+                    id: leftBarHit
+                    radius: 2 // fixed: miniature 8px monitor schematic bar rail
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Customize left bar")
+                    function onClicked(): void {
+                        root.openBarSettings("left");
+                    }
+                }
+
+                Tooltip {
+                    target: leftBarStrip
+                    text: qsTr("Customize left bar")
+                }
             }
 
             Rectangle {
@@ -147,8 +206,23 @@ SectionContainer {
                 anchors.bottomMargin: root.hasBottomBar ? 14 : 4
                 width: 8
                 radius: 2 // fixed: miniature 8px monitor schematic bar rail
-                color: Signal.palette.inkMuted
-                opacity: 0.75
+                color: rightBarHit.containsMouse ? Signal.palette.signal : Signal.palette.inkMuted
+                opacity: rightBarHit.containsMouse ? 1.0 : 0.75
+
+                Interactive {
+                    id: rightBarHit
+                    radius: 2 // fixed: miniature 8px monitor schematic bar rail
+                    Accessible.role: Accessible.Button
+                    Accessible.name: qsTr("Customize right bar")
+                    function onClicked(): void {
+                        root.openBarSettings("right");
+                    }
+                }
+
+                Tooltip {
+                    target: rightBarStrip
+                    text: qsTr("Customize right bar")
+                }
             }
 
             // Inner interactive surface inset inside bars

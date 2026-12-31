@@ -8,6 +8,8 @@
 // reordered layout stays a valid preset-shaped bar set.
 
 var GROUPS = ["start", "center", "end"];
+var EDGES = ["top", "bottom", "left", "right"];
+var REPEATABLE = { spacer: true, divider: true };
 
 var ENTRIES = {
     logo: { label: "Logo", icon: "feather" },
@@ -28,8 +30,14 @@ var ENTRIES = {
     pinnedApps: { label: "Pinned apps", icon: "pin" },
     quickActions: { label: "Quick actions", icon: "bolt" },
     battery: { label: "Battery", icon: "battery-4" },
-    power: { label: "Power", icon: "power" }
+    power: { label: "Power", icon: "power" },
+    spacer: { label: "Spacer", icon: "arrows-left-right", repeatable: true },
+    divider: { label: "Divider", icon: "minus", repeatable: true }
 };
+
+function isRepeatable(id) {
+    return !!REPEATABLE[id];
+}
 
 function entryInfo(id) {
     return ENTRIES[id] || { label: id, icon: "apps" };
@@ -150,6 +158,7 @@ function overrideScreens(perScreen) {
 }
 
 // Known sections not present in any group of this bar, in catalogue order.
+// Repeatable items (spacer, divider) are always available to add again.
 function missingIds(bars, barIndex) {
     var bar = toArray(bars)[barIndex];
     if (!bar)
@@ -160,17 +169,140 @@ function missingIds(bars, barIndex) {
             used[typeof e === "string" ? e : e.id] = true;
         });
     return Object.keys(ENTRIES).filter(function (id) {
-        return !used[id];
+        return isRepeatable(id) || !used[id];
     });
 }
 
-// Appends a known section to a group; no-op when it is already on the bar.
-function addEntry(bars, barIndex, group, id) {
+// Appends a known section to a group; no-op when a non-repeatable entry is
+// already on the bar. Accepts either (bars, barIndex, group, id) or
+// (bars, barIndex, id, targetGroup).
+function addEntry(bars, barIndex, groupOrId, idOrGroup) {
     var out = cloneBars(bars);
     var bar = out[barIndex];
-    if (!bar || GROUPS.indexOf(group) < 0 || !ENTRIES[id] || missingIds(out, barIndex).indexOf(id) < 0)
+    if (!bar)
         return out;
-    bar.groups[group].push({ id: id, enabled: true });
+    var group = GROUPS.indexOf(groupOrId) >= 0 ? groupOrId : (GROUPS.indexOf(idOrGroup) >= 0 ? idOrGroup : "end");
+    var id = GROUPS.indexOf(groupOrId) >= 0 ? idOrGroup : groupOrId;
+    if (GROUPS.indexOf(group) < 0 || !ENTRIES[id])
+        return out;
+    if (!isRepeatable(id) && missingIds(out, barIndex).indexOf(id) < 0)
+        return out;
+    bar.groups[group].push({ id: id, enabled: true, options: {} });
+    return out;
+}
+
+// Removes one entry from (group, index).
+function removeEntry(bars, barIndex, group, index) {
+    var out = cloneBars(bars);
+    var bar = out[barIndex];
+    if (!bar || GROUPS.indexOf(group) < 0)
+        return out;
+    var list = bar.groups[group];
+    if (index < 0 || index >= list.length)
+        return out;
+    list.splice(index, 1);
+    return out;
+}
+
+// Sets or clears a single per-entry option key on (group, index).
+function setEntryOption(bars, barIndex, group, index, key, value) {
+    var out = cloneBars(bars);
+    var bar = out[barIndex];
+    if (!bar || GROUPS.indexOf(group) < 0 || !key)
+        return out;
+    var list = bar.groups[group];
+    if (index < 0 || index >= list.length)
+        return out;
+    var entry = list[index];
+    if (!entry.options || typeof entry.options !== "object")
+        entry.options = {};
+    if (value === undefined || value === null)
+        delete entry.options[key];
+    else
+        entry.options[key] = clone(value);
+    return out;
+}
+
+// Edges not yet occupied by a bar in `bars`.
+function availableEdges(bars) {
+    var used = {};
+    toArray(bars).forEach(function (b) {
+        if (b && b.edge)
+            used[b.edge] = true;
+    });
+    return EDGES.filter(function (e) {
+        return !used[e];
+    });
+}
+
+function defaultGroupsForEdge(edge) {
+    if (edge === "top") {
+        return {
+            start: [{ id: "logo", enabled: true, options: {} }, { id: "workspaces", enabled: true, options: {} }],
+            center: [{ id: "clock", enabled: true, options: {} }],
+            end: [{ id: "statusIcons", enabled: true, options: {} }, { id: "tray", enabled: true, options: {} }, { id: "power", enabled: true, options: {} }]
+        };
+    }
+    if (edge === "bottom") {
+        return {
+            start: [{ id: "pinnedApps", enabled: true, options: {} }],
+            center: [{ id: "activeWindow", enabled: true, options: {} }],
+            end: [{ id: "media", enabled: true, options: {} }, { id: "quickActions", enabled: true, options: {} }]
+        };
+    }
+    if (edge === "right") {
+        return {
+            start: [{ id: "resources", enabled: true, options: {} }],
+            center: [{ id: "weather", enabled: true, options: {} }],
+            end: [{ id: "quickActions", enabled: true, options: {} }, { id: "battery", enabled: true, options: {} }]
+        };
+    }
+    return {
+        start: [{ id: "logo", enabled: true, options: {} }, { id: "workspaces", enabled: true, options: {} }],
+        center: [{ id: "activeWindow", enabled: true, options: {} }],
+        end: [{ id: "clock", enabled: true, options: {} }, { id: "statusIcons", enabled: true, options: {} }, { id: "tray", enabled: true, options: {} }, { id: "power", enabled: true, options: {} }]
+    };
+}
+
+// Adds a new bar on an unoccupied edge (up to 4 unique edges).
+function addBar(bars, edge) {
+    var out = cloneBars(bars);
+    if (out.length >= EDGES.length)
+        return out;
+    var free = availableEdges(out);
+    if (free.length === 0)
+        return out;
+    var targetEdge = edge && EDGES.indexOf(edge) >= 0 ? edge : free[0];
+    if (free.indexOf(targetEdge) < 0)
+        return out;
+    var vertical = targetEdge === "left" || targetEdge === "right";
+    out.push({
+        edge: targetEdge,
+        style: "attached",
+        reserve: true,
+        margin: 6,
+        thickness: vertical ? 56 : 36,
+        radius: -1,
+        density: "values",
+        backdrop: "solid",
+        autoHide: "inherit",
+        opacity: -1,
+        borderWidth: -1,
+        showSeparators: true,
+        paddingH: -1,
+        paddingV: -1,
+        groups: defaultGroupsForEdge(targetEdge)
+    });
+    return out;
+}
+
+// Removes bar at `index`, keeping at least 1 bar so the user cannot strand
+// themselves without any bar.
+function removeBar(bars, index) {
+    var out = cloneBars(bars);
+    if (out.length <= 1 || index < 0 || index >= out.length)
+        return out;
+    out.splice(index, 1);
     return out;
 }
 
@@ -188,7 +320,8 @@ function moveTo(bars, barIndex, fromGroup, fromIndex, toGroup, toIndex) {
         return out;
     var moved = src.splice(fromIndex, 1)[0];
     var dst = bar.groups[toGroup];
-    var clamped = Math.max(0, Math.min(toIndex, dst.length));
+    var adjusted = (fromGroup === toGroup && fromIndex < toIndex) ? toIndex - 1 : toIndex;
+    var clamped = Math.max(0, Math.min(adjusted, dst.length));
     dst.splice(clamped, 0, moved);
     return out;
 }

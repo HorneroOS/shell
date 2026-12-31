@@ -3552,6 +3552,367 @@
     </message>
 </context>
 <context>
+    <name>Bar</name>
+    <message>
+        <source>Bar context menu</source>
+        <translation>Menú contextual de la barra</translation>
+    </message>
+</context>
+<context>
+    <name>BarContextMenu</name>
+    <message>
+        <source>Logo</source>
+        <translation>Logo</translation>
+    </message>
+    <message>
+        <source>Workspaces</source>
+        <translation>Espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Active window</source>
+        <translation>Ventana activa</translation>
+    </message>
+    <message>
+        <source>System tray</source>
+        <translation>Bandeja del sistema</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>Extensiones</translation>
+    </message>
+    <message>
+        <source>Clock</source>
+        <translation>Reloj</translation>
+    </message>
+    <message>
+        <source>Status icons</source>
+        <translation>Íconos de estado</translation>
+    </message>
+    <message>
+        <source>Volume slider</source>
+        <translation>Control de volumen</translation>
+    </message>
+    <message>
+        <source>Brightness slider</source>
+        <translation>Control de brillo</translation>
+    </message>
+    <message>
+        <source>Media</source>
+        <translation>Multimedia</translation>
+    </message>
+    <message>
+        <source>Resources</source>
+        <translation>Recursos</translation>
+    </message>
+    <message>
+        <source>Keyboard layout</source>
+        <translation>Distribución de teclado</translation>
+    </message>
+    <message>
+        <source>Mode indicator</source>
+        <translation>Indicador de modo</translation>
+    </message>
+    <message>
+        <source>Javi Radio</source>
+        <translation>Javi Radio</translation>
+    </message>
+    <message>
+        <source>Weather</source>
+        <translation>Clima</translation>
+    </message>
+    <message>
+        <source>Pinned apps</source>
+        <translation>Apps fijadas</translation>
+    </message>
+    <message>
+        <source>Quick actions</source>
+        <translation>Acciones rápidas</translation>
+    </message>
+    <message>
+        <source>Battery</source>
+        <translation>Batería</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Energía</translation>
+    </message>
+    <message>
+        <source>Spacer</source>
+        <translation>Espaciador</translation>
+    </message>
+    <message>
+        <source>Divider</source>
+        <translation>Divisor</translation>
+    </message>
+    <message>
+        <source>Attached</source>
+        <translation>Acoplada</translation>
+    </message>
+    <message>
+        <source>Inset</source>
+        <translation>Embutida</translation>
+    </message>
+    <message>
+        <source>Floating</source>
+        <translation>Flotante</translation>
+    </message>
+    <message>
+        <source>Islands</source>
+        <translation>Islas</translation>
+    </message>
+    <message>
+        <source>Dock</source>
+        <translation>Dock</translation>
+    </message>
+    <message>
+        <source>Customize this bar…</source>
+        <translation>Personalizar esta barra…</translation>
+    </message>
+    <message>
+        <source>Hide %1</source>
+        <translation>Ocultar %1</translation>
+    </message>
+    <message>
+        <source>Add module…</source>
+        <translation>Agregar módulo…</translation>
+    </message>
+    <message>
+        <source>Bar style</source>
+        <translation>Estilo de la barra</translation>
+    </message>
+    <message>
+        <source>Switch layout…</source>
+        <translation>Cambiar layout…</translation>
+    </message>
+    <message>
+        <source>Bar context menu</source>
+        <translation>Menú contextual de la barra</translation>
+    </message>
+    <message>
+        <source>Add module</source>
+        <translation>Agregar módulo</translation>
+    </message>
+    <message>
+        <source>Add %1</source>
+        <translation>Agregar %1</translation>
+    </message>
+    <message>
+        <source>Clear backdrop</source>
+        <translation>Fondo transparente</translation>
+    </message>
+    <message>
+        <source>Solid backdrop</source>
+        <translation>Fondo sólido</translation>
+    </message>
+</context>
+<context>
+    <name>BarEntryOptionsSheet</name>
+    <message>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Memoria</translation>
+    </message>
+    <message>
+        <source>Disk</source>
+        <translation>Disco</translation>
+    </message>
+    <message>
+        <source>Temperature</source>
+        <translation>Temperatura</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <translation>Captura de pantalla</translation>
+    </message>
+    <message>
+        <source>Layouts</source>
+        <translation>Layouts</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Ajustes</translation>
+    </message>
+    <message>
+        <source>Launcher</source>
+        <translation>Lanzador</translation>
+    </message>
+    <message>
+        <source>Dashboard</source>
+        <translation>Panel</translation>
+    </message>
+    <message>
+        <source>Session</source>
+        <translation>Sesión</translation>
+    </message>
+    <message>
+        <source>%1 options</source>
+        <translation>Opciones de %1</translation>
+    </message>
+    <message>
+        <source>Close options</source>
+        <translation>Cerrar opciones</translation>
+    </message>
+    <message>
+        <source>Show date</source>
+        <translation>Mostrar fecha</translation>
+    </message>
+    <message>
+        <source>Clock show date override</source>
+        <translation>Ajuste de fecha del reloj</translation>
+    </message>
+    <message>
+        <source>Inherit</source>
+        <translation>Heredar</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Mostrar</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <source>Show seconds</source>
+        <translation>Mostrar segundos</translation>
+    </message>
+    <message>
+        <source>Clock show seconds override</source>
+        <translation>Ajuste de segundos del reloj</translation>
+    </message>
+    <message>
+        <source>Date format (empty inherits global)</source>
+        <translation>Formato de fecha (vacío hereda el global)</translation>
+    </message>
+    <message>
+        <source>Clock date format override</source>
+        <translation>Formato de fecha personalizado del reloj</translation>
+    </message>
+    <message>
+        <source>Strip style</source>
+        <translation>Estilo de la tira</translation>
+    </message>
+    <message>
+        <source>Workspaces strip style</source>
+        <translation>Estilo de la tira de espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Pills</source>
+        <translation>Cápsulas</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiquetas</translation>
+    </message>
+    <message>
+        <source>Active workspace only</source>
+        <translation>Solo espacio de trabajo activo</translation>
+    </message>
+    <message>
+        <source>Workspaces active-only override</source>
+        <translation>Ajuste de solo espacio de trabajo activo</translation>
+    </message>
+    <message>
+        <source>Active only</source>
+        <translation>Solo activo</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Todos</translation>
+    </message>
+    <message>
+        <source>Title compactness</source>
+        <translation>Brevedad del título</translation>
+    </message>
+    <message>
+        <source>Active window compact title override</source>
+        <translation>Ajuste de título compacto de ventana activa</translation>
+    </message>
+    <message>
+        <source>Short</source>
+        <translation>Corto</translation>
+    </message>
+    <message>
+        <source>Full</source>
+        <translation>Completo</translation>
+    </message>
+    <message>
+        <source>Application icon</source>
+        <translation>Ícono de la aplicación</translation>
+    </message>
+    <message>
+        <source>Active window icon override</source>
+        <translation>Ajuste de ícono de ventana activa</translation>
+    </message>
+    <message>
+        <source>Max title width (px, 0 = inherit)</source>
+        <translation>Ancho máximo del título (px, 0 = heredar)</translation>
+    </message>
+    <message>
+        <source>Show percentage readout</source>
+        <translation>Mostrar porcentaje</translation>
+    </message>
+    <message>
+        <source>Compact play/pause icon only</source>
+        <translation>Solo ícono compacto de reproducir/pausar</translation>
+    </message>
+    <message>
+        <source>Show when idle</source>
+        <translation>Mostrar en reposo</translation>
+    </message>
+    <message>
+        <source>Max track title width (px)</source>
+        <translation>Ancho máximo del título de pista (px)</translation>
+    </message>
+    <message>
+        <source>Visible metrics</source>
+        <translation>Métricas visibles</translation>
+    </message>
+    <message>
+        <source>Show %1 metric</source>
+        <translation>Mostrar métrica de %1</translation>
+    </message>
+    <message>
+        <source>Compact icon-only mode</source>
+        <translation>Modo compacto solo con ícono</translation>
+    </message>
+    <message>
+        <source>Always show (including Everyday mode)</source>
+        <translation>Mostrar siempre (incluso en modo Cotidiano)</translation>
+    </message>
+    <message>
+        <source>Icon size (px, 0 = auto)</source>
+        <translation>Tamaño del ícono (px, 0 = automático)</translation>
+    </message>
+    <message>
+        <source>Pinned desktop IDs (comma-separated)</source>
+        <translation>IDs de escritorio fijados (separados por coma)</translation>
+    </message>
+    <message>
+        <source>Pinned application desktop IDs</source>
+        <translation>IDs de escritorio de aplicaciones fijadas</translation>
+    </message>
+    <message>
+        <source>Buttons shown</source>
+        <translation>Botones visibles</translation>
+    </message>
+    <message>
+        <source>Toggle %1 quick action</source>
+        <translation>Alternar acción rápida %1</translation>
+    </message>
+    <message>
+        <source>Fixed width/height (px, 0 = flexible)</source>
+        <translation>Ancho/alto fijo (px, 0 = flexible)</translation>
+    </message>
+    <message>
+        <source>This section uses the global settings below in the Bars pane.</source>
+        <translation>Esta sección usa los ajustes globales de abajo en el panel de Barras.</translation>
+    </message>
+</context>
+<context>
     <name>BarGeometryEditor</name>
     <message>
         <source>Top bar</source>
@@ -3592,10 +3953,6 @@
     <message>
         <source>Every layout ships a tuned default. Change any of it here; the bars on your screen follow while you drag. Reset returns to what the current layout ships.</source>
         <translation>Cada layout trae valores predeterminados ajustados. Cambiá lo que quieras acá; las barras de tu pantalla se actualizan mientras arrastrás. Restablecer vuelve a lo que trae el layout actual.</translation>
-    </message>
-    <message>
-        <source>Preview of the %1 bar, %2 px thick</source>
-        <translation>Vista previa de la barra de %1, de %2 px de grosor</translation>
     </message>
     <message>
         <source>top</source>
@@ -3642,8 +3999,112 @@
         <translation>Borde</translation>
     </message>
     <message>
-        <source>Bar edge</source>
-        <translation>Borde de la barra</translation>
+        <source>Live preview of %1 bar(s); selected %2 bar is %3 px thick</source>
+        <translation>Vista previa en vivo de %1 barra(s); la barra %2 seleccionada tiene %3 px de grosor</translation>
+    </message>
+    <message>
+        <source>Backdrop</source>
+        <translation>Fondo</translation>
+    </message>
+    <message>
+        <source>Bar backdrop</source>
+        <translation>Fondo de la barra</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Sólido</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Transparente</translation>
+    </message>
+    <message>
+        <source>Reserve screen space</source>
+        <translation>Reservar espacio en pantalla</translation>
+    </message>
+    <message>
+        <source>Auto-hide behavior</source>
+        <translation>Comportamiento de ocultamiento automático</translation>
+    </message>
+    <message>
+        <source>Bar auto-hide mode</source>
+        <translation>Modo de ocultamiento automático de la barra</translation>
+    </message>
+    <message>
+        <source>Inherit</source>
+        <translation>Heredar</translation>
+    </message>
+    <message>
+        <source>Always visible</source>
+        <translation>Siempre visible</translation>
+    </message>
+    <message>
+        <source>Auto-hide</source>
+        <translation>Ocultar automáticamente</translation>
+    </message>
+    <message>
+        <source>Dodge active</source>
+        <translation>Esquivar ventana activa</translation>
+    </message>
+    <message>
+        <source>Dodge windows</source>
+        <translation>Esquivar ventanas</translation>
+    </message>
+    <message>
+        <source>Opacity override (%, -1 = inherit global)</source>
+        <translation>Opacidad personalizada (%, -1 = heredar global)</translation>
+    </message>
+    <message>
+        <source>Border width (px, -1 = theme default)</source>
+        <translation>Grosor del borde (px, -1 = predeterminado del tema)</translation>
+    </message>
+    <message>
+        <source>Show segment separators</source>
+        <translation>Mostrar separadores de segmentos</translation>
+    </message>
+    <message>
+        <source>Horizontal edge padding (px, -1 = auto)</source>
+        <translation>Relleno horizontal del borde (px, -1 = automático)</translation>
+    </message>
+    <message>
+        <source>Vertical edge padding (px, -1 = auto)</source>
+        <translation>Relleno vertical del borde (px, -1 = automático)</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>%1 (in use)</source>
+        <translation>%1 (en uso)</translation>
+    </message>
+    <message>
+        <source>%1 edge occupied by another bar</source>
+        <translation>El borde %1 está ocupado por otra barra</translation>
+    </message>
+    <message>
+        <source>Move bar to %1 edge</source>
+        <translation>Mover la barra al borde %1</translation>
+    </message>
+    <message>
+        <source>Another bar is already placed on this edge</source>
+        <translation>Ya hay otra barra ubicada en este borde</translation>
+    </message>
+    <message>
+        <source>Place this bar on the %1 edge</source>
+        <translation>Ubicar esta barra en el borde %1</translation>
     </message>
     <message>
         <source>Values show numbers beside glyphs; Glyphs keeps icons only.</source>
@@ -3672,6 +4133,18 @@
     <message>
         <source>All bars</source>
         <translation>Todas las barras</translation>
+    </message>
+    <message>
+        <source>Auto-hide reveal delay (ms)</source>
+        <translation>Retraso al mostrar barra oculta (ms)</translation>
+    </message>
+    <message>
+        <source>Auto-hide leave delay (ms)</source>
+        <translation>Retraso al ocultar la barra (ms)</translation>
+    </message>
+    <message>
+        <source>Auto-hide edge trigger size (px)</source>
+        <translation>Zona de activación en el borde (px)</translation>
     </message>
     <message>
         <source>Cell size (px)</source>
@@ -3813,6 +4286,10 @@
         <translation>Indicador de modo</translation>
     </message>
     <message>
+        <source>Javi Radio</source>
+        <translation>Javi Radio</translation>
+    </message>
+    <message>
         <source>Weather</source>
         <translation>Clima</translation>
     </message>
@@ -3831,6 +4308,14 @@
     <message>
         <source>Power</source>
         <translation>Energía</translation>
+    </message>
+    <message>
+        <source>Spacer</source>
+        <translation>Espaciador</translation>
+    </message>
+    <message>
+        <source>Divider</source>
+        <translation>Divisor</translation>
     </message>
     <message>
         <source>Top</source>
@@ -3917,6 +4402,26 @@
         <translation>Quitar ajuste de %1</translation>
     </message>
     <message>
+        <source>Add %1</source>
+        <translation>Agregar %1</translation>
+    </message>
+    <message>
+        <source>Remove bar</source>
+        <translation>Quitar barra</translation>
+    </message>
+    <message>
+        <source>Remove selected bar</source>
+        <translation>Quitar barra seleccionada</translation>
+    </message>
+    <message>
+        <source>At least one bar must remain</source>
+        <translation>Debe quedar al menos una barra</translation>
+    </message>
+    <message>
+        <source>Remove the selected bar</source>
+        <translation>Quitar la barra seleccionada</translation>
+    </message>
+    <message>
         <source>This layout has no bars.</source>
         <translation>Este layout no tiene barras.</translation>
     </message>
@@ -3933,12 +4438,24 @@
         <translation>Mover %1 después</translation>
     </message>
     <message>
+        <source>Configure %1</source>
+        <translation>Configurar %1</translation>
+    </message>
+    <message>
         <source>Show %1</source>
         <translation>Mostrar %1</translation>
     </message>
     <message>
+        <source>Remove %1</source>
+        <translation>Quitar %1</translation>
+    </message>
+    <message>
         <source>Add a section</source>
         <translation>Agregar una sección</translation>
+    </message>
+    <message>
+        <source>Target section group</source>
+        <translation>Grupo de destino de la sección</translation>
     </message>
     <message>
         <source>Add %1 to the bar</source>
@@ -19396,8 +19913,24 @@ Snapshot del plugin: %3</translation>
         <translation>Mapa de ubicación en pantalla</translation>
     </message>
     <message>
-        <source>Click any slot on the miniature screen to position Notifications, OSD, and Launcher. Edge rails reflect your live bars.</source>
-        <translation>Hacé clic en cualquier ranura de la pantalla en miniatura para ubicar Notificaciones, OSD y Lanzador. Los bordes reflejan tus barras activas.</translation>
+        <source>Click any slot on the miniature screen to position Notifications, OSD, and Launcher. Click an edge rail to customize that bar.</source>
+        <translation>Hacé clic en cualquier casilla de la pantalla en miniatura para ubicar Notificaciones, OSD y Lanzador. Hacé clic en un riel de borde para personalizar esa barra.</translation>
+    </message>
+    <message>
+        <source>Customize top bar</source>
+        <translation>Personalizar barra superior</translation>
+    </message>
+    <message>
+        <source>Customize bottom bar</source>
+        <translation>Personalizar barra inferior</translation>
+    </message>
+    <message>
+        <source>Customize left bar</source>
+        <translation>Personalizar barra izquierda</translation>
+    </message>
+    <message>
+        <source>Customize right bar</source>
+        <translation>Personalizar barra derecha</translation>
     </message>
     <message>
         <source>BARS: %1</source>
@@ -21089,8 +21622,56 @@ Snapshot del plugin: %3</translation>
         <translation>Geometría avanzada de la barra</translation>
     </message>
     <message>
-        <source>Height, outer margins, inner spacing, and preset edge thickness.</source>
-        <translation>Alto, márgenes exteriores, espaciado interior y grosor de borde del preset.</translation>
+        <source>Top bar</source>
+        <translation>Barra superior</translation>
+    </message>
+    <message>
+        <source>Bottom bar</source>
+        <translation>Barra inferior</translation>
+    </message>
+    <message>
+        <source>Left bar</source>
+        <translation>Barra izquierda</translation>
+    </message>
+    <message>
+        <source>Right bar</source>
+        <translation>Barra derecha</translation>
+    </message>
+    <message>
+        <source>Active bar &amp; screen scope</source>
+        <translation>Barra activa y alcance de pantalla</translation>
+    </message>
+    <message>
+        <source>%1 / 4 bars</source>
+        <translation>%1 / 4 barras</translation>
+    </message>
+    <message>
+        <source>All screens</source>
+        <translation>Todas las pantallas</translation>
+    </message>
+    <message>
+        <source>Add %1</source>
+        <translation>Agregar %1</translation>
+    </message>
+    <message>
+        <source>Remove bar</source>
+        <translation>Quitar barra</translation>
+    </message>
+    <message>
+        <source>Remove selected bar</source>
+        <translation>Quitar barra seleccionada</translation>
+    </message>
+    <message>
+        <source>At least one bar must remain</source>
+        <translation>Debe quedar al menos una barra</translation>
+    </message>
+    <message>
+        <source>Remove the selected bar</source>
+        <translation>Quitar la barra seleccionada</translation>
+    </message>
+    <message>
+        <source>Height, outer margins, backdrop, auto-hide, opacity, borders, and edge thickness.</source>
+        <translation>Altura, márgenes externos, fondo, ocultamiento automático, opacidad, bordes y grosor.</translation>
     </message>
     <message>
         <source>Status Icons</source>
@@ -21209,8 +21790,56 @@ Snapshot del plugin: %3</translation>
         <translation>Mostrar espacios de trabajo vacíos</translation>
     </message>
     <message>
+        <source>Show active workspace only</source>
+        <translation>Mostrar solo el espacio de trabajo activo</translation>
+    </message>
+    <message>
         <source>Gap breaks</source>
         <translation>Marcas de salto</translation>
+    </message>
+    <message>
+        <source>Workspace name capitalisation</source>
+        <translation>Mayúsculas en el nombre de espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Preserve</source>
+        <translation>Conservar</translation>
+    </message>
+    <message>
+        <source>Upper</source>
+        <translation>Mayúsculas</translation>
+    </message>
+    <message>
+        <source>Lower</source>
+        <translation>Minúsculas</translation>
+    </message>
+    <message>
+        <source>Custom workspace labels</source>
+        <translation>Etiquetas personalizadas de espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Override default numerals with custom glyphs or symbols.</source>
+        <translation>Reemplazá los números predeterminados con glifos o símbolos propios.</translation>
+    </message>
+    <message>
+        <source>Empty workspace label</source>
+        <translation>Etiqueta de espacio vacío</translation>
+    </message>
+    <message>
+        <source>Default (workspace number)</source>
+        <translation>Predeterminado (número de espacio)</translation>
+    </message>
+    <message>
+        <source>Occupied workspace label</source>
+        <translation>Etiqueta de espacio ocupado</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predeterminado</translation>
+    </message>
+    <message>
+        <source>Active workspace label</source>
+        <translation>Etiqueta de espacio activo</translation>
     </message>
     <message>
         <source>Scroll Actions</source>
@@ -21233,8 +21862,64 @@ Snapshot del plugin: %3</translation>
         <translation>Mostrar ícono del reloj</translation>
     </message>
     <message>
+        <source>Show date</source>
+        <translation>Mostrar fecha</translation>
+    </message>
+    <message>
+        <source>Show seconds</source>
+        <translation>Mostrar segundos</translation>
+    </message>
+    <message>
+        <source>Clock background chip</source>
+        <translation>Fondo del reloj</translation>
+    </message>
+    <message>
+        <source>Date format</source>
+        <translation>Formato de fecha</translation>
+    </message>
+    <message>
+        <source>Clock date format</source>
+        <translation>Formato de fecha del reloj</translation>
+    </message>
+    <message>
+        <source>Active Window</source>
+        <translation>Ventana activa</translation>
+    </message>
+    <message>
+        <source>Compact title (app name)</source>
+        <translation>Título compacto (nombre de la app)</translation>
+    </message>
+    <message>
+        <source>Show application icon</source>
+        <translation>Mostrar ícono de la aplicación</translation>
+    </message>
+    <message>
+        <source>Invert vertical title rotation</source>
+        <translation>Invertir rotación del título vertical</translation>
+    </message>
+    <message>
+        <source>Max title width (px, 0 = unlimited)</source>
+        <translation>Ancho máximo del título (px, 0 = sin límite)</translation>
+    </message>
+    <message>
         <source>Bar Behavior</source>
         <translation>Comportamiento de la barra</translation>
+    </message>
+    <message>
+        <source>Launcher mark</source>
+        <translation>Marca del lanzador</translation>
+    </message>
+    <message>
+        <source>Bar launcher mark</source>
+        <translation>Marca del lanzador en la barra</translation>
+    </message>
+    <message>
+        <source>Hornero</source>
+        <translation>Hornero</translation>
+    </message>
+    <message>
+        <source>Distro</source>
+        <translation>Distro</translation>
     </message>
     <message>
         <source>Persistent</source>
@@ -21291,6 +21976,22 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Recolour</source>
         <translation>Recolorear</translation>
+    </message>
+    <message>
+        <source>Tray icon size (px, 0 = auto)</source>
+        <translation>Tamaño de íconos de la bandeja (px, 0 = automático)</translation>
+    </message>
+    <message>
+        <source>Hidden tray icons (comma-separated IDs)</source>
+        <translation>Íconos ocultos de la bandeja (IDs separados por coma)</translation>
+    </message>
+    <message>
+        <source>e.g. discord, steam</source>
+        <translation>ej. discord, steam</translation>
+    </message>
+    <message>
+        <source>Hidden tray icon IDs</source>
+        <translation>IDs de íconos ocultos de la bandeja</translation>
     </message>
     <message>
         <source>Extensions Settings</source>

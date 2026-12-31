@@ -24,10 +24,15 @@ Item {
     // Orientation of the owning bar (set by Bar.qml); defaults to the
     // primary bar for standalone use.
     property bool vertical: Config.bar.isVerticalFor(screen?.name ?? "")
-    // Per-entry options (docs/LAYOUTS.md): showDate overrides the global
-    // bar.clock.showDate for this layout.
+    // Per-entry options (docs/LAYOUTS.md): showDate, showSeconds, dateFormat
+    // override the global bar.clock.* settings for this bar entry.
     property var options: ({})
     readonly property bool showDate: typeof options?.showDate === "boolean" ? options.showDate : Config.bar.clock.showDate
+    readonly property bool showSeconds: typeof options?.showSeconds === "boolean" ? options.showSeconds : Config.bar.clock.showSeconds
+    readonly property string dateFormat: (typeof options?.dateFormat === "string" && options.dateFormat.trim().length > 0)
+        ? options.dateFormat.trim()
+        : (Config.bar.clock.dateFormat && Config.bar.clock.dateFormat.trim().length > 0 ? Config.bar.clock.dateFormat.trim() : "ddd d MMM")
+    readonly property string formattedDate: Time.format(root.dateFormat)
     // Clean typography (Sans): the time is the same face as every other
     // value, one step larger; the Signal face is Plex Sans Condensed Medium.
     readonly property string timeFamily: Density.clean ? Appearance.font.family.sans : Appearance.font.family.display
@@ -183,6 +188,32 @@ Item {
                 horizontalAlignment: StyledText.AlignLeft
             }
 
+            StyledText {
+                Layout.alignment: Qt.AlignBaseline
+                visible: root.showSeconds
+                text: ":"
+                font.pointSize: Density.clockPt
+                font.family: root.timeFamily
+                font.weight: root.timeWeight
+                color: root.tone.inkMuted
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignBaseline
+                visible: root.showSeconds
+
+                text: Time.secondStr
+                font.pointSize: Density.clockPt
+                font.family: root.timeFamily
+                font.weight: root.timeWeight
+                font.features: {
+                    "tnum": 1
+                }
+                color: root.tone.inkMuted
+                Layout.preferredWidth: hourMetrics.width
+                horizontalAlignment: StyledText.AlignLeft
+            }
+
             BarText {
                 Layout.leftMargin: Appearance.spacing.small / 2
                 Layout.alignment: Qt.AlignBaseline
@@ -201,7 +232,7 @@ Item {
                 visible: root.showDate
 
                 role: "label"
-                text: Density.clean ? Time.format("ddd d MMM") : Time.format("ddd d MMM").toUpperCase()
+                text: Density.clean ? root.formattedDate : root.formattedDate.toUpperCase()
                 color: root.tone.inkMuted
                 font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
             }
@@ -230,6 +261,15 @@ Item {
                 color: root.colour
             }
 
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                visible: root.showSeconds
+                text: Time.secondStr
+                font.pointSize: Density.microPt
+                font.family: Density.dataFamily
+                color: root.tone.inkMuted
+            }
+
             // Stacked under the minutes: a rail is too narrow for "14 AM".
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
@@ -238,6 +278,22 @@ Item {
                 font.pointSize: Density.microPt
                 font.family: Density.dataFamily
                 color: root.tone.inkMuted
+            }
+
+            // Compact vertical date when showDate is enabled on a rail.
+            BarText {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 2
+                visible: root.showDate
+                role: "eyebrow"
+                text: {
+                    const fmt = root.dateFormat === "ddd d MMM" ? "d MMM" : root.dateFormat;
+                    const txt = Time.format(fmt);
+                    return Density.clean ? txt : txt.toUpperCase();
+                }
+                color: root.tone.inkMuted
+                font.pointSize: Density.microPt
+                font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight
             }
         }
 

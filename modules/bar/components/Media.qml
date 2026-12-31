@@ -17,6 +17,7 @@ Item {
     property var options: ({})
     readonly property var player: Players.active
     readonly property bool active: player !== null && (player.playbackState === 1 || player.playbackState === 2 || (options.showWhenIdle ?? false))
+    readonly property bool compactMode: options?.compact === true
     readonly property int maxTitleWidth: options.maxWidth ?? 280
     readonly property string title: {
         if (!player)
@@ -40,7 +41,7 @@ Item {
         columnSpacing: 0
 
         BarButton {
-            visible: !root.vertical && (root.player?.canGoPrevious ?? false)
+            visible: !root.vertical && !root.compactMode && (root.player?.canGoPrevious ?? false)
             icon: "player-skip-back"
             label: qsTr("Previous track")
             colour: root.tone.ink
@@ -57,7 +58,7 @@ Item {
         }
 
         BarButton {
-            visible: !root.vertical && (root.player?.canGoNext ?? false)
+            visible: !root.vertical && !root.compactMode && (root.player?.canGoNext ?? false)
             icon: "player-skip-forward"
             label: qsTr("Next track")
             colour: root.tone.ink
@@ -68,7 +69,7 @@ Item {
         BarText {
             id: trackLabel
 
-            visible: !root.vertical && root.title !== ""
+            visible: !root.vertical && !root.compactMode && root.title !== ""
             Layout.leftMargin: Appearance.spacing.small
             Layout.maximumWidth: root.maxTitleWidth
             Layout.alignment: Qt.AlignVCenter

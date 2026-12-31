@@ -275,7 +275,7 @@ console.log(JSON.stringify({
 }));
 """,
     )
-    assert out == {"minT": 24, "exactFloor": 24, "maxT": 96, "minM": 0, "maxM": 24}
+    assert out == {"minT": 24, "exactFloor": 24, "maxT": 128, "minM": 0, "maxM": 48}
 
 
 @requires_node

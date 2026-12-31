@@ -16,6 +16,7 @@ Item {
 
     required property var bar
     required property Brightness.Monitor monitor
+    property var options: ({})
     property color colour: root.tone.signal
 
     Accessible.role: Accessible.StaticText
@@ -29,13 +30,23 @@ Item {
 
     readonly property bool vertical: bar.vertical
     readonly property bool compactRail: vertical && Config.bar.popouts.activeWindow
+    readonly property bool compactTitle: typeof options?.compact === "boolean" ? options.compact : Config.bar.activeWindow.compact
+    readonly property bool showIcon: compactRail || (typeof options?.showIcon === "boolean" ? options.showIcon : Config.bar.activeWindow.showIcon)
+    readonly property int maxWidthCap: {
+        const opt = Number(options?.maxWidth);
+        if (isFinite(opt) && opt > 0)
+            return Math.max(120, Math.min(800, Math.round(opt)));
+        const cfg = Number(Config.bar.activeWindow.maxWidth);
+        return isFinite(cfg) && cfg > 0 ? Math.max(120, Math.min(800, Math.round(cfg))) : 0;
+    }
 
     readonly property int maxLength: {
         const children = bar.container.children;
         const otherModules = children.filter(c => c.id && c.item !== this && c.id !== "spacer");
-        const otherLength = otherModules.reduce((acc, curr) => acc + ((root.vertical ? curr.item.nonAnimHeight : curr.item.nonAnimWidth) ?? (root.vertical ? curr.height : curr.width)), 0);
+        const otherLength = otherModules.reduce((acc, curr) => acc + ((root.vertical ? curr.item?.nonAnimHeight : curr.item?.nonAnimWidth) ?? (root.vertical ? curr.height : curr.width)), 0);
         // Length - 1 cause repeater counts as a child
-        return (root.vertical ? bar.height : bar.width) - otherLength - Appearance.spacing.normal * (children.length - 1) - bar.vPadding * 2;
+        const avail = Math.max(48, (root.vertical ? bar.height : bar.width) - otherLength - Appearance.spacing.normal * (children.length - 1) - bar.vPadding * 2);
+        return root.maxWidthCap > 0 ? Math.min(avail, root.maxWidthCap) : avail;
     }
     property Title current: text1
 
@@ -43,15 +54,15 @@ Item {
         if (root.compactRail)
             return Density.inner;
         if (root.vertical)
-            return Math.max(icon.implicitWidth, current.implicitHeight);
-        return icon.implicitWidth + current.implicitWidth + current.anchors.leftMargin;
+            return Math.max(root.showIcon ? icon.implicitWidth : 0, current.implicitHeight);
+        return (root.showIcon ? icon.implicitWidth + Appearance.spacing.small : 0) + current.implicitWidth;
     }
     readonly property real targetImplicitHeight: {
         if (root.compactRail)
             return Density.inner;
         if (root.vertical)
-            return icon.implicitHeight + current.implicitWidth + current.anchors.topMargin;
-        return Math.max(icon.implicitHeight, current.implicitHeight);
+            return (root.showIcon ? icon.implicitHeight + Appearance.spacing.small : 0) + current.implicitWidth;
+        return Math.max(root.showIcon ? icon.implicitHeight : 0, current.implicitHeight);
     }
 
     property string _widthKind: "settle"
@@ -75,8 +86,9 @@ Item {
     Item {
         id: icon
 
-        implicitWidth: root.compactRail ? Density.inner : glyph.implicitWidth
-        implicitHeight: root.compactRail ? Density.inner : glyph.implicitHeight
+        visible: root.showIcon
+        implicitWidth: root.showIcon ? (root.compactRail ? Density.inner : glyph.implicitWidth) : 0
+        implicitHeight: root.showIcon ? (root.compactRail ? Density.inner : glyph.implicitHeight) : 0
         width: implicitWidth
         height: implicitHeight
         anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
@@ -109,12 +121,12 @@ Item {
             const idx = Math.max(rawTitle.lastIndexOf(" — "), rawTitle.lastIndexOf(" - "), rawTitle.lastIndexOf(" – "));
             return idx > 0 ? rawTitle.slice(idx + 3).trim() : rawTitle;
         }
-        text: Config.bar.activeWindow.compact ? compactTitle : rawTitle
+        text: root.compactTitle ? compactTitle : rawTitle
         font.pointSize: Density.textPt
         font.family: Density.dataFamily
         font.weight: Density.textWeight
         elide: Qt.ElideRight
-        elideWidth: root.maxLength - (root.vertical ? icon.height : icon.width + Appearance.spacing.small)
+        elideWidth: Math.max(24, root.maxLength - (root.showIcon ? (root.vertical ? icon.height + Appearance.spacing.small : icon.width + Appearance.spacing.small) : 0))
 
         onTextChanged: {
             const next = root.current === text1 ? text2 : text1;
@@ -141,12 +153,12 @@ Item {
     component Title: StyledText {
         id: text
 
-        anchors.horizontalCenter: root.vertical ? icon.horizontalCenter : undefined
-        anchors.top: root.vertical ? icon.bottom : undefined
-        anchors.topMargin: Appearance.spacing.small
-        anchors.verticalCenter: root.vertical ? undefined : icon.verticalCenter
-        anchors.left: root.vertical ? undefined : icon.right
-        anchors.leftMargin: Appearance.spacing.small
+        anchors.horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
+        anchors.top: root.vertical ? (root.showIcon ? icon.bottom : parent.top) : undefined
+        anchors.topMargin: root.showIcon ? Appearance.spacing.small : 0
+        anchors.verticalCenter: root.vertical ? undefined : parent.verticalCenter
+        anchors.left: root.vertical ? undefined : (root.showIcon ? icon.right : parent.left)
+        anchors.leftMargin: root.showIcon ? Appearance.spacing.small : 0
 
         font.pointSize: metrics.font.pointSize
         font.family: metrics.font.family

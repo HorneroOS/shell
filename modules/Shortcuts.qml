@@ -169,6 +169,15 @@ Scope {
         function onSettingsRequested(): void {
             WindowFactory.create();
         }
+
+        function onControlCenterRequested(pane: string, section: string): void {
+            const p = (pane ?? "").toString().trim();
+            const s = (section ?? "").toString().trim();
+            if (p !== "" && PaneRegistry.getById(p))
+                WindowFactory.create(null, { pane: p, section: s });
+            else
+                WindowFactory.create();
+        }
     }
 
     IpcHandler {

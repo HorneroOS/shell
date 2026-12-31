@@ -10,14 +10,26 @@
 var EDGES = ["top", "bottom", "left", "right"];
 var STYLES = ["attached", "inset", "floating", "islands", "dock"];
 var DENSITIES = ["values", "glyphs"];
+var BACKDROPS = ["solid", "clear"];
+var AUTO_HIDE_MODES = ["inherit", "never", "always", "dodge-active", "dodge-windows"];
 
 // Inclusive limits, with the factory default each control resets to when no
 // catalogue preset is known. `thickness` is the whole bar body in px.
 var LIMITS = {
-    thickness: { min: 24, max: 96, step: 2, fallback: 34 },
-    margin: { min: 0, max: 24, step: 1, fallback: 6 },
+    thickness: { min: 24, max: 128, step: 2, fallback: 34 },
+    margin: { min: 0, max: 48, step: 1, fallback: 6 },
     // -1 keeps the style's own radius (square attached strips, 3 px slabs).
-    radius: { min: -1, max: 24, step: 1, fallback: -1 },
+    radius: { min: -1, max: 32, step: 1, fallback: -1 },
+    // -1 inherits global bar alpha; 0..1 overrides slab opacity.
+    opacity: { min: -1, max: 1, step: 0.05, fallback: -1 },
+    // -1 inherits VisualTokens.borderWidth; 0..4 overrides stroke width.
+    borderWidth: { min: -1, max: 4, step: 1, fallback: -1 },
+    // -1 uses automatic density padding; 0..32 / 0..24 overrides edge padding.
+    paddingH: { min: -1, max: 32, step: 1, fallback: -1 },
+    paddingV: { min: -1, max: 24, step: 1, fallback: -1 },
+    revealDelayMs: { min: 0, max: 600, step: 20, fallback: 0 },
+    hideDelayMs: { min: 0, max: 1200, step: 20, fallback: 180 },
+    revealEdgePx: { min: 2, max: 24, step: 1, fallback: 6 },
     innerWidth: { min: 22, max: 56, step: 2, fallback: 24 },
     // Island inset: least gap between islands and the bar edge, and the
     // inset of the active-workspace highlight inside its track (px at
@@ -55,6 +67,12 @@ function clamp(name, value) {
     var n = Number(value);
     if (!isFinite(n))
         return l.fallback;
+    if (name === "opacity") {
+        if (n < 0)
+            return -1;
+        n = Math.max(0, Math.min(1, n));
+        return Math.round(Math.round(n / l.step) * l.step * 1000) / 1000;
+    }
     n = Math.max(l.min, Math.min(l.max, n));
     // Round to the control's step so slider drift never writes 1.0500001.
     return Math.round(Math.round(n / l.step) * l.step * 1000) / 1000;
@@ -74,7 +92,9 @@ function setBarField(bars, index, field, value) {
     if (index < 0 || index >= out.length)
         return out;
     var bar = out[index];
-    if (field === "thickness" || field === "margin" || field === "radius") {
+    if (field === "thickness" || field === "margin" || field === "radius"
+            || field === "opacity" || field === "borderWidth"
+            || field === "paddingH" || field === "paddingV") {
         bar[field] = clamp(field, value);
     } else if (field === "style") {
         if (STYLES.indexOf(value) < 0)
@@ -86,6 +106,18 @@ function setBarField(bars, index, field, value) {
         if (DENSITIES.indexOf(value) < 0)
             return out;
         bar.density = value;
+    } else if (field === "backdrop") {
+        if (BACKDROPS.indexOf(value) < 0)
+            return out;
+        bar.backdrop = value;
+    } else if (field === "reserve") {
+        bar.reserve = !!value;
+    } else if (field === "autoHide") {
+        if (AUTO_HIDE_MODES.indexOf(value) < 0)
+            return out;
+        bar.autoHide = value;
+    } else if (field === "showSeparators") {
+        bar.showSeparators = !!value;
     } else if (field === "edge") {
         // One bar per edge: moving onto an occupied edge is refused.
         if (EDGES.indexOf(value) < 0 || barIndex(out, value) >= 0)
@@ -103,8 +135,9 @@ function presetBar(preset, edge) {
     return i < 0 ? null : bars[i];
 }
 
-// Resets thickness, margin, radius, style and density of bar `index` to the
-// preset's bar on that edge (or the factory fallbacks when none).
+// Resets thickness, margin, radius, style, density, backdrop, reserve,
+// autoHide, opacity, borderWidth, showSeparators, and padding of bar `index`
+// to the preset's bar on that edge (or the factory fallbacks when none).
 function resetBar(bars, index, preset) {
     var out = clone(toArray(bars));
     if (index < 0 || index >= out.length)
@@ -117,9 +150,18 @@ function resetBar(bars, index, preset) {
     if (ref && STYLES.indexOf(ref.style) >= 0) {
         bar.style = ref.style;
         bar.reserve = typeof ref.reserve === "boolean" ? ref.reserve : bar.style !== "floating" && bar.style !== "islands";
+    } else {
+        bar.reserve = bar.style === "attached" || bar.style === "inset" || bar.style === "dock";
     }
     if (ref && DENSITIES.indexOf(ref.density) >= 0)
         bar.density = ref.density;
+    bar.backdrop = ref && BACKDROPS.indexOf(ref.backdrop) >= 0 ? ref.backdrop : "solid";
+    bar.autoHide = ref && AUTO_HIDE_MODES.indexOf(ref.autoHide) >= 0 ? ref.autoHide : "inherit";
+    bar.opacity = ref && typeof ref.opacity === "number" ? clamp("opacity", ref.opacity) : LIMITS.opacity.fallback;
+    bar.borderWidth = ref && typeof ref.borderWidth === "number" ? clamp("borderWidth", ref.borderWidth) : LIMITS.borderWidth.fallback;
+    bar.showSeparators = ref && typeof ref.showSeparators === "boolean" ? ref.showSeparators : true;
+    bar.paddingH = ref && typeof ref.paddingH === "number" ? clamp("paddingH", ref.paddingH) : LIMITS.paddingH.fallback;
+    bar.paddingV = ref && typeof ref.paddingV === "number" ? clamp("paddingV", ref.paddingV) : LIMITS.paddingV.fallback;
     return out;
 }
 

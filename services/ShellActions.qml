@@ -39,7 +39,12 @@ Singleton {
     // Module-owned surfaces handle these (services never import modules):
     // Shortcuts opens Settings, AreaPicker starts a capture.
     signal settingsRequested
+    signal controlCenterRequested(string pane, string section)
     signal screenshotRequested
+
+    function openControlCenter(pane: string, section: string): void {
+        root.controlCenterRequested(pane ?? "", section ?? "");
+    }
 
     function isKnown(id: string): bool {
         return Object.prototype.hasOwnProperty.call(known, id);

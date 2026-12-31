@@ -18,6 +18,7 @@ Singleton {
     readonly property list<string> timeComponents: timeStr.split(":")
     readonly property string hourStr: timeComponents[0] ?? ""
     readonly property string minuteStr: timeComponents[1] ?? ""
+    readonly property string secondStr: String(clock.seconds).padStart(2, "0")
     readonly property string amPmStr: timeComponents[2] ?? ""
 
     function format(fmt: string): string {

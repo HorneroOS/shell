@@ -36,11 +36,14 @@ ColumnLayout {
         QT_TR_NOOP("Resources"),
         QT_TR_NOOP("Keyboard layout"),
         QT_TR_NOOP("Mode indicator"),
+        QT_TR_NOOP("Javi Radio"),
         QT_TR_NOOP("Weather"),
         QT_TR_NOOP("Pinned apps"),
         QT_TR_NOOP("Quick actions"),
         QT_TR_NOOP("Battery"),
         QT_TR_NOOP("Power"),
+        QT_TR_NOOP("Spacer"),
+        QT_TR_NOOP("Divider"),
         QT_TR_NOOP("Top"),
         QT_TR_NOOP("Left"),
         QT_TR_NOOP("Bottom"),
@@ -50,10 +53,19 @@ ColumnLayout {
     ]
     property string scope: ""
     property int barIndex: 0
+    // When embedded inside TaskbarPane.qml, the parent renders the shared
+    // scope + bar CRUD strip above both editors.
+    property bool externalBarSelector: false
+    property string addTargetGroup: "end"
+    property string optionsGroup: ""
+    property int optionsIndex: -1
     property string dragGroup: ""
     property int dragIndex: -1
     property string dropGroup: ""
     property int dropIndex: -1
+
+    signal scopeRequested(string nextScope)
+    signal barIndexRequested(int nextIndex)
 
     readonly property var screens: BarOrder.overrideScreens(Config.bar.perScreen)
     readonly property var connectedScreens: {
@@ -75,7 +87,30 @@ ColumnLayout {
         return out;
     }
     readonly property var bars: BarOrder.barsForScope(Config.bar.bars, Config.bar.perScreen, root.scope)
-    readonly property var bar: root.bars[Math.min(root.barIndex, root.bars.length - 1)] ?? null
+    readonly property int safeBarIndex: root.bars.length > 0 ? Math.max(0, Math.min(root.barIndex, root.bars.length - 1)) : 0
+    readonly property var bar: root.bars[root.safeBarIndex] ?? null
+    readonly property var freeEdges: BarOrder.availableEdges(root.bars)
+    readonly property var selectedOptionEntry: (root.bar && root.optionsGroup !== "" && root.optionsIndex >= 0 && root.bar.groups[root.optionsGroup] && root.optionsIndex < root.bar.groups[root.optionsGroup].length)
+        ? root.bar.groups[root.optionsGroup][root.optionsIndex]
+        : null
+
+    function setScope(nextScope: string): void {
+        root.optionsGroup = "";
+        root.optionsIndex = -1;
+        if (root.externalBarSelector)
+            root.scopeRequested(nextScope);
+        else
+            root.scope = nextScope;
+    }
+
+    function setBarIndex(nextIdx: int): void {
+        root.optionsGroup = "";
+        root.optionsIndex = -1;
+        if (root.externalBarSelector)
+            root.barIndexRequested(nextIdx);
+        else
+            root.barIndex = nextIdx;
+    }
 
     function commit(next: var): void {
         if (root.scope === "")
@@ -86,29 +121,45 @@ ColumnLayout {
     }
 
     function move(group: string, index: int, delta: int): void {
-        root.commit(BarOrder.move(root.bars, root.barIndex, group, index, delta));
+        root.commit(BarOrder.move(root.bars, root.safeBarIndex, group, index, delta));
     }
 
     function moveTo(fromGroup: string, fromIndex: int, toGroup: string, toIndex: int): void {
-        root.commit(BarOrder.moveTo(root.bars, root.barIndex, fromGroup, fromIndex, toGroup, toIndex));
+        root.commit(BarOrder.moveTo(root.bars, root.safeBarIndex, fromGroup, fromIndex, toGroup, toIndex));
     }
 
     function createOverride(screenName: string): void {
         Config.bar.perScreen = BarOrder.createScreenOverride(Config.bar.perScreen, screenName, Config.bar.bars);
         Config.save();
-        root.scope = screenName;
+        root.setScope(screenName);
     }
 
     function removeOverride(screenName: string): void {
         Config.bar.perScreen = BarOrder.removeScreenOverride(Config.bar.perScreen, screenName);
         Config.save();
         if (root.scope === screenName)
-            root.scope = "";
+            root.setScope("");
     }
 
     function toggleExcluded(screenName: string, excluded: bool): void {
         Config.bar.excludedScreens = BarOrder.toggleExcludedScreen(Config.bar.excludedScreens, screenName, excluded);
         Config.save();
+    }
+
+    function addBar(edge: string): void {
+        const next = BarOrder.addBar(root.bars, edge);
+        if (next.length > root.bars.length) {
+            root.commit(next);
+            root.setBarIndex(next.length - 1);
+        }
+    }
+
+    function removeCurrentBar(): void {
+        if (root.bars.length <= 1)
+            return;
+        const next = BarOrder.removeBar(root.bars, root.safeBarIndex);
+        root.commit(next);
+        root.setBarIndex(Math.max(0, Math.min(root.safeBarIndex, next.length - 1)));
     }
 
     function updateDropTarget(globalPt: point): void {
@@ -127,7 +178,7 @@ ColumnLayout {
                     continue;
                 const ptInRow = rowItem.mapFromItem(null, globalPt.x, globalPt.y);
                 if (ptInRow.y >= 0 && ptInRow.y <= rowItem.height) {
-                    root.dropIndex = ei;
+                    root.dropIndex = ptInRow.y > rowItem.height / 2 ? ei + 1 : ei;
                     return;
                 }
             }
@@ -139,11 +190,35 @@ ColumnLayout {
     }
 
     function add(id: string): void {
-        root.commit(BarOrder.addEntry(root.bars, root.barIndex, "end", id));
+        root.commit(BarOrder.addEntry(root.bars, root.safeBarIndex, root.addTargetGroup, id));
+    }
+
+    function removeEntry(group: string, index: int): void {
+        if (root.optionsGroup === group && root.optionsIndex === index) {
+            root.optionsGroup = "";
+            root.optionsIndex = -1;
+        }
+        root.commit(BarOrder.removeEntry(root.bars, root.safeBarIndex, group, index));
+    }
+
+    function setEntryOption(key: string, value: var): void {
+        if (root.optionsGroup === "" || root.optionsIndex < 0)
+            return;
+        root.commit(BarOrder.setEntryOption(root.bars, root.safeBarIndex, root.optionsGroup, root.optionsIndex, key, value));
+    }
+
+    function toggleOptions(group: string, index: int): void {
+        if (root.optionsGroup === group && root.optionsIndex === index) {
+            root.optionsGroup = "";
+            root.optionsIndex = -1;
+        } else {
+            root.optionsGroup = group;
+            root.optionsIndex = index;
+        }
     }
 
     function setEnabled(group: string, index: int, enabled: bool): void {
-        root.commit(BarOrder.setEnabled(root.bars, root.barIndex, group, index, enabled));
+        root.commit(BarOrder.setEnabled(root.bars, root.safeBarIndex, group, index, enabled));
     }
 
     function edgeTitle(edge: string): string {
@@ -153,7 +228,16 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: Appearance.spacing.normal
 
-    onScopeChanged: root.barIndex = 0
+    onScopeChanged: {
+        root.optionsGroup = "";
+        root.optionsIndex = -1;
+        if (!root.externalBarSelector)
+            root.barIndex = 0;
+    }
+    onBarIndexChanged: {
+        root.optionsGroup = "";
+        root.optionsIndex = -1;
+    }
 
     StyledText {
         Layout.fillWidth: true
@@ -250,10 +334,10 @@ ColumnLayout {
         }
     }
 
-    // Scope: only shown when some screen has its own bar set.
+    // Scope: only shown standalone when some screen has its own bar set.
     Flow {
         Layout.fillWidth: true
-        visible: root.screens.length > 0
+        visible: !root.externalBarSelector && root.screens.length > 0
         spacing: Appearance.spacing.small
 
         TextButton {
@@ -261,7 +345,7 @@ ColumnLayout {
             toggle: true
             checked: root.scope === ""
             type: TextButton.Tonal
-            onClicked: root.scope = ""
+            onClicked: root.setScope("")
         }
 
         Repeater {
@@ -274,7 +358,7 @@ ColumnLayout {
                 toggle: true
                 checked: root.scope === modelData
                 type: TextButton.Tonal
-                onClicked: root.scope = modelData
+                onClicked: root.setScope(modelData)
             }
         }
 
@@ -287,10 +371,10 @@ ColumnLayout {
         }
     }
 
-    // One tab per bar of the layout.
+    // One tab per bar of the layout (plus Add/Remove bar when standalone).
     Flow {
         Layout.fillWidth: true
-        visible: root.bars.length > 1
+        visible: !root.externalBarSelector
         spacing: Appearance.spacing.small
 
         Repeater {
@@ -301,9 +385,35 @@ ColumnLayout {
 
                 text: root.edgeTitle(root.bars[index].edge)
                 toggle: true
-                checked: root.barIndex === index
+                checked: root.safeBarIndex === index
                 type: TextButton.Tonal
-                onClicked: root.barIndex = index
+                onClicked: root.setBarIndex(index)
+            }
+        }
+
+        Repeater {
+            model: root.freeEdges
+
+            TextButton {
+                required property string modelData
+
+                text: "+ " + root.edgeTitle(modelData)
+                type: TextButton.Text
+                Accessible.name: qsTr("Add %1").arg(root.edgeTitle(modelData))
+                onClicked: root.addBar(modelData)
+            }
+        }
+
+        TextButton {
+            text: qsTr("Remove bar")
+            type: TextButton.Text
+            disabled: root.bars.length <= 1
+            Accessible.name: qsTr("Remove selected bar")
+            onClicked: root.removeCurrentBar()
+
+            Tooltip {
+                target: parent
+                text: root.bars.length <= 1 ? qsTr("At least one bar must remain") : qsTr("Remove the selected bar")
             }
         }
     }
@@ -377,9 +487,9 @@ ColumnLayout {
                             id: entryRow
 
                             required property int index
-                            readonly property var entry: groupCard.entries[index]
-                            readonly property var info: BarOrder.entryInfo(entryRow.entry.id)
-                            readonly property bool shown: entryRow.entry.enabled !== false
+                            readonly property var entry: groupCard.entries[index] ?? null
+                            readonly property var info: BarOrder.entryInfo(entryRow.entry?.id ?? "")
+                            readonly property bool shown: entryRow.entry ? entryRow.entry.enabled !== false : false
                             readonly property bool isDragging: root.dragGroup === groupCard.modelData && root.dragIndex === entryRow.index
                             readonly property bool isDropTarget: root.dragGroup !== "" && root.dropGroup === groupCard.modelData && root.dropIndex === entryRow.index && !isDragging
 
@@ -463,7 +573,7 @@ ColumnLayout {
                                     icon: "arrow-up"
                                     type: IconButton.Text
                                     accessibleName: qsTr("Move %1 earlier").arg(qsTr(entryRow.info.label))
-                                    disabled: !BarOrder.canMove(root.bars, root.barIndex, groupCard.modelData, entryRow.index, -1)
+                                    disabled: !BarOrder.canMove(root.bars, root.safeBarIndex, groupCard.modelData, entryRow.index, -1)
                                     onClicked: root.move(groupCard.modelData, entryRow.index, -1)
                                 }
 
@@ -471,14 +581,28 @@ ColumnLayout {
                                     icon: "arrow-down"
                                     type: IconButton.Text
                                     accessibleName: qsTr("Move %1 later").arg(qsTr(entryRow.info.label))
-                                    disabled: !BarOrder.canMove(root.bars, root.barIndex, groupCard.modelData, entryRow.index, 1)
+                                    disabled: !BarOrder.canMove(root.bars, root.safeBarIndex, groupCard.modelData, entryRow.index, 1)
                                     onClicked: root.move(groupCard.modelData, entryRow.index, 1)
+                                }
+
+                                IconButton {
+                                    icon: "adjustments-horizontal"
+                                    type: (root.optionsGroup === groupCard.modelData && root.optionsIndex === entryRow.index) ? IconButton.Tonal : IconButton.Text
+                                    accessibleName: qsTr("Configure %1").arg(qsTr(entryRow.info.label))
+                                    onClicked: root.toggleOptions(groupCard.modelData, entryRow.index)
                                 }
 
                                 StyledSwitch {
                                     checked: entryRow.shown
                                     Accessible.name: qsTr("Show %1").arg(qsTr(entryRow.info.label))
                                     onToggled: root.setEnabled(groupCard.modelData, entryRow.index, checked)
+                                }
+
+                                IconButton {
+                                    icon: "x"
+                                    type: IconButton.Text
+                                    accessibleName: qsTr("Remove %1").arg(qsTr(entryRow.info.label))
+                                    onClicked: root.removeEntry(groupCard.modelData, entryRow.index)
                                 }
                             }
                         }
@@ -488,14 +612,45 @@ ColumnLayout {
         }
     }
 
-    // Sections this bar does not have yet; added at the end of the bar.
-    StyledText {
+    BarEntryOptionsSheet {
+        open: root.selectedOptionEntry !== null
+        entryId: root.selectedOptionEntry?.id ?? ""
+        entryLabel: root.selectedOptionEntry ? qsTr(BarOrder.entryInfo(root.selectedOptionEntry.id).label) : ""
+        groupName: root.optionsGroup
+        entryIndex: root.optionsIndex
+        options: root.selectedOptionEntry?.options ?? ({})
+        onOptionChanged: (key, value) => root.setEntryOption(key, value)
+        onCloseRequested: {
+            root.optionsGroup = "";
+            root.optionsIndex = -1;
+        }
+    }
+
+    // Sections this bar does not have yet (plus repeatable spacers & dividers),
+    // with a target-zone selector for Start / Center / End.
+    RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: Appearance.spacing.small
         visible: root.bar !== null && addRepeater.count > 0
-        text: qsTr("Add a section")
-        color: Signal.palette.inkMuted
-        font.pointSize: Appearance.font.size.smaller
+        spacing: Appearance.spacing.normal
+
+        StyledText {
+            Layout.fillWidth: true
+            text: qsTr("Add a section")
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.smaller
+        }
+
+        SegmentedControl {
+            accessibleName: qsTr("Target section group")
+            model: [
+                qsTr(BarOrder.groupTitle(root.bar?.edge ?? "top", "start")),
+                qsTr(BarOrder.groupTitle(root.bar?.edge ?? "top", "center")),
+                qsTr(BarOrder.groupTitle(root.bar?.edge ?? "top", "end"))
+            ]
+            currentIndex: Math.max(0, BarOrder.GROUPS.indexOf(root.addTargetGroup))
+            onActivated: index => root.addTargetGroup = BarOrder.GROUPS[index]
+        }
     }
 
     Flow {
@@ -506,7 +661,7 @@ ColumnLayout {
         Repeater {
             id: addRepeater
 
-            model: root.bar ? BarOrder.missingIds(root.bars, root.barIndex) : []
+            model: root.bar ? BarOrder.missingIds(root.bars, root.safeBarIndex) : []
 
             TextButton {
                 required property string modelData

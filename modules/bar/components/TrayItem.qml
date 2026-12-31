@@ -14,9 +14,13 @@ Item {
     required property SystemTrayItem modelData
     // Region tone (Tray.qml): tray icons take the ink of their region.
     property var tone: ClearInk.neutral
+    readonly property int iconPx: Config.bar.tray.iconSize > 0
+        ? Math.max(12, Math.min(36, Config.bar.tray.iconSize))
+        : Density.iconPx
+    readonly property int trayMenuIndex: [...(SystemTray.items?.values ?? [])].indexOf(root.modelData)
 
-    implicitWidth: Math.max(24, Density.iconPx)
-    implicitHeight: Math.max(24, Density.iconPx)
+    implicitWidth: Math.max(24, root.iconPx)
+    implicitHeight: Math.max(24, root.iconPx)
 
     Tooltip {
         target: root
@@ -41,7 +45,7 @@ Item {
         id: icon
 
         anchors.centerIn: parent
-        implicitSize: Density.iconPx
+        implicitSize: root.iconPx
         source: Icons.getTrayIcon(root.modelData.id, root.modelData.icon)
         colour: root.tone.ink
         layer.enabled: Config.bar.tray.recolour

@@ -408,29 +408,33 @@ CustomMouseArea {
         return bar.containsVisualPoint(x, y);
     }
 
-    // Hidden bars retain a small edge trigger without reserving client space.
-    function inBarRevealArea(x: real, y: real): bool {
-        const trigger = Math.max(Config.border.thickness, 1);
+    // Hidden bars retain a configurable edge trigger decoupled from border thickness.
+    function barRevealEdgeAt(x: real, y: real): string {
+        const trigger = Math.max(2, Math.min(24, Config.bar.revealEdgePx));
         for (const spec of bar.specs) {
             switch (spec.edge) {
             case "right":
                 if (x > width - trigger)
-                    return true;
+                    return "right";
                 break;
             case "top":
                 if (y < trigger)
-                    return true;
+                    return "top";
                 break;
             case "bottom":
                 if (y > height - trigger)
-                    return true;
+                    return "bottom";
                 break;
             default:
                 if (x < trigger)
-                    return true;
+                    return "left";
             }
         }
-        return false;
+        return "";
+    }
+
+    function inBarRevealArea(x: real, y: real): bool {
+        return barRevealEdgeAt(x, y) !== "";
     }
 
     // Whether a point is inside the popout panel growing from the bar's edge
@@ -553,8 +557,11 @@ CustomMouseArea {
             }
         }
 
-        if (Config.bar.showOnHover && (!popouts.hasCurrent || (!popoutsResizeGraceTimer.running && !popouts.animating && !popoutsClickLatched)))
+        if (Config.bar.showOnHover && (!popouts.hasCurrent || (!popoutsResizeGraceTimer.running && !popouts.animating && !popoutsClickLatched))) {
+            if ("hoveredEdge" in bar)
+                bar.hoveredEdge = "";
             bar.isHovered = false;
+        }
     }
 
     function _updateHoverAt(x: real, y: real): void {
@@ -565,10 +572,27 @@ CustomMouseArea {
         // bar layouts those regions would otherwise overlap the bar strip and
         // steal hover from bar popouts (audio, network, tray, ...).
         const inBar = inBarArea(x, y);
+        const revealEdge = (!inBar && Config.bar.showOnHover) ? barRevealEdgeAt(x, y) : "";
+        const inPopout = inPopoutPanel(x, y);
 
-        // Show bar in non-exclusive mode on hover
-        if (!visibilities.bar && Config.bar.showOnHover && inBarRevealArea(x, y))
-            bar.isHovered = true;
+        // Show/clear bar hover state per edge, including when moving from a
+        // bar onto another shell drawer inside this window.
+        if (inBar) {
+            if ("hoveredEdge" in bar && typeof bar.barAt === "function")
+                bar.hoveredEdge = bar.barAt(x, y)?.position ?? "";
+            if (!visibilities.bar && Config.bar.showOnHover)
+                bar.isHovered = true;
+        } else if (revealEdge !== "") {
+            if ("hoveredEdge" in bar)
+                bar.hoveredEdge = revealEdge;
+            if (!visibilities.bar && Config.bar.showOnHover)
+                bar.isHovered = true;
+        } else if (!inPopout) {
+            if ("hoveredEdge" in bar)
+                bar.hoveredEdge = "";
+            if (Config.bar.showOnHover && (!popouts.hasCurrent || (!popoutsResizeGraceTimer.running && !popouts.animating && !popoutsClickLatched)))
+                bar.isHovered = false;
+        }
 
         if (panels.sidebar.width === 0) {
             // Show osd on hover (bar area takes priority over edge panels)

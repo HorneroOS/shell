@@ -21,6 +21,26 @@ StyledRect {
     // Repeater of the active orientation (exposed by the loaded Column/Row)
     readonly property var items: layout.item?.trayItems ?? null
 
+    ScriptModel {
+        id: visibleTrayModel
+
+        values: {
+            const hidden = Config.bar.toArray(Config.bar.tray.hiddenIcons)
+                .map(s => String(s ?? "").trim().toLowerCase())
+                .filter(s => s.length > 0);
+            const all = SystemTray.items?.values ?? [];
+            if (hidden.length === 0)
+                return [...all];
+            return [...all].filter(it => {
+                if (!it)
+                    return false;
+                const id = String(it.id ?? "").toLowerCase();
+                const title = String(it.title ?? "").toLowerCase();
+                return !hidden.some(h => id === h || title === h || id.includes(h));
+            });
+        }
+    }
+
     // Orientation of the owning bar (set by Bar.qml); defaults to the
     // primary bar for standalone use.
     property bool vertical: Config.bar.isVerticalFor(screen.name)
@@ -132,7 +152,7 @@ StyledRect {
             Repeater {
                 id: items
 
-                model: SystemTray.items
+                model: visibleTrayModel
 
                 TrayItem {
                     tone: root.tone
@@ -172,7 +192,7 @@ StyledRect {
             Repeater {
                 id: hItems
 
-                model: SystemTray.items
+                model: visibleTrayModel
 
                 TrayItem {
                     tone: root.tone

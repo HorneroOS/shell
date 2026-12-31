@@ -21,7 +21,10 @@ Item {
 
     readonly property var specs: Config.bar.barsFor(screen?.name ?? "")
     readonly property int frameInset: frameVisible ? Config.border.thickness : 0
-    property bool isHovered
+    property bool isHovered: false
+    property string hoveredEdge: ""
+
+    signal contextMenuRequested(string edge, real winX, real winY, var entryInfo)
 
     readonly property list<Item> bars: {
         const out = [];
@@ -69,10 +72,10 @@ Item {
     }
 
     // True when the frame must not paint a strip on this edge: the bar
-    // floats away from it or is clear (draws no backdrop of its own).
+    // floats away from it, is clear, or paints its own translucent/bordered slab.
     function openOn(edge: string): bool {
         const b = barOn(edge);
-        return (b?.floating ?? false) || (b?.clear ?? false);
+        return (b?.floating ?? false) || (b?.clear ?? false) || (b?.usesOwnSurface ?? false);
     }
 
     // Machined fillets (Signal visual language §7.1, components/placement/
@@ -128,7 +131,9 @@ Item {
             popouts: root.popouts
             disabled: root.disabled
             frameVisible: root.frameVisible
-            isHovered: root.isHovered
+            isHovered: root.isHovered && (root.hoveredEdge === "" || root.hoveredEdge === bar.position)
+            edgeHovered: root.hoveredEdge === bar.position
+            onContextMenuRequested: (edge, wx, wy, entryInfo) => root.contextMenuRequested(edge, wx, wy, entryInfo)
 
             // parent is null while delegates are destroyed on model reset.
             anchors.left: (!bar.vertical || bar.position === "left") ? parent?.left : undefined

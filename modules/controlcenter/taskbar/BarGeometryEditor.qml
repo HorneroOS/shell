@@ -1,30 +1,36 @@
 pragma ComponentBehavior: Bound
 
+import "barorder.js" as BarOrder
 import "bargeometry.js" as Geo
 import qs.components
 import qs.components.controls
 import qs.config
 import qs.services
+import qs.modules.layoutpicker
 import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 
 // Bar size and shape controls for the Bars pane. Every value a layout
-// ships is a default, not a verdict: thickness, margin, style, density and
-// edge per bar, and the cell size, content scale, density, radius, gap and
-// padding for all bars. Changes are written to the live config and the real
-// bars move at once (that is the preview); the strip below shows the bar to
-// scale. "Reset" returns to the active layout preset's own values.
+// ships is a default, not a verdict: thickness, margin, style, density,
+// backdrop, reservation, auto-hide, opacity, border, separators, padding, and
+// edge per bar, plus the cell size, content scale, reveal timing, density,
+// radius, gap and padding for all bars. Edits follow `scope` (global or a
+// per-screen override).
 ColumnLayout {
     id: root
 
     // The active catalogue preset name ("" when the layout is custom).
     property string presetName: ""
+    property string scope: ""
     property int barIndex: 0
+    property bool externalBarSelector: false
 
-    readonly property var bars: Array.from(Config.bar.bars)
-    readonly property var bar: root.bars[Math.min(root.barIndex, root.bars.length - 1)] ?? null
+    readonly property var bars: BarOrder.barsForScope(Config.bar.bars, Config.bar.perScreen, root.scope)
+    readonly property int safeBarIndex: root.bars.length > 0 ? Math.max(0, Math.min(root.barIndex, root.bars.length - 1)) : 0
+    readonly property var bar: root.bars[root.safeBarIndex] ?? null
+    readonly property var occupiedEdges: root.bars.map(b => b.edge)
     readonly property var preset: presetFile.preset
     readonly property var presetGlobals: Geo.presetGlobals(root.preset)
 
@@ -33,22 +39,25 @@ ColumnLayout {
     }
 
     function commitBars(next: var): void {
-        Config.bar.bars = next;
+        if (root.scope === "")
+            Config.bar.bars = next;
+        else
+            Config.bar.perScreen = BarOrder.withScreenBars(Config.bar.perScreen, root.scope, next);
         Config.save();
     }
 
     function setField(field: string, value: var): void {
-        root.commitBars(Geo.setBarField(root.bars, root.barIndex, field, value));
+        root.commitBars(Geo.setBarField(root.bars, root.safeBarIndex, field, value));
     }
 
     function resetBar(): void {
         Undo.offerValues("bar-reset", qsTr("Bar reset to the layout default"), [
             {
                 "obj": Config.bar,
-                "keys": ["bars"]
+                "keys": [root.scope === "" ? "bars" : "perScreen"]
             }
         ], qsTr("Undo brings back this bar's thickness, gap, style and density."));
-        root.commitBars(Geo.resetBar(root.bars, root.barIndex, root.preset));
+        root.commitBars(Geo.resetBar(root.bars, root.safeBarIndex, root.preset));
     }
 
     function setSize(name: string, value: real): void {
@@ -154,7 +163,7 @@ ColumnLayout {
 
     Flow {
         Layout.fillWidth: true
-        visible: root.bars.length > 1
+        visible: !root.externalBarSelector && root.bars.length > 1
         spacing: Appearance.spacing.small
 
         Repeater {
@@ -165,48 +174,41 @@ ColumnLayout {
 
                 text: root.edgeTitle(root.bars[index]?.edge ?? "")
                 toggle: true
-                checked: root.barIndex === index
+                checked: root.safeBarIndex === index
                 type: TextButton.Tonal
                 onClicked: root.barIndex = index
             }
         }
     }
 
-    // To-scale preview of the selected bar on a 16:9 reference screen.
-    Rectangle {
-        id: preview
+    // Live multi-bar miniature preview of the active scope's bar set.
+    StyledRect {
+        id: previewFrame
 
-        readonly property real refW: 192
-        readonly property real refH: 108
-        readonly property bool vertical: root.bar ? (root.bar.edge === "left" || root.bar.edge === "right") : false
-        // Reference screen is 1920x1080; one preview px is 10 screen px.
-        readonly property real th: (root.bar ? root.bar.thickness : 0) / 10
-        readonly property real gap: root.bar && root.bar.style !== "attached" ? root.bar.margin / 10 : 0
-
-        visible: root.bar !== null
-        Layout.preferredWidth: refW + 2
-        Layout.preferredHeight: refH + 2
+        visible: root.bars.length > 0
+        Layout.preferredWidth: 264
+        Layout.preferredHeight: 150
+        radius: Appearance.rounding.small
         color: Signal.palette.sunken
         border.width: 1
         border.color: Signal.palette.rule
         Accessible.role: Accessible.Graphic
-        Accessible.name: qsTr("Preview of the %1 bar, %2 px thick").arg(({
+        Accessible.name: qsTr("Live preview of %1 bar(s); selected %2 bar is %3 px thick")
+            .arg(root.bars.length)
+            .arg(({
                 top: qsTr("top", "screen edge"),
                 bottom: qsTr("bottom", "screen edge"),
                 left: qsTr("left", "screen edge"),
                 right: qsTr("right", "screen edge")
-            })[root.bar?.edge ?? ""] ?? (root.bar?.edge ?? "")).arg(root.bar?.thickness ?? 0)
+            })[root.bar?.edge ?? ""] ?? (root.bar?.edge ?? ""))
+            .arg(root.bar?.thickness ?? 0)
 
-        Rectangle {
-            readonly property string edge: root.bar?.edge ?? "top"
-
-            color: Signal.palette.signal
-            opacity: 0.85
-            x: edge === "right" ? preview.refW - width - preview.gap + 1 : preview.gap + 1
-            y: edge === "bottom" ? preview.refH - height - preview.gap + 1 : preview.gap + 1
-            width: preview.vertical ? preview.th : preview.refW - preview.gap * 2
-            height: preview.vertical ? preview.refH - preview.gap * 2 : preview.th
-            radius: root.bar && root.bar.style !== "attached" ? 1 : 0
+        LayoutPreview {
+            anchors.fill: parent
+            anchors.margins: 2
+            bars: root.bars
+            specs: root.bars
+            highlighted: true
         }
     }
 
@@ -256,16 +258,122 @@ ColumnLayout {
         }
 
         StyledText {
-            text: qsTr("Edge")
+            text: qsTr("Backdrop")
             color: Signal.palette.inkMuted
             font.pointSize: Appearance.font.size.smaller
         }
 
         SegmentedControl {
-            accessibleName: qsTr("Bar edge")
-            model: Geo.EDGES.map(s => s.charAt(0).toUpperCase() + s.slice(1))
-            currentIndex: Math.max(0, Geo.EDGES.indexOf(root.bar?.edge ?? "top"))
-            onActivated: index => root.setField("edge", Geo.EDGES[index])
+            accessibleName: qsTr("Bar backdrop")
+            model: [qsTr("Solid"), qsTr("Clear")]
+            currentIndex: root.bar?.backdrop === "clear" ? 1 : 0
+            onActivated: index => root.setField("backdrop", Geo.BACKDROPS[index])
+        }
+
+        SwitchRow {
+            label: qsTr("Reserve screen space")
+            checked: root.bar ? (typeof root.bar.reserve === "boolean" ? root.bar.reserve : Config.bar.styleReserves(root.bar.style)) : true
+            onToggled: checked => root.setField("reserve", checked)
+        }
+
+        StyledText {
+            text: qsTr("Auto-hide behavior")
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.smaller
+        }
+
+        SegmentedControl {
+            accessibleName: qsTr("Bar auto-hide mode")
+            model: [qsTr("Inherit"), qsTr("Always visible"), qsTr("Auto-hide"), qsTr("Dodge active"), qsTr("Dodge windows")]
+            currentIndex: Math.max(0, Geo.AUTO_HIDE_MODES.indexOf(root.bar?.autoHide ?? "inherit"))
+            onActivated: index => root.setField("autoHide", Geo.AUTO_HIDE_MODES[index])
+        }
+
+        SpinBoxRow {
+            label: qsTr("Opacity override (%, -1 = inherit global)")
+            value: (typeof root.bar?.opacity === "number" && root.bar.opacity >= 0) ? Math.round(root.bar.opacity * 100) : -1
+            min: -1
+            max: 100
+            step: 5
+            onValueModified: value => root.setField("opacity", value < 0 ? -1 : value / 100)
+        }
+
+        SpinBoxRow {
+            label: qsTr("Border width (px, -1 = theme default)")
+            value: typeof root.bar?.borderWidth === "number" ? root.bar.borderWidth : Geo.LIMITS.borderWidth.fallback
+            min: Geo.LIMITS.borderWidth.min
+            max: Geo.LIMITS.borderWidth.max
+            step: Geo.LIMITS.borderWidth.step
+            onValueModified: value => root.setField("borderWidth", value)
+        }
+
+        SwitchRow {
+            label: qsTr("Show segment separators")
+            checked: root.bar?.showSeparators !== false
+            onToggled: checked => root.setField("showSeparators", checked)
+        }
+
+        SpinBoxRow {
+            label: qsTr("Horizontal edge padding (px, -1 = auto)")
+            value: typeof root.bar?.paddingH === "number" ? root.bar.paddingH : Geo.LIMITS.paddingH.fallback
+            min: Geo.LIMITS.paddingH.min
+            max: Geo.LIMITS.paddingH.max
+            step: Geo.LIMITS.paddingH.step
+            onValueModified: value => root.setField("paddingH", value)
+        }
+
+        SpinBoxRow {
+            label: qsTr("Vertical edge padding (px, -1 = auto)")
+            value: typeof root.bar?.paddingV === "number" ? root.bar.paddingV : Geo.LIMITS.paddingV.fallback
+            min: Geo.LIMITS.paddingV.min
+            max: Geo.LIMITS.paddingV.max
+            step: Geo.LIMITS.paddingV.step
+            onValueModified: value => root.setField("paddingV", value)
+        }
+
+        StyledText {
+            text: qsTr("Edge")
+            color: Signal.palette.inkMuted
+            font.pointSize: Appearance.font.size.smaller
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.small
+
+            Repeater {
+                model: Geo.EDGES
+
+                TextButton {
+                    id: edgeBtn
+
+                    required property string modelData
+                    readonly property bool isCurrent: (root.bar?.edge ?? "top") === modelData
+                    readonly property bool isOccupied: !isCurrent && root.occupiedEdges.includes(modelData)
+                    readonly property string edgeLabel: modelData === "top"
+                        ? qsTr("Top")
+                        : modelData === "bottom"
+                            ? qsTr("Bottom")
+                            : modelData === "left"
+                                ? qsTr("Left")
+                                : qsTr("Right")
+
+                    text: isOccupied ? qsTr("%1 (in use)").arg(edgeLabel) : edgeLabel
+                    toggle: true
+                    checked: isCurrent
+                    disabled: isOccupied
+                    type: TextButton.Tonal
+                    Accessible.name: isOccupied
+                        ? qsTr("%1 edge occupied by another bar").arg(edgeLabel)
+                        : qsTr("Move bar to %1 edge").arg(edgeLabel)
+                    onClicked: root.setField("edge", modelData)
+
+                    Tooltip {
+                        target: edgeBtn
+                        text: edgeBtn.isOccupied ? qsTr("Another bar is already placed on this edge") : qsTr("Place this bar on the %1 edge").arg(edgeBtn.edgeLabel)
+                    }
+                }
+            }
         }
 
         StyledText {
@@ -293,6 +401,42 @@ ColumnLayout {
         Layout.fillWidth: true
         text: qsTr("All bars")
         font.pointSize: Appearance.font.size.normal
+    }
+
+    SpinBoxRow {
+        label: qsTr("Auto-hide reveal delay (ms)")
+        value: Config.bar.revealDelayMs
+        min: Geo.LIMITS.revealDelayMs.min
+        max: Geo.LIMITS.revealDelayMs.max
+        step: Geo.LIMITS.revealDelayMs.step
+        onValueModified: value => {
+            Config.bar.revealDelayMs = Geo.clamp("revealDelayMs", value);
+            Config.save();
+        }
+    }
+
+    SpinBoxRow {
+        label: qsTr("Auto-hide leave delay (ms)")
+        value: Config.bar.hideDelayMs
+        min: Geo.LIMITS.hideDelayMs.min
+        max: Geo.LIMITS.hideDelayMs.max
+        step: Geo.LIMITS.hideDelayMs.step
+        onValueModified: value => {
+            Config.bar.hideDelayMs = Geo.clamp("hideDelayMs", value);
+            Config.save();
+        }
+    }
+
+    SpinBoxRow {
+        label: qsTr("Auto-hide edge trigger size (px)")
+        value: Config.bar.revealEdgePx
+        min: Geo.LIMITS.revealEdgePx.min
+        max: Geo.LIMITS.revealEdgePx.max
+        step: Geo.LIMITS.revealEdgePx.step
+        onValueModified: value => {
+            Config.bar.revealEdgePx = Geo.clamp("revealEdgePx", value);
+            Config.save();
+        }
     }
 
     SpinBoxRow {

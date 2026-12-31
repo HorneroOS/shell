@@ -642,6 +642,7 @@ Item {
             anchors.fill: parent
             acceptedButtons: Qt.RightButton
             z: -2
+            Accessible.name: qsTr("Bar context menu")
             onClicked: mouse => {
                 const ptInBar = island.mapToItem(root, mouse.x, mouse.y);
                 root.contextMenuRequested(root.edge, ptInBar.x, ptInBar.y, root.entryInfoAt(ptInBar.x, ptInBar.y));
@@ -654,7 +655,7 @@ Item {
         // round (Signal Bezel); an attached strip keeps the hairline on its
         // inner edge only, so it reads as a bezel, not a box.
         StyledRect {
-            visible: root.paintOwnSlab
+            visible: !root.clear && (root.floating || !Config.border.frameEnabled) || (!root.clear && (root.hasCustomOpacity || root.hasBarElementAlpha || root.hasCustomBorder))
             anchors.fill: parent
             color: root.slabColor
             radius: root.spec.radius >= 0 ? root.spec.radius : root.floating ? Math.min(VisualTokens.surfaceRadius, Math.floor(root.pillThickness / 2)) : 0

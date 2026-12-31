@@ -25,6 +25,8 @@ Item {
     required property BarPopouts.Wrapper popouts
     required property var spec
 
+    signal contextMenuRequested(string edge, real barX, real barY, var entryInfo)
+
     readonly property string edge: spec.edge
     readonly property string style: spec.style
     readonly property bool vertical: edge === "left" || edge === "right"
@@ -40,16 +42,32 @@ Item {
     // components instead of letting groups collide. A width breakpoint, not
     // a content measurement, so compacting can never feed back into itself.
     readonly property bool compact: !vertical && width > 0 && width < 1500
-    readonly property int edgePadding: Density.segmentPad
+    readonly property real effectivePaddingMain: vertical
+        ? ((spec.paddingV ?? -1) >= 0 ? spec.paddingV : Density.segmentPad)
+        : ((spec.paddingH ?? -1) >= 0 ? spec.paddingH : Density.segmentPad)
+    readonly property real effectivePaddingCross: vertical
+        ? ((spec.paddingH ?? -1) >= 0 ? spec.paddingH : 0)
+        : ((spec.paddingV ?? -1) >= 0 ? spec.paddingV : 0)
+    readonly property int edgePadding: effectivePaddingMain
     // The bar body is exactly `spec.thickness` (density-scaled): no extra frame padding.
     readonly property int barPadding: 0
-    // Cross-axis thickness of a pill (excludes the float gap)
-    readonly property int pillThickness: Density.thickness(spec.thickness) + barPadding * 2
+    // Cross-axis thickness of a pill (excludes the float gap); per-screen density when screen is bound.
+    readonly property int pillThickness: (root.screen ? Density.thicknessFor(spec.thickness, root.screen) : Density.thickness(spec.thickness)) + barPadding * 2
     // Island inset (Bars > Size & shape): islands (workspace track, tray,
     // status and extension chips) keep at least this gap from the bar's
     // cross-axis edges. It scales with the density factor and the bar
     // thickness; the cell size stays the upper bound.
-    readonly property int islandCross: Density.chip(pillThickness)
+    readonly property int _baseIslandCross: root.screen ? Density.chipFor(pillThickness, root.screen) : Density.chip(pillThickness)
+    readonly property int islandCross: effectivePaddingCross > 0 ? Math.max(18, Math.min(_baseIslandCross, pillThickness - effectivePaddingCross * 2)) : _baseIslandCross
+    readonly property bool hasCustomOpacity: typeof spec.opacity === "number" && spec.opacity >= 0
+    readonly property bool hasCustomBorder: typeof spec.borderWidth === "number" && spec.borderWidth >= 0
+    readonly property bool hasBarElementAlpha: Signal.transparency.enabled && Math.abs(Signal.elementAlpha("bar") - Signal.transparency.base) > 0.001
+    readonly property bool paintOwnSlab: !root.clear && (root.floating || !Config.border.frameEnabled || root.hasCustomOpacity || root.hasBarElementAlpha || root.hasCustomBorder)
+    readonly property color slabColor: root.hasCustomOpacity
+        ? Qt.alpha(Signal.layer(Signal.palette.base, 1), root.spec.opacity)
+        : Signal.surface(Signal.layer(Signal.palette.base, 1), "bar")
+    readonly property int effectiveBorderWidth: root.hasCustomBorder ? root.spec.borderWidth : (root.floating ? VisualTokens.borderWidth : 0)
+    readonly property int attachedBorderWidth: root.hasCustomBorder ? root.spec.borderWidth : 1
     readonly property int pillPadding: floating ? Appearance.padding.small : 0
     readonly property real floatGap: floating ? spec.margin : 0
     // Main-axis inset of strips: inset bars keep the float gap at both ends
@@ -141,9 +159,20 @@ Item {
                 pt.y = g.layout.height / 2;
             const ch = g.layout.childAt(pt.x, pt.y);
             if (ch)
-                return {loader: ch, layout: g.layout, pt: pt};
+                return {loader: ch, layout: g.layout, group: g.name, pt: pt};
         }
         return null;
+    }
+
+    function entryInfoAt(lx: real, ly: real): var {
+        const hit = entryAt(lx, ly);
+        if (!hit || !hit.loader || typeof hit.loader.id !== "string")
+            return null;
+        return {
+            group: hit.group,
+            index: hit.loader.index,
+            id: hit.loader.id
+        };
     }
 
     // Native islands enabled in this bar's layout (shell#439), as the bar
@@ -390,10 +419,12 @@ Item {
                     const posInLayout = vertical ? mappedLayout.y : mappedLayout.x;
                     const index = Math.floor((posInLayout / layoutLength) * count);
                     const trayItem = item.items?.itemAt(index) ?? null;
-                    if (trayItem)
-                        openPopout(`traymenu${index}`, trayItem, "hover");
-                    else
+                    if (trayItem) {
+                        const rawIdx = trayItem.trayMenuIndex !== undefined && trayItem.trayMenuIndex >= 0 ? trayItem.trayMenuIndex : index;
+                        openPopout(`traymenu${rawIdx}`, trayItem, "hover");
+                    } else {
                         popouts.hoverLeave();
+                    }
                 } else {
                     popouts.hoverLeave();
                     item.expanded = true;
@@ -605,26 +636,38 @@ Item {
             }
         }
 
+        // Right-click anywhere on this bar island (except TrayItem, which
+        // accepts Qt.RightButton for secondaryActivate) opens BarContextMenu.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            z: -2
+            onClicked: mouse => {
+                const ptInBar = island.mapToItem(root, mouse.x, mouse.y);
+                root.contextMenuRequested(root.edge, ptInBar.x, ptInBar.y, root.entryInfoAt(ptInBar.x, ptInBar.y));
+            }
+        }
+
         // Own background unless an attached strip is backed by the frame or
         // the bar is clear
         // Floating, inset and island slabs carry a 1 px `rule` hairline all
         // round (Signal Bezel); an attached strip keeps the hairline on its
         // inner edge only, so it reads as a bezel, not a box.
         StyledRect {
-            visible: !root.clear && (root.floating || !Config.border.frameEnabled)
+            visible: root.paintOwnSlab
             anchors.fill: parent
-            color: Signal.surface(Signal.layer(Signal.palette.base, 1), "bar")
+            color: root.slabColor
             radius: root.spec.radius >= 0 ? root.spec.radius : root.floating ? Math.min(VisualTokens.surfaceRadius, Math.floor(root.pillThickness / 2)) : 0
-            border.width: root.floating ? VisualTokens.borderWidth : 0
+            border.width: root.effectiveBorderWidth
             border.color: VisualTokens.softBorderColor
         }
         Rectangle {
-            visible: !root.clear && !root.floating && !Config.border.frameEnabled
+            visible: !root.clear && !root.floating && (!Config.border.frameEnabled || root.hasCustomBorder) && root.attachedBorderWidth > 0
             color: VisualTokens.softBorderColor
-            x: root.vertical ? (root.edge === "left" ? parent.width - 1 : 0) : 0
-            y: root.vertical ? 0 : (root.edge === "top" ? parent.height - 1 : 0)
-            width: root.vertical ? 1 : parent.width
-            height: root.vertical ? parent.height : 1
+            x: root.vertical ? (root.edge === "left" ? parent.width - width : 0) : 0
+            y: root.vertical ? 0 : (root.edge === "top" ? parent.height - height : 0)
+            width: root.vertical ? root.attachedBorderWidth : parent.width
+            height: root.vertical ? parent.height : root.attachedBorderWidth
         }
 
         // Experience-mode chrome (accent wash, content-facing edge line,
@@ -740,7 +783,7 @@ Item {
         function relayoutSegments(): void {
             const loaders = [];
             for (const c of layout.children)
-                if (c.isSegment === true && c.visible && (root.vertical ? c.height : c.width) > 0)
+                if (c.isSegment === true && c.visible && c.id !== "spacer" && c.id !== "divider" && (root.vertical ? c.height : c.width) > 0)
                     loaders.push(c);
             loaders.sort((a, b) => a.index - b.index);
             const seps = [];
@@ -778,7 +821,7 @@ Item {
                 width: root.vertical ? group.width - inset * 2 : 1
                 height: root.vertical ? 1 : group.height - inset * 2
                 // Cockpit Clear draws no rules: nothing but the foreground.
-                visible: !root.clear
+                visible: !root.clear && root.spec.showSeparators !== false
                 color: Signal.palette.rule
                 z: -1
             }
@@ -834,9 +877,12 @@ Item {
                     DelegateChoice {
                         roleValue: "activeWindow"
                         delegate: WrappedLoader {
+                            id: activeWindowLoader
+
                             sourceComponent: ActiveWindow {
                                 bar: root
                                 monitor: root.screen ? (Brightness.getMonitorForScreen(root.screen) ?? null) : null
+                                options: activeWindowLoader.options
                             }
                         }
                     }
@@ -986,6 +1032,7 @@ Item {
                             sourceComponent: WeatherChip {
                                 vertical: root.vertical
                                 density: Experience.barDensity(root.spec.density)
+                                options: weatherLoader.options
                                 onPopoutRequested: how => root.togglePopout("weather", weatherLoader.item, how)
                             }
                         }
@@ -1033,6 +1080,49 @@ Item {
                         delegate: WrappedLoader {
                             sourceComponent: Power {
                                 visibilities: root.visibilities
+                            }
+                        }
+                    }
+                    DelegateChoice {
+                        roleValue: "spacer"
+                        delegate: WrappedLoader {
+                            id: spacerLoader
+
+                            readonly property int fixedSize: {
+                                const n = Number(spacerLoader.options?.size);
+                                return isFinite(n) && n > 0 ? Math.max(4, Math.min(200, Math.round(n))) : 0;
+                            }
+
+                            Layout.fillWidth: !root.vertical && fixedSize <= 0
+                            Layout.fillHeight: root.vertical && fixedSize <= 0
+                            Layout.minimumWidth: root.vertical ? 1 : (fixedSize > 0 ? fixedSize : 12)
+                            Layout.minimumHeight: root.vertical ? (fixedSize > 0 ? fixedSize : 12) : 1
+                            Layout.leftMargin: 0
+                            Layout.rightMargin: 0
+                            Layout.topMargin: 0
+                            Layout.bottomMargin: 0
+
+                            sourceComponent: Item {
+                                implicitWidth: root.vertical ? 1 : (spacerLoader.fixedSize > 0 ? spacerLoader.fixedSize : 16)
+                                implicitHeight: root.vertical ? (spacerLoader.fixedSize > 0 ? spacerLoader.fixedSize : 16) : 1
+                            }
+                        }
+                    }
+                    DelegateChoice {
+                        roleValue: "divider"
+                        delegate: WrappedLoader {
+                            id: dividerLoader
+
+                            Layout.leftMargin: root.vertical ? 0 : Math.max(4, Math.round(root.segmentPadding / 2))
+                            Layout.rightMargin: root.vertical ? 0 : Math.max(4, Math.round(root.segmentPadding / 2))
+                            Layout.topMargin: root.vertical ? Math.max(4, Math.round(root.segmentPadding / 2)) : 0
+                            Layout.bottomMargin: root.vertical ? Math.max(4, Math.round(root.segmentPadding / 2)) : 0
+
+                            sourceComponent: Rectangle {
+                                readonly property real crossLen: Math.max(8, root.pillThickness - root.segmentInset * 2)
+                                implicitWidth: root.vertical ? crossLen : 1
+                                implicitHeight: root.vertical ? 1 : crossLen
+                                color: root.clear ? Qt.alpha(dividerLoader.tone.ink, 0.35) : Signal.palette.rule
                             }
                         }
                     }

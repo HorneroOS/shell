@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import ".."
 import "../components"
 import "."
+import "barorder.js" as BarOrder
 import qs.components
 import qs.components.controls
 import qs.components.effects
@@ -11,6 +12,7 @@ import qs.services
 import qs.config
 import qs.utils
 import Quickshell
+import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
@@ -19,6 +21,85 @@ Item {
     id: root
 
     required property Session session
+
+    // Shared multi-bar scope & selection lifted here so BarOrderEditor and
+    // BarGeometryEditor always edit the exact same screen scope and bar.
+    property string activeScope: ""
+    property int activeBarIndex: 0
+
+    readonly property var overrideScreens: BarOrder.overrideScreens(Config.bar.perScreen)
+    readonly property var activeScopeBars: BarOrder.barsForScope(Config.bar.bars, Config.bar.perScreen, root.activeScope)
+    readonly property int safeBarIndex: root.activeScopeBars.length > 0 ? Math.max(0, Math.min(root.activeBarIndex, root.activeScopeBars.length - 1)) : 0
+    readonly property var freeEdges: BarOrder.availableEdges(root.activeScopeBars)
+
+    function edgeTitle(edge: string): string {
+        return edge === "top" ? qsTr("Top bar") : edge === "bottom" ? qsTr("Bottom bar") : edge === "left" ? qsTr("Left bar") : qsTr("Right bar");
+    }
+
+    function commitScopeBars(next: var): void {
+        if (root.activeScope === "")
+            Config.bar.bars = next;
+        else
+            Config.bar.perScreen = BarOrder.withScreenBars(Config.bar.perScreen, root.activeScope, next);
+        Config.save();
+    }
+
+    function addBarForActiveScope(edge: string): void {
+        const next = BarOrder.addBar(root.activeScopeBars, edge);
+        if (next.length > root.activeScopeBars.length) {
+            root.commitScopeBars(next);
+            root.activeBarIndex = next.length - 1;
+        }
+    }
+
+    function removeActiveBar(): void {
+        if (root.activeScopeBars.length <= 1)
+            return;
+        const next = BarOrder.removeBar(root.activeScopeBars, root.safeBarIndex);
+        root.commitScopeBars(next);
+        root.activeBarIndex = Math.max(0, Math.min(root.safeBarIndex, next.length - 1));
+    }
+
+    function applyRequestedSection(req: string): void {
+        const raw = String(req ?? "").trim();
+        if (!raw.startsWith("bar:"))
+            return;
+        const parts = raw.split(":");
+        const screenName = parts.length >= 2 ? parts[1] : "";
+        const edge = parts.length >= 3 ? parts[2] : "";
+        const hasOverride = screenName !== "" && root.overrideScreens.includes(screenName);
+        root.activeScope = hasOverride ? screenName : "";
+        const list = BarOrder.barsForScope(Config.bar.bars, Config.bar.perScreen, root.activeScope);
+        const idx = edge !== "" ? list.findIndex(b => b && b.edge === edge) : 0;
+        root.activeBarIndex = idx >= 0 ? idx : 0;
+        if (root.session.requestedSection === raw)
+            root.session.requestedSection = "";
+    }
+
+    onActiveScopeChanged: {
+        const list = BarOrder.barsForScope(Config.bar.bars, Config.bar.perScreen, root.activeScope);
+        if (root.activeBarIndex >= list.length)
+            root.activeBarIndex = 0;
+    }
+
+    Component.onCompleted: {
+        if (root.session && root.session.active === "taskbar" && root.session.requestedSection)
+            root.applyRequestedSection(root.session.requestedSection);
+    }
+
+    Connections {
+        target: root.session
+
+        function onRequestedSectionChanged(): void {
+            if (root.session.active === "taskbar" && root.session.requestedSection)
+                root.applyRequestedSection(root.session.requestedSection);
+        }
+
+        function onActiveChanged(): void {
+            if (root.session.active === "taskbar" && root.session.requestedSection)
+                root.applyRequestedSection(root.session.requestedSection);
+        }
+    }
 
     property bool clockShowIcon: Config.bar.clock.showIcon ?? true
     property bool persistent: Config.bar.persistent ?? true
@@ -181,12 +262,117 @@ Item {
                     }
                 }
 
+                // Shared multi-bar scope selector + Add/Remove bar strip so
+                // BarOrderEditor and BarGeometryEditor always stay in sync.
+                SectionContainer {
+                    Layout.fillWidth: true
+                    alignTop: true
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.small
+
+                        Eyebrow {
+                            Layout.fillWidth: true
+                            label: qsTr("Active bar & screen scope")
+                            color: Signal.palette.ink
+                        }
+
+                        StyledText {
+                            mono: true
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Appearance.font.size.smaller
+                            text: qsTr("%1 / 4 bars").arg(root.activeScopeBars.length)
+                        }
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        visible: root.overrideScreens.length > 0
+                        spacing: Appearance.spacing.small
+
+                        TextButton {
+                            text: qsTr("All screens")
+                            toggle: true
+                            checked: root.activeScope === ""
+                            type: TextButton.Tonal
+                            onClicked: root.activeScope = ""
+                        }
+
+                        Repeater {
+                            model: root.overrideScreens
+
+                            TextButton {
+                                required property string modelData
+
+                                text: modelData
+                                toggle: true
+                                checked: root.activeScope === modelData
+                                type: TextButton.Tonal
+                                onClicked: root.activeScope = modelData
+                            }
+                        }
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: Appearance.spacing.small
+
+                        Repeater {
+                            model: root.activeScopeBars.length
+
+                            TextButton {
+                                required property int index
+
+                                text: root.edgeTitle(root.activeScopeBars[index]?.edge ?? "")
+                                toggle: true
+                                checked: root.safeBarIndex === index
+                                type: TextButton.Tonal
+                                onClicked: root.activeBarIndex = index
+                            }
+                        }
+
+                        Repeater {
+                            model: root.freeEdges
+
+                            TextButton {
+                                required property string modelData
+
+                                text: "+ " + root.edgeTitle(modelData)
+                                type: TextButton.Text
+                                Accessible.name: qsTr("Add %1").arg(root.edgeTitle(modelData))
+                                onClicked: root.addBarForActiveScope(modelData)
+                            }
+                        }
+
+                        TextButton {
+                            id: removeBarBtn
+
+                            text: qsTr("Remove bar")
+                            type: TextButton.Text
+                            disabled: root.activeScopeBars.length <= 1
+                            Accessible.name: qsTr("Remove selected bar")
+                            onClicked: root.removeActiveBar()
+
+                            Tooltip {
+                                target: removeBarBtn
+                                text: root.activeScopeBars.length <= 1 ? qsTr("At least one bar must remain") : qsTr("Remove the selected bar")
+                            }
+                        }
+                    }
+                }
+
                 SectionContainer {
                     Layout.fillWidth: true
                     alignTop: true
 
                     BarOrderEditor {
                         Layout.fillWidth: true
+                        scope: root.activeScope
+                        barIndex: root.safeBarIndex
+                        externalBarSelector: true
+                        onScopeRequested: nextScope => root.activeScope = nextScope
+                        onBarIndexRequested: nextIndex => root.activeBarIndex = nextIndex
                     }
                 }
 
@@ -195,7 +381,7 @@ Item {
                     session: root.session
                     sectionId: "bar-geometry"
                     title: qsTr("Advanced bar geometry")
-                    summary: qsTr("Height, outer margins, inner spacing, and preset edge thickness.")
+                    summary: qsTr("Height, outer margins, backdrop, auto-hide, opacity, borders, and edge thickness.")
 
                     SectionContainer {
                         Layout.fillWidth: true
@@ -203,6 +389,9 @@ Item {
 
                         BarGeometryEditor {
                             Layout.fillWidth: true
+                            scope: root.activeScope
+                            barIndex: root.safeBarIndex
+                            externalBarSelector: true
                             presetName: activePreset.preset?.name ?? ""
                         }
                     }
@@ -591,6 +780,15 @@ Item {
                                 }
                             }
 
+                            SwitchRow {
+                                label: qsTr("Show active workspace only")
+                                checked: Config.bar.workspaces.activeOnly
+                                onToggled: checked => {
+                                    Config.bar.workspaces.activeOnly = checked;
+                                    Config.save();
+                                }
+                            }
+
                             // Broken-dimension-line mark where shown numbers skip.
                             SwitchRow {
                                 label: qsTr("Gap breaks")
@@ -598,6 +796,119 @@ Item {
                                 onToggled: checked => {
                                     Config.bar.workspaces.gapBreaks = checked;
                                     Config.save();
+                                }
+                            }
+
+                            StyledText {
+                                text: qsTr("Workspace name capitalisation")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.smaller
+                            }
+
+                            SegmentedControl {
+                                accessibleName: qsTr("Workspace name capitalisation")
+                                model: [qsTr("Preserve"), qsTr("Upper"), qsTr("Lower")]
+                                currentIndex: Config.bar.workspaces.capitalisation === "upper" ? 1 : Config.bar.workspaces.capitalisation === "lower" ? 2 : 0
+                                onActivated: index => {
+                                    Config.bar.workspaces.capitalisation = index === 1 ? "upper" : index === 2 ? "lower" : "preserve";
+                                    Config.save();
+                                }
+                            }
+
+                            AdvancedDisclosure {
+                                Layout.fillWidth: true
+                                session: root.session
+                                sectionId: "workspaces-labels"
+                                title: qsTr("Custom workspace labels")
+                                summary: qsTr("Override default numerals with custom glyphs or symbols.")
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: Appearance.spacing.small
+
+                                    StyledText {
+                                        text: qsTr("Empty workspace label")
+                                        color: Signal.palette.inkMuted
+                                        font.pointSize: Appearance.font.size.smaller
+                                    }
+
+                                    StyledRect {
+                                        Layout.fillWidth: true
+                                        implicitHeight: wsLabelField.implicitHeight + Appearance.padding.small * 2
+                                        radius: Appearance.rounding.small
+                                        color: Signal.palette.sunken
+                                        border.width: 1
+                                        border.color: Signal.palette.rule
+
+                                        StyledTextField {
+                                            id: wsLabelField
+                                            anchors.fill: parent
+                                            anchors.margins: Appearance.padding.small
+                                            text: Config.bar.workspaces.label
+                                            placeholderText: qsTr("Default (workspace number)")
+                                            Accessible.name: qsTr("Empty workspace label")
+                                            onEditingFinished: {
+                                                Config.bar.workspaces.label = text;
+                                                Config.save();
+                                            }
+                                        }
+                                    }
+
+                                    StyledText {
+                                        text: qsTr("Occupied workspace label")
+                                        color: Signal.palette.inkMuted
+                                        font.pointSize: Appearance.font.size.smaller
+                                    }
+
+                                    StyledRect {
+                                        Layout.fillWidth: true
+                                        implicitHeight: wsOccupiedLabelField.implicitHeight + Appearance.padding.small * 2
+                                        radius: Appearance.rounding.small
+                                        color: Signal.palette.sunken
+                                        border.width: 1
+                                        border.color: Signal.palette.rule
+
+                                        StyledTextField {
+                                            id: wsOccupiedLabelField
+                                            anchors.fill: parent
+                                            anchors.margins: Appearance.padding.small
+                                            text: Config.bar.workspaces.occupiedLabel
+                                            placeholderText: qsTr("Default")
+                                            Accessible.name: qsTr("Occupied workspace label")
+                                            onEditingFinished: {
+                                                Config.bar.workspaces.occupiedLabel = text;
+                                                Config.save();
+                                            }
+                                        }
+                                    }
+
+                                    StyledText {
+                                        text: qsTr("Active workspace label")
+                                        color: Signal.palette.inkMuted
+                                        font.pointSize: Appearance.font.size.smaller
+                                    }
+
+                                    StyledRect {
+                                        Layout.fillWidth: true
+                                        implicitHeight: wsActiveLabelField.implicitHeight + Appearance.padding.small * 2
+                                        radius: Appearance.rounding.small
+                                        color: Signal.palette.sunken
+                                        border.width: 1
+                                        border.color: Signal.palette.rule
+
+                                        StyledTextField {
+                                            id: wsActiveLabelField
+                                            anchors.fill: parent
+                                            anchors.margins: Appearance.padding.small
+                                            text: Config.bar.workspaces.activeLabel
+                                            placeholderText: qsTr("Default")
+                                            Accessible.name: qsTr("Active workspace label")
+                                            onEditingFinished: {
+                                                Config.bar.workspaces.activeLabel = text;
+                                                Config.save();
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -667,6 +978,111 @@ Item {
                                     root.saveConfig();
                                 }
                             }
+
+                            SwitchRow {
+                                label: qsTr("Show date")
+                                checked: Config.bar.clock.showDate
+                                onToggled: checked => {
+                                    Config.bar.clock.showDate = checked;
+                                    Config.save();
+                                }
+                            }
+
+                            SwitchRow {
+                                label: qsTr("Show seconds")
+                                checked: Config.bar.clock.showSeconds
+                                onToggled: checked => {
+                                    Config.bar.clock.showSeconds = checked;
+                                    Config.save();
+                                }
+                            }
+
+                            SwitchRow {
+                                label: qsTr("Clock background chip")
+                                checked: Config.bar.clock.background
+                                onToggled: checked => {
+                                    Config.bar.clock.background = checked;
+                                    Config.save();
+                                }
+                            }
+
+                            StyledText {
+                                text: qsTr("Date format")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.smaller
+                            }
+
+                            StyledRect {
+                                Layout.fillWidth: true
+                                implicitHeight: globalDateFmtField.implicitHeight + Appearance.padding.small * 2
+                                radius: Appearance.rounding.small
+                                color: Signal.palette.sunken
+                                border.width: 1
+                                border.color: Signal.palette.rule
+
+                                StyledTextField {
+                                    id: globalDateFmtField
+                                    anchors.fill: parent
+                                    anchors.margins: Appearance.padding.small
+                                    text: Config.bar.clock.dateFormat
+                                    placeholderText: "ddd d MMM"
+                                    Accessible.name: qsTr("Clock date format")
+                                    onEditingFinished: {
+                                        const v = text.trim();
+                                        Config.bar.clock.dateFormat = v.length > 0 ? v : "ddd d MMM";
+                                        Config.save();
+                                    }
+                                }
+                            }
+                        }
+
+                        SectionContainer {
+                            Layout.fillWidth: true
+                            alignTop: true
+
+                            Eyebrow {
+                                label: qsTr("Active Window")
+                                color: Signal.palette.ink
+                            }
+
+                            SwitchRow {
+                                label: qsTr("Compact title (app name)")
+                                checked: Config.bar.activeWindow.compact
+                                onToggled: checked => {
+                                    Config.bar.activeWindow.compact = checked;
+                                    Config.save();
+                                }
+                            }
+
+                            SwitchRow {
+                                label: qsTr("Show application icon")
+                                checked: Config.bar.activeWindow.showIcon
+                                onToggled: checked => {
+                                    Config.bar.activeWindow.showIcon = checked;
+                                    Config.save();
+                                }
+                            }
+
+                            SwitchRow {
+                                label: qsTr("Invert vertical title rotation")
+                                checked: Config.bar.activeWindow.inverted
+                                onToggled: checked => {
+                                    Config.bar.activeWindow.inverted = checked;
+                                    Config.save();
+                                }
+                            }
+
+                            SpinBoxRow {
+                                label: qsTr("Max title width (px, 0 = unlimited)")
+                                value: Config.bar.activeWindow.maxWidth
+                                min: 0
+                                max: 800
+                                step: 20
+                                onValueModified: value => {
+                                    Config.bar.activeWindow.maxWidth = value > 0 ? Math.max(120, Math.min(800, Math.round(value))) : 0;
+                                    Config.save();
+                                }
+                            }
                         }
 
                         SectionContainer {
@@ -676,6 +1092,22 @@ Item {
                             Eyebrow {
                                 label: qsTr("Bar Behavior")
                                 color: Signal.palette.ink
+                            }
+
+                            StyledText {
+                                text: qsTr("Launcher mark")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.smaller
+                            }
+
+                            SegmentedControl {
+                                accessibleName: qsTr("Bar launcher mark")
+                                model: [qsTr("Hornero"), qsTr("Distro")]
+                                currentIndex: Config.bar.mark === "distro" ? 1 : 0
+                                onActivated: index => {
+                                    Config.bar.mark = index === 1 ? "distro" : "hornero";
+                                    Config.save();
+                                }
                             }
 
                             SwitchRow {
@@ -817,6 +1249,46 @@ Item {
                                         }
                                     }
                                 ]
+                            }
+
+                            SpinBoxRow {
+                                label: qsTr("Tray icon size (px, 0 = auto)")
+                                value: Config.bar.tray.iconSize
+                                min: 0
+                                max: 36
+                                step: 1
+                                onValueModified: value => {
+                                    Config.bar.tray.iconSize = value > 0 ? Math.max(12, Math.min(36, Math.round(value))) : 0;
+                                    Config.save();
+                                }
+                            }
+
+                            StyledText {
+                                text: qsTr("Hidden tray icons (comma-separated IDs)")
+                                color: Signal.palette.inkMuted
+                                font.pointSize: Appearance.font.size.smaller
+                            }
+
+                            StyledRect {
+                                Layout.fillWidth: true
+                                implicitHeight: hiddenTrayField.implicitHeight + Appearance.padding.small * 2
+                                radius: Appearance.rounding.small
+                                color: Signal.palette.sunken
+                                border.width: 1
+                                border.color: Signal.palette.rule
+
+                                StyledTextField {
+                                    id: hiddenTrayField
+                                    anchors.fill: parent
+                                    anchors.margins: Appearance.padding.small
+                                    text: Config.bar.toArray(Config.bar.tray.hiddenIcons).join(", ")
+                                    placeholderText: qsTr("e.g. discord, steam")
+                                    Accessible.name: qsTr("Hidden tray icon IDs")
+                                    onEditingFinished: {
+                                        Config.bar.tray.hiddenIcons = text.split(",").map(s => s.trim()).filter(s => s.length > 0);
+                                        Config.save();
+                                    }
+                                }
                             }
                         }
 

@@ -219,6 +219,9 @@
   "bar": {
     "persistent": true,
     "showOnHover": true,
+    "revealDelayMs": 0,
+    "hideDelayMs": 180,
+    "revealEdgePx": 6,
     "hideMiddleOnDesktop": false,
     "clearStyle": "auto",
     "clearInk": {
@@ -311,6 +314,7 @@
       "activeTrail": true,
       "trailRatio": 1.6,
       "showUnoccupied": true,
+      "activeOnly": false,
       "gapBreaks": true,
       "activeInset": 4,
       "perMonitorWorkspaces": true,
@@ -321,12 +325,16 @@
       "specialWorkspaceIcons": []
     },
     "activeWindow": {
-      "inverted": false
+      "compact": false,
+      "inverted": false,
+      "maxWidth": 0,
+      "showIcon": true
     },
     "tray": {
       "background": false,
       "recolour": true,
       "compact": false,
+      "iconSize": 0,
       "iconSubs": [],
       "hiddenIcons": []
     },
@@ -334,6 +342,7 @@
       "background": false,
       "recolour": true,
       "compact": false,
+      "iconSize": 0,
       "iconSubs": [],
       "hiddenIcons": [],
       "itemMaxWidth": 160,
@@ -353,6 +362,8 @@
     "clock": {
       "showIcon": true,
       "showDate": false,
+      "showSeconds": false,
+      "dateFormat": "ddd d MMM",
       "background": false
     },
     "sizes": {

@@ -16,6 +16,8 @@ Item {
 
     property bool vertical
     property string density: "values"
+    property var options: ({})
+    readonly property bool compactMode: options?.compact === true
 
     signal popoutRequested(string how)
 
@@ -86,7 +88,7 @@ Item {
             BarText {
                 Layout.alignment: Qt.AlignCenter
                 verticalAlignment: Text.AlignVCenter
-                visible: root.density === "values" || root.vertical
+                visible: !root.compactMode && (root.density === "values" || root.vertical)
                 text: Weather.temp
                 color: root.tone.ink
                 font.weight: root.tone.weight > Font.Normal ? Math.max(Density.textWeight, root.tone.weight) : Density.textWeight

@@ -3,6 +3,10 @@ import Quickshell.Io
 JsonObject {
     property bool persistent: true
     property bool showOnHover: true
+    // Auto-hide reveal/hide timing (ms) and edge trigger thickness (px).
+    property int revealDelayMs: 0
+    property int hideDelayMs: 180
+    property int revealEdgePx: 6
     // Hide the bar's center section when the monitor's active workspace has 0 open windows.
     property bool hideMiddleOnDesktop: false
     // Cockpit Clear foreground style (signal-visual-language §12.3):
@@ -42,6 +46,7 @@ JsonObject {
     // or "clear" (no slab and no scrim: components sit directly on the
     // wallpaper with adaptive per-region ink). Geometry and reservation are unaffected.
     readonly property var barBackdrops: ["solid", "clear"]
+    readonly property var barAutoHideModes: ["inherit", "never", "always", "dodge-active", "dodge-windows"]
 
     // QML list<var> values are not JS Arrays; copy them first.
     function toArray(v: var): var {
@@ -54,7 +59,7 @@ JsonObject {
         const out = [];
         for (const e of toArray(list)) {
             const entry = typeof e === "string" ? {id: e, enabled: true} : e;
-            if (!entry || typeof entry.id !== "string" || entry.id === "spacer")
+            if (!entry || typeof entry.id !== "string" || entry.id === "")
                 continue;
             out.push({id: entry.id, enabled: entry.enabled !== false, options: entry.options ?? {}});
         }
@@ -73,9 +78,18 @@ JsonObject {
             margin: typeof b.margin === "number" ? Math.max(0, Math.min(b.margin, 256)) : 6,
             thickness: typeof b.thickness === "number" ? Math.max(24, Math.min(b.thickness, 256)) : sizes.innerWidth,
             // Slab corner radius in px; -1 keeps the style's own radius.
-            radius: typeof b.radius === "number" ? Math.max(0, Math.min(b.radius, 24)) : -1,
+            radius: typeof b.radius === "number" && b.radius >= 0 ? Math.max(0, Math.min(b.radius, 32)) : -1,
             density: b.density === "glyphs" ? "glyphs" : "values",
             backdrop: barBackdrops.includes(b.backdrop) ? b.backdrop : "solid",
+            autoHide: barAutoHideModes.includes(b.autoHide) ? b.autoHide : "inherit",
+            // -1 inherits global bar alpha; 0..1 sets explicit slab alpha.
+            opacity: typeof b.opacity === "number" && b.opacity >= 0 ? Math.max(0, Math.min(b.opacity, 1)) : -1,
+            // -1 inherits VisualTokens.borderWidth; 0..4 overrides border thickness.
+            borderWidth: typeof b.borderWidth === "number" && b.borderWidth >= 0 ? Math.max(0, Math.min(Math.round(b.borderWidth), 4)) : -1,
+            showSeparators: typeof b.showSeparators === "boolean" ? b.showSeparators : true,
+            // -1 uses automatic density padding; 0..32 / 0..24 overrides edge padding.
+            paddingH: typeof b.paddingH === "number" && b.paddingH >= 0 ? Math.max(0, Math.min(Math.round(b.paddingH), 32)) : -1,
+            paddingV: typeof b.paddingV === "number" && b.paddingV >= 0 ? Math.max(0, Math.min(Math.round(b.paddingV), 24)) : -1,
             groups: {
                 start: normalizeEntries(g.start),
                 center: normalizeEntries(g.center),
@@ -191,6 +205,8 @@ JsonObject {
         property real trailRatio: 1.6
         // Show empty workspaces; off hides empty cells (not the active one).
         property bool showUnoccupied: true
+        // Show only the currently active workspace cell.
+        property bool activeOnly: false
         // Broken-dimension-line mark where shown numbers skip (1, 2, 5).
         property bool gapBreaks: true
         // Inset of the active-workspace highlight inside its track, px at
@@ -207,13 +223,19 @@ JsonObject {
     }
 
     component ActiveWindow: JsonObject {
+        property bool compact: false
         property bool inverted: false
+        // 0 = unlimited (uses available bar space), or 120..800 px cap.
+        property int maxWidth: 0
+        property bool showIcon: true
     }
 
     component Tray: JsonObject {
         property bool background: false
         property bool recolour: true
         property bool compact: false
+        // 0 = auto (Density.iconPx), or 12..36 px override.
+        property int iconSize: 0
         property list<var> iconSubs: []
         property list<string> hiddenIcons: []
     }
@@ -225,6 +247,8 @@ JsonObject {
         property bool background: false
         property bool recolour: true
         property bool compact: false
+        // 0 = auto (Density.iconPx), or 12..36 px override (mirrors Tray).
+        property int iconSize: 0
         property list<var> iconSubs: []
         property list<string> hiddenIcons: []
         // Widest a single extension indicator may be (logical px, along the
@@ -254,6 +278,8 @@ JsonObject {
     component Clock: JsonObject {
         property bool showIcon: true
         property bool showDate: false
+        property bool showSeconds: false
+        property string dateFormat: "ddd d MMM"
         property bool background: false
     }
 

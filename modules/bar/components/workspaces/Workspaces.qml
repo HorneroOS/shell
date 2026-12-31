@@ -62,13 +62,17 @@ StyledClippingRect {
             length: Config.bar.workspaces.shown
         }, (_, i) => groupOffset + i + 1)
     readonly property var cellNumbers: niriMode ? workspaceItems.map(w => w.idx ?? w.id) : cellIds
-    // Cells shown: every one, or (showUnoccupied off) only the active,
-    // occupied, urgent and visible-elsewhere ones.
+    // Cells shown: every one, only active (activeOnly), or (showUnoccupied off)
+    // only the active, occupied, urgent and visible-elsewhere ones.
+    readonly property bool activeOnly: typeof options?.activeOnly === "boolean" ? options.activeOnly : Config.bar.workspaces.activeOnly
     readonly property var shownCells: {
-        const all = Config.bar.workspaces.showUnoccupied;
+        const onlyActive = root.activeOnly;
+        const all = !onlyActive && Config.bar.workspaces.showUnoccupied;
         const out = {};
         for (const id of cellIds)
-            out[id] = all || id === activeWsId || (occupied[id] ?? false) || (urgent[id] ?? false) || (visibleElsewhere[id] ?? false);
+            out[id] = onlyActive
+                ? (id === activeWsId)
+                : (all || id === activeWsId || (occupied[id] ?? false) || (urgent[id] ?? false) || (visibleElsewhere[id] ?? false));
         return out;
     }
     // Ids with a dimension break before them: the shown numbers jump.

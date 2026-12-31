@@ -62,6 +62,25 @@ Singleton {
         return Model.pt(px);
     }
 
+    function factorFor(screen: var): real {
+        const h = screen && screen.height > 0 ? screen.height : screenHeight;
+        return Model.factor(h, Config.bar.sizes.densityScale, Config.bar.sizes.autoDensity);
+    }
+
+    function thicknessFor(base: real, screen: var): int {
+        return Model.thickness(base, factorFor(screen));
+    }
+
+    function insetForScreen(body: real, screen: var): int {
+        return Model.islandInset(Config.bar.sizes.islandInset, factorFor(screen), body);
+    }
+
+    function chipFor(body: real, screen: var): int {
+        const f = factorFor(screen);
+        const inn = Model.inner(Config.bar.sizes.innerWidth, f);
+        return Model.chip(inn, body, Model.islandInset(Config.bar.sizes.islandInset, f, body));
+    }
+
     function thickness(base: real): int {
         return Model.thickness(base, factor);
     }

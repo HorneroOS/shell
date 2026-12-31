@@ -20,6 +20,8 @@ Item {
     // thickness, density, groups.
     required property var spec
 
+    signal contextMenuRequested(string edge, real winX, real winY, var entryInfo)
+
     readonly property string screenName: screen?.name ?? ""
     readonly property string position: spec.edge
     readonly property string style: spec.style
@@ -34,11 +36,74 @@ Item {
     // the reservation and panel insets include it.
     readonly property int gap: floating ? spec.margin : 0
     // Size of the bar across its screen edge (including the float gap)
-    readonly property int thickness: Density.thickness(spec.thickness) + padding * 2 + gap
+    readonly property int thickness: (root.screen ? Density.thicknessFor(spec.thickness, root.screen) : Density.thickness(spec.thickness)) + padding * 2 + gap
     readonly property int contentWidth: thickness // kept for external references
-    readonly property int exclusiveZone: reserves && !disabled && (Config.bar.persistent || visibilities.bar) ? thickness : frameInset
-    readonly property bool shouldBeVisible: !disabled && (Config.bar.persistent || visibilities.bar || isHovered)
-    property bool isHovered
+    readonly property string autoHideMode: spec.autoHide ?? "inherit"
+    readonly property bool dodgeMode: autoHideMode === "dodge-active" || autoHideMode === "dodge-windows"
+    readonly property bool dodgedByWindows: dodgeMode && Compositor.shouldDodgeBar(root.screen, root.position, root.thickness, root.autoHideMode)
+    readonly property bool effectiveAutoHide: {
+        if (autoHideMode === "never")
+            return false;
+        if (autoHideMode === "always")
+            return true;
+        if (dodgeMode)
+            return dodgedByWindows;
+        return !Config.bar.persistent;
+    }
+    readonly property bool hasCustomOpacity: typeof spec.opacity === "number" && spec.opacity >= 0
+    readonly property bool hasCustomBorder: typeof spec.borderWidth === "number" && spec.borderWidth >= 0
+    readonly property bool hasBarElementAlpha: Signal.transparency.enabled && Math.abs(Signal.elementAlpha("bar") - Signal.transparency.base) > 0.001
+    readonly property bool usesOwnSurface: floating || clear || hasCustomOpacity || hasBarElementAlpha || hasCustomBorder
+    readonly property int exclusiveZone: reserves && !disabled && (!effectiveAutoHide || visibilities.bar) ? thickness : frameInset
+    readonly property bool shouldBeVisible: !disabled && (!effectiveAutoHide || visibilities.bar || revealReady)
+    property bool isHovered: false
+    property bool edgeHovered: false
+    readonly property bool hoverActive: isHovered || edgeHovered
+    property bool revealReady: false
+
+    onHoverActiveChanged: {
+        if (hoverActive) {
+            hideDelayTimer.stop();
+            if (revealReady)
+                return;
+            const delay = Math.max(0, Math.min(600, Config.bar.revealDelayMs));
+            if (delay <= 0)
+                revealReady = true;
+            else
+                revealDelayTimer.restart();
+        } else {
+            revealDelayTimer.stop();
+            if (!revealReady)
+                return;
+            const delay = Math.max(0, Math.min(1200, Config.bar.hideDelayMs));
+            if (delay <= 0)
+                revealReady = false;
+            else
+                hideDelayTimer.restart();
+        }
+    }
+
+    Timer {
+        id: revealDelayTimer
+
+        repeat: false
+        interval: Math.max(0, Math.min(600, Config.bar.revealDelayMs))
+        onTriggered: {
+            if (root.hoverActive)
+                root.revealReady = true;
+        }
+    }
+
+    Timer {
+        id: hideDelayTimer
+
+        repeat: false
+        interval: Math.max(0, Math.min(1200, Config.bar.hideDelayMs))
+        onTriggered: {
+            if (!root.hoverActive)
+                root.revealReady = false;
+        }
+    }
 
     clip: true
 
@@ -148,6 +213,7 @@ Item {
             visibilities: root.visibilities
             popouts: root.popouts
             spec: root.spec
+            onContextMenuRequested: (edge, bx, by, entryInfo) => root.contextMenuRequested(edge, root.x + bx, root.y + by, entryInfo)
         }
     }
 }

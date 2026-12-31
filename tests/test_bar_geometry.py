@@ -32,7 +32,7 @@ console.log(JSON.stringify([
   setBarField(b, 0, 'thickness', 5)[0].thickness, setBarField(b, 0, 'thickness', 500)[0].thickness,
   setBarField(b, 0, 'thickness', 'x')[0].thickness, setBarField(b, 0, 'thickness', 61)[0].thickness,
   setBarField(b, 0, 'margin', -4)[0].margin, setBarField(b, 0, 'margin', 99)[0].margin]));""")
-    assert out == [24, 96, 34, 62, 0, 24]
+    assert out == [24, 128, 34, 62, 0, 48]
 
 
 @NODE
@@ -128,7 +128,7 @@ def test_corner_radius_control_accepts_style_default_and_clamps():
     out = geo(f"""
 const b = {BARS};
 console.log(JSON.stringify([setBarField(b, 0, 'radius', -9)[0].radius, setBarField(b, 0, 'radius', 11)[0].radius, setBarField(b, 0, 'radius', 99)[0].radius]));""")
-    assert out == [-1, 11, 24]
+    assert out == [-1, 11, 32]
 
 
 def test_cockpit_shape_matches_the_reference_form():

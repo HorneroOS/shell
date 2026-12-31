@@ -30,7 +30,7 @@ Variants {
         StyledWindow {
             id: win
 
-            readonly property bool keyboardIntent: (visibilities.launcher && Config.launcher.enabled) || (visibilities.session && Config.session.enabled) || ((!Config.sidebar.showOnHover || interactions.sidebarKeyboardIntent) && visibilities.sidebar && Config.sidebar.enabled) || ((!Config.dashboard.showOnHover || interactions.dashboardKeyboardIntent) && visibilities.dashboard && Config.dashboard.enabled) || (interactions.utilitiesKeyboardIntent && visibilities.utilities && Config.utilities.enabled) || visibilities.layoutPicker || (panels.popouts.keyboardIntent && panels.popouts.hasCurrent) || panels.popouts.isDetached || (panels.popouts.currentName.startsWith("traymenu") && panels.popouts.current?.depth > 1)
+            readonly property bool keyboardIntent: barContextMenu.open || (visibilities.launcher && Config.launcher.enabled) || (visibilities.session && Config.session.enabled) || ((!Config.sidebar.showOnHover || interactions.sidebarKeyboardIntent) && visibilities.sidebar && Config.sidebar.enabled) || ((!Config.dashboard.showOnHover || interactions.dashboardKeyboardIntent) && visibilities.dashboard && Config.dashboard.enabled) || (interactions.utilitiesKeyboardIntent && visibilities.utilities && Config.utilities.enabled) || visibilities.layoutPicker || (panels.popouts.keyboardIntent && panels.popouts.hasCurrent) || panels.popouts.isDetached || (panels.popouts.currentName.startsWith("traymenu") && panels.popouts.current?.depth > 1)
             property var focusedWindowAtKeyboardIntent: null
             property var lastNiriOutsideClick: null
             readonly property bool hasFullscreen: Compositor.hasFullscreenOnScreen(screen)
@@ -39,6 +39,7 @@ Variants {
             readonly property int dragMaskPadding: 0
 
             onHasFullscreenChanged: {
+                barContextMenu.close();
                 visibilities.launcher = false;
                 visibilities.session = false;
                 visibilities.dashboard = false;
@@ -90,7 +91,9 @@ Variants {
             // here and dismisses the topmost drawer. OSD clears
             // alongside: after Escape the surface holds no transient UI.
             function dismissTopmost(): void {
-                if (visibilities.layoutPicker)
+                if (barContextMenu.open)
+                    barContextMenu.close();
+                else if (visibilities.layoutPicker)
                     visibilities.layoutPicker = false;
                 else if (visibilities.session && Config.session.enabled)
                     visibilities.session = false;
@@ -114,6 +117,7 @@ Variants {
             // beneath the layer. Close transient surfaces so the layer
             // releases the keyboard immediately.
             function dismissNiriTransientSurfaces(): void {
+                barContextMenu.close();
                 visibilities.launcher = false;
                 visibilities.session = false;
                 visibilities.sidebar = false;
@@ -186,8 +190,18 @@ Variants {
                 model: {
                     if (win.hasFullscreen)
                         return [];
-                    const trigger = Math.max(bar.frameInset, win.dragMaskPadding, 1);
+                    const trigger = Math.max(bar.frameInset, Config.bar.revealEdgePx, win.dragMaskPadding, 1);
                     const rects = [];
+                    if (barContextMenu.open) {
+                        rects.push({
+                            x: 0,
+                            y: 0,
+                            width: win.width,
+                            height: win.height,
+                            isEdge: true
+                        });
+                        return rects;
+                    }
                     // Niri keeps Exclusive keyboard focus on a top-layer
                     // surface even when a pointer click reaches a window
                     // beneath it. Catch outside clicks on the same surface
@@ -302,6 +316,7 @@ Variants {
                 windows: [win]
                 onActiveChanged: win.syncFocusRoot()
                 onCleared: {
+                    barContextMenu.close();
                     visibilities.launcher = false;
                     visibilities.session = false;
                     visibilities.sidebar = false;
@@ -640,7 +655,21 @@ Variants {
                     disabled: scope.barDisabled || win.hasFullscreen
                     frameVisible: Config.border.frameEnabled && !win.hasFullscreen
 
+                    onContextMenuRequested: (edge, wx, wy, entryInfo) => {
+                        panels.popouts.close();
+                        barContextMenu.showForBar(edge, wx, wy, entryInfo);
+                    }
+
                     Component.onCompleted: Visibilities.setBar(scope.modelData, this)
+                }
+
+                BarContextMenu {
+                    id: barContextMenu
+
+                    screen: scope.modelData
+                    visibilities: visibilities
+                    hostWidth: win.width
+                    hostHeight: win.height
                 }
             }
         }

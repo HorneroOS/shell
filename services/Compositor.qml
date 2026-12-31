@@ -304,6 +304,86 @@ Singleton {
         return workspaceId !== null && windowsForWorkspace(workspaceId).length > 0;
     }
 
+    // Intelli-hide check for BarWrapper.qml:
+    // "dodge-active" hides when the active window on `screen` is maximized,
+    // fullscreen, or overlaps the bar edge strip; "dodge-windows" hides when
+    // any window on `screen`'s active workspace overlaps the edge strip.
+    function shouldDodgeBar(screen: var, edge: string, thickness: real, mode: string): bool {
+        if (!screen || (mode !== "dodge-active" && mode !== "dodge-windows"))
+            return false;
+        const wsId = activeWorkspaceIdForScreen(screen, true);
+        if (wsId === null)
+            return false;
+        const windows = windowsForWorkspace(wsId);
+        if (!windows || windows.length === 0)
+            return false;
+
+        const sw = screen.width > 0 ? screen.width : 1920;
+        const sh = screen.height > 0 ? screen.height : 1080;
+        const th = Math.max(1, thickness);
+
+        function overlapsRect(rx: real, ry: real, rw: real, rh: real): bool {
+            if (rw <= 0 || rh <= 0)
+                return false;
+            switch (edge) {
+            case "top":
+                return ry < th;
+            case "bottom":
+                return ry + rh > sh - th;
+            case "left":
+                return rx < th;
+            case "right":
+                return rx + rw > sw - th;
+            default:
+                return false;
+            }
+        }
+
+        function windowMatches(w: var): bool {
+            if (!w)
+                return false;
+            if (isHyprland) {
+                const ipc = w.lastIpcObject ?? null;
+                if (!ipc)
+                    return false;
+                const fs = Number(ipc.fullscreen ?? 0);
+                if (fs !== 0)
+                    return true;
+                const mon = Hypr.monitorFor(screen);
+                const mx = mon?.x ?? 0;
+                const my = mon?.y ?? 0;
+                const at = ipc.at;
+                const sz = ipc.size;
+                if (at && sz && at.length >= 2 && sz.length >= 2)
+                    return overlapsRect(at[0] - mx, at[1] - my, sz[0], sz[1]);
+                return !ipc.floating;
+            }
+            if (isNiri) {
+                if (w.is_floating === true) {
+                    const pos = w.layout?.tile_pos_in_workspace_view;
+                    const sz = w.layout?.window_size ?? w.layout?.tile_size;
+                    if (pos && sz && pos.length >= 2 && sz.length >= 2)
+                        return overlapsRect(pos[0], pos[1], sz[0], sz[1]);
+                    return false;
+                }
+                return true;
+            }
+            return true;
+        }
+
+        if (mode === "dodge-active") {
+            const act = activeWindow;
+            if (!act)
+                return false;
+            const actWs = isNiri ? (act.workspace_id ?? null) : isHyprland ? (act.workspace?.id ?? null) : null;
+            if (actWs !== null && actWs !== wsId)
+                return false;
+            return windowMatches(act);
+        }
+
+        return windows.some(w => windowMatches(w));
+    }
+
     function focusWorkspace(workspace: var): bool {
         if (isNiri)
             return Niri.focusWorkspace(workspace.id);

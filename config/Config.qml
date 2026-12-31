@@ -500,6 +500,9 @@ Singleton {
         return {
             persistent: bar.persistent,
             showOnHover: bar.showOnHover,
+            revealDelayMs: bar.revealDelayMs,
+            hideDelayMs: bar.hideDelayMs,
+            revealEdgePx: bar.revealEdgePx,
             hideMiddleOnDesktop: bar.hideMiddleOnDesktop,
             clearStyle: bar.clearStyle,
             clearInk: {
@@ -534,6 +537,7 @@ Singleton {
                 activeTrail: bar.workspaces.activeTrail,
                 trailRatio: bar.workspaces.trailRatio,
                 showUnoccupied: bar.workspaces.showUnoccupied,
+                activeOnly: bar.workspaces.activeOnly,
                 gapBreaks: bar.workspaces.gapBreaks,
                 activeInset: bar.workspaces.activeInset,
                 perMonitorWorkspaces: bar.workspaces.perMonitorWorkspaces,
@@ -544,12 +548,16 @@ Singleton {
                 specialWorkspaceIcons: bar.workspaces.specialWorkspaceIcons
             },
             activeWindow: {
-                inverted: bar.activeWindow.inverted
+                compact: bar.activeWindow.compact,
+                inverted: bar.activeWindow.inverted,
+                maxWidth: bar.activeWindow.maxWidth,
+                showIcon: bar.activeWindow.showIcon
             },
             tray: {
                 background: bar.tray.background,
                 recolour: bar.tray.recolour,
                 compact: bar.tray.compact,
+                iconSize: bar.tray.iconSize,
                 iconSubs: bar.tray.iconSubs,
                 hiddenIcons: bar.tray.hiddenIcons
             },
@@ -557,6 +565,7 @@ Singleton {
                 background: bar.extensions.background,
                 recolour: bar.extensions.recolour,
                 compact: bar.extensions.compact,
+                iconSize: bar.extensions.iconSize,
                 iconSubs: bar.extensions.iconSubs,
                 hiddenIcons: bar.extensions.hiddenIcons,
                 itemMaxWidth: bar.extensions.itemMaxWidth,
@@ -576,6 +585,8 @@ Singleton {
             clock: {
                 showIcon: bar.clock.showIcon,
                 showDate: bar.clock.showDate,
+                showSeconds: bar.clock.showSeconds,
+                dateFormat: bar.clock.dateFormat,
                 background: bar.clock.background
             },
             sizes: {

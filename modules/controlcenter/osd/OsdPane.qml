@@ -75,6 +75,15 @@ Item {
                         }
 
                         SwitchRow {
+                            label: qsTr("Volume indicator")
+                            checked: Config.osd.enableVolume
+                            onToggled: checked => {
+                                Config.osd.enableVolume = checked;
+                                Config.save();
+                            }
+                        }
+
+                        SwitchRow {
                             label: qsTr("Brightness indicator")
                             checked: Config.osd.enableBrightness
                             onToggled: checked => {
@@ -104,25 +113,15 @@ Item {
                         Layout.margins: Appearance.padding.large
                         spacing: Appearance.spacing.small
 
-                        SliderInput {
-                            Layout.fillWidth: true
-
+                        SizeSlider {
+                            target: Config.osd
+                            key: "hideDelay"
                             label: qsTr("Hide after")
-                            value: Config.osd.hideDelay
                             from: 500
                             to: 10000
+                            defaultValue: 2000
                             stepSize: 100
                             suffix: "ms"
-                            validator: IntValidator {
-                                bottom: 500
-                                top: 10000
-                            }
-                            formatValueFunction: val => Math.round(val).toString()
-                            parseValueFunction: text => parseInt(text)
-                            onValueModified: val => {
-                                Config.osd.hideDelay = Math.round(val);
-                                Config.save();
-                            }
                         }
                     }
                 }
@@ -137,8 +136,25 @@ Item {
 
                         ChoiceRow {
                             target: Config.osd
+                            key: "edge"
+                            label: qsTr("Screen edge")
+                            defaultValue: "right"
+                            options: [
+                                {
+                                    id: "left",
+                                    label: qsTr("Left")
+                                },
+                                {
+                                    id: "right",
+                                    label: qsTr("Right")
+                                }
+                            ]
+                        }
+
+                        ChoiceRow {
+                            target: Config.osd
                             key: "align"
-                            label: qsTr("Position on the right edge")
+                            label: qsTr("Position along the edge")
                             defaultValue: "center"
                             options: [
                                 {
@@ -168,46 +184,26 @@ Item {
                         Layout.margins: Appearance.padding.large
                         spacing: Appearance.spacing.small
 
-                        SliderInput {
-                            Layout.fillWidth: true
-
+                        SizeSlider {
+                            target: Config.osd.sizes
+                            key: "sliderWidth"
                             label: qsTr("Width")
-                            value: Config.osd.sizes.sliderWidth
                             from: 20
                             to: 80
+                            defaultValue: 30
                             stepSize: 2
                             suffix: "px"
-                            validator: IntValidator {
-                                bottom: 20
-                                top: 80
-                            }
-                            formatValueFunction: val => Math.round(val).toString()
-                            parseValueFunction: text => parseInt(text)
-                            onValueModified: val => {
-                                Config.osd.sizes.sliderWidth = Math.round(val);
-                                Config.save();
-                            }
                         }
 
-                        SliderInput {
-                            Layout.fillWidth: true
-
+                        SizeSlider {
+                            target: Config.osd.sizes
+                            key: "sliderHeight"
                             label: qsTr("Height")
-                            value: Config.osd.sizes.sliderHeight
                             from: 80
                             to: 300
+                            defaultValue: 150
                             stepSize: 10
                             suffix: "px"
-                            validator: IntValidator {
-                                bottom: 80
-                                top: 300
-                            }
-                            formatValueFunction: val => Math.round(val).toString()
-                            parseValueFunction: text => parseInt(text)
-                            onValueModified: val => {
-                                Config.osd.sizes.sliderHeight = Math.round(val);
-                                Config.save();
-                            }
                         }
                     }
                 }

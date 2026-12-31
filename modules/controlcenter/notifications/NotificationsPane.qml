@@ -182,12 +182,64 @@ Item {
                         }
 
                         SwitchRow {
-                            label: qsTr("Show notification centre on right-edge hover")
+                            label: qsTr("Open notifications expanded")
+                            checked: Config.notifs.openExpanded
+                            onToggled: checked => {
+                                Config.notifs.openExpanded = checked;
+                                Config.save();
+                            }
+                        }
+
+                        SizeSlider {
+                            target: Config.notifs
+                            key: "clearThreshold"
+                            label: qsTr("Swipe-to-clear threshold")
+                            from: 0.1
+                            to: 0.8
+                            defaultValue: 0.3
+                            stepSize: 0.05
+                            decimals: 2
+                            suffix: ""
+                        }
+
+                        SwitchRow {
+                            label: qsTr("Notification centre enabled")
+                            checked: Config.sidebar.enabled
+                            onToggled: checked => {
+                                Config.sidebar.enabled = checked;
+                                Config.save();
+                            }
+                        }
+
+                        SwitchRow {
+                            label: qsTr("Show notification centre on edge hover")
                             checked: Config.sidebar.showOnHover
                             onToggled: checked => {
                                 Config.sidebar.showOnHover = checked;
                                 Config.save();
                             }
+                        }
+
+                        SizeSlider {
+                            target: Config.sidebar
+                            key: "hoverIntentMs"
+                            label: qsTr("Notification centre hover delay")
+                            from: 0
+                            to: 1000
+                            defaultValue: 240
+                            stepSize: 20
+                            suffix: "ms"
+                        }
+
+                        SizeSlider {
+                            target: Config.sidebar
+                            key: "dragThreshold"
+                            label: qsTr("Notification centre drag threshold")
+                            from: 10
+                            to: 200
+                            defaultValue: 80
+                            stepSize: 5
+                            suffix: "px"
                         }
                     }
                 }
@@ -203,8 +255,25 @@ Item {
 
                         ChoiceRow {
                             target: Config.notifs
+                            key: "edge"
+                            label: qsTr("Popup edge")
+                            defaultValue: "top"
+                            options: [
+                                {
+                                    id: "top",
+                                    label: qsTr("Top")
+                                },
+                                {
+                                    id: "bottom",
+                                    label: qsTr("Bottom")
+                                }
+                            ]
+                        }
+
+                        ChoiceRow {
+                            target: Config.notifs
                             key: "align"
-                            label: qsTr("Popup position on the top edge")
+                            label: qsTr("Popup position along the edge")
                             defaultValue: "right"
                             options: [
                                 {
@@ -214,6 +283,23 @@ Item {
                                 {
                                     id: "center",
                                     label: qsTr("Centre")
+                                },
+                                {
+                                    id: "right",
+                                    label: qsTr("Right")
+                                }
+                            ]
+                        }
+
+                        ChoiceRow {
+                            target: Config.sidebar
+                            key: "edge"
+                            label: qsTr("Notification centre edge")
+                            defaultValue: "right"
+                            options: [
+                                {
+                                    id: "left",
+                                    label: qsTr("Left")
                                 },
                                 {
                                     id: "right",
@@ -252,6 +338,16 @@ Item {
                             from: 24
                             to: 96
                             defaultValue: 41
+                            stepSize: 1
+                        }
+
+                        SizeSlider {
+                            target: Config.notifs.sizes
+                            key: "badge"
+                            label: qsTr("Notification app badge")
+                            from: 12
+                            to: 40
+                            defaultValue: 20
                             stepSize: 1
                         }
 

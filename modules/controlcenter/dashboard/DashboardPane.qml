@@ -133,6 +133,9 @@ Item {
                 // Media deck (dashboard.media)
                 MediaDeckSection {}
 
+                // Workspaces tab (dashboard.workspaces)
+                WorkspacesSection {}
+
                 // Performance Resources Section
                 PerformanceSection {
                     rootItem: root

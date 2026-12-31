@@ -101,9 +101,11 @@ Item {
     // preventing an implicitHeight <-> Loader.active <-> root.visible binding loop.
     property real contentHeight: 0
 
+    readonly property bool _sharesSidebarEdge: (Config.utilities.align === "left") === (Config.sidebar.edge === "left")
+
     visible: height > 0
     implicitHeight: 0
-    implicitWidth: sidebar.visible ? sidebar.width : Config.utilities.sizes.width
+    implicitWidth: (sidebar.visible && root._sharesSidebarEdge) ? sidebar.width : Config.utilities.sizes.width
 
     onContentHeightChanged: {
         if (state === "visible")

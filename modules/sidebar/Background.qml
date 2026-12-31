@@ -26,16 +26,20 @@ ShapePath {
     // dashboard/Background.qml), only where there is frame above the sheet
     // to grow out of (below a notification stack). The bottom junction is
     // the utilities drawer or the frame's own bottom corner: no fillet.
+    property string edge: "right"
     property real fillet: 0
     property real rule: 0
+    readonly property real dirX: edge === "left" ? 1 : -1
+    readonly property int filletArcDir: edge === "left" ? PathArc.Counterclockwise : PathArc.Clockwise
+    readonly property int freeArcDir: edge === "left" ? PathArc.Clockwise : PathArc.Counterclockwise
     readonly property real c: fillet > 0 ? rule : 0
-    readonly property real f: Fillet.fit(Math.min(fillet, panels.notifications.height), wrapper.width, r, c)
+    readonly property real f: Fillet.fit(Math.min(fillet, wrapper.y), wrapper.width, r, c)
 
-    // Signal Bezel §7.1: a right-attached `panel` sheet with a 1 px `rule`
-    // border on its three free edges and radius `small` on the two corners
-    // away from the anchor edge. The `*RoundingX`
-    // properties above stay because the notification host still derives its
-    // own geometry from them; they no longer shape this sheet.
+    // Signal Bezel §7.1: a right- or left-attached `panel` sheet with a 1 px
+    // `rule` border on its three free edges and radius `small` on the two
+    // corners away from the anchor edge. The `*RoundingX` properties above stay
+    // because the notification host still derives its own geometry from them;
+    // they no longer shape this sheet.
     strokeWidth: open ? VisualTokens.borderWidth : -1
     strokeColor: VisualTokens.softBorderColor
     fillColor: open ? Signal.surface(Signal.palette.panel, "sidebar") : "transparent"
@@ -45,39 +49,40 @@ ShapePath {
         relativeY: -root.f
     }
     PathLine {
-        relativeX: -root.c
+        relativeX: root.dirX * root.c
         relativeY: 0
     }
     PathArc {
-        relativeX: -root.f
+        relativeX: root.dirX * root.f
         relativeY: root.f
         radiusX: root.f
         radiusY: root.f
+        direction: root.filletArcDir
     }
     PathLine {
-        relativeX: -(root.wrapper.width - root.r - root.f - root.c)
+        relativeX: root.dirX * (root.wrapper.width - root.r - root.f - root.c)
         relativeY: 0
     }
     PathArc {
-        relativeX: -root.r
+        relativeX: root.dirX * root.r
         relativeY: root.r
         radiusX: root.r
         radiusY: root.r
-        direction: PathArc.Counterclockwise
+        direction: root.freeArcDir
     }
     PathLine {
         relativeX: 0
         relativeY: root.wrapper.height - root.r * 2
     }
     PathArc {
-        relativeX: root.r
+        relativeX: -root.dirX * root.r
         relativeY: root.r
         radiusX: root.r
         radiusY: root.r
-        direction: PathArc.Counterclockwise
+        direction: root.freeArcDir
     }
     PathLine {
-        relativeX: root.wrapper.width - root.r
+        relativeX: -root.dirX * (root.wrapper.width - root.r)
         relativeY: 0
     }
 

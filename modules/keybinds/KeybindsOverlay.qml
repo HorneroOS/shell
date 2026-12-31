@@ -158,6 +158,7 @@ Scope {
                 anchors.centerIn: parent
                 width: Math.min(980, win.width - 48)
                 height: Math.min(760, win.height - 64)
+                color: Signal.surface(Signal.palette.panel, "overlays")
                 closing: !root.open
                 initialQuery: root.initialQuery
                 onCloseRequested: root.hide()

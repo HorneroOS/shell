@@ -28,7 +28,11 @@ CollapsibleSection {
         {key: "notifications", label: qsTr("Notifications")},
         {key: "osd", label: qsTr("OSD")},
         {key: "lock", label: qsTr("Lock screen")},
-        {key: "layoutpicker", label: qsTr("Layout picker")}
+        {key: "layoutpicker", label: qsTr("Layout picker")},
+        {key: "popouts", label: qsTr("Bar popouts")},
+        {key: "toasts", label: qsTr("Toasts")},
+        {key: "overlays", label: qsTr("Overlays")},
+        {key: "controlcenter", label: qsTr("Control Center")}
     ]
 
     function elementValue(key: string): real {

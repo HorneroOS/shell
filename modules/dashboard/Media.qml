@@ -65,7 +65,9 @@ Item {
         return hours > 0 ? `${hours}:${mins.toString().padStart(2, "0")}:${secs}` : `${mins}:${secs}`;
     }
 
-    implicitWidth: 968
+    property int paneWidth: Math.round(Math.max(720, Math.min(1400, Config.dashboard.paneWidth)) * Math.max(0.75, Math.min(1.35, Config.dashboard.scale)))
+
+    implicitWidth: paneWidth
     implicitHeight: frame.implicitHeight
 
     on_LyricsNeededChanged: root._syncLyricsLease()

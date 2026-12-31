@@ -35,7 +35,7 @@ var WHERE = [
     ["launcher", "launcher", ""],
     ["notifs", "notifications", ""],
     ["sidebar", "notifications", ""],
-    ["utilities", "notifications", ""],
+    ["utilities", "utilities", ""],
     ["osd", "osd", ""],
     ["session", "session", ""],
     ["lock", "lockscreen", ""],

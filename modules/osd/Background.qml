@@ -16,8 +16,12 @@ ShapePath {
     id: root
 
     required property Wrapper wrapper
+    property string edge: "right"
     property real fillet: 0
     property real rule: 0
+    readonly property real dirX: edge === "left" ? 1 : -1
+    readonly property int filletArcDir: edge === "left" ? PathArc.Counterclockwise : PathArc.Clockwise
+    readonly property int freeArcDir: edge === "left" ? PathArc.Clockwise : PathArc.Counterclockwise
     readonly property real rounding: Config.border.rounding
     readonly property real r: Math.min(VisualTokens.surfaceRadius, wrapper.width / 2, wrapper.height / 2)
     readonly property bool open: wrapper.width > 0 && wrapper.height > 0
@@ -33,49 +37,51 @@ ShapePath {
         relativeY: root.rounding - root.f
     }
     PathLine {
-        relativeX: -root.c
+        relativeX: root.dirX * root.c
         relativeY: 0
     }
     PathArc {
-        relativeX: -root.f
+        relativeX: root.dirX * root.f
         relativeY: root.f
         radiusX: root.f
         radiusY: root.f
+        direction: root.filletArcDir
     }
     PathLine {
-        relativeX: -(root.wrapper.width - root.r - root.f - root.c)
+        relativeX: root.dirX * (root.wrapper.width - root.r - root.f - root.c)
         relativeY: 0
     }
     PathArc {
-        relativeX: -root.r
+        relativeX: root.dirX * root.r
         relativeY: root.r
         radiusX: root.r
         radiusY: root.r
-        direction: PathArc.Counterclockwise
+        direction: root.freeArcDir
     }
     PathLine {
         relativeX: 0
         relativeY: root.wrapper.height - root.r * 2
     }
     PathArc {
-        relativeX: root.r
+        relativeX: -root.dirX * root.r
         relativeY: root.r
         radiusX: root.r
         radiusY: root.r
-        direction: PathArc.Counterclockwise
+        direction: root.freeArcDir
     }
     PathLine {
-        relativeX: root.wrapper.width - root.r - root.f - root.c
+        relativeX: -root.dirX * (root.wrapper.width - root.r - root.f - root.c)
         relativeY: 0
     }
     PathArc {
-        relativeX: root.f
+        relativeX: -root.dirX * root.f
         relativeY: root.f
         radiusX: root.f
         radiusY: root.f
+        direction: root.filletArcDir
     }
     PathLine {
-        relativeX: root.c
+        relativeX: -root.dirX * root.c
         relativeY: 0
     }
 

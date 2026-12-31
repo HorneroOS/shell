@@ -619,7 +619,8 @@ Singleton {
                 trayMenuWidth: bar.sizes.trayMenuWidth,
                 batteryWidth: bar.sizes.batteryWidth,
                 networkWidth: bar.sizes.networkWidth,
-                kbLayoutWidth: bar.sizes.kbLayoutWidth
+                kbLayoutWidth: bar.sizes.kbLayoutWidth,
+                popoutScale: bar.sizes.popoutScale
             },
             excludedScreens: bar.excludedScreens
         };
@@ -639,12 +640,18 @@ Singleton {
         return {
             enabled: dashboard.enabled,
             showOnHover: dashboard.showOnHover,
+            align: dashboard.align,
+            scale: dashboard.scale,
+            paneWidth: dashboard.paneWidth,
+            columns: dashboard.columns,
             composition: dashboard.composition,
             hiddenTiles: dashboard.hiddenTiles,
             tileSpans: dashboard.tileSpans,
             tileOrder: dashboard.tileOrder,
             tabOrder: dashboard.tabOrder,
             hiddenTabs: dashboard.hiddenTabs,
+            quickTogglesOrder: dashboard.quickTogglesOrder,
+            hiddenQuickToggles: dashboard.hiddenQuickToggles,
             mediaUpdateInterval: dashboard.mediaUpdateInterval,
             resourceUpdateInterval: dashboard.resourceUpdateInterval,
             sensorUpdateInterval: dashboard.sensorUpdateInterval,
@@ -708,7 +715,10 @@ Singleton {
         return {
             enabled: launcher.enabled,
             showOnHover: launcher.showOnHover,
+            edge: launcher.edge,
             align: launcher.align,
+            searchPosition: launcher.searchPosition,
+            showCategoryBar: launcher.showCategoryBar,
             maxShown: launcher.maxShown,
             maxWallpapers: launcher.maxWallpapers,
             specialPrefix: launcher.specialPrefix,
@@ -736,6 +746,7 @@ Singleton {
     function serializeNotifs(): var {
         return {
             expire: notifs.expire,
+            edge: notifs.edge,
             align: notifs.align,
             defaultExpireTimeout: notifs.defaultExpireTimeout,
             clearThreshold: notifs.clearThreshold,
@@ -756,7 +767,9 @@ Singleton {
         return {
             enabled: osd.enabled,
             hideDelay: osd.hideDelay,
+            edge: osd.edge,
             align: osd.align,
+            enableVolume: osd.enableVolume,
             enableBrightness: osd.enableBrightness,
             enableMicrophone: osd.enableMicrophone,
             sizes: {
@@ -771,6 +784,10 @@ Singleton {
             enabled: session.enabled,
             dragThreshold: session.dragThreshold,
             vimKeybinds: session.vimKeybinds,
+            align: session.align,
+            confirmDestructiveOnly: session.confirmDestructiveOnly,
+            actionsOrder: session.actionsOrder,
+            hiddenActions: session.hiddenActions,
             icons: {
                 lock: session.icons.lock,
                 suspend: session.icons.suspend,
@@ -858,11 +875,20 @@ Singleton {
     function serializeUtilities(): var {
         return {
             enabled: utilities.enabled,
+            showOnHover: utilities.showOnHover,
+            align: utilities.align,
             maxToasts: utilities.maxToasts,
+            toastCorner: utilities.toastCorner,
             cardOrder: utilities.cardOrder,
             cardDensity: utilities.cardDensity,
             hiddenCards: utilities.hiddenCards,
             toggleSpans: utilities.toggleSpans,
+            toggleOrder: utilities.toggleOrder,
+            hiddenToggles: utilities.hiddenToggles,
+            toggleColumns: utilities.toggleColumns,
+            showCaptureStrip: utilities.showCaptureStrip,
+            tabOrder: utilities.tabOrder,
+            hiddenTabs: utilities.hiddenTabs,
             sizes: {
                 width: utilities.sizes.width,
                 toastWidth: utilities.sizes.toastWidth
@@ -892,6 +918,7 @@ Singleton {
         return {
             enabled: sidebar.enabled,
             showOnHover: sidebar.showOnHover,
+            edge: sidebar.edge,
             hoverIntentMs: sidebar.hoverIntentMs,
             dragThreshold: sidebar.dragThreshold,
             sizes: {

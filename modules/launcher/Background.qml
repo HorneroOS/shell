@@ -17,13 +17,19 @@ ShapePath {
     id: root
 
     required property Wrapper wrapper
+    property string edge: "bottom"
     property real fillet: 0
     property real rule: 0
+    readonly property bool floating: edge === "center"
+    readonly property real dirY: edge === "bottom" ? -1 : 1
+    readonly property int filletArcDir: edge === "bottom" ? PathArc.Counterclockwise : PathArc.Clockwise
+    readonly property int freeArcDir: edge === "bottom" ? PathArc.Clockwise : PathArc.Counterclockwise
     readonly property real rounding: Config.border.rounding
     readonly property real r: Math.min(VisualTokens.surfaceRadius, wrapper.height / 2, wrapper.width / 2)
     readonly property bool open: wrapper.width > 0 && wrapper.height > 0
-    readonly property real c: fillet > 0 ? rule : 0
-    readonly property real f: Fillet.fit(fillet, wrapper.height, r, c)
+    readonly property real c: floating ? 0 : (fillet > 0 ? rule : 0)
+    readonly property real f: floating ? 0 : Fillet.fit(fillet, wrapper.height, r, c)
+    readonly property real rAnchor: floating ? r : 0
 
     strokeWidth: open ? VisualTokens.borderWidth : -1
     strokeColor: VisualTokens.softBorderColor
@@ -31,28 +37,29 @@ ShapePath {
 
     PathMove {
         relativeX: root.rounding - root.f
-        relativeY: 0
+        relativeY: root.floating ? root.r : 0
     }
     PathLine {
         relativeX: 0
-        relativeY: -root.c
+        relativeY: root.dirY * root.c
     }
     PathArc {
         relativeX: root.f
-        relativeY: -root.f
+        relativeY: root.dirY * root.f
         radiusX: root.f
         radiusY: root.f
-        direction: PathArc.Counterclockwise
+        direction: root.filletArcDir
     }
     PathLine {
         relativeX: 0
-        relativeY: -(root.wrapper.height - root.r - root.f - root.c)
+        relativeY: root.dirY * (root.wrapper.height - root.r - root.rAnchor - root.f - root.c)
     }
     PathArc {
         relativeX: root.r
-        relativeY: -root.r
+        relativeY: root.dirY * root.r
         radiusX: root.r
         radiusY: root.r
+        direction: root.freeArcDir
     }
     PathLine {
         relativeX: root.wrapper.width - root.r * 2
@@ -60,24 +67,32 @@ ShapePath {
     }
     PathArc {
         relativeX: root.r
-        relativeY: root.r
+        relativeY: -root.dirY * root.r
         radiusX: root.r
         radiusY: root.r
+        direction: root.freeArcDir
     }
     PathLine {
         relativeX: 0
-        relativeY: root.wrapper.height - root.r - root.f - root.c
+        relativeY: -root.dirY * (root.wrapper.height - root.r - root.rAnchor - root.f - root.c)
     }
     PathArc {
-        relativeX: root.f
-        relativeY: root.f
-        radiusX: root.f
-        radiusY: root.f
-        direction: PathArc.Counterclockwise
+        relativeX: root.floating ? -root.r : root.f
+        relativeY: -root.dirY * (root.floating ? root.r : root.f)
+        radiusX: root.floating ? root.r : root.f
+        radiusY: root.floating ? root.r : root.f
+        direction: root.floating ? PathArc.Counterclockwise : root.filletArcDir
     }
     PathLine {
-        relativeX: 0
-        relativeY: root.c
+        relativeX: root.floating ? -(root.wrapper.width - root.r * 2) : 0
+        relativeY: root.floating ? 0 : -root.dirY * root.c
+    }
+    PathArc {
+        relativeX: root.floating ? -root.r : 0
+        relativeY: root.floating ? root.r : 0
+        radiusX: root.floating ? root.r : 0
+        radiusY: root.floating ? root.r : 0
+        direction: PathArc.Counterclockwise
     }
 
     Behavior on fillColor {

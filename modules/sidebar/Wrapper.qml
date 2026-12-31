@@ -52,7 +52,8 @@ Item {
 
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.left: parent.left
+        anchors.left: Config.sidebar.edge === "left" ? undefined : parent.left
+        anchors.right: Config.sidebar.edge === "left" ? parent.right : undefined
         anchors.margins: Appearance.padding.large
         anchors.bottomMargin: 0
 

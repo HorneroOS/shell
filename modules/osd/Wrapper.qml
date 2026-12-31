@@ -96,25 +96,25 @@ Item {
         target: Audio
 
         function onMutedChanged(): void {
-            if (root.isTargetScreen)
+            if (root.isTargetScreen && Config.osd.enableVolume)
                 root.show("out");
             root.muted = Audio.muted;
         }
 
         function onVolumeChanged(): void {
-            if (root.isTargetScreen)
+            if (root.isTargetScreen && Config.osd.enableVolume)
                 root.show("out");
             root.volume = Audio.volume;
         }
 
         function onSourceMutedChanged(): void {
-            if (root.isTargetScreen)
+            if (root.isTargetScreen && Config.osd.enableMicrophone)
                 root.show("mic");
             root.sourceMuted = Audio.sourceMuted;
         }
 
         function onSourceVolumeChanged(): void {
-            if (root.isTargetScreen)
+            if (root.isTargetScreen && Config.osd.enableMicrophone)
                 root.show("mic");
             root.sourceVolume = Audio.sourceVolume;
         }
@@ -124,7 +124,8 @@ Item {
         target: root.monitor
 
         function onBrightnessChanged(): void {
-            root.show("bri");
+            if (Config.osd.enableBrightness)
+                root.show("bri");
             root.brightness = root.monitor?.brightness ?? 0;
         }
     }
@@ -143,7 +144,8 @@ Item {
         id: content
 
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
+        anchors.left: Config.osd.edge === "left" ? undefined : parent.left
+        anchors.right: Config.osd.edge === "left" ? parent.right : undefined
 
         // Spring pop-in animation on the content (scale gated on Choreography.morph)
         opacity: root.shouldBeActive ? 1 : 0

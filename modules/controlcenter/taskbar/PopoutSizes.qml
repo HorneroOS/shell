@@ -20,6 +20,18 @@ SectionContainer {
         color: Signal.palette.ink
     }
 
+    SizeSlider {
+        target: Config.bar.sizes
+        key: "popoutScale"
+        label: qsTr("Popup scale")
+        from: 0.8
+        to: 1.35
+        defaultValue: 1.0
+        stepSize: 0.05
+        decimals: 2
+        suffix: "×"
+    }
+
     AdvancedDisclosure {
         Layout.fillWidth: true
         session: root.session

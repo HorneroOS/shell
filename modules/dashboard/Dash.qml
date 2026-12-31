@@ -42,9 +42,14 @@ Item {
     required property PersistentProperties state
     required property FileDialog facePicker
     property bool customizing: false
+    property real dashScale: Math.max(0.75, Math.min(1.35, Config.dashboard.scale))
+    property int paneWidth: Math.round(Math.max(720, Math.min(1400, Config.dashboard.paneWidth)) * dashScale)
 
+    readonly property real widthFactor: Math.max(0.7, Math.min(1.5, paneWidth / 968))
+    readonly property int gridColumns: Math.max(2, Math.min(4, Config.dashboard.columns))
     readonly property string composition: ["console", "classic", "compact"].includes(Config.dashboard.composition) ? Config.dashboard.composition : "console"
     readonly property bool hasCustomTiles: DashboardCustomize.hasCustomTiles(Config.dashboard.tileOrder, Config.dashboard.hiddenTiles, Config.dashboard.tileSpans)
+        || root.gridColumns !== 3
 
     implicitWidth: layout.item?.implicitWidth ?? 0
     implicitHeight: layout.item?.implicitHeight ?? 0
@@ -95,6 +100,8 @@ Item {
             facePicker: root.facePicker
             composition: root.composition
             customizing: root.customizing
+            dashScale: root.dashScale
+            paneWidth: root.paneWidth
         }
     }
 
@@ -107,9 +114,9 @@ Item {
 
             // The middle column carries the resources scope, which needs the
             // room; the deck hero is tall rather than wide.
-            readonly property int clockWidth: 336
-            readonly property int stationWidth: 404
-            readonly property int deckWidth: 300
+            readonly property int clockWidth: Math.round(336 * root.widthFactor)
+            readonly property int stationWidth: Math.round(404 * root.widthFactor)
+            readonly property int deckWidth: Math.round(300 * root.widthFactor)
 
             columns: 3
             rowSpacing: Appearance.spacing.normal
@@ -254,9 +261,9 @@ Item {
         GridLayout {
             id: classicGrid
 
-            readonly property int leftWidth: 296
-            readonly property int midWidth: 336
-            readonly property int rightWidth: 320
+            readonly property int leftWidth: Math.round(296 * root.widthFactor)
+            readonly property int midWidth: Math.round(336 * root.widthFactor)
+            readonly property int rightWidth: Math.round(320 * root.widthFactor)
             // Top-row content height: the taller of the clock face and the
             // weather readout, so the row grows with font and density.
             readonly property real topRowContent: Math.max(gridDateTime.implicitHeight, gridWeather.implicitHeight)

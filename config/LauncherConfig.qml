@@ -3,8 +3,13 @@ import Quickshell.Io
 JsonObject {
     property bool enabled: true
     property bool showOnHover: false
-    // Where the launcher sits along the bottom edge: "left", "center" or "right".
+    // Which edge or modal position the launcher uses: "bottom", "top" or "center".
+    property string edge: "bottom"
+    // Where the launcher sits horizontally: "left", "center" or "right".
     property string align: "center"
+    // Where the search input sits inside the launcher: "bottom" or "top".
+    property string searchPosition: "bottom"
+    property bool showCategoryBar: true
     property int maxShown: 8
     property int maxWallpapers: 9 // Warning: even numbers look bad
     property string specialPrefix: "@"

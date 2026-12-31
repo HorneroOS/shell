@@ -22,6 +22,10 @@ ColumnLayout {
     required property FileDialog facePicker
     required property string composition
     property bool customizing: false
+    property real dashScale: Math.max(0.75, Math.min(1.35, Config.dashboard.scale))
+    property int paneWidth: Math.round(Math.max(720, Math.min(1400, Config.dashboard.paneWidth)) * dashScale)
+    readonly property int gridColumns: Math.max(2, Math.min(4, Config.dashboard.columns))
+    readonly property real colUnitWidth: Math.max(200, Math.round((paneWidth - Appearance.spacing.normal * (gridColumns - 1)) / gridColumns))
 
     readonly property var visibleIds: DashboardCustomize.resolvedTileIds(root.composition, Config.dashboard.tileOrder, Config.dashboard.hiddenTiles)
     readonly property var hiddenIds: DashboardCustomize.hiddenTileIds(root.composition, Config.dashboard.tileOrder, Config.dashboard.hiddenTiles)
@@ -142,14 +146,15 @@ ColumnLayout {
             }
 
             TextButton {
-                visible: root.hasHiddenQuickActions
-                text: "+ " + qsTr("Quick actions")
+                text: root.hasHiddenQuickActions ? ("+ " + qsTr("Quick actions")) : ("× " + qsTr("Quick actions"))
                 type: TextButton.Tonal
+                toggle: true
+                checked: !root.hasHiddenQuickActions
                 horizontalPadding: Appearance.padding.small
                 verticalPadding: Appearance.padding.smaller / 2
                 font.pointSize: Appearance.font.size.small
-                Accessible.name: qsTr("Show Quick actions in Station tile")
-                onClicked: root.setTileHidden("quickActions", false)
+                Accessible.name: root.hasHiddenQuickActions ? qsTr("Show Quick actions in Station tile") : qsTr("Hide Quick actions in Station tile")
+                onClicked: root.setTileHidden("quickActions", !root.hasHiddenQuickActions)
             }
 
             TextButton {
@@ -189,7 +194,7 @@ ColumnLayout {
 
         Layout.fillWidth: true
         visible: root.visibleIds.length > 0
-        columns: 3
+        columns: root.gridColumns
         rowSpacing: Appearance.spacing.normal
         columnSpacing: Appearance.spacing.normal
 
@@ -206,8 +211,12 @@ ColumnLayout {
 
                 readonly property string tileId: modelData
                 readonly property string span: DashboardCustomize.spanFor(tileId, Config.dashboard.tileSpans, root.composition)
-                readonly property int colSpan: DashboardCustomize.columnSpanFor(span)
-                readonly property real baseWidth: span === "compact" ? 260 : span === "wide" ? 684 : 336
+                readonly property int colSpan: Math.min(DashboardCustomize.columnSpanFor(span), root.gridColumns)
+                readonly property real baseWidth: span === "compact"
+                    ? Math.round(root.colUnitWidth * 0.8)
+                    : span === "wide"
+                        ? Math.round(root.colUnitWidth * colSpan + Appearance.spacing.normal * (colSpan - 1))
+                        : root.colUnitWidth
                 readonly property bool isDragging: root.draggingTileId === tileId
                 readonly property bool isDropTarget: root.dropTargetTileId === tileId && root.draggingTileId !== "" && root.draggingTileId !== tileId
 

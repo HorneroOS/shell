@@ -193,7 +193,7 @@ Singleton {
             // Optional section of that pane to reveal (search targets).
             property string section: ""
 
-            color: Signal.tPalette.base
+            color: Signal.surface(Signal.palette.base, "controlcenter")
 
             function openTarget(pane: string, section: string): void {
                 cc.session.navigateTo(pane, section);

@@ -135,6 +135,7 @@ AnchoredSurface {
     preferredHeight: isDetached ? (detachedMode === "winfo" ? winfoPage : sheetPage).preferredHeight : popoutContent.preferredHeight
     devicePixelRatio: screen?.devicePixelRatio ?? 1
     // Detached windows are full sheets (radius large, visual language §7.1).
+    fill: isDetached ? Signal.surface(Signal.palette.panel, "controlcenter") : Signal.surface(Signal.palette.panel, "popouts")
     radius: isDetached ? Appearance.rounding.large : Appearance.rounding.small
     notch: !isDetached
 

@@ -105,20 +105,42 @@ CustomMouseArea {
         return "readOnly" in active && "text" in active && active.readOnly === false;
     }
 
+    function inOsdPanel(x: real, y: real): bool {
+        return Config.osd.edge === "left" ? root.inLeftPanel(root.panels.osd, x, y) : root.inRightPanel(root.panels.osd, x, y);
+    }
+
+    function inSidebarPanel(x: real, y: real): bool {
+        return Config.sidebar.edge === "left" ? root.inLeftPanel(root.panels.sidebar, x, y) : root.inRightPanel(root.panels.sidebar, x, y);
+    }
+
+    function inLauncherPanel(x: real, y: real): bool {
+        const edge = Config.launcher.edge;
+        if (edge === "top")
+            return root.inTopPanel(root.panels.launcher, x, y);
+        if (edge === "center")
+            return root.panels.launcher.height > 0 && root.withinPanelWidth(root.panels.launcher, x, y) && root.withinPanelHeight(root.panels.launcher, x, y);
+        return root.inBottomPanel(root.panels.launcher, x, y);
+    }
+
     function _pointerInsideDashboard(): bool {
         return root._pointerHovered && Config.dashboard.showOnHover && !root.inBarArea(root._pointerX, root._pointerY) && root.inTopPanel(root.panels.dashboard, root._pointerX, root._pointerY);
     }
 
     function _pointerInsideUtilities(): bool {
-        return root._pointerHovered && !root.inBarArea(root._pointerX, root._pointerY) && root.inBottomPanel(root.panels.utilities, root._pointerX, root._pointerY);
+        return root._pointerHovered && Config.utilities.showOnHover && !root.inBarArea(root._pointerX, root._pointerY) && root.inBottomPanel(root.panels.utilities, root._pointerX, root._pointerY);
     }
 
     function _pointerInsideOsd(): bool {
         if (!root._pointerHovered || root.inBarArea(root._pointerX, root._pointerY))
             return false;
-        if (root.panels.sidebar.width > 0 && root._pointerX >= root.width - root.panels.sidebar.width)
-            return false;
-        return root.inRightPanel(root.panels.osd, root._pointerX, root._pointerY);
+        const sidebarOnSameEdge = (Config.sidebar.edge === "left") === (Config.osd.edge === "left");
+        if (sidebarOnSameEdge && root.panels.sidebar.width > 0) {
+            if (Config.osd.edge === "left" && root._pointerX <= root.panels.x + root.panels.sidebar.width)
+                return false;
+            if (Config.osd.edge !== "left" && root._pointerX >= root.width - root.panels.sidebar.width)
+                return false;
+        }
+        return root.inOsdPanel(root._pointerX, root._pointerY);
     }
 
     function inSidebarRevealStrip(x: real, y: real): bool {
@@ -126,18 +148,23 @@ CustomMouseArea {
             return false;
         if (root.inBarArea(x, y))
             return false;
-        // Top-right window-close safe zone
+        // Top-corner window-close safe zone
         if (y < 96)
             return false;
-        // Bottom-right Utilities and middle-right OSD hover zones take priority
-        if (root.inBottomPanel(root.panels.utilities, x, y))
+        const isLeft = Config.sidebar.edge === "left";
+        // Utilities and OSD hover zones take priority when sharing the same side
+        if (((Config.utilities.align === "left") === isLeft) && root.inBottomPanel(root.panels.utilities, x, y))
             return false;
-        if (root.inRightPanel(root.panels.osd, x, y) || root.withinPanelHeight(root.panels.osd, x, y))
+        if (((Config.osd.edge === "left") === isLeft) && (root.inOsdPanel(x, y) || root.withinPanelHeight(root.panels.osd, x, y)))
             return false;
         if (root.panels.sidebar.width > 0)
-            return root.inRightPanel(root.panels.sidebar, x, y);
-        const rightAnchor = root.panels.x + root.panels.sidebar.x;
+            return root.inSidebarPanel(x, y);
         const trigger = Math.max(Config.border.thickness, 6);
+        if (isLeft) {
+            const leftAnchor = root.panels.x + root.panels.sidebar.x;
+            return x <= leftAnchor + trigger && root.withinPanelHeight(root.panels.sidebar, x, y);
+        }
+        const rightAnchor = root.panels.x + root.panels.sidebar.x;
         return x >= rightAnchor - trigger && root.withinPanelHeight(root.panels.sidebar, x, y);
     }
 
@@ -149,7 +176,7 @@ CustomMouseArea {
         if (!root._pointerHovered || !Config.sidebar.showOnHover || root.inBarArea(root._pointerX, root._pointerY))
             return false;
         if (root.panels.sidebar.width > 0)
-            return root.inRightPanel(root.panels.sidebar, root._pointerX, root._pointerY);
+            return root.inSidebarPanel(root._pointerX, root._pointerY);
         return root.inSidebarRevealStrip(root._pointerX, root._pointerY);
     }
 
@@ -458,9 +485,19 @@ CustomMouseArea {
         return y >= panelY - Config.border.rounding && y <= panelY + panel.height + Config.border.rounding;
     }
 
+    function _closedPanelOriginX(panel: Item, effectiveWidth: real): real {
+        if (panel === panels.dashboard) {
+            if (Config.dashboard.align === "left")
+                return panels.x + panel.x;
+            if (Config.dashboard.align === "right")
+                return panels.x + panel.x - effectiveWidth;
+        }
+        return panels.x + panel.x - effectiveWidth / 2;
+    }
+
     function withinPanelWidth(panel: Item, x: real, y: real): bool {
         const effectiveWidth = panel.width > 0 ? panel.width : (panel === panels.dashboard ? 720 : 0);
-        const panelX = panels.x + (panel.width > 0 ? panel.x : panel.x - effectiveWidth / 2);
+        const panelX = panel.width > 0 ? (panels.x + panel.x) : _closedPanelOriginX(panel, effectiveWidth);
         return x >= panelX - Config.border.rounding && x <= panelX + effectiveWidth + Config.border.rounding;
     }
 
@@ -476,7 +513,7 @@ CustomMouseArea {
         const effectiveWidth = panel.width > 0 ? panel.width : (panel === panels.dashboard ? 720 : 0);
         if (effectiveWidth <= 0)
             return false;
-        const panelX = panels.x + (panel.width > 0 ? panel.x : panel.x - effectiveWidth / 2);
+        const panelX = panel.width > 0 ? (panels.x + panel.x) : _closedPanelOriginX(panel, effectiveWidth);
         const effectiveBottom = panel.height > 0 ? (panels.y + panel.y + panel.height) : Math.max(panels.y + panel.y, 1);
         return y < effectiveBottom && x >= panelX - Config.border.rounding && x <= panelX + effectiveWidth + Config.border.rounding;
     }
@@ -504,7 +541,7 @@ CustomMouseArea {
                 root.noteDashboardInteraction();
             if (visibilities.utilities && inBottomPanel(panels.utilities, event.x, event.y))
                 root.noteUtilitiesInteraction();
-            if (visibilities.sidebar && inRightPanel(panels.sidebar, event.x, event.y))
+            if (visibilities.sidebar && inSidebarPanel(event.x, event.y))
                 root.noteSidebarInteraction();
             if (popouts.hasCurrent && !popouts.isDetached && inPopoutPanel(event.x, event.y))
                 root.notePopoutInteraction();
@@ -596,10 +633,10 @@ CustomMouseArea {
 
         if (panels.sidebar.width === 0) {
             // Show osd on hover (bar area takes priority over edge panels)
-            const showOsd = !inBar && inRightPanel(panels.osd, x, y);
+            const showOsd = !inBar && inOsdPanel(x, y);
             _updateOsdHover(showOsd);
 
-            // Smart right-edge hover intent for Sidebar (excluding top-right close zone, Utilities, OSD, Bar)
+            // Smart edge hover intent for Sidebar (excluding top close zone, Utilities, OSD, Bar)
             if (!visibilities.sidebar) {
                 const inReveal = !pressed && !sidebarShortcutActive && inSidebarRevealStrip(x, y);
                 if (inReveal) {
@@ -615,15 +652,17 @@ CustomMouseArea {
         } else {
             sidebarHoverIntentTimer.stop();
             _sidebarRevealHovered = false;
-            const outOfSidebar = x < width - panels.sidebar.width;
+            const sidebarSameEdgeAsOsd = (Config.sidebar.edge === "left") === (Config.osd.edge === "left");
+            const outOfSidebar = !sidebarSameEdgeAsOsd
+                || (Config.sidebar.edge === "left" ? x > panels.x + panels.sidebar.width : x < width - panels.sidebar.width);
             // Show osd on hover (bar area takes priority over edge panels)
-            const showOsd = !inBar && outOfSidebar && inRightPanel(panels.osd, x, y);
+            const showOsd = !inBar && outOfSidebar && inOsdPanel(x, y);
             _updateOsdHover(showOsd);
         }
 
         // Hover hold / leave stability for Sidebar (mirrors Dashboard & Utilities)
         if (visibilities.sidebar) {
-            const inSidebarArea = Config.sidebar.showOnHover && !inBar && (panels.sidebar.width > 0 ? inRightPanel(panels.sidebar, x, y) : inSidebarRevealStrip(x, y));
+            const inSidebarArea = Config.sidebar.showOnHover && !inBar && (panels.sidebar.width > 0 ? inSidebarPanel(x, y) : inSidebarRevealStrip(x, y));
             if (!sidebarShortcutActive) {
                 if (inSidebarArea) {
                     sidebarLeaveTimer.stop();
@@ -644,8 +683,8 @@ CustomMouseArea {
         }
 
         // Show launcher on hover
-        if (Config.launcher.showOnHover) {
-            if (!visibilities.launcher && !inBar && inBottomPanel(panels.launcher, x, y))
+        if (Config.launcher.showOnHover && Config.launcher.edge !== "center") {
+            if (!visibilities.launcher && !inBar && inLauncherPanel(x, y))
                 visibilities.launcher = true;
         }
 
@@ -684,7 +723,7 @@ CustomMouseArea {
         // Show utilities on hover (bar area takes priority). Edge
         // triggered like the dashboard above: explicit dismissal
         // survives a parked mouse; only fresh hover reopens.
-        const inUtilitiesArea = !inBar && inBottomPanel(panels.utilities, x, y);
+        const inUtilitiesArea = Config.utilities.showOnHover && !inBar && inBottomPanel(panels.utilities, x, y);
 
         if (!utilitiesShortcutActive) {
             if (inUtilitiesArea) {
@@ -757,8 +796,13 @@ CustomMouseArea {
                 visibilities.bar = false;
         }
 
+        const sidebarIsLeft = Config.sidebar.edge === "left";
+        const sidebarInwardDrag = sidebarIsLeft ? dragX : -dragX;
+
         if (panels.sidebar.width === 0) {
-            const showSidebar = dragStart.x > panels.x + panels.sidebar.x;
+            const showSidebar = sidebarIsLeft
+                ? dragStart.x < panels.x + panels.sidebar.x + Math.max(Config.border.thickness, 12)
+                : dragStart.x > panels.x + panels.sidebar.x;
 
             // Show/hide session on drag
             if (inRightPanel(panels.session, dragStart.x, dragStart.y) && withinPanelHeight(panels.session, x, y)) {
@@ -768,14 +812,14 @@ CustomMouseArea {
                     visibilities.session = false;
 
                 // Show sidebar on drag if in session area and session is nearly fully visible
-                if (showSidebar && panels.session.width >= panels.session.nonAnimWidth && dragX < -Config.sidebar.dragThreshold)
+                if (!sidebarIsLeft && showSidebar && panels.session.width >= panels.session.nonAnimWidth && dragX < -Config.sidebar.dragThreshold)
                     visibilities.sidebar = true;
-            } else if (showSidebar && dragX < -Config.sidebar.dragThreshold) {
+            } else if (showSidebar && sidebarInwardDrag > Config.sidebar.dragThreshold) {
                 // Show sidebar on drag if not in session area
                 visibilities.sidebar = true;
             }
         } else {
-            const outOfSidebar = x < width - panels.sidebar.width;
+            const outOfSidebar = sidebarIsLeft ? true : (x < width - panels.sidebar.width);
 
             // Show/hide session on drag
             if (outOfSidebar && inRightPanel(panels.session, dragStart.x, dragStart.y) && withinPanelHeight(panels.session, x, y)) {
@@ -786,15 +830,16 @@ CustomMouseArea {
             }
 
             // Hide sidebar on drag
-            if (inRightPanel(panels.sidebar, dragStart.x, 0) && dragX > Config.sidebar.dragThreshold)
+            if (inSidebarPanel(dragStart.x, dragStart.y) && sidebarInwardDrag < -Config.sidebar.dragThreshold)
                 visibilities.sidebar = false;
         }
 
         // Show/hide launcher on drag if hover is disabled
-        if (!Config.launcher.showOnHover && inBottomPanel(panels.launcher, dragStart.x, dragStart.y) && withinPanelWidth(panels.launcher, x, y)) {
-            if (dragY < -Config.launcher.dragThreshold)
+        if (!Config.launcher.showOnHover && Config.launcher.edge !== "center" && inLauncherPanel(dragStart.x, dragStart.y) && withinPanelWidth(panels.launcher, x, y)) {
+            const openDrag = Config.launcher.edge === "top" ? dragY : -dragY;
+            if (openDrag > Config.launcher.dragThreshold)
                 visibilities.launcher = true;
-            else if (dragY > Config.launcher.dragThreshold)
+            else if (openDrag < -Config.launcher.dragThreshold)
                 visibilities.launcher = false;
         }
 
@@ -824,7 +869,7 @@ CustomMouseArea {
                         root.noteDashboardInteraction();
                     if (root.visibilities.utilities && root.inBottomPanel(root.panels.utilities, p.x, p.y))
                         root.noteUtilitiesInteraction();
-                    if (root.visibilities.sidebar && root.inRightPanel(root.panels.sidebar, p.x, p.y))
+                    if (root.visibilities.sidebar && root.inSidebarPanel(p.x, p.y))
                         root.noteSidebarInteraction();
                     if (root.popouts.hasCurrent && !root.popouts.isDetached && root.inPopoutPanel(p.x, p.y))
                         root.notePopoutInteraction();
@@ -1109,7 +1154,7 @@ CustomMouseArea {
 
                 // Also hide dashboard and OSD if they're not being hovered
                 const inDashboardArea = root._pointerHovered && root.inTopPanel(root.panels.dashboard, root._pointerX, root._pointerY);
-                const inOsdArea = root._pointerHovered && root.inRightPanel(root.panels.osd, root._pointerX, root._pointerY);
+                const inOsdArea = root._pointerHovered && root.inOsdPanel(root._pointerX, root._pointerY);
 
                 if (!inDashboardArea && !root.dashboardClickLatched && !dashboardResizeGraceTimer.running) {
                     root.visibilities.dashboard = false;
@@ -1156,7 +1201,7 @@ CustomMouseArea {
                 root._osdLastH = root.panels.osd.height;
                 osdResizeGraceTimer.restart();
                 // OSD became visible, immediately check if this should be shortcut mode
-                const inOsdArea = root._pointerHovered && root.inRightPanel(root.panels.osd, root._pointerX, root._pointerY);
+                const inOsdArea = root._pointerHovered && root.inOsdPanel(root._pointerX, root._pointerY);
                 if (!inOsdArea) {
                     root.osdShortcutActive = true;
                 }

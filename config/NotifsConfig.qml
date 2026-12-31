@@ -7,7 +7,9 @@ JsonObject {
     property int expandThreshold: 20
     property bool actionOnClick: false
     property int groupPreviewNum: 3
-    // Where popups appear along the top edge: "right", "center" or "left".
+    // Which horizontal edge hosts notification popups: "top" or "bottom".
+    property string edge: "top"
+    // Where popups appear along the edge: "right", "center" or "left".
     property string align: "right"
     property bool openExpanded: false // Show the notifichation in expanded state when opening
     // Timeout line (Signal visual language §11.2): a 2 px `signal` line on

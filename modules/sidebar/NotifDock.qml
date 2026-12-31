@@ -23,8 +23,7 @@ Item {
 
     Component.onCompleted: Notifs.list.forEach(n => n.popup = false)
 
-    // Header: eyebrow with the live count; the count shows only when there
-    // is one.
+    // Header: eyebrow with live count, DND quick toggle, and Clear all.
     Item {
         id: title
 
@@ -33,55 +32,79 @@ Item {
         anchors.right: parent.right
         anchors.margins: Appearance.padding.small
 
-        implicitHeight: Math.max(titleText.implicitHeight, clearBtn.implicitHeight)
+        implicitHeight: Math.max(titleText.implicitHeight, headerActions.implicitHeight)
 
         Instruments.Eyebrow {
             id: titleText
 
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
-            anchors.right: clearBtn.left
+            anchors.right: headerActions.left
             anchors.rightMargin: Appearance.spacing.small
 
             channel: "04"
             label: root.notifCount > 0 ? `${qsTr("Notifications")} · ${root.notifCount}` : qsTr("Notifications")
         }
 
-        // Clear all: a text segment in the header, not a filled button.
-        Item {
-            id: clearBtn
+        Row {
+            id: headerActions
 
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
+            spacing: Appearance.spacing.small
 
-            visible: root.notifCount > 0
-            implicitWidth: clearLabel.implicitWidth + Appearance.padding.normal * 2
-            implicitHeight: Math.max(24, clearLabel.implicitHeight + Appearance.padding.smaller)
+            // Quick Do Not Disturb toggle right in the Notification Centre header.
+            IconTextButton {
+                id: dndBtn
 
-            property string accessibleName: qsTr("Clear all notifications")
-
-            Accessible.role: Accessible.Button
-            Accessible.name: accessibleName
-
-            Interactive {
-                radius: Appearance.rounding.small
-
-                function onClicked(): void {
-                    clearTimer.start();
-                }
+                anchors.verticalCenter: parent.verticalCenter
+                icon: Notifs.dnd ? "bell-off" : "bell"
+                text: qsTr("DND")
+                type: IconTextButton.Tonal
+                toggle: true
+                checked: Notifs.dnd
+                horizontalPadding: Appearance.padding.small
+                verticalPadding: 2
+                font.pointSize: Appearance.font.size.smaller
+                Accessible.name: Notifs.dnd ? qsTr("Turn off do not disturb") : qsTr("Turn on do not disturb")
+                onClicked: Notifs.dnd = !Notifs.dnd
             }
 
-            StyledText {
-                id: clearLabel
+            // Clear all: a text segment in the header, not a filled button.
+            Item {
+                id: clearBtn
 
-                anchors.centerIn: parent
+                anchors.verticalCenter: parent.verticalCenter
 
-                mono: true
-                text: qsTr("Clear all")
-                color: Signal.palette.ink
-                font.pointSize: Appearance.font.size.small
-                font.capitalization: Font.AllUppercase
-                font.underline: true
+                visible: root.notifCount > 0
+                implicitWidth: clearLabel.implicitWidth + Appearance.padding.normal * 2
+                implicitHeight: Math.max(24, clearLabel.implicitHeight + Appearance.padding.smaller)
+
+                property string accessibleName: qsTr("Clear all notifications")
+
+                Accessible.role: Accessible.Button
+                Accessible.name: accessibleName
+
+                Interactive {
+                    radius: Appearance.rounding.small
+
+                    function onClicked(): void {
+                        clearTimer.start();
+                    }
+                }
+
+                StyledText {
+                    id: clearLabel
+
+                    anchors.centerIn: parent
+
+                    mono: true
+                    text: qsTr("Clear all")
+                    color: Signal.palette.ink
+                    font.pointSize: Appearance.font.size.small
+                    font.capitalization: Font.AllUppercase
+                    font.underline: true
+                }
             }
         }
     }

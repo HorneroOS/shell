@@ -399,7 +399,13 @@ Window {
 """,
         encoding="utf-8",
     )
-    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software", QML_IMPORT_PATH=_plugin_qml())
+    env = dict(
+        os.environ,
+        QT_QPA_PLATFORM="offscreen",
+        QT_QUICK_BACKEND="software",
+        QT_FORCE_STDERR_LOGGING="1",
+        QML_IMPORT_PATH=_plugin_qml(),
+    )
     proc = subprocess.run([qml_bin, str(probe)], capture_output=True, text=True, env=env, timeout=45)
     m = re.search(r"ROUND_PROBE (\{.*\})", proc.stdout + proc.stderr)
     assert m, proc.stdout + proc.stderr

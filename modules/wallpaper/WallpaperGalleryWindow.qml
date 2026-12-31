@@ -44,10 +44,13 @@ FocusScope {
     readonly property alias pendingOriginY: discoverService.pendingOriginY
     readonly property alias _downloadSeq: discoverService._downloadSeq
 
-    readonly property var transitionModes: ["circular", "diagonal", "aperture", "crossfade", "scanline"]
+    readonly property var transitionModes: [
+        "circular", "diagonal", "aperture", "crossfade", "scanline",
+        "iris", "wipe", "zoom", "curtain", "fade-black"
+    ]
     readonly property var resolutionModes: ["all", "1080p", "4k"]
 
-    readonly property string activeAppliedPath: Wallpapers.wallpaperFor(targetMonitor || hostScreenName)
+    readonly property string activeAppliedPath: Wallpapers.wallpaperForScreen(targetMonitor || hostScreenName)
 
     readonly property var localItems: {
         const raw = Wallpapers.list || [];
@@ -274,6 +277,19 @@ FocusScope {
         const options = [""].concat(screens);
         const idx = options.indexOf(targetMonitor);
         targetMonitor = options[(idx + 1) % options.length];
+    }
+
+    function toggleThisMonitorOnly(): void {
+        const host = hostScreenName || Compositor.focusedOutputName || (Quickshell.screens[0]?.name ?? "");
+        if (!host)
+            return;
+        targetMonitor = (targetMonitor === host) ? "" : host;
+    }
+
+    function clearCurrentMonitorOverride(): void {
+        const mon = targetMonitor || hostScreenName;
+        if (mon)
+            Wallpapers.clearWallpaperForScreen(mon);
     }
 
     function cycleResolution(): void {
@@ -1128,6 +1144,7 @@ FocusScope {
         searchQuery: gallery.searchQuery
         resolutionFilter: gallery.resolutionFilter
         targetMonitor: gallery.targetMonitor
+        hostScreenName: gallery.hostScreenName
         discoverSource: discoverService.activeSource
         discoverSourceLabel: discoverService.sourceLabel(discoverService.activeSource)
         discoverSourceLicense: discoverService.sourceLicense(discoverService.activeSource)
@@ -1150,6 +1167,8 @@ FocusScope {
         onRandomRequested: gallery.applyRandom()
         onSlideshowToggled: Wallpapers.toggleSlideshow()
         onCycleMonitorRequested: gallery.cycleMonitor()
+        onToggleThisMonitorOnlyRequested: gallery.toggleThisMonitorOnly()
+        onClearMonitorOverrideRequested: gallery.clearCurrentMonitorOverride()
         onCycleResolutionRequested: gallery.cycleResolution()
         onCycleTransitionRequested: gallery.cycleTransition()
         onCycleDiscoverSourceRequested: gallery.cycleDiscoverSource()

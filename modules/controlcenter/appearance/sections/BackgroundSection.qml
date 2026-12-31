@@ -94,6 +94,47 @@ CollapsibleSection {
         }
     }
 
+    StyledText {
+        Layout.topMargin: Appearance.spacing.normal
+        text: qsTr("Wallpaper transition")
+        font.pointSize: Appearance.font.size.larger
+        font.weight: Appearance.font.weight.medium
+    }
+
+    Flow {
+        Layout.fillWidth: true
+        spacing: Appearance.spacing.small
+
+        Repeater {
+            model: [
+                { id: "circular", label: qsTr("Circular") },
+                { id: "diagonal", label: qsTr("Diagonal") },
+                { id: "aperture", label: qsTr("Aperture") },
+                { id: "crossfade", label: qsTr("Crossfade") },
+                { id: "scanline", label: qsTr("Scanline") },
+                { id: "iris", label: qsTr("Iris") },
+                { id: "wipe", label: qsTr("Wipe") },
+                { id: "zoom", label: qsTr("Zoom") },
+                { id: "curtain", label: qsTr("Curtain") },
+                { id: "fade-black", label: qsTr("Fade to black") }
+            ]
+
+            TextButton {
+                required property var modelData
+
+                text: modelData.label
+                toggle: true
+                checked: Config.background.wallpaperTransition === modelData.id
+                type: TextButton.Tonal
+                Accessible.name: qsTr("Wallpaper transition: %1").arg(modelData.label)
+                onClicked: {
+                    Config.background.wallpaperTransition = modelData.id;
+                    Config.save();
+                }
+            }
+        }
+    }
+
     SectionContainer {
         contentSpacing: Appearance.spacing.small
 
@@ -238,7 +279,7 @@ CollapsibleSection {
         sectionId: "background-advanced"
 
         SectionContainer {
-            visible: Quickshell.screens.length > 1 || Object.keys(Wallpapers.screenWallpapers || {}).length > 0
+            visible: Quickshell.screens.length > 1 || Object.keys(Wallpapers.screenWallpapers || {}).length > 0 || Object.keys(Config.background?.perScreenWallpapers || {}).length > 0
             contentSpacing: Appearance.spacing.small
 
             StyledText {
@@ -254,14 +295,14 @@ CollapsibleSection {
                     required property var modelData
 
                     readonly property string screenName: modelData?.name ?? ""
-                    readonly property bool hasOverride: Boolean(screenName && Wallpapers.screenWallpapers && Wallpapers.screenWallpapers[screenName])
+                    readonly property bool hasOverride: Boolean(screenName && ((Wallpapers.screenWallpapers && Wallpapers.screenWallpapers[screenName]) || (Config.background?.perScreenWallpapers && Config.background.perScreenWallpapers[screenName])))
 
                     Layout.fillWidth: true
                     spacing: Appearance.spacing.small
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: screenName + ": " + (Strings.wallpaperDisplayName(Wallpapers.wallpaperFor(screenName)) || qsTr("Default"))
+                        text: screenName + ": " + (Strings.wallpaperDisplayName(Wallpapers.wallpaperForScreen(screenName)) || qsTr("Default"))
                         color: Signal.palette.ink
                         font.pointSize: Appearance.font.size.small
                         elide: Text.ElideRight

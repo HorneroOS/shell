@@ -168,6 +168,7 @@
     "wallpaperTransition": "circular",
     "wallpaperTransitionOrigin": "cursor",
     "wallpaperTransitionMs": 650,
+    "perScreenWallpapers": {},
     "desktopClock": {
       "enabled": true,
       "scale": 1.0,
@@ -776,6 +777,13 @@
     "enableFprint": true,
     "maxFprintTries": 3,
     "diagonalRule": false,
+    "layout": "signal-classic",
+    "clockScale": 1.0,
+    "showMediaCard": true,
+    "showWeather": true,
+    "showSystemBadges": true,
+    "blurWallpaper": true,
+    "scrimOpacity": 0.45,
     "sizes": {
       "heightMult": 0.7,
       "ratio": 1.7777777777777777,

@@ -49,7 +49,9 @@ Loader {
                     anchors.fill: parent
                     active: Config.background.wallpaperEnabled
 
-                    sourceComponent: Wallpaper {}
+                    sourceComponent: Wallpaper {
+                        screenName: win.modelData?.name ?? ""
+                    }
                 }
 
                 Visualiser {

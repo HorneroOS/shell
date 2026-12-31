@@ -88,12 +88,12 @@ WlSessionLockSurface {
             active: !Config.appearance.highContrast
 
             sourceComponent: CachingImage {
-                path: Wallpapers.current
+                path: Wallpapers.wallpaperForScreen(root.screen?.name ?? "") || Wallpapers.current
 
-                layer.enabled: true
+                layer.enabled: Config.lock.blurWallpaper
                 layer.effect: MultiEffect {
                     autoPaddingEnabled: false
-                    blurEnabled: true
+                    blurEnabled: Config.lock.blurWallpaper
                     blur: 1
                     blurMax: 64
                     blurMultiplier: 1
@@ -106,9 +106,9 @@ WlSessionLockSurface {
         Rectangle {
             anchors.fill: parent
             color: Signal.palette.ground
-            // The user's lock transparency slider sets the scrim, clamped so
-            // the clock and sign-in text keep AA contrast over any wallpaper.
-            opacity: Config.appearance.highContrast ? 1 : Math.max(0.6, Signal.elementAlpha("lock"))
+            // Respect both the user's lock scrim opacity and the per-surface
+            // transparency element alpha (always opaque in High Contrast).
+            opacity: Config.appearance.highContrast ? 1 : Math.max(0.0, Math.min(0.85, Config.lock.scrimOpacity * (Signal.transparency.enabled ? Signal.elementAlpha("lock") : 1)))
         }
     }
 

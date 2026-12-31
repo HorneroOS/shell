@@ -4,6 +4,7 @@ import qs.components
 import qs.components.atmosphere
 import qs.components.controls
 import qs.components.images
+import qs.components.motion
 import qs.services
 import qs.config
 import qs.utils
@@ -12,156 +13,272 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
-// Lock centre column: the clock, then the sign-in module. Calm by design:
-// one clip-reveal of the clock on show (`sweep`, `scan`), then nothing
-// moves. Plex Sans Condensed numerals, date in Plex Mono, a single
-// `signal` hairline as the only accent. Glow (amendment 2) is limited to
-// that hairline in the Signal experience.
-ColumnLayout {
+// Lock composition core: display clock + non-deletable sign-in module.
+// Supports all 5 Signal Edition lock layouts ("signal-classic", "editorial-left",
+// "minimal-center", "cinema-bottom", "split-studio") while preserving one single
+// PAM-bound unlock input that is always visible, enabled, and keyboard-focusable.
+Item {
     id: root
 
     required property var lock
+    property string activeLayout: "signal-classic"
+    property real clockScale: Math.max(0.75, Math.min(1.5, Config.lock.clockScale ?? 1.0))
+
     readonly property real centerScale: Math.min(1, (lock.screen?.height ?? 1440) / 1440)
     // The sign-in module is the interactive centre of the screen: at least
     // 520 px of column (a 468 px module) even on a 1080p display.
     readonly property int centerWidth: Math.max(520, Config.lock.sizes.centerWidth * centerScale)
-    readonly property real clockSize: Appearance.font.size.display * 2.4 * centerScale
+    readonly property real clampedClockScale: Math.max(0.75, Math.min(1.5, root.clockScale))
+    readonly property real clockSize: Appearance.font.size.display * 2.4 * centerScale * clampedClockScale
     readonly property string userName: Quickshell.env("USER") ?? ""
 
-    Layout.preferredWidth: centerWidth
-    Layout.fillWidth: false
-    Layout.fillHeight: true
+    readonly property bool isEditorialLeft: activeLayout === "editorial-left"
+    readonly property bool isMinimalCenter: activeLayout === "minimal-center"
+    readonly property bool isCinemaBottom: activeLayout === "cinema-bottom"
+    readonly property bool isSplitStudio: activeLayout === "split-studio"
+    readonly property bool leftAlignedClock: isEditorialLeft || isCinemaBottom
 
-    spacing: Appearance.spacing.large
+    readonly property real edgeMargin: Appearance.padding.large * 2
+    readonly property real stackGap: isMinimalCenter ? Appearance.spacing.large : Appearance.spacing.large * 2
+    readonly property real totalStackH: clockBlock.height + stackGap + signInFrame.height
+    readonly property real centeredStackTop: Math.max(edgeMargin, Math.round((height - totalStackH) * 0.46))
+    readonly property bool cinemaNarrow: isCinemaBottom && width < (clockBlock.width + signInFrame.width + edgeMargin * 3)
 
-    Item {
-        Layout.fillHeight: true
-    }
+    // Preserve natural single-column width as implicitWidth so Content.qml's
+    // diagonal hairline strip math `(root.width - center.implicitWidth) / 2` remains exact.
+    implicitWidth: centerWidth
+    implicitHeight: clockBlock.implicitHeight + signInFrame.implicitHeight + Appearance.spacing.large * 3
 
-    // Clock, revealed once by a clip wipe from the left. The outer item
-    // keeps the final size so the numerals never move; only the clip opens.
-    Item {
-        id: clockBox
+    // ── Display clock, hairline, date, and welcome microcopy ─────────────
+    Rectangle {
+        id: clockBlock
+        objectName: "clockBlock"
 
-        property real reveal: 0
+        readonly property real maxW: root.isEditorialLeft
+            ? Math.max(280, Math.round(root.width * 0.42))
+            : Math.max(280, root.width - root.edgeMargin * 2)
+        readonly property real contrastPlateAlpha: (!Config.appearance.highContrast && Config.lock.scrimOpacity < 0.35)
+            ? Math.min(0.55, 0.45 - Config.lock.scrimOpacity)
+            : 0.0
 
-        Layout.alignment: Qt.AlignHCenter
-        implicitWidth: clockRow.implicitWidth
-        implicitHeight: clockRow.implicitHeight
+        width: Math.min(clockCol.implicitWidth + Appearance.padding.large * 2, maxW)
+        height: clockCol.implicitHeight + Appearance.padding.normal * 2
+        radius: Appearance.rounding.normal
+        color: Qt.alpha(Signal.palette.ground, contrastPlateAlpha)
+        border.width: contrastPlateAlpha > 0.05 ? 1 : 0
+        border.color: Qt.alpha(Signal.palette.rule, 0.45)
 
-        Component.onCompleted: revealAnim.start()
-
-        Anim {
-            id: revealAnim
-
-            target: clockBox
-            property: "reveal"
-            from: 0
-            to: 1
-            duration: Appearance.anim.durations.scan
-            easing.bezierCurve: Appearance.anim.curves.sweep
+        x: {
+            if (root.isEditorialLeft || root.isCinemaBottom)
+                return root.edgeMargin;
+            return Math.round((root.width - width) / 2);
+        }
+        y: {
+            if (root.isEditorialLeft)
+                return Math.max(root.edgeMargin, Math.round((root.height - height) * 0.36));
+            if (root.isCinemaBottom) {
+                if (root.cinemaNarrow)
+                    return Math.max(root.edgeMargin, signInFrame.y - height - Appearance.spacing.large);
+                return Math.max(root.edgeMargin, root.height - height - root.edgeMargin);
+            }
+            return root.centeredStackTop;
         }
 
-        Item {
-            width: clockBox.width * clockBox.reveal
-            height: clockBox.height
-            clip: true
+        ColumnLayout {
+            id: clockCol
 
-            Row {
-                id: clockRow
+            anchors.centerIn: parent
+            width: parent.width - Appearance.padding.large * 2
+            spacing: Appearance.spacing.normal
 
-                spacing: 4
+            // Clock, revealed once by a clip wipe from the left. The outer item
+            // keeps the final size so the numerals never move; only the clip opens.
+            Item {
+                id: clockBox
 
-                StyledText {
-                    text: Time.hourStr
-                    font.family: Appearance.font.family.display
-                    font.weight: Font.Medium
-                    font.pointSize: root.clockSize
-                    font.letterSpacing: -root.clockSize * 0.015
-                    font.features: {
-                        "tnum": 1
+                property real reveal: 0
+
+                Layout.alignment: root.leftAlignedClock ? Qt.AlignLeft : Qt.AlignHCenter
+                implicitWidth: clockRow.implicitWidth
+                implicitHeight: clockRow.implicitHeight
+
+                Component.onCompleted: {
+                    if (Choreography.reducedMotion || Appearance.anim.durations.scan <= 0)
+                        reveal = 1;
+                    else
+                        revealAnim.start();
+                }
+
+                Anim {
+                    id: revealAnim
+
+                    target: clockBox
+                    property: "reveal"
+                    from: 0
+                    to: 1
+                    duration: Appearance.anim.durations.scan
+                    easing.bezierCurve: Appearance.anim.curves.sweep
+                }
+
+                Item {
+                    width: clockBox.width * clockBox.reveal
+                    height: clockBox.height
+                    clip: true
+
+                    Row {
+                        id: clockRow
+
+                        spacing: 4
+
+                        StyledText {
+                            text: Time.hourStr
+                            color: Signal.palette.ink
+                            font.family: Appearance.font.family.display
+                            font.weight: Font.Medium
+                            font.pointSize: root.clockSize
+                            font.letterSpacing: -root.clockSize * 0.015
+                            font.features: {
+                                "tnum": 1
+                            }
+                        }
+
+                        StyledText {
+                            text: ":"
+                            color: Signal.palette.inkMuted
+                            font.family: Appearance.font.family.display
+                            font.weight: Font.Medium
+                            font.pointSize: root.clockSize
+                            font.letterSpacing: -root.clockSize * 0.015
+                        }
+
+                        StyledText {
+                            text: Time.minuteStr
+                            color: Signal.palette.ink
+                            font.family: Appearance.font.family.display
+                            font.weight: Font.Medium
+                            font.pointSize: root.clockSize
+                            font.letterSpacing: -root.clockSize * 0.015
+                            font.features: {
+                                "tnum": 1
+                            }
+                        }
+
+                        StyledText {
+                            anchors.baseline: parent.children[0].baseline
+                            visible: Config.services.useTwelveHourClock
+                            leftPadding: Appearance.spacing.small
+                            mono: true
+                            text: Time.amPmStr
+                            color: Signal.palette.inkMuted
+                            font.pointSize: Math.max(Appearance.font.size.small, Math.floor(root.clockSize / 4))
+                        }
                     }
                 }
+            }
 
-                StyledText {
-                    text: ":"
-                    color: Signal.palette.inkMuted
-                    font.family: Appearance.font.family.display
-                    font.weight: Font.Medium
-                    font.pointSize: root.clockSize
-                    font.letterSpacing: -root.clockSize * 0.015
+            // The one accent: a short `signal` hairline between clock and date.
+            Item {
+                Layout.alignment: root.leftAlignedClock ? Qt.AlignLeft : Qt.AlignHCenter
+                implicitWidth: root.leftAlignedClock ? 72 : 48
+                implicitHeight: 2
+
+                OnAirBar {
+                    glow: true
+                    edge: "bottom"
+                }
+            }
+
+            StyledText {
+                Layout.alignment: root.leftAlignedClock ? Qt.AlignLeft : Qt.AlignHCenter
+                Layout.fillWidth: root.leftAlignedClock
+
+                mono: true
+                text: Time.format("dddd d MMMM yyyy")
+                color: Signal.palette.inkMuted
+                font.pointSize: Math.max(Appearance.font.size.normal, Math.floor(Appearance.font.size.larger * root.centerScale))
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: Appearance.font.size.larger * 0.08
+                elide: Text.ElideRight
+            }
+
+            // Welcome line in the active microcopy voice, hornero beside it.
+            // Suppressed only in minimal-center to keep distraction minimal.
+            RowLayout {
+                visible: !root.isMinimalCenter
+                Layout.alignment: root.leftAlignedClock ? Qt.AlignLeft : Qt.AlignHCenter
+                Layout.topMargin: Appearance.spacing.smaller
+                spacing: Appearance.spacing.smaller
+
+                HorneroSprite {
+                    pixel: 2
                 }
 
                 StyledText {
-                    text: Time.minuteStr
-                    font.family: Appearance.font.family.display
-                    font.weight: Font.Medium
-                    font.pointSize: root.clockSize
-                    font.letterSpacing: -root.clockSize * 0.015
-                    font.features: {
-                        "tnum": 1
-                    }
-                }
-
-                StyledText {
-                    anchors.baseline: parent.children[0].baseline
-                    visible: Config.services.useTwelveHourClock
-                    leftPadding: Appearance.spacing.small
-                    mono: true
-                    text: Time.amPmStr
+                    text: Microcopy.line("lock.welcome")
                     color: Signal.palette.inkMuted
-                    font.pointSize: Math.floor(root.clockSize / 4)
+                    font.pointSize: Appearance.font.size.normal
                 }
             }
         }
     }
 
-    // The one accent: a short `signal` hairline between clock and date.
-    Item {
-        Layout.alignment: Qt.AlignHCenter
-        implicitWidth: 48
-        implicitHeight: 2
+    // ── Editorial-left vertical hairline divider ─────────────────────────
+    Rectangle {
+        id: editorialDivider
 
-        OnAirBar {
-            glow: true
-            edge: "bottom"
+        visible: root.isEditorialLeft && root.width >= 760
+        x: Math.round(root.width * 0.48)
+        y: Math.max(root.edgeMargin, Math.round((root.height - height) * 0.42))
+        width: 1
+        height: Math.min(root.height * 0.50, Math.max(220, Math.max(clockBlock.height, signInFrame.height) + Appearance.padding.large * 2))
+        color: Signal.palette.ruleStrong
+
+        Item {
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 3
+            height: 28
+
+            OnAirBar {
+                glow: true
+                edge: "left"
+            }
         }
     }
 
-    StyledText {
-        Layout.alignment: Qt.AlignHCenter
-
-        mono: true
-        text: Time.format("dddd d MMMM yyyy")
-        color: Signal.palette.inkMuted
-        font.pointSize: Math.max(Appearance.font.size.normal, Math.floor(Appearance.font.size.larger * root.centerScale))
-        font.capitalization: Font.AllUppercase
-        font.letterSpacing: Appearance.font.size.larger * 0.08
-    }
-
-    // Welcome line in the active microcopy voice, hornero beside it.
-    RowLayout {
-        Layout.alignment: Qt.AlignHCenter
-        Layout.topMargin: Appearance.spacing.small
-        spacing: Appearance.spacing.smaller
-
-        HorneroSprite {
-            pixel: 2
-        }
-
-        StyledText {
-            text: Microcopy.line("lock.welcome")
-            color: Signal.palette.inkMuted
-            font.pointSize: Appearance.font.size.normal
-        }
-    }
-
-    // Sign-in module.
+    // ── Non-deletable Sign-In Module (always visible, enabled, focusable) ─
     Instruments.Frame {
-        Layout.alignment: Qt.AlignHCenter
-        Layout.topMargin: Appearance.spacing.large * 2
-        Layout.preferredWidth: root.centerWidth * 0.9
-        implicitHeight: headerHeight + signIn.implicitHeight + 16
+        id: signInFrame
+        objectName: "signInFrame"
+
+        visible: true
+        enabled: true
+
+        width: {
+            if (root.isMinimalCenter)
+                return Math.min(Math.max(360, root.centerWidth * 0.78), Math.max(320, root.width - root.edgeMargin * 2));
+            if (root.isEditorialLeft || root.isCinemaBottom)
+                return Math.min(root.centerWidth * 0.88, Math.max(320, root.width * 0.42));
+            return Math.min(root.centerWidth * 0.9, Math.max(320, root.width - root.edgeMargin * 2));
+        }
+        height: headerHeight + signIn.implicitHeight + 16
+        radius: root.isMinimalCenter ? Appearance.rounding.large : VisualTokens.cardRadius
+
+        x: {
+            if (root.isEditorialLeft)
+                return Math.round(root.width * 0.52);
+            if (root.isCinemaBottom)
+                return Math.max(root.edgeMargin, root.width - width - root.edgeMargin);
+            return Math.round((root.width - width) / 2);
+        }
+        y: {
+            if (root.isEditorialLeft)
+                return Math.max(root.edgeMargin, Math.round((root.height - height) * 0.38));
+            if (root.isCinemaBottom)
+                return Math.max(root.edgeMargin, root.height - height - root.edgeMargin);
+            return Math.round(root.centeredStackTop + clockBlock.height + root.stackGap);
+        }
+
         channel: "01"
         title: qsTr("Locked")
         context: root.userName
@@ -179,6 +296,7 @@ ColumnLayout {
                 spacing: Appearance.spacing.normal
 
                 Rectangle {
+                    visible: !root.isMinimalCenter
                     implicitWidth: 52
                     implicitHeight: 52
                     radius: Appearance.rounding.small
@@ -208,7 +326,7 @@ ColumnLayout {
                     id: entry
 
                     Layout.fillWidth: true
-                    implicitHeight: 52
+                    implicitHeight: root.isMinimalCenter ? 46 : 52
 
                     focus: true
                     activeFocusOnTab: true
@@ -426,10 +544,5 @@ ColumnLayout {
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             }
         }
-    }
-
-    Item {
-        Layout.fillHeight: true
-        Layout.preferredHeight: 2
     }
 }

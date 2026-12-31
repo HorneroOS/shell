@@ -1,12 +1,17 @@
 #version 440
 
 // Single-pass wallpaper transition shader (Hornero Living Desktop).
-// Blends `fromTex` -> `toTex` using one of five selectable modes:
+// Blends `fromTex` -> `toTex` using one of ten selectable modes:
 //   0 = circular (aspect-correct radial reveal from origin)
 //   1 = diagonal (angled wipe across the screen)
 //   2 = aperture (6-blade iris reveal from origin)
 //   3 = crossfade (linear opacity blend)
 //   4 = scanline (Signal CRT/band scan reveal)
+//   5 = iris (centered radial iris expand from screen center)
+//   6 = wipe (crisp directional horizontal sweep with Signal scan edge)
+//   7 = zoom (subtle cinematic zoom-crossfade 1.06 -> 1.0)
+//   8 = curtain (vertical split reveal from horizontal center outward)
+//   9 = fade-black (cinema dip-to-black crossfade)
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -91,6 +96,48 @@ void main()
         float scanPos = mix(uv.y, band, 0.35) + sin(uv.y * 180.0) * 0.006;
         float edge = mix(-f, 1.0 + f, p);
         mixFactor = 1.0 - smoothstep(edge - f, edge + f, scanPos);
+    } else if (m == 5) {
+        // Centered radial iris expand from screen center (0.5, 0.5).
+        vec2 centerDelta = vec2((uv.x - 0.5) * asp, uv.y - 0.5);
+        float dist = length(centerDelta);
+        float maxR = length(vec2(0.5 * asp, 0.5));
+        float radius = mix(-f, maxR + f, p);
+        mixFactor = 1.0 - smoothstep(radius - f, radius + f, dist);
+    } else if (m == 6) {
+        // Crisp directional horizontal sweep with subtle Signal scan edge.
+        float dirX = orig.x <= 0.5 ? uv.x : (1.0 - uv.x);
+        float edge = mix(-f, 1.0 + f, p);
+        mixFactor = 1.0 - smoothstep(edge - f, edge + f, dirX);
+        float edgeBand = exp(-pow((dirX - edge) / max(0.008, f * 0.45), 2.0)) * sin(p * 3.14159265);
+        vec4 blended = mix(src, dst, clamp(mixFactor, 0.0, 1.0));
+        blended.rgb += vec3(0.08, 0.11, 0.12) * edgeBand;
+        fragColor = clamp(blended, 0.0, 1.0) * qt_Opacity;
+        return;
+    } else if (m == 7) {
+        // Subtle cinematic zoom-crossfade (incoming settles 1.06 -> 1.0).
+        float zoomIn = mix(1.06, 1.0, p);
+        float zoomOut = mix(1.0, 0.985, p);
+        vec2 uvDst = (uv - 0.5) / zoomIn + 0.5;
+        vec2 uvSrc = (uv - 0.5) / zoomOut + 0.5;
+        vec4 sZoom = texture(fromTex, clamp(uvSrc, 0.0, 1.0));
+        vec4 dZoom = texture(toTex, clamp(uvDst, 0.0, 1.0));
+        fragColor = mix(sZoom, dZoom, smoothstep(0.0, 1.0, p)) * qt_Opacity;
+        return;
+    } else if (m == 8) {
+        // Vertical split curtain reveal from horizontal center outward.
+        float splitDist = abs(uv.x - 0.5) * 2.0;
+        float edge = mix(-f, 1.0 + f, p);
+        mixFactor = 1.0 - smoothstep(edge - f, edge + f, splitDist);
+    } else if (m == 9) {
+        // Cinema dip-to-black crossfade.
+        if (p < 0.5) {
+            float fadeOut = 1.0 - smoothstep(0.0, 0.45, p);
+            fragColor = vec4(src.rgb * fadeOut, src.a) * qt_Opacity;
+        } else {
+            float fadeIn = smoothstep(0.55, 1.0, p);
+            fragColor = vec4(dst.rgb * fadeIn, dst.a) * qt_Opacity;
+        }
+        return;
     }
 
     fragColor = mix(src, dst, clamp(mixFactor, 0.0, 1.0)) * qt_Opacity;

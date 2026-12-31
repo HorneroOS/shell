@@ -14,8 +14,8 @@ import Quickshell.Services.UPower
 Item {
     id: root
 
-    readonly property string screenName: QsWindow.window?.screen?.name ?? ""
-    property string source: Wallpapers.wallpaperFor(screenName)
+    property string screenName: QsWindow.window?.screen?.name ?? ""
+    property string source: Wallpapers.wallpaperForScreen(screenName)
     property var current: null
     property var pending: null
     property var activeTransition: null
@@ -41,6 +41,16 @@ Item {
             return 3;
         case "scanline":
             return 4;
+        case "iris":
+            return 5;
+        case "wipe":
+            return 6;
+        case "zoom":
+            return 7;
+        case "curtain":
+            return 8;
+        case "fade-black":
+            return 9;
         case "circular":
         default:
             return 0;
@@ -196,7 +206,7 @@ Item {
             originX: origin.x,
             originY: origin.y,
             revealMs: revealMs,
-            useEnterCurve: root.transitionModeIndex === 3
+            useEnterCurve: root.transitionModeIndex === 3 || root.transitionModeIndex === 7 || root.transitionModeIndex === 9
         });
     }
 
@@ -388,7 +398,7 @@ Item {
 
             property real progress: 0.0
             readonly property real aspect: width > 0 && height > 0 ? width / height : 1.0
-            readonly property real feather: transitionMode === 3 ? 0.0 : transitionMode === 4 ? 0.04 : 0.08
+            readonly property real feather: transitionMode === 3 ? 0.0 : (transitionMode === 4 || transitionMode === 6 || transitionMode === 8) ? 0.03 : 0.08
             readonly property real mode: transitionMode
 
             property var fromTex: ShaderEffectSource {

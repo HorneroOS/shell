@@ -90,6 +90,14 @@ Scope {
             Wallpapers.setWallpaper(path);
         }
 
+        function setForScreen(screen: string, path: string): void {
+            Wallpapers.setWallpaperForScreen(screen, path);
+        }
+
+        function clearForScreen(screen: string): void {
+            Wallpapers.clearWallpaperForScreen(screen);
+        }
+
         function list(): string {
             return Wallpapers.list.map(w => w.path).join("\n");
         }

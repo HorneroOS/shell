@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import "cards"
+import "utilitiescustomize.js" as UtilitiesCustomize
 import qs.components
 import qs.components.controls
 import qs.components.motion
@@ -20,7 +21,88 @@ Item {
     readonly property bool isPinned: root.props?.pinned === true
     readonly property bool isCollapsed: root.props?.collapsed === true
     readonly property string activeTab: root.props?.activeTab || "controls"
+    property bool customizing: false
     property bool _tabMotionReady: false
+
+    readonly property var hiddenCardIds: UtilitiesCustomize.hiddenCardIds(Config.utilities.cardOrder, Config.utilities.hiddenCards)
+    readonly property bool hasCustomization: UtilitiesCustomize.hasCustomization(
+        Config.utilities.cardOrder,
+        Config.utilities.cardDensity,
+        Config.utilities.hiddenCards,
+        Config.utilities.toggleSpans
+    )
+
+    function cardLabel(cardId: string): string {
+        switch (cardId) {
+        case "idleInhibit":
+            return qsTr("Keep awake");
+        case "nightLight":
+            return qsTr("Night light");
+        case "record":
+            return qsTr("Screen recorder");
+        case "toggles":
+            return qsTr("Quick toggles");
+        case "quickCalc":
+            return qsTr("Quick calc & units");
+        case "timerNotes":
+            return qsTr("Timer & notes");
+        case "quickWindow":
+            return qsTr("Focused window");
+        default:
+            return cardId;
+        }
+    }
+
+    function cardIcon(cardId: string): string {
+        return UtilitiesCustomize.CARD_CATALOG[cardId]?.icon ?? "apps";
+    }
+
+    function densityLabel(density: string): string {
+        switch (density) {
+        case "compact":
+            return qsTr("Compact");
+        case "collapsed":
+            return qsTr("Collapsed");
+        default:
+            return qsTr("Normal");
+        }
+    }
+
+    function moveCard(tabId: string, cardId: string, delta: int): void {
+        Config.utilities.cardOrder = UtilitiesCustomize.moveCardInTab(
+            Config.utilities.cardOrder,
+            Config.utilities.hiddenCards,
+            tabId,
+            cardId,
+            delta
+        );
+        Config.save();
+    }
+
+    function cycleDensity(cardId: string): void {
+        const cur = UtilitiesCustomize.densityFor(cardId, Config.utilities.cardDensity);
+        const next = UtilitiesCustomize.nextDensity(cur);
+        Config.utilities.cardDensity = UtilitiesCustomize.setCardDensity(Config.utilities.cardDensity, cardId, next);
+        Config.save();
+    }
+
+    function setDensity(cardId: string, density: string): void {
+        Config.utilities.cardDensity = UtilitiesCustomize.setCardDensity(Config.utilities.cardDensity, cardId, density);
+        Config.save();
+    }
+
+    function setCardHidden(cardId: string, hidden: bool): void {
+        Config.utilities.hiddenCards = UtilitiesCustomize.setCardHidden(Config.utilities.hiddenCards, cardId, hidden);
+        Config.save();
+    }
+
+    function resetLayout(): void {
+        Config.utilities.cardOrder = [];
+        Config.utilities.cardDensity = ({});
+        Config.utilities.hiddenCards = [];
+        Config.utilities.toggleSpans = ({});
+        Config.save();
+    }
 
     Component.onCompleted: Qt.callLater(() => {
         if (root)
@@ -66,6 +148,7 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
+        implicitWidth: headerRow.implicitWidth + Appearance.padding.smaller * 2
         implicitHeight: headerRow.implicitHeight + Appearance.padding.smaller * 2
 
         radius: Appearance.rounding.small
@@ -141,6 +224,25 @@ Item {
             }
 
             IconButton {
+                id: customizeBtn
+
+                icon: "adjustments"
+                accessibleName: root.customizing ? qsTr("Done customizing utilities") : qsTr("Customize utilities cards and toggles")
+                toggle: true
+                checked: root.customizing
+                type: IconButton.Tonal
+                inactiveColour: Signal.palette.panel
+                implicitWidth: Math.max(28, implicitHeight)
+                implicitHeight: Math.max(28, label.implicitHeight + padding * 2)
+                font.pointSize: Appearance.font.size.normal
+                onClicked: {
+                    root.customizing = !root.customizing;
+                    if (root.customizing && root.isCollapsed)
+                        root._toggleCollapsed(false);
+                }
+            }
+
+            IconButton {
                 id: collapseBtn
 
                 icon: root.isCollapsed ? "chevron-up" : "chevron-down"
@@ -192,6 +294,7 @@ Item {
             id: controlsTab
 
             readonly property bool active: !root.isCollapsed && root.activeTab === "controls"
+            readonly property var cards: UtilitiesCustomize.cardsForTab("controls", Config.utilities.cardOrder, Config.utilities.hiddenCards)
 
             anchors.left: parent.left
             anchors.right: parent.right
@@ -207,21 +310,15 @@ Item {
                 }
             }
 
-            IdleInhibit {
-                props: root.props
-            }
+            CustomizeStrip {}
 
-            NightLightQuickCard {}
+            Repeater {
+                model: controlsTab.cards
 
-            Record {
-                props: root.props
-                visibilities: root.visibilities
-                z: 1
-            }
-
-            Toggles {
-                visibilities: root.visibilities
-                popouts: root.popouts
+                CardSlot {
+                    tabId: "controls"
+                    cardCount: controlsTab.cards.length
+                }
             }
         }
 
@@ -229,6 +326,7 @@ Item {
             id: toolsTab
 
             readonly property bool active: !root.isCollapsed && root.activeTab === "tools"
+            readonly property var cards: UtilitiesCustomize.cardsForTab("tools", Config.utilities.cardOrder, Config.utilities.hiddenCards)
 
             anchors.left: parent.left
             anchors.right: parent.right
@@ -244,10 +342,15 @@ Item {
                 }
             }
 
-            QuickCalcCard {}
+            CustomizeStrip {}
 
-            TimerNotesCard {
-                props: root.props
+            Repeater {
+                model: toolsTab.cards
+
+                CardSlot {
+                    tabId: "tools"
+                    cardCount: toolsTab.cards.length
+                }
             }
         }
 
@@ -255,6 +358,7 @@ Item {
             id: windowTab
 
             readonly property bool active: !root.isCollapsed && root.activeTab === "window"
+            readonly property var cards: UtilitiesCustomize.cardsForTab("window", Config.utilities.cardOrder, Config.utilities.hiddenCards)
 
             anchors.left: parent.left
             anchors.right: parent.right
@@ -270,11 +374,305 @@ Item {
                 }
             }
 
-            QuickWindowCard {}
+            CustomizeStrip {}
+
+            Repeater {
+                model: windowTab.cards
+
+                CardSlot {
+                    tabId: "window"
+                    cardCount: windowTab.cards.length
+                }
+            }
         }
     }
 
     RecordingDeleteModal {
         props: root.props
+    }
+
+    component CustomizeStrip: StyledRect {
+        id: strip
+
+        Layout.fillWidth: true
+        visible: root.customizing
+        implicitHeight: stripFlow.implicitHeight + Appearance.padding.normal * 2
+        radius: Appearance.rounding.small
+        color: Signal.palette.sunken
+        border.width: 1
+        border.color: Signal.palette.rule
+
+        Flow {
+            id: stripFlow
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.margins: Appearance.padding.normal
+            spacing: Appearance.spacing.small
+
+            StyledText {
+                text: root.hiddenCardIds.length > 0 ? qsTr("Hidden cards") : qsTr("Customize cards & toggles")
+                mono: true
+                color: Signal.palette.signal
+                font.pointSize: Appearance.font.size.small
+            }
+
+            Repeater {
+                model: root.hiddenCardIds
+
+                TextButton {
+                    required property string modelData
+
+                    text: "+ " + root.cardLabel(modelData)
+                    type: TextButton.Tonal
+                    horizontalPadding: Appearance.padding.small
+                    verticalPadding: 2
+                    font.pointSize: Appearance.font.size.smaller
+                    Accessible.name: qsTr("Restore %1 card").arg(root.cardLabel(modelData))
+                    onClicked: root.setCardHidden(modelData, false)
+                }
+            }
+
+            TextButton {
+                visible: root.hasCustomization
+                text: qsTr("Reset layout")
+                type: TextButton.Text
+                horizontalPadding: Appearance.padding.small
+                verticalPadding: 2
+                font.pointSize: Appearance.font.size.smaller
+                Accessible.name: qsTr("Reset utilities cards and toggle spans to defaults")
+                onClicked: root.resetLayout()
+            }
+        }
+    }
+
+    component CardSlot: ColumnLayout {
+        id: slot
+
+        required property string modelData
+        required property int index
+        required property string tabId
+        required property int cardCount
+
+        readonly property string cardId: modelData
+        readonly property string density: UtilitiesCustomize.densityFor(cardId, Config.utilities.cardDensity)
+        readonly property bool isCompact: density === "compact"
+        readonly property bool isCollapsed: density === "collapsed"
+
+        Layout.fillWidth: true
+        spacing: Appearance.spacing.smaller
+        z: cardId === "record" ? 1 : 0
+
+        // Inline card editor toolbar in Customize mode
+        StyledRect {
+            Layout.fillWidth: true
+            visible: root.customizing
+            implicitHeight: editRow.implicitHeight + Appearance.padding.smaller * 2
+            radius: Appearance.rounding.small
+            color: Signal.palette.sunken
+            border.width: 1
+            border.color: Signal.palette.rule
+
+            RowLayout {
+                id: editRow
+
+                anchors.fill: parent
+                anchors.margins: Appearance.padding.smaller
+                spacing: Appearance.spacing.smaller / 2
+
+                Glyph {
+                    name: root.cardIcon(slot.cardId)
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.normal
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: root.cardLabel(slot.cardId)
+                    mono: true
+                    elide: Text.ElideRight
+                    font.pointSize: Appearance.font.size.smaller
+                    color: Signal.palette.ink
+                }
+
+                IconButton {
+                    icon: "arrow-up"
+                    type: IconButton.Text
+                    accessibleName: qsTr("Move %1 up").arg(root.cardLabel(slot.cardId))
+                    disabled: slot.index <= 0
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    font.pointSize: Appearance.font.size.small
+                    onClicked: root.moveCard(slot.tabId, slot.cardId, -1)
+                }
+
+                IconButton {
+                    icon: "arrow-down"
+                    type: IconButton.Text
+                    accessibleName: qsTr("Move %1 down").arg(root.cardLabel(slot.cardId))
+                    disabled: slot.index >= slot.cardCount - 1
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    font.pointSize: Appearance.font.size.small
+                    onClicked: root.moveCard(slot.tabId, slot.cardId, 1)
+                }
+
+                TextButton {
+                    text: root.densityLabel(slot.density)
+                    type: TextButton.Tonal
+                    horizontalPadding: Appearance.padding.small
+                    verticalPadding: 2
+                    font.pointSize: Appearance.font.size.smaller
+                    Accessible.name: qsTr("%1 density: %2, click to cycle").arg(root.cardLabel(slot.cardId)).arg(root.densityLabel(slot.density))
+                    onClicked: root.cycleDensity(slot.cardId)
+                }
+
+                IconButton {
+                    icon: "eye-off"
+                    type: IconButton.Text
+                    accessibleName: qsTr("Hide %1 card").arg(root.cardLabel(slot.cardId))
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    font.pointSize: Appearance.font.size.small
+                    onClicked: root.setCardHidden(slot.cardId, true)
+                }
+            }
+        }
+
+        // Collapsed header bar when density === "collapsed"
+        StyledRect {
+            Layout.fillWidth: true
+            visible: slot.isCollapsed
+            implicitHeight: collapsedRow.implicitHeight + Appearance.padding.normal * 2
+            radius: Appearance.rounding.small
+            color: Signal.palette.panel
+            border.width: 1
+            border.color: Signal.palette.rule
+
+            RowLayout {
+                id: collapsedRow
+
+                anchors.fill: parent
+                anchors.margins: Appearance.padding.normal
+                spacing: Appearance.spacing.small
+
+                Glyph {
+                    name: root.cardIcon(slot.cardId)
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.normal
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: root.cardLabel(slot.cardId)
+                    font.pointSize: Appearance.font.size.normal
+                    elide: Text.ElideRight
+                }
+
+                StyledText {
+                    text: qsTr("Collapsed")
+                    mono: true
+                    color: Signal.palette.inkMuted
+                    font.pointSize: Appearance.font.size.smaller
+                }
+
+                IconButton {
+                    icon: "chevron-down"
+                    type: IconButton.Text
+                    accessibleName: qsTr("Expand %1 card").arg(root.cardLabel(slot.cardId))
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    onClicked: root.setDensity(slot.cardId, "normal")
+                }
+            }
+        }
+
+        Loader {
+            id: cardLoader
+
+            Layout.fillWidth: true
+            active: true
+            visible: !slot.isCollapsed
+            sourceComponent: {
+                switch (slot.cardId) {
+                case "idleInhibit":
+                    return idleInhibitComp;
+                case "nightLight":
+                    return nightLightComp;
+                case "record":
+                    return recordComp;
+                case "toggles":
+                    return togglesComp;
+                case "quickCalc":
+                    return quickCalcComp;
+                case "timerNotes":
+                    return timerNotesComp;
+                case "quickWindow":
+                    return quickWindowComp;
+                default:
+                    return null;
+                }
+            }
+
+            Binding {
+                target: cardLoader.item
+                property: "compact"
+                value: slot.isCompact
+                when: cardLoader.item !== null
+            }
+
+            Binding {
+                target: cardLoader.item
+                property: "customizing"
+                value: root.customizing
+                when: cardLoader.item !== null && slot.cardId === "toggles"
+            }
+        }
+    }
+
+    Component {
+        id: idleInhibitComp
+        IdleInhibit {
+            props: root.props
+        }
+    }
+
+    Component {
+        id: nightLightComp
+        NightLightQuickCard {}
+    }
+
+    Component {
+        id: recordComp
+        Record {
+            props: root.props
+            visibilities: root.visibilities
+        }
+    }
+
+    Component {
+        id: togglesComp
+        Toggles {
+            visibilities: root.visibilities
+            popouts: root.popouts
+        }
+    }
+
+    Component {
+        id: quickCalcComp
+        QuickCalcCard {}
+    }
+
+    Component {
+        id: timerNotesComp
+        TimerNotesCard {
+            props: root.props
+        }
+    }
+
+    Component {
+        id: quickWindowComp
+        QuickWindowCard {}
     }
 }

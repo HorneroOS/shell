@@ -3,6 +3,8 @@ import Quickshell.Io
 JsonObject {
     property bool persistent: true
     property bool showOnHover: true
+    // Hide the bar's center section when the monitor's active workspace has 0 open windows.
+    property bool hideMiddleOnDesktop: false
     // Cockpit Clear foreground style (signal-visual-language §12.3):
     // "auto" | "outline" | "shadow" | "contrast". High Contrast forces
     // "contrast".

@@ -10,6 +10,7 @@ import QtQuick.Layouts
 StyledRect {
     id: root
 
+    property bool compact: false
     readonly property var _nl: typeof NightLight !== "undefined" ? NightLight : null
     readonly property bool nlAvailable: Boolean(root._nl && (root._nl.available === true || (typeof root._nl.available === "string" && root._nl.available !== "")))
     readonly property bool nlActive: root._nl?.active === true
@@ -21,7 +22,7 @@ StyledRect {
     readonly property bool nlStudioWarning: root._nl?.studioWarning === true
 
     Layout.fillWidth: true
-    implicitHeight: layout.implicitHeight + Appearance.padding.large * 2
+    implicitHeight: layout.implicitHeight + (root.compact ? Appearance.padding.normal : Appearance.padding.large) * 2
 
     radius: Appearance.rounding.small
     color: Signal.palette.panel
@@ -32,8 +33,8 @@ StyledRect {
         id: layout
 
         anchors.fill: parent
-        anchors.margins: Appearance.padding.large
-        spacing: Appearance.spacing.small
+        anchors.margins: root.compact ? Appearance.padding.normal : Appearance.padding.large
+        spacing: root.compact ? Appearance.spacing.smaller : Appearance.spacing.small
 
         RowLayout {
             Layout.fillWidth: true

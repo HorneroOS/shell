@@ -13,6 +13,7 @@ StyledRect {
 
     required property var props
     required property var visibilities
+    property bool compact: false
 
     Layout.fillWidth: true
     implicitHeight: layout.implicitHeight + layout.anchors.margins * 2
@@ -26,8 +27,8 @@ StyledRect {
         id: layout
 
         anchors.fill: parent
-        anchors.margins: Appearance.padding.large
-        spacing: Appearance.spacing.normal
+        anchors.margins: root.compact ? Appearance.padding.normal : Appearance.padding.large
+        spacing: root.compact ? Appearance.spacing.smaller : Appearance.spacing.normal
 
         RowLayout {
             spacing: Appearance.spacing.normal

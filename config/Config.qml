@@ -493,6 +493,7 @@ Singleton {
         return {
             persistent: bar.persistent,
             showOnHover: bar.showOnHover,
+            hideMiddleOnDesktop: bar.hideMiddleOnDesktop,
             clearStyle: bar.clearStyle,
             clearInk: {
                 strength: bar.clearInk.strength,
@@ -605,6 +606,11 @@ Singleton {
             enabled: dashboard.enabled,
             showOnHover: dashboard.showOnHover,
             composition: dashboard.composition,
+            hiddenTiles: dashboard.hiddenTiles,
+            tileSpans: dashboard.tileSpans,
+            tileOrder: dashboard.tileOrder,
+            tabOrder: dashboard.tabOrder,
+            hiddenTabs: dashboard.hiddenTabs,
             mediaUpdateInterval: dashboard.mediaUpdateInterval,
             resourceUpdateInterval: dashboard.resourceUpdateInterval,
             sensorUpdateInterval: dashboard.sensorUpdateInterval,
@@ -819,6 +825,10 @@ Singleton {
         return {
             enabled: utilities.enabled,
             maxToasts: utilities.maxToasts,
+            cardOrder: utilities.cardOrder,
+            cardDensity: utilities.cardDensity,
+            hiddenCards: utilities.hiddenCards,
+            toggleSpans: utilities.toggleSpans,
             sizes: {
                 width: utilities.sizes.width,
                 toastWidth: utilities.sizes.toastWidth

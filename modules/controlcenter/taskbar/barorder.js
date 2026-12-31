@@ -173,3 +173,58 @@ function addEntry(bars, barIndex, group, id) {
     bar.groups[group].push({ id: id, enabled: true });
     return out;
 }
+
+// Moves one entry directly from (fromGroup, fromIndex) to (toGroup, toIndex),
+// supporting both within-group drag-reorder and cross-group drops.
+function moveTo(bars, barIndex, fromGroup, fromIndex, toGroup, toIndex) {
+    var out = cloneBars(bars);
+    var bar = out[barIndex];
+    if (!bar || GROUPS.indexOf(fromGroup) < 0 || GROUPS.indexOf(toGroup) < 0)
+        return out;
+    var src = bar.groups[fromGroup];
+    if (fromIndex < 0 || fromIndex >= src.length)
+        return out;
+    if (fromGroup === toGroup && fromIndex === toIndex)
+        return out;
+    var moved = src.splice(fromIndex, 1)[0];
+    var dst = bar.groups[toGroup];
+    var clamped = Math.max(0, Math.min(toIndex, dst.length));
+    dst.splice(clamped, 0, moved);
+    return out;
+}
+
+function createScreenOverride(perScreen, screenName, templateBars) {
+    var out = clone(toArray(perScreen));
+    if (!screenName || typeof screenName !== "string")
+        return out;
+    var clonedBars = cloneBars(templateBars);
+    for (var i = 0; i < out.length; i++) {
+        if (out[i] && out[i].screen === screenName) {
+            if (toArray(out[i].bars).length === 0)
+                out[i].bars = clonedBars;
+            return out;
+        }
+    }
+    out.push({ screen: screenName, bars: clonedBars });
+    return out;
+}
+
+function removeScreenOverride(perScreen, screenName) {
+    return clone(toArray(perScreen)).filter(function (o) {
+        return !o || o.screen !== screenName;
+    });
+}
+
+function isScreenExcluded(excludedScreens, screenName) {
+    return toArray(excludedScreens).indexOf(screenName) >= 0;
+}
+
+function toggleExcludedScreen(excludedScreens, screenName, excluded) {
+    var list = toArray(excludedScreens).filter(function (s) { return typeof s === "string" && s.length > 0; });
+    var idx = list.indexOf(screenName);
+    if (excluded && idx < 0 && screenName)
+        list.push(screenName);
+    else if (!excluded && idx >= 0)
+        list.splice(idx, 1);
+    return list;
+}

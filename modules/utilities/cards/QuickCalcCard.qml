@@ -12,6 +12,7 @@ import QtQuick.Layouts
 StyledRect {
     id: root
 
+    property bool compact: false
     readonly property string expr: inputField.text.trim()
     readonly property var result: expr.length > 0 ? CalcParser.evaluate(expr) : ({ ok: false, error: "empty" })
     property bool copied: false
@@ -29,7 +30,7 @@ StyledRect {
     }
 
     Layout.fillWidth: true
-    implicitHeight: layout.implicitHeight + Appearance.padding.large * 2
+    implicitHeight: layout.implicitHeight + (root.compact ? Appearance.padding.normal : Appearance.padding.large) * 2
 
     radius: Appearance.rounding.small
     color: Signal.palette.panel
@@ -48,8 +49,8 @@ StyledRect {
         id: layout
 
         anchors.fill: parent
-        anchors.margins: Appearance.padding.large
-        spacing: Appearance.spacing.small
+        anchors.margins: root.compact ? Appearance.padding.normal : Appearance.padding.large
+        spacing: root.compact ? Appearance.spacing.smaller : Appearance.spacing.small
 
         RowLayout {
             Layout.fillWidth: true

@@ -3,6 +3,11 @@ import Quickshell.Io
 JsonObject {
     property bool enabled: true
     property int maxToasts: 4
+    // Live drawer card and quick-toggle customization.
+    property list<string> cardOrder: []
+    property var cardDensity: ({})
+    property list<string> hiddenCards: []
+    property var toggleSpans: ({})
 
     property Sizes sizes: Sizes {}
     property Toasts toasts: Toasts {}

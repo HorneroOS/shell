@@ -7,6 +7,7 @@ import qs.services
 import qs.config
 import qs.modules.instruments as Instruments
 import "dash"
+import "dashboardcustomize.js" as DashboardCustomize
 import Quickshell
 import QtQuick
 import QtQuick.Layouts
@@ -40,8 +41,10 @@ Item {
     required property PersistentProperties visibilities
     required property PersistentProperties state
     required property FileDialog facePicker
+    property bool customizing: false
 
     readonly property string composition: ["console", "classic", "compact"].includes(Config.dashboard.composition) ? Config.dashboard.composition : "console"
+    readonly property bool hasCustomTiles: DashboardCustomize.hasCustomTiles(Config.dashboard.tileOrder, Config.dashboard.hiddenTiles, Config.dashboard.tileSpans)
 
     implicitWidth: layout.item?.implicitWidth ?? 0
     implicitHeight: layout.item?.implicitHeight ?? 0
@@ -79,8 +82,20 @@ Item {
         id: layout
 
         anchors.fill: parent
-        sourceComponent: root.composition === "console" ? consoleLayout : gridLayout
+        sourceComponent: (root.hasCustomTiles || root.customizing) ? customTileLayout : (root.composition === "console" ? consoleLayout : gridLayout)
         onLoaded: Qt.callLater(root.reveal)
+    }
+
+    Component {
+        id: customTileLayout
+
+        CustomTileGrid {
+            visibilities: root.visibilities
+            state: root.state
+            facePicker: root.facePicker
+            composition: root.composition
+            customizing: root.customizing
+        }
     }
 
     // --- console: clock with seconds ruler, tall deck hero, weather strip --

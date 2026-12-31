@@ -212,6 +212,7 @@
   "bar": {
     "persistent": true,
     "showOnHover": true,
+    "hideMiddleOnDesktop": false,
     "clearStyle": "auto",
     "clearInk": {
       "strength": 1,
@@ -376,6 +377,11 @@
     "enabled": true,
     "showOnHover": true,
     "composition": "console",
+    "hiddenTiles": [],
+    "tileSpans": {},
+    "tileOrder": [],
+    "tabOrder": [],
+    "hiddenTabs": [],
     "mediaUpdateInterval": 500,
     "resourceUpdateInterval": 1000,
     "sensorUpdateInterval": 2000,
@@ -793,6 +799,10 @@
   "utilities": {
     "enabled": true,
     "maxToasts": 4,
+    "cardOrder": [],
+    "cardDensity": {},
+    "hiddenCards": [],
+    "toggleSpans": {},
     "sizes": {
       "width": 430,
       "toastWidth": 430

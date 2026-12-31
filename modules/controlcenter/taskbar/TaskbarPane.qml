@@ -696,6 +696,15 @@ Item {
                                 }
                             }
 
+                            SwitchRow {
+                                label: qsTr("Hide middle section on empty desktop")
+                                checked: Config.bar.hideMiddleOnDesktop
+                                onToggled: checked => {
+                                    Config.bar.hideMiddleOnDesktop = checked;
+                                    Config.save();
+                                }
+                            }
+
                             AdvancedDisclosure {
                                 Layout.fillWidth: true
                                 session: root.session

@@ -3627,8 +3627,40 @@
         <translation>Reordená u ocultá lo que muestra cada barra. Los cambios se aplican al layout actual al instante; si elegís otro layout en Layout, se reemplazan por el orden de ese layout.</translation>
     </message>
     <message>
+        <source>Monitors &amp; per-screen overrides</source>
+        <translation>Monitores y ajustes por pantalla</translation>
+    </message>
+    <message>
+        <source>Remove override</source>
+        <translation>Quitar ajuste</translation>
+    </message>
+    <message>
+        <source>Override monitor</source>
+        <translation>Personalizar monitor</translation>
+    </message>
+    <message>
+        <source>Remove per-screen bar override for %1</source>
+        <translation>Quitar ajuste de barra por pantalla para %1</translation>
+    </message>
+    <message>
+        <source>Create per-screen bar override for %1</source>
+        <translation>Crear ajuste de barra por pantalla para %1</translation>
+    </message>
+    <message>
+        <source>Hide bars</source>
+        <translation>Ocultar barras</translation>
+    </message>
+    <message>
+        <source>Hide bars on monitor %1</source>
+        <translation>Ocultar barras en el monitor %1</translation>
+    </message>
+    <message>
         <source>All screens</source>
         <translation>Todas las pantallas</translation>
+    </message>
+    <message>
+        <source>Remove override for %1</source>
+        <translation>Quitar ajuste de %1</translation>
     </message>
     <message>
         <source>This layout has no bars.</source>
@@ -7058,6 +7090,46 @@ Huella de la clave del autor: %3</translation>
         <translation>⏎ otra vez</translation>
     </message>
     <message>
+        <source>Keep awake</source>
+        <translation>Mantener despierto</translation>
+    </message>
+    <message>
+        <source>Night light</source>
+        <translation>Luz nocturna</translation>
+    </message>
+    <message>
+        <source>Screen recorder</source>
+        <translation>Grabador de pantalla</translation>
+    </message>
+    <message>
+        <source>Quick toggles</source>
+        <translation>Accesos rápidos</translation>
+    </message>
+    <message>
+        <source>Quick calc &amp; units</source>
+        <translation>Calculadora rápida y unidades</translation>
+    </message>
+    <message>
+        <source>Timer &amp; notes</source>
+        <translation>Temporizador y notas</translation>
+    </message>
+    <message>
+        <source>Focused window</source>
+        <translation>Ventana enfocada</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <translation>Compacta</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>Contraída</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
         <source>Quick actions sections</source>
         <translation>Secciones de acciones rápidas</translation>
     </message>
@@ -7074,6 +7146,14 @@ Huella de la clave del autor: %3</translation>
         <translation>Ventana</translation>
     </message>
     <message>
+        <source>Done customizing utilities</source>
+        <translation>Terminar de personalizar utilidades</translation>
+    </message>
+    <message>
+        <source>Customize utilities cards and toggles</source>
+        <translation>Personalizar tarjetas y accesos de utilidades</translation>
+    </message>
+    <message>
         <source>Expand quick actions deck</source>
         <translation>Expandir deck de acciones rápidas</translation>
     </message>
@@ -7088,6 +7168,58 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Pin quick actions deck</source>
         <translation>Fijar deck de acciones rápidas</translation>
+    </message>
+    <message>
+        <source>Hidden cards</source>
+        <translation>Tarjetas ocultas</translation>
+    </message>
+    <message>
+        <source>Customize cards &amp; toggles</source>
+        <translation>Personalizar tarjetas y accesos</translation>
+    </message>
+    <message>
+        <source>Restore %1 card</source>
+        <translation>Restaurar tarjeta %1</translation>
+    </message>
+    <message>
+        <source>Reset layout</source>
+        <translation>Restablecer diseño</translation>
+    </message>
+    <message>
+        <source>Reset utilities cards and toggle spans to defaults</source>
+        <translation>Restablecer tarjetas y tamaños de accesos a los valores predeterminados</translation>
+    </message>
+    <message>
+        <source>Move %1 up</source>
+        <translation>Subir %1</translation>
+    </message>
+    <message>
+        <source>Move %1 down</source>
+        <translation>Bajar %1</translation>
+    </message>
+    <message>
+        <source>%1 density: %2, click to cycle</source>
+        <translation>Densidad de %1: %2, hacé clic para cambiar</translation>
+    </message>
+    <message>
+        <source>Hide %1 card</source>
+        <translation>Ocultar tarjeta %1</translation>
+    </message>
+    <message>
+        <source>Expand %1 card</source>
+        <translation>Expandir tarjeta %1</translation>
+    </message>
+    <message>
+        <source>Customize</source>
+        <translation>Personalizar</translation>
+    </message>
+    <message>
+        <source>Done customizing dashboard</source>
+        <translation>Terminar de personalizar el panel</translation>
+    </message>
+    <message>
+        <source>Customize dashboard tiles and tabs</source>
+        <translation>Personalizar módulos y pestañas del panel</translation>
     </message>
 </context>
 <context>
@@ -7164,6 +7296,105 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Decrease value</source>
         <translation>Disminuir valor</translation>
+    </message>
+</context>
+<context>
+    <name>CustomTileGrid</name>
+    <message>
+        <source>Clock</source>
+        <translation>Reloj</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estación</translation>
+    </message>
+    <message>
+        <source>Deck</source>
+        <translation>Deck</translation>
+    </message>
+    <message>
+        <source>Calendar</source>
+        <translation>Calendario</translation>
+    </message>
+    <message>
+        <source>Resources</source>
+        <translation>Recursos</translation>
+    </message>
+    <message>
+        <source>Weather</source>
+        <translation>Clima</translation>
+    </message>
+    <message>
+        <source>Home tiles</source>
+        <translation>Módulos de inicio</translation>
+    </message>
+    <message>
+        <source>Show %1 tile</source>
+        <translation>Mostrar módulo %1</translation>
+    </message>
+    <message>
+        <source>Quick actions</source>
+        <translation>Acciones rápidas</translation>
+    </message>
+    <message>
+        <source>Show Quick actions in Station tile</source>
+        <translation>Mostrar Acciones rápidas en el módulo Estación</translation>
+    </message>
+    <message>
+        <source>Reset to preset</source>
+        <translation>Volver al preset</translation>
+    </message>
+    <message>
+        <source>Reset dashboard tiles and tabs to preset</source>
+        <translation>Restablecer módulos y pestañas del panel al preset</translation>
+    </message>
+    <message>
+        <source>All home tiles are hidden. Restore one above or reset to preset.</source>
+        <translation>Todos los módulos de inicio están ocultos. Restaurá uno arriba o volvé al preset.</translation>
+    </message>
+    <message>
+        <source>Move %1 earlier</source>
+        <translation>Mover %1 antes</translation>
+    </message>
+    <message>
+        <source>Move %1 later</source>
+        <translation>Mover %1 después</translation>
+    </message>
+    <message>
+        <source>S</source>
+        <translation>S</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <translation>Compacto</translation>
+    </message>
+    <message>
+        <source>M</source>
+        <translation>M</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Estándar</translation>
+    </message>
+    <message>
+        <source>W</source>
+        <translation>W</translation>
+    </message>
+    <message>
+        <source>Wide</source>
+        <translation>Ancho</translation>
+    </message>
+    <message>
+        <source>%1 size: %2</source>
+        <translation>Tamaño de %1: %2</translation>
+    </message>
+    <message>
+        <source>Hide %1 tile</source>
+        <translation>Ocultar módulo %1</translation>
+    </message>
+    <message>
+        <source>No player</source>
+        <translation>Sin reproductor</translation>
     </message>
 </context>
 <context>
@@ -7296,6 +7527,121 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Reset %1 to default</source>
         <translation>Restablecer %1 al valor predeterminado</translation>
+    </message>
+</context>
+<context>
+    <name>CustomizationSection</name>
+    <message>
+        <source>Dashboard</source>
+        <translation>Dashboard</translation>
+    </message>
+    <message>
+        <source>Media</source>
+        <translation>Multimedia</translation>
+    </message>
+    <message>
+        <source>Performance</source>
+        <translation>Rendimiento</translation>
+    </message>
+    <message>
+        <source>Weather</source>
+        <translation>Clima</translation>
+    </message>
+    <message>
+        <source>Workspaces</source>
+        <translation>Espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>Extensiones</translation>
+    </message>
+    <message>
+        <source>Clock</source>
+        <translation>Reloj</translation>
+    </message>
+    <message>
+        <source>Station</source>
+        <translation>Estación</translation>
+    </message>
+    <message>
+        <source>Deck</source>
+        <translation>Deck</translation>
+    </message>
+    <message>
+        <source>Calendar</source>
+        <translation>Calendario</translation>
+    </message>
+    <message>
+        <source>Resources</source>
+        <translation>Recursos</translation>
+    </message>
+    <message>
+        <source>Tiles &amp; tabs</source>
+        <translation>Módulos y pestañas</translation>
+    </message>
+    <message>
+        <source>Reset to preset</source>
+        <translation>Volver al preset</translation>
+    </message>
+    <message>
+        <source>Reset dashboard tiles and tabs to preset</source>
+        <translation>Restablecer módulos y pestañas del panel al preset</translation>
+    </message>
+    <message>
+        <source>Reorder, resize, or hide home tiles and dashboard tabs. You can also toggle Customize directly inside the Dashboard drawer.</source>
+        <translation>Reordená, redimensioná u ocultá módulos de inicio y pestañas del panel. También podés activar Personalizar directo desde el cajón del Dashboard.</translation>
+    </message>
+    <message>
+        <source>Home tiles</source>
+        <translation>Módulos de inicio</translation>
+    </message>
+    <message>
+        <source>Compact</source>
+        <translation>Compacto</translation>
+    </message>
+    <message>
+        <source>Standard</source>
+        <translation>Estándar</translation>
+    </message>
+    <message>
+        <source>Wide</source>
+        <translation>Ancho</translation>
+    </message>
+    <message>
+        <source>%1 span: %2</source>
+        <translation>Ancho de %1: %2</translation>
+    </message>
+    <message>
+        <source>Move %1 earlier</source>
+        <translation>Mover %1 antes</translation>
+    </message>
+    <message>
+        <source>Move %1 later</source>
+        <translation>Mover %1 después</translation>
+    </message>
+    <message>
+        <source>Show %1 tile</source>
+        <translation>Mostrar módulo %1</translation>
+    </message>
+    <message>
+        <source>Dashboard tabs</source>
+        <translation>Pestañas del panel</translation>
+    </message>
+    <message>
+        <source>Move %1 tab earlier</source>
+        <translation>Mover pestaña %1 antes</translation>
+    </message>
+    <message>
+        <source>Move %1 tab later</source>
+        <translation>Mover pestaña %1 después</translation>
+    </message>
+    <message>
+        <source>Dashboard home tab is always visible</source>
+        <translation>La pestaña principal del Dashboard siempre está visible</translation>
+    </message>
+    <message>
+        <source>Show %1 tab</source>
+        <translation>Mostrar pestaña %1</translation>
     </message>
 </context>
 <context>
@@ -18158,6 +18504,81 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>ScreenPlacementMap</name>
+    <message>
+        <source>none</source>
+        <translation>ninguna</translation>
+    </message>
+    <message>
+        <source>Screen placement map</source>
+        <translation>Mapa de ubicación en pantalla</translation>
+    </message>
+    <message>
+        <source>Click any slot on the miniature screen to position Notifications, OSD, and Launcher. Edge rails reflect your live bars.</source>
+        <translation>Hacé clic en cualquier ranura de la pantalla en miniatura para ubicar Notificaciones, OSD y Lanzador. Los bordes reflejan tus barras activas.</translation>
+    </message>
+    <message>
+        <source>BARS: %1</source>
+        <translation>BARRAS: %1</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Notif</source>
+        <translation>Notif</translation>
+    </message>
+    <message>
+        <source>Notifications placement: %1</source>
+        <translation>Ubicación de notificaciones: %1</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>OSD</source>
+        <translation>OSD</translation>
+    </message>
+    <message>
+        <source>OSD placement: %1</source>
+        <translation>Ubicación del OSD: %1</translation>
+    </message>
+    <message>
+        <source>Launcher</source>
+        <translation>Lanzador</translation>
+    </message>
+    <message>
+        <source>Launcher placement: %1</source>
+        <translation>Ubicación del Lanzador: %1</translation>
+    </message>
+    <message>
+        <source>Launcher: %1</source>
+        <translation>Lanzador: %1</translation>
+    </message>
+    <message>
+        <source>Notifications: %1</source>
+        <translation>Notificaciones: %1</translation>
+    </message>
+    <message>
+        <source>OSD: %1</source>
+        <translation>OSD: %1</translation>
+    </message>
+</context>
+<context>
     <name>SearchBar</name>
     <message>
         <source>Clear search</source>
@@ -19682,6 +20103,57 @@ Snapshot del plugin: %3</translation>
     </message>
 </context>
 <context>
+    <name>TabCustomizeStrip</name>
+    <message>
+        <source>Dashboard</source>
+        <translation>Dashboard</translation>
+    </message>
+    <message>
+        <source>Media</source>
+        <translation>Multimedia</translation>
+    </message>
+    <message>
+        <source>Performance</source>
+        <translation>Rendimiento</translation>
+    </message>
+    <message>
+        <source>Weather</source>
+        <translation>Clima</translation>
+    </message>
+    <message>
+        <source>Workspaces</source>
+        <translation>Espacios de trabajo</translation>
+    </message>
+    <message>
+        <source>Extensions</source>
+        <translation>Extensiones</translation>
+    </message>
+    <message>
+        <source>Tabs</source>
+        <translation>Pestañas</translation>
+    </message>
+    <message>
+        <source>Move %1 tab earlier</source>
+        <translation>Mover pestaña %1 antes</translation>
+    </message>
+    <message>
+        <source>Move %1 tab later</source>
+        <translation>Mover pestaña %1 después</translation>
+    </message>
+    <message>
+        <source>Show %1 tab</source>
+        <translation>Mostrar pestaña %1</translation>
+    </message>
+    <message>
+        <source>Hide %1 tab</source>
+        <translation>Ocultar pestaña %1</translation>
+    </message>
+    <message>
+        <source>Reset to preset</source>
+        <translation>Volver al preset</translation>
+    </message>
+</context>
+<context>
     <name>Tabs</name>
     <message>
         <source>Dashboard</source>
@@ -19889,6 +20361,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Show on hover</source>
         <translation>Mostrar al pasar el cursor</translation>
+    </message>
+    <message>
+        <source>Hide middle section on empty desktop</source>
+        <translation>Ocultar sección central en escritorio vacío</translation>
     </message>
     <message>
         <source>Advanced gesture threshold</source>
@@ -20550,6 +21026,10 @@ Snapshot del plugin: %3</translation>
     <message>
         <source>Color</source>
         <translation>Color</translation>
+    </message>
+    <message>
+        <source>%1 column span %2x</source>
+        <translation>Ancho de %1 en columnas: %2x</translation>
     </message>
 </context>
 <context>

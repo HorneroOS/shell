@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import "../utilitiescustomize.js" as UtilitiesCustomize
 import qs.components
 import qs.components.controls
 import qs.services
@@ -18,6 +19,8 @@ StyledRect {
 
     required property var visibilities
     required property Item popouts
+    property bool customizing: false
+    property bool compact: false
 
     // Structurally stable model: load-state churn never rebuilds the tiles.
     readonly property StableList tileModel: StableList {
@@ -38,8 +41,17 @@ StyledRect {
         captureDelayTimer.restart();
     }
 
+    function spanFor(toggleId: string): int {
+        return UtilitiesCustomize.toggleSpanFor(toggleId, Config.utilities.toggleSpans);
+    }
+
+    function setSpan(toggleId: string, span: int): void {
+        Config.utilities.toggleSpans = UtilitiesCustomize.setToggleSpan(Config.utilities.toggleSpans, toggleId, span);
+        Config.save();
+    }
+
     Layout.fillWidth: true
-    implicitHeight: layout.implicitHeight + Appearance.padding.large * 2
+    implicitHeight: layout.implicitHeight + (root.compact ? Appearance.padding.normal : Appearance.padding.large) * 2
 
     radius: Appearance.rounding.small
     color: Signal.palette.panel
@@ -108,8 +120,8 @@ StyledRect {
         id: layout
 
         anchors.fill: parent
-        anchors.margins: Appearance.padding.large
-        spacing: Appearance.spacing.normal
+        anchors.margins: root.compact ? Appearance.padding.normal : Appearance.padding.large
+        spacing: root.compact ? Appearance.spacing.smaller : Appearance.spacing.normal
 
         StyledText {
             text: qsTr("Quick toggles")
@@ -120,18 +132,22 @@ StyledRect {
             font.pointSize: Appearance.font.size.small
         }
 
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: Appearance.spacing.small
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 4
+            rowSpacing: Appearance.spacing.small
+            columnSpacing: Appearance.spacing.small
 
-            Toggle {
+            ToggleCell {
+                toggleId: "wifi"
                 icon: "wifi"
                 accessibleName: qsTr("Toggle Wi-Fi")
                 checked: Network.wifiEnabled
                 onClicked: Network.toggleWifi()
             }
 
-            Toggle {
+            ToggleCell {
+                toggleId: "bluetooth"
                 icon: "bluetooth"
                 accessibleName: qsTr("Toggle Bluetooth")
                 checked: Bluetooth.defaultAdapter?.enabled ?? false
@@ -142,7 +158,8 @@ StyledRect {
                 }
             }
 
-            Toggle {
+            ToggleCell {
+                toggleId: "microphone"
                 icon: "microphone"
                 accessibleName: qsTr("Toggle microphone")
                 checked: !Audio.sourceMuted
@@ -153,7 +170,8 @@ StyledRect {
                 }
             }
 
-            Toggle {
+            ToggleCell {
+                toggleId: "networkSettings"
                 icon: "settings"
                 accessibleName: qsTr("Open network settings")
                 inactiveOnColour: Signal.palette.inkMuted
@@ -164,21 +182,24 @@ StyledRect {
                 }
             }
 
-            Toggle {
+            ToggleCell {
+                toggleId: "gaming"
                 icon: "device-gamepad"
                 accessibleName: qsTr("Toggle gaming mode")
                 checked: Experience.gaming
                 onClicked: Experience.toggle("gaming")
             }
 
-            Toggle {
+            ToggleCell {
+                toggleId: "dnd"
                 icon: "bell-off"
                 accessibleName: qsTr("Toggle do not disturb")
                 checked: Notifs.dnd
                 onClicked: Notifs.dnd = !Notifs.dnd
             }
 
-            Toggle {
+            ToggleCell {
+                toggleId: "vpn"
                 icon: "key"
                 accessibleName: qsTr("Toggle VPN")
                 checked: VPN.connected
@@ -260,11 +281,57 @@ StyledRect {
         }
     }
 
-    component Toggle: IconButton {
+    component ToggleCell: ColumnLayout {
+        id: cell
+
+        required property string toggleId
+        property alias icon: btn.icon
+        property alias accessibleName: btn.accessibleName
+        property alias checked: btn.checked
+        property alias toggle: btn.toggle
+        property alias inactiveOnColour: btn.inactiveOnColour
+        readonly property int span: root.spanFor(cell.toggleId)
+        signal clicked
+
+        Layout.columnSpan: span
         Layout.fillWidth: true
-        // Fixed cell: pressed and checked change fill, never size or radius.
-        radius: Appearance.rounding.small
-        inactiveColour: Signal.palette.lifted
-        toggle: true
+        spacing: 2
+
+        IconButton {
+            id: btn
+
+            Layout.fillWidth: true
+            // Fixed cell: pressed and checked change fill, never size or radius.
+            radius: Appearance.rounding.small
+            inactiveColour: Signal.palette.lifted
+            toggle: true
+            onClicked: cell.clicked()
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            visible: root.customizing
+            spacing: 2
+
+            Repeater {
+                model: [1, 2]
+
+                TextButton {
+                    required property int modelData
+
+                    Layout.fillWidth: true
+                    text: modelData === 2 ? "2×" : "1×"
+                    type: TextButton.Tonal
+                    toggle: true
+                    checked: cell.span === modelData
+                    horizontalPadding: 2
+                    verticalPadding: 1
+                    font.family: Appearance.font.family.mono
+                    font.pointSize: Appearance.font.size.smaller
+                    Accessible.name: qsTr("%1 column span %2x").arg(cell.accessibleName).arg(modelData)
+                    onClicked: root.setSpan(cell.toggleId, modelData)
+                }
+            }
+        }
     }
 }

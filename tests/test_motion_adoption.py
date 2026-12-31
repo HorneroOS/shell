@@ -73,7 +73,9 @@ def test_smooth_is_the_default_and_bouncy_reads_as_lively():
     assert 'property string curveStyle: "smooth"' in (ROOT / "config" / "AppearanceConfig.qml").read_text()
     assert 's === "bouncy" ? "lively"' in APPEARANCE
     look = (ROOT / "modules" / "controlcenter" / "appearance" / "sections" / "LookSection.qml").read_text()
-    assert 'id: "lively"' in look and 'id: "bouncy"' not in look and 'curve: "bouncy"' not in look
+    anim = (ROOT / "modules" / "controlcenter" / "appearance" / "sections" / "AnimationsSection.qml").read_text()
+    assert 'id: "lively"' in anim and 'id: "bouncy"' not in anim
+    assert 'id: "bouncy"' not in look and 'curve: "bouncy"' not in look
 
 
 def test_settle_never_on_opacity_or_colour():

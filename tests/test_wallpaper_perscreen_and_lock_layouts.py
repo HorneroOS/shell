@@ -55,9 +55,12 @@ def test_all_10_wallpaper_transitions_registered_everywhere():
         assert f'"{mode}"' in wp, f"Wallpaper.qml missing {mode}"
         assert f'"{mode}"' in win, f"WallpaperGalleryWindow.qml missing {mode}"
         assert f'"{mode}"' in bg_sec, f"BackgroundSection.qml missing {mode}"
-        assert f'"{mode}"' in anim_sec, f"AnimationsSection.qml missing {mode}"
         if mode != "circular":
             assert f'case "{mode}":' in bar, f"FloatingToolbar.qml missing label for {mode}"
+    # BackgroundSection is the authoritative owner of transition + reveal origin;
+    # AnimationsSection links cleanly to Background instead of duplicating the grid.
+    assert "Config.background.wallpaperTransitionOrigin" in bg_sec
+    assert 'revealSection("background")' in anim_sec
 
 
 def test_perscreen_wallpapers_schema_service_ipc_and_gallery_ui():

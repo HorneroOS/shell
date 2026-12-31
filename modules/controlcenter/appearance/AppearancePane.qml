@@ -967,6 +967,13 @@ Item {
                                 Qt.callLater(() => root.revealSection(root.session.requestedSection));
                         }
 
+                        VisualStudioQuickBar {
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: Appearance.spacing.small
+                            session: root.session
+                            currentPane: "appearance"
+                        }
+
                         NestsSection {
                             id: nestsSection
                             Layout.fillWidth: true

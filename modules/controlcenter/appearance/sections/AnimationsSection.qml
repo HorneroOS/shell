@@ -19,6 +19,35 @@ CollapsibleSection {
     showBackground: true
 
     readonly property bool systemOrGlobalReduced: Config.appearance.reducedMotion || SystemMotion.reduced
+    readonly property bool isFactoryAnimations: Config.appearance.motionProfile === "balanced"
+        && Config.appearance.anim.curveStyle === "smooth"
+        && Math.abs(Config.appearance.anim.trailRatio - 1.6) <= 0.005
+        && Math.abs(rootPane.animDurationsScale - 1.0) <= 0.005
+        && !Config.appearance.reducedMotion
+
+    function resetAnimations(): void {
+        Undo.offerValues("animations-reset", qsTr("Animations reset to factory"), [
+            {
+                "obj": Config.appearance,
+                "keys": ["motionProfile", "reducedMotion"]
+            },
+            {
+                "obj": Config.appearance.anim,
+                "keys": ["curveStyle", "trailRatio"]
+            },
+            {
+                "obj": Config.appearance.anim.durations,
+                "keys": ["scale"]
+            }
+        ], qsTr("Undo restores your motion profile, curve style, duration scale, and trailing stretch."));
+        Config.appearance.motionProfile = "balanced";
+        Config.appearance.anim.curveStyle = "smooth";
+        Config.appearance.anim.trailRatio = 1.6;
+        if (Config.appearance.reducedMotion && !SystemMotion.reduced)
+            Config.appearance.reducedMotion = false;
+        rootPane.animDurationsScale = 1.0;
+        rootPane.saveConfig();
+    }
 
     SectionContainer {
         contentSpacing: Appearance.spacing.small
@@ -85,115 +114,136 @@ CollapsibleSection {
         }
     }
 
+    // Interactive motion-feel test strip: click to feel live curve style,
+    // settle duration, and trailing edge stretch in real time.
     SectionContainer {
+        id: motionTestSection
         contentSpacing: Appearance.spacing.small
 
-        StyledText {
-            text: qsTr("Wallpaper transition")
-            font.pointSize: Appearance.font.size.normal
-        }
-
-        Flow {
+        RowLayout {
             Layout.fillWidth: true
             spacing: Appearance.spacing.small
 
-            Repeater {
-                model: [
-                    {
-                        id: "circular",
-                        label: qsTr("Circular")
-                    },
-                    {
-                        id: "diagonal",
-                        label: qsTr("Diagonal")
-                    },
-                    {
-                        id: "aperture",
-                        label: qsTr("Aperture")
-                    },
-                    {
-                        id: "crossfade",
-                        label: qsTr("Crossfade")
-                    },
-                    {
-                        id: "scanline",
-                        label: qsTr("Scanline")
-                    },
-                    {
-                        id: "iris",
-                        label: qsTr("Iris")
-                    },
-                    {
-                        id: "wipe",
-                        label: qsTr("Wipe")
-                    },
-                    {
-                        id: "zoom",
-                        label: qsTr("Zoom")
-                    },
-                    {
-                        id: "curtain",
-                        label: qsTr("Curtain")
-                    },
-                    {
-                        id: "fade-black",
-                        label: qsTr("Fade to black")
-                    }
-                ]
+            StyledText {
+                Layout.fillWidth: true
+                text: qsTr("Test motion feel")
+                font.pointSize: Appearance.font.size.normal
+            }
 
-                TextButton {
-                    required property var modelData
+            StyledText {
+                mono: true
+                text: qsTr("%1 · %2 ms").arg(Appearance.anim.curves.style).arg(Appearance.anim.durations.settle)
+                font.pointSize: Appearance.font.size.smaller
+                color: Signal.palette.inkMuted
+            }
 
-                    text: modelData.label
-                    toggle: true
-                    checked: Config.background.wallpaperTransition === modelData.id
-                    type: TextButton.Tonal
-                    Accessible.name: qsTr("Wallpaper transition: %1").arg(modelData.label)
-                    onClicked: {
-                        Config.background.wallpaperTransition = modelData.id;
-                        Config.save();
-                    }
+            TextButton {
+                text: qsTr("Pulse")
+                type: TextButton.Tonal
+                Accessible.name: qsTr("Trigger motion feel preview animation")
+                onClicked: motionTrack.atEnd = !motionTrack.atEnd
+            }
+        }
+
+        Rectangle {
+            id: motionTrack
+
+            property bool atEnd: false
+            readonly property real pad: 4
+            readonly property real dotSize: height - pad * 2
+            readonly property real targetEdge: atEnd ? (width - pad - dotSize) : pad
+            property real leadPos: targetEdge
+            property real trailPos: targetEdge
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: 34
+            radius: VisualTokens.wellRadius
+            color: Signal.palette.sunken
+            border.width: 1
+            border.color: Signal.palette.rule
+            clip: true
+
+            Behavior on leadPos {
+                enabled: !Appearance.anim.reduced
+                NumberAnimation {
+                    duration: Appearance.anim.durations.settle
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.anim.curves.settle
+                }
+            }
+
+            Behavior on trailPos {
+                enabled: !Appearance.anim.reduced
+                NumberAnimation {
+                    duration: Math.round(Appearance.anim.durations.settle * (Appearance.anim.spatial ? Appearance.anim.trailRatio : 1))
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.anim.curves.settle
+                }
+            }
+
+            Rectangle {
+                x: Math.min(motionTrack.leadPos, motionTrack.trailPos)
+                y: motionTrack.pad
+                width: Math.max(motionTrack.dotSize, Math.abs(motionTrack.leadPos - motionTrack.trailPos) + motionTrack.dotSize)
+                height: motionTrack.dotSize
+                radius: Math.min(height / 2, VisualTokens.wellRadius)
+                color: Signal.palette.signal
+            }
+
+            Interactive {
+                anchors.fill: parent
+                radius: motionTrack.radius
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Test motion feel track; click to animate indicator across the bar")
+                function onClicked(): void {
+                    motionTrack.atEnd = !motionTrack.atEnd;
                 }
             }
         }
 
         StyledText {
-            text: qsTr("Reveal origin")
-            font.pointSize: Appearance.font.size.normal
-        }
-
-        Flow {
             Layout.fillWidth: true
-            spacing: Appearance.spacing.small
+            text: qsTr("Click the track or Pulse to feel Smooth, Snappy, and Lively curves with live trailing stretch.")
+            font.pointSize: Appearance.font.size.small
+            color: Signal.palette.inkMuted
+            wrapMode: Text.WordWrap
+        }
+    }
 
-            Repeater {
-                model: [
-                    {
-                        id: "cursor",
-                        label: qsTr("Cursor")
-                    },
-                    {
-                        id: "center",
-                        label: qsTr("Center")
-                    },
-                    {
-                        id: "thumbnail",
-                        label: qsTr("Thumbnail")
-                    }
-                ]
+    // Link row to Background (authoritative owner of Wallpaper transition & Reveal origin).
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
 
-                TextButton {
-                    required property var modelData
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Appearance.spacing.normal
 
-                    text: modelData.label
-                    toggle: true
-                    checked: Config.background.wallpaperTransitionOrigin === modelData.id
-                    type: TextButton.Tonal
-                    Accessible.name: qsTr("Wallpaper reveal origin: %1").arg(modelData.label)
-                    onClicked: {
-                        Config.background.wallpaperTransitionOrigin = modelData.id;
-                        Config.save();
-                    }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: qsTr("Wallpaper transition")
+                    font.pointSize: Appearance.font.size.normal
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: qsTr("Wallpaper transition and Reveal origin settings live in Background.")
+                    font.pointSize: Appearance.font.size.small
+                    color: Signal.palette.inkMuted
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            TextButton {
+                text: qsTr("Open Background")
+                type: TextButton.Tonal
+                Accessible.name: qsTr("Open Background section for wallpaper transition and reveal origin settings")
+                onClicked: {
+                    if (rootPane && typeof rootPane.revealSection === "function")
+                        rootPane.revealSection("background");
                 }
             }
         }
@@ -211,11 +261,22 @@ CollapsibleSection {
 
     SwitchRow {
         label: qsTr("Reduce motion")
-        checked: rootPane.animDurationsScale > 0.05 && rootPane.animDurationsScale <= 0.35
-        enabled: rootPane.animDurationsScale > 0.05
+        checked: Config.appearance.reducedMotion
         onToggled: checked => {
-            rootPane.animDurationsScale = checked ? 0.3 : 1.0;
-            rootPane.saveConfig();
+            Config.appearance.reducedMotion = checked;
+            Config.save();
+        }
+    }
+
+    SectionContainer {
+        contentSpacing: Appearance.spacing.small
+
+        TextButton {
+            text: qsTr("Reset animations")
+            type: TextButton.Tonal
+            disabled: root.isFactoryAnimations
+            Accessible.name: qsTr("Reset motion profile, curve style, duration scale, trailing stretch, and reduced motion to factory defaults")
+            onClicked: root.resetAnimations()
         }
     }
 

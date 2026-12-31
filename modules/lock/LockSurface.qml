@@ -106,7 +106,9 @@ WlSessionLockSurface {
         Rectangle {
             anchors.fill: parent
             color: Signal.palette.ground
-            opacity: Config.appearance.highContrast ? 1 : Math.max(0.0, Math.min(0.85, Config.lock.scrimOpacity))
+            // Respect both the user's lock scrim opacity and the per-surface
+            // transparency element alpha (always opaque in High Contrast).
+            opacity: Config.appearance.highContrast ? 1 : Math.max(0.0, Math.min(0.85, Config.lock.scrimOpacity * (Signal.transparency.enabled ? Signal.elementAlpha("lock") : 1)))
         }
     }
 

@@ -1,20 +1,30 @@
 #include "spectrummeter.hpp"
 
 #include <QQuickWindow>
+#include <QSGFlatColorMaterial>
+#include <QSGGeometry>
+#include <QSGGeometryNode>
 #include <QSGNode>
 #include <QSGRectangleNode>
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <vector>
 
 namespace hornero::internal {
 
 namespace {
 
-// Root node that owns a pool of rectangle children, reused frame to frame.
+constexpr int kCornerSteps = 4;
+constexpr int kRoundedVertCount = 1 + 4 * (kCornerSteps + 1) + 1;
+
+// Root node that owns a pool of rectangle or rounded-rectangle children,
+// reused frame to frame.
 class MeterNode : public QSGNode {
 public:
+    bool roundedMode = false;
     std::vector<QSGRectangleNode*> rects;
+    std::vector<QSGGeometryNode*> roundedRects;
 };
 
 struct Fill {
@@ -24,6 +34,61 @@ struct Fill {
 
 bool visibleColour(const QColor& c) {
     return c.isValid() && c.alpha() > 0;
+}
+
+void writeRoundedRectGeometry(QSGGeometry* geom, const QRectF& rect, qreal radius) {
+    if (rect.isEmpty()) {
+        geom->allocate(0);
+        return;
+    }
+    const qreal r = std::clamp<qreal>(radius, 0.0, std::min(rect.width(), rect.height()) * 0.5);
+    geom->allocate(kRoundedVertCount);
+    auto* verts = geom->vertexDataAsPoint2D();
+    const float cx = static_cast<float>(rect.center().x());
+    const float cy = static_cast<float>(rect.center().y());
+    verts[0].set(cx, cy);
+
+    const qreal x0 = rect.left();
+    const qreal y0 = rect.top();
+    const qreal x1 = rect.right();
+    const qreal y1 = rect.bottom();
+    const qreal halfPi = std::numbers::pi * 0.5;
+
+    struct Corner {
+        qreal cx;
+        qreal cy;
+        qreal startAngle;
+    };
+    const Corner corners[4] = {
+        { x1 - r, y0 + r, -halfPi },
+        { x1 - r, y1 - r, 0.0 },
+        { x0 + r, y1 - r, halfPi },
+        { x0 + r, y0 + r, std::numbers::pi }
+    };
+
+    int idx = 1;
+    for (int c = 0; c < 4; ++c) {
+        for (int s = 0; s <= kCornerSteps; ++s) {
+            const qreal angle = corners[c].startAngle + (halfPi * static_cast<qreal>(s)) / static_cast<qreal>(kCornerSteps);
+            const qreal px = corners[c].cx + r * std::cos(angle);
+            const qreal py = corners[c].cy + r * std::sin(angle);
+            verts[idx++].set(static_cast<float>(px), static_cast<float>(py));
+        }
+    }
+    verts[idx].set(verts[1].x, verts[1].y);
+}
+
+QSGGeometryNode* createRoundedNode() {
+    auto* gnode = new QSGGeometryNode;
+    auto* geom = new QSGGeometry(QSGGeometry::defaultAttributes_Point2D(), 0);
+    geom->setDrawingMode(QSGGeometry::DrawTriangleFan);
+    gnode->setGeometry(geom);
+    gnode->setFlag(QSGNode::OwnsGeometry);
+    auto* mat = new QSGFlatColorMaterial;
+    mat->setColor(Qt::transparent);
+    gnode->setMaterial(mat);
+    gnode->setFlag(QSGNode::OwnsMaterial);
+    return gnode;
 }
 
 } // namespace
@@ -261,6 +326,16 @@ void SpectrumMeter::setPeakThickness(qreal v) {
     repaint();
 }
 
+void SpectrumMeter::setBarRounding(qreal v) {
+    v = std::clamp<qreal>(v, 0.0, 64.0);
+    if (sameReal(v, m_barRounding)) {
+        return;
+    }
+    m_barRounding = v;
+    emit barRoundingChanged();
+    repaint();
+}
+
 void SpectrumMeter::setHotThreshold(qreal v) {
     if (sameReal(v, m_hotThreshold)) {
         return;
@@ -422,26 +497,66 @@ QSGNode* SpectrumMeter::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeData*) 
         }
     }
 
-    // The pool only changes size when the band or segment count does.
-    while (node->rects.size() < fills.size()) {
-        QSGRectangleNode* r = win->createRectangleNode();
-        r->setRect(QRectF());
-        node->appendChildNode(r);
-        node->rects.push_back(r);
-    }
-    while (node->rects.size() > fills.size()) {
-        QSGRectangleNode* r = node->rects.back();
-        node->rects.pop_back();
-        node->removeChildNode(r);
-        delete r;
-    }
-    for (std::size_t i = 0; i < fills.size(); ++i) {
-        QSGRectangleNode* r = node->rects[i];
-        if (r->rect() != fills[i].rect) {
-            r->setRect(fills[i].rect);
+    const bool wantRounded = m_barRounding > 0.0;
+    if (node->roundedMode != wantRounded) {
+        for (QSGRectangleNode* r : node->rects) {
+            node->removeChildNode(r);
+            delete r;
         }
-        if (!fills[i].rect.isEmpty() && r->color() != fills[i].colour) {
-            r->setColor(fills[i].colour);
+        node->rects.clear();
+        for (QSGGeometryNode* g : node->roundedRects) {
+            node->removeChildNode(g);
+            delete g;
+        }
+        node->roundedRects.clear();
+        node->roundedMode = wantRounded;
+    }
+
+    if (wantRounded) {
+        while (node->roundedRects.size() < fills.size()) {
+            QSGGeometryNode* g = createRoundedNode();
+            node->appendChildNode(g);
+            node->roundedRects.push_back(g);
+        }
+        while (node->roundedRects.size() > fills.size()) {
+            QSGGeometryNode* g = node->roundedRects.back();
+            node->roundedRects.pop_back();
+            node->removeChildNode(g);
+            delete g;
+        }
+        for (std::size_t i = 0; i < fills.size(); ++i) {
+            QSGGeometryNode* g = node->roundedRects[i];
+            writeRoundedRectGeometry(g->geometry(), fills[i].rect, m_barRounding);
+            g->markDirty(QSGNode::DirtyGeometry);
+            auto* mat = static_cast<QSGFlatColorMaterial*>(g->material());
+            const QColor col = fills[i].rect.isEmpty() ? Qt::transparent : fills[i].colour;
+            if (mat->color() != col) {
+                mat->setColor(col);
+                g->markDirty(QSGNode::DirtyMaterial);
+            }
+        }
+    } else {
+        // The pool only changes size when the band or segment count does.
+        while (node->rects.size() < fills.size()) {
+            QSGRectangleNode* r = win->createRectangleNode();
+            r->setRect(QRectF());
+            node->appendChildNode(r);
+            node->rects.push_back(r);
+        }
+        while (node->rects.size() > fills.size()) {
+            QSGRectangleNode* r = node->rects.back();
+            node->rects.pop_back();
+            node->removeChildNode(r);
+            delete r;
+        }
+        for (std::size_t i = 0; i < fills.size(); ++i) {
+            QSGRectangleNode* r = node->rects[i];
+            if (r->rect() != fills[i].rect) {
+                r->setRect(fills[i].rect);
+            }
+            if (!fills[i].rect.isEmpty() && r->color() != fills[i].colour) {
+                r->setColor(fills[i].colour);
+            }
         }
     }
     return node;

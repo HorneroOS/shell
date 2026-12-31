@@ -34,6 +34,7 @@ class SpectrumMeter : public QQuickItem {
     Q_PROPERTY(qreal segmentGap READ segmentGap WRITE setSegmentGap NOTIFY geometryParamsChanged)
     Q_PROPERTY(qreal bandGap READ bandGap WRITE setBandGap NOTIFY geometryParamsChanged)
     Q_PROPERTY(qreal peakThickness READ peakThickness WRITE setPeakThickness NOTIFY geometryParamsChanged)
+    Q_PROPERTY(qreal barRounding READ barRounding WRITE setBarRounding NOTIFY barRoundingChanged)
     Q_PROPERTY(QColor onColor READ onColor WRITE setOnColor NOTIFY coloursChanged)
     Q_PROPERTY(QColor hotColor READ hotColor WRITE setHotColor NOTIFY coloursChanged)
     Q_PROPERTY(QColor offColor READ offColor WRITE setOffColor NOTIFY coloursChanged)
@@ -86,6 +87,8 @@ public:
     void setBandGap(qreal v);
     [[nodiscard]] qreal peakThickness() const { return m_peakThickness; }
     void setPeakThickness(qreal v);
+    [[nodiscard]] qreal barRounding() const { return m_barRounding; }
+    void setBarRounding(qreal v);
 
     [[nodiscard]] QColor onColor() const { return m_onColor; }
     void setOnColor(const QColor& c);
@@ -120,6 +123,7 @@ signals:
     void bandsChanged();
     void activeChanged();
     void geometryParamsChanged();
+    void barRoundingChanged();
     void coloursChanged();
     void ballisticsChanged();
     void settledChanged();
@@ -141,6 +145,7 @@ private:
     qreal m_segmentGap = 2;
     qreal m_bandGap = 2;
     qreal m_peakThickness = 1;
+    qreal m_barRounding = 0;
     QColor m_onColor = QColor(0x7f, 0xd6, 0x9a);
     QColor m_hotColor = QColor(0xe8, 0xa0, 0x3c);
     QColor m_offColor = Qt::transparent;

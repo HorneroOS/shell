@@ -40,15 +40,21 @@ Item {
     // bound to live child x/y so binding loops cannot occur).
     property var peerRects: []
     property var reservedRects: []
+    property bool selected: false
+    property bool newlyAdded: false
     // Deck only: the frame height this widget's content needs, reported to
     // the host so the solver never makes a card shorter than its content.
     signal needMeasured(string id, real need)
     signal activeGuidesChanged(var guides)
     signal landingGhostChanged(var ghost)
+    signal beforeMutate
+    signal toggleSelectRequested(string instanceKey)
+    signal undoRequested
+    signal redoRequested
     signal duplicateRequested(var entry)
     signal removeRequested(var entry)
 
-    readonly property real contentNeed: pluginLoader.item ? pluginLoader.item.implicitHeight + root.headerHeight + Appearance.spacing.small + root.padding * 2 : 0
+    readonly property real contentNeed: pluginLoader.item ? pluginLoader.item.implicitHeight + root.headerHeight + (root.showHeader ? Appearance.spacing.small : 0) + root.padding * 2 : 0
     onContentNeedChanged: {
         if (root.deck && root.contentNeed > 0)
             root.needMeasured(root.instanceKey, root.contentNeed);
@@ -111,6 +117,28 @@ Item {
         return list.find(v => v && v.id === root.variantId) ?? null;
     }
     readonly property real widgetScale: !root.deck ? (root.userStyle?.scale ?? 1) : 1
+    readonly property int customRadius: !root.deck ? (root.userStyle?.radius ?? -1) : -1
+    readonly property string borderStyle: !root.deck ? (root.userStyle?.borderStyle ?? "default") : "default"
+    readonly property string shadowStyle: !root.deck ? (root.userStyle?.shadow ?? "default") : "default"
+    readonly property int customPadding: !root.deck ? (root.userStyle?.padding ?? -1) : -1
+    readonly property string tintColor: !root.deck ? (root.userStyle?.tintColor ?? "") : ""
+    readonly property bool showHeader: root.deck ? true : (root.userStyle?.showHeader !== false)
+    readonly property bool clickThrough: !root.deck && root.userStyle?.clickThrough === true
+    readonly property color resolvedPanelColor: {
+        if (Config.appearance.highContrast || root.tintColor === "" || root.tintColor === "panel")
+            return Signal.palette.panel;
+        if (root.tintColor === "surface")
+            return Signal.palette.lifted;
+        if (root.tintColor === "signal")
+            return Qt.tint(Signal.palette.panel, Qt.alpha(Signal.palette.signal, 0.18));
+        if (root.tintColor === "cue")
+            return Qt.tint(Signal.palette.panel, Qt.alpha(Signal.palette.cue, 0.18));
+        if (root.tintColor === "phosphor")
+            return Qt.tint(Signal.palette.panel, Qt.alpha(Signal.palette.phosphor, 0.18));
+        if (/^#[0-9a-fA-F]{6}$/.test(root.tintColor))
+            return root.tintColor;
+        return Signal.palette.panel;
+    }
     readonly property real _wallpaperLum: ("luminance" in Wallpapers && typeof Wallpapers.luminance === "number") ? Wallpapers.luminance : -1
     readonly property real _rawSurfaceAlpha: {
         if (Config.appearance.highContrast)
@@ -131,8 +159,9 @@ Item {
             return 1;
         if (root.resolvedSurface === "clear")
             return 0;
-        return CanvasGuides.wcagFloorAlpha(String(Signal.palette.panel), String(Signal.palette.ink), root._rawSurfaceAlpha, root._wallpaperLum, 4.5);
+        return CanvasGuides.wcagFloorAlpha(String(root.resolvedPanelColor), String(Signal.palette.ink), root._rawSurfaceAlpha, root._wallpaperLum, 4.5);
     }
+    readonly property bool wcagClamped: !Config.appearance.highContrast && root.resolvedSurface !== "clear" && (root.surfaceAlpha - root._rawSurfaceAlpha) > 0.015
     readonly property var look: {
         if (root.deck) {
             const _deck = Config.experience.deck;
@@ -145,8 +174,9 @@ Item {
         };
     }
     readonly property color accentColor: root.look.accent === "signal" ? Signal.palette.signal : root.look.accent === "cue" ? Signal.palette.cue : Signal.palette.rule
-    readonly property int padding: root.look.density === "compact" ? Appearance.padding.normal : root.look.density === "roomy" ? Math.round(Appearance.padding.larger * 1.5) : Appearance.padding.larger
-    readonly property int headerHeight: 28
+    readonly property int densityPadding: root.look.density === "compact" ? Appearance.padding.normal : root.look.density === "roomy" ? Math.round(Appearance.padding.larger * 1.5) : Appearance.padding.larger
+    readonly property int padding: root.customPadding >= 0 ? root.customPadding : root.densityPadding
+    readonly property int headerHeight: root.showHeader ? 28 : 0
     readonly property int minWidth: root.hint.minWidth ?? 160
     readonly property int minHeight: root.hint.minHeight ?? 96
     // Natural manifest/variant default size (used by double-click reset).
@@ -223,16 +253,18 @@ Item {
     z: root._inspectorOpen ? 1900 : root._dragging || root._resizing ? 1800 : root.deck ? 0 : (root.userStyle?.zOrder ?? 0)
 
     function _snap(v: real): real {
-        return CanvasGuides.snapValue(v, Config.plugins.desktopSnapGrid, CanvasGuides.GRID);
+        return CanvasGuides.snapValue(v, Config.plugins.desktopSnapGrid, Config.plugins.desktopGridSize);
     }
 
-    function _guideOptions(): var {
+    function _guideOptions(altBypass: bool): var {
         return {
             gridEnabled: Config.plugins.desktopSnapGrid,
-            gridSize: CanvasGuides.GRID,
+            guidesEnabled: Config.plugins.desktopSnapGuides,
+            gridSize: Config.plugins.desktopGridSize,
             threshold: CanvasGuides.SNAP_THRESHOLD,
             gap: CanvasGuides.STANDARD_GAP,
-            margin: CanvasGuides.SAFE_MARGIN
+            safeMargin: Config.plugins.desktopSafeMargin,
+            bypassSnap: altBypass === true
         };
     }
 
@@ -274,6 +306,7 @@ Item {
     function resetSizeToDefault(): void {
         if (root.locked)
             return;
+        root.beforeMutate();
         const w = root.defaultWidth;
         const h = root.defaultHeight;
         const nx = Math.max(0, Math.min(root.area.width - w, root.x));
@@ -282,6 +315,7 @@ Item {
     }
 
     function resetGeometry(): void {
+        root.beforeMutate();
         if (root.deck) {
             Experience.resetDeck(Experience.mode, root.screenName);
             return;
@@ -292,6 +326,7 @@ Item {
     function _nudge(dx: real, dy: real, resize: bool): void {
         if (root.locked || (resize && !root.resizable))
             return;
+        root.beforeMutate();
         if (resize) {
             const w = Math.max(root.minWidth, Math.min(root.area.width - root.x, Math.round(root.width + dx)));
             const h = Math.max(root.minHeight, Math.min(root.area.height - root.y, Math.round(root.height + dy)));
@@ -316,7 +351,20 @@ Item {
         }
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
-        const step = shift ? 1 : CanvasGuides.GRID;
+        if (ctrl && event.key === Qt.Key_Z) {
+            if (shift)
+                root.redoRequested();
+            else
+                root.undoRequested();
+            event.accepted = true;
+            return;
+        }
+        if (ctrl && event.key === Qt.Key_Y) {
+            root.redoRequested();
+            event.accepted = true;
+            return;
+        }
+        const step = shift ? 1 : Math.max(1, Config.plugins.desktopGridSize);
         if (event.key === Qt.Key_Left) {
             root._nudge(-step, 0, ctrl);
             event.accepted = true;
@@ -330,6 +378,7 @@ Item {
             root._nudge(0, step, ctrl);
             event.accepted = true;
         } else if (!ctrl && event.key === Qt.Key_L && !root.deck) {
+            root.beforeMutate();
             Config.plugins.setDesktopWidgetStyle(root.instanceKey, {
                 locked: !root.locked
             });
@@ -345,22 +394,38 @@ Item {
 
     RectangularShadow {
         anchors.fill: frame
-        visible: Config.appearance.highContrast || root.resolvedSurface !== "clear"
-        offset.y: root.resolvedSurface === "blur" ? 6 : 4
-        blur: root.resolvedSurface === "blur" ? 18 : 12
+        visible: Config.appearance.highContrast || (root.shadowStyle !== "none" && root.resolvedSurface !== "clear")
+        offset.y: root.shadowStyle === "subtle" ? 2 : root.shadowStyle === "elevated" ? 8 : root.resolvedSurface === "blur" ? 6 : 4
+        blur: root.shadowStyle === "subtle" ? 8 : root.shadowStyle === "elevated" ? 24 : root.resolvedSurface === "blur" ? 18 : 12
         radius: frame.radius
-        color: Qt.alpha(Signal.palette.shadow, root.resolvedSurface === "blur" ? 0.28 : 0.35)
+        color: Qt.alpha(Signal.palette.shadow, root.shadowStyle === "subtle" ? 0.18 : root.shadowStyle === "elevated" ? 0.45 : root.resolvedSurface === "blur" ? 0.28 : 0.35)
     }
 
     Rectangle {
         id: frame
 
         anchors.fill: parent
-        radius: Appearance.rounding.small
-        color: Qt.alpha(Signal.palette.panel, root.surfaceAlpha)
-        border.width: !Config.appearance.highContrast && root.resolvedSurface === "clear" && !root.editing ? 0 : 1
+        radius: root.customRadius >= 0 ? root.customRadius : Appearance.rounding.small
+        color: Qt.alpha(root.resolvedPanelColor, root.surfaceAlpha)
+        border.width: {
+            if (Config.appearance.highContrast)
+                return 1;
+            if (root.borderStyle === "none")
+                return root.editing ? 1 : 0;
+            if (root.borderStyle === "strong")
+                return 2;
+            if (root.resolvedSurface === "clear" && !root.editing && root.borderStyle === "default")
+                return 0;
+            return 1;
+        }
         border.color: {
             if (Config.appearance.highContrast)
+                return Signal.palette.ruleStrong;
+            if (root.borderStyle === "hairline")
+                return Qt.alpha(Signal.palette.rule, 0.55);
+            if (root.borderStyle === "accent")
+                return Signal.palette.signal;
+            if (root.borderStyle === "strong")
                 return Signal.palette.ruleStrong;
             if (root.resolvedSurface === "glass")
                 return root.look.accent === "default" ? Qt.alpha(Signal.palette.ink, 0.22) : root.accentColor;
@@ -409,7 +474,7 @@ Item {
             property point _pressPos: Qt.point(0, 0)
 
             anchors.fill: parent
-            enabled: !root.editing && !root.suspended && !Experience.gaming
+            enabled: !root.editing && !root.suspended && !Experience.gaming && !root.clickThrough
             acceptedButtons: Qt.LeftButton
             onPressed: mouse => {
                 barePressArea._pressPos = Qt.point(mouse.x, mouse.y);
@@ -423,10 +488,11 @@ Item {
             onCanceled: longPressTimer.stop()
         }
 
-        // Header: channel eyebrow + context eyebrow.
+        // Header: channel eyebrow + context eyebrow (hidden when showHeader is false).
         StyledText {
             id: title
 
+            visible: root.showHeader
             x: root.padding
             y: Math.round((root.headerHeight - height) / 2) + 4
             mono: true
@@ -442,6 +508,7 @@ Item {
         StyledText {
             id: context
 
+            visible: root.showHeader
             anchors.right: parent.right
             anchors.rightMargin: root.padding
             anchors.verticalCenter: title.verticalCenter
@@ -459,10 +526,10 @@ Item {
             // Host context, the same injection contract as the bar and
             // dashboard hosts (docs/PLUGINS.md "Host context").
             readonly property int hostAvailableWidth: Math.max(0, root.width - root.padding * 2)
-            readonly property int hostAvailableHeight: Math.max(0, root.height - root.headerHeight - root.padding * 2)
+            readonly property int hostAvailableHeight: Math.max(0, root.height - (root.showHeader ? root.headerHeight + Appearance.spacing.small + root.padding : root.padding * 2))
 
             x: root.padding
-            y: root.headerHeight + Appearance.spacing.small
+            y: root.showHeader ? root.headerHeight + Appearance.spacing.small : root.padding
             width: hostAvailableWidth
             height: hostAvailableHeight
             clip: true
@@ -470,7 +537,7 @@ Item {
             active: !root.suspended && !!root.entry.entrypoint
             asynchronous: true
             source: root.entry.entrypoint ? Plugins.entrypointUrl(root.pluginId, root.entry.entrypoint) : ""
-            enabled: !root.editing
+            enabled: !root.editing && !root.clickThrough
 
             onStatusChanged: {
                 if (status === Loader.Loading)
@@ -690,6 +757,53 @@ Item {
         }
     }
 
+    // Subtle border pulse when newly added from AddWidgetDrawer.
+    Rectangle {
+        id: spawnPulseRing
+
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: frame.radius + 3
+        color: "transparent"
+        border.width: 2
+        border.color: Signal.palette.signal
+        opacity: 0
+        visible: opacity > 0
+        z: 1850
+
+        SequentialAnimation {
+            id: spawnPulseAnim
+
+            running: root.newlyAdded && Choreography.animated
+            NumberAnimation {
+                target: spawnPulseRing
+                property: "opacity"
+                from: 0
+                to: 0.95
+                duration: 180
+            }
+            NumberAnimation {
+                target: spawnPulseRing
+                property: "opacity"
+                from: 0.95
+                to: 0
+                duration: 620
+            }
+        }
+    }
+
+    // Multi-select highlight ring in Edit Mode.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: frame.radius + 3
+        color: Qt.alpha(Signal.palette.signal, 0.08)
+        border.width: 2
+        border.color: Signal.palette.signal
+        visible: root.editing && root.selected
+        z: 1820
+    }
+
     // Keyboard focus ring in Edit Mode (WCAG 2.2 AA).
     FocusRing {
         anchors.margins: -6
@@ -697,9 +811,11 @@ Item {
         visible: root.editing && root.activeFocus && FocusMode.keyboard
     }
 
-    // Whole-module drag in Edit Mode.
+    // Whole-module drag in Edit Mode (Shift+Click toggles multi-selection, Alt bypasses snap).
     MouseArea {
         id: dragArea
+
+        property bool _shiftHandled: false
 
         anchors.fill: parent
         visible: root.editing && !root.locked
@@ -711,19 +827,27 @@ Item {
         drag.maximumY: Math.max(0, root.area.height - root.height)
         drag.threshold: 2
 
-        onPressed: {
+        onPressed: mouse => {
             root.forceActiveFocus();
+            if ((mouse.modifiers & Qt.ShiftModifier) !== 0) {
+                dragArea._shiftHandled = true;
+                root.toggleSelectRequested(root.instanceKey);
+                mouse.accepted = true;
+                return;
+            }
+            dragArea._shiftHandled = false;
             root._dragging = true;
         }
-        onPositionChanged: {
-            if (!root._dragging)
+        onPositionChanged: mouse => {
+            if (!root._dragging || dragArea._shiftHandled)
                 return;
+            const altBypass = (mouse.modifiers & Qt.AltModifier) !== 0;
             const snapped = CanvasGuides.computeDragGuides({
                 x: root.x,
                 y: root.y,
                 width: root.width,
                 height: root.height
-            }, root.peerRects, root._areaSize(), root._guideOptions());
+            }, root.peerRects, root._areaSize(), root._guideOptions(altBypass));
             const col = CanvasGuides.findCollisions(snapped, root.peerRects, root.reservedRects, 0);
             root.activeGuidesChanged(snapped.guides);
             root.landingGhostChanged({
@@ -734,13 +858,21 @@ Item {
                 colliding: col.colliding
             });
         }
-        onReleased: {
+        onReleased: mouse => {
+            if (dragArea._shiftHandled) {
+                dragArea._shiftHandled = false;
+                return;
+            }
+            if (!root._dragging)
+                return;
+            const altBypass = (mouse.modifiers & Qt.AltModifier) !== 0;
             const snapped = CanvasGuides.computeDragGuides({
                 x: root.x,
                 y: root.y,
                 width: root.width,
                 height: root.height
-            }, root.peerRects, root._areaSize(), root._guideOptions());
+            }, root.peerRects, root._areaSize(), root._guideOptions(altBypass));
+            root.beforeMutate();
             root._persist(snapped.x, snapped.y, root.width, root.height);
             root._dragging = false;
             root._clearFeedback();
@@ -748,10 +880,25 @@ Item {
             root.x = Qt.binding(() => root._resizing ? root._liveX : root._homeX);
             root.y = Qt.binding(() => root._resizing ? root._liveY : root._homeY);
         }
-        onCanceled: root._cancelActiveGesture()
+        onCanceled: {
+            dragArea._shiftHandled = false;
+            root._cancelActiveGesture();
+        }
 
         Accessible.role: Accessible.Grip
         Accessible.name: qsTr("Move %1").arg(root.displayName)
+    }
+
+    // Shift+Click selection still works on locked widgets in Edit Mode.
+    MouseArea {
+        anchors.fill: parent
+        visible: root.editing && root.locked
+        acceptedButtons: Qt.LeftButton
+        onClicked: mouse => {
+            root.forceActiveFocus();
+            if ((mouse.modifiers & Qt.ShiftModifier) !== 0)
+                root.toggleSelectRequested(root.instanceKey);
+        }
     }
 
     // 7 additional resize handles (N, S, E, W, NW, NE, SW) via shared component.
@@ -872,6 +1019,7 @@ Item {
             if (!root._resizing)
                 return;
             const p = mapToItem(root.area, mouse.x, mouse.y);
+            const altBypass = (mouse.modifiers & Qt.AltModifier) !== 0;
             const res = CanvasGuides.computeResizeGuides({
                 x: grip._startX,
                 y: grip._startY,
@@ -882,7 +1030,7 @@ Item {
                 right: true,
                 top: false,
                 bottom: true
-            }, p.x - grip._start.x, p.y - grip._start.y, root.minWidth, root.minHeight, root.peerRects, root._areaSize(), root._guideOptions());
+            }, p.x - grip._start.x, p.y - grip._start.y, root.minWidth, root.minHeight, root.peerRects, root._areaSize(), root._guideOptions(altBypass));
             root._liveX = res.x;
             root._liveY = res.y;
             root._liveWidth = res.width;
@@ -900,6 +1048,7 @@ Item {
         onReleased: {
             if (!root._resizing)
                 return;
+            root.beforeMutate();
             root._persist(root._liveX, root._liveY, root._liveWidth, root._liveHeight);
             root._resizing = false;
             root._clearFeedback();
@@ -974,9 +1123,12 @@ Item {
                 glyph: root.userStyle?.screen === root.screenName ? "pinned" : "pin"
                 accessibleName: root.userStyle?.screen === root.screenName ? qsTr("Show %1 on all monitors").arg(root.displayName) : qsTr("Pin %1 to this monitor").arg(root.displayName)
                 active: root.userStyle?.screen === root.screenName
-                onActivated: Config.plugins.setDesktopWidgetStyle(root.instanceKey, {
-                    screen: root.userStyle?.screen === root.screenName ? "" : root.screenName
-                })
+                onActivated: {
+                    root.beforeMutate();
+                    Config.plugins.setDesktopWidgetStyle(root.instanceKey, {
+                        screen: root.userStyle?.screen === root.screenName ? "" : root.screenName
+                    });
+                }
             }
 
             ActionPill {
@@ -1027,6 +1179,16 @@ Item {
             pinnedScreen: root.deck ? "" : (root.userStyle?.screen ?? "")
             canDuplicate: root.canDuplicate
             isExtraInstance: root.instanceId !== ""
+            radiusVal: root.customRadius
+            borderStyle: root.borderStyle
+            shadowStyle: root.shadowStyle
+            paddingVal: root.customPadding
+            tintColor: root.tintColor
+            showHeader: root.showHeader
+            clickThrough: root.clickThrough
+            wcagClamped: root.wcagClamped
+            effectiveAlpha: root.surfaceAlpha
+            onBeforeMutate: root.beforeMutate()
             onCloseRequested: root._inspectorOpen = false
             onDuplicateRequested: root.duplicateRequested(root.entry)
             onResetGeometryRequested: root.resetGeometry()
@@ -1070,12 +1232,13 @@ Item {
             if (!root._resizing)
                 return;
             const p = mapToItem(root.area, mouse.x, mouse.y);
+            const altBypass = (mouse.modifiers & Qt.AltModifier) !== 0;
             const res = CanvasGuides.computeResizeGuides({
                 x: handle._startX,
                 y: handle._startY,
                 width: handle._startW,
                 height: handle._startH
-            }, handle.edgeMask, p.x - handle._start.x, p.y - handle._start.y, root.minWidth, root.minHeight, root.peerRects, root._areaSize(), root._guideOptions());
+            }, handle.edgeMask, p.x - handle._start.x, p.y - handle._start.y, root.minWidth, root.minHeight, root.peerRects, root._areaSize(), root._guideOptions(altBypass));
             root._liveX = res.x;
             root._liveY = res.y;
             root._liveWidth = res.width;
@@ -1093,6 +1256,7 @@ Item {
         onReleased: {
             if (!root._resizing)
                 return;
+            root.beforeMutate();
             root._persist(root._liveX, root._liveY, root._liveWidth, root._liveHeight);
             root._resizing = false;
             root._clearFeedback();

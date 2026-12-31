@@ -232,6 +232,26 @@
         <translation>Integrado</translation>
     </message>
     <message>
+        <source>All</source>
+        <translation>Todos</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <translation>Sistema</translation>
+    </message>
+    <message>
+        <source>Media</source>
+        <translation>Multimedia</translation>
+    </message>
+    <message>
+        <source>Productivity</source>
+        <translation>Productividad</translation>
+    </message>
+    <message>
+        <source>Catalog</source>
+        <translation>Catálogo</translation>
+    </message>
+    <message>
         <source>Draggable clock and date overlay on the desktop canvas.</source>
         <translation>Reloj y fecha arrastrables sobre el lienzo del escritorio.</translation>
     </message>
@@ -304,12 +324,40 @@
         <translation>Agregar %1</translation>
     </message>
     <message>
+        <source>Catalog (%1)</source>
+        <translation>Catálogo (%1)</translation>
+    </message>
+    <message>
+        <source>Enable</source>
+        <translation>Activar</translation>
+    </message>
+    <message>
+        <source>Install or enable desktop widget packs from the official Extensions catalog.</source>
+        <translation>Instalá o activá paquetes de widgets de escritorio desde el catálogo oficial de Extensiones.</translation>
+    </message>
+    <message>
         <source>No extension widgets are enabled yet. Install or enable widget packs in Control Center › Extensions.</source>
         <translation>Todavía no hay widgets de extensiones activos. Instalá o activá paquetes de widgets en Centro de control › Extensiones.</translation>
     </message>
     <message>
+        <source>Open in Extensions</source>
+        <translation>Abrir en Extensiones</translation>
+    </message>
+    <message>
         <source>No widgets match “%1”.</source>
         <translation>Ningún widget coincide con «%1».</translation>
+    </message>
+    <message>
+        <source>On screen</source>
+        <translation>En pantalla</translation>
+    </message>
+    <message>
+        <source>No room</source>
+        <translation>Sin lugar</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <translation>Desactivado</translation>
     </message>
 </context>
 <context>
@@ -3072,6 +3120,10 @@
 <context>
     <name>Background</name>
     <message>
+        <source>Desktop Clock</source>
+        <translation>Reloj de escritorio</translation>
+    </message>
+    <message>
         <source>Move Desktop Clock</source>
         <translation>Mover reloj de escritorio</translation>
     </message>
@@ -3082,6 +3134,10 @@
     <message>
         <source>Clock · %1%</source>
         <translation>Reloj · %1%</translation>
+    </message>
+    <message>
+        <source>Inspect Desktop Clock</source>
+        <translation>Inspeccionar reloj de escritorio</translation>
     </message>
     <message>
         <source>Reset Desktop Clock to anchor</source>
@@ -3375,6 +3431,34 @@
         <translation>Invertir colores</translation>
     </message>
     <message>
+        <source>Clock format &amp; layout</source>
+        <translation>Formato y diseño del reloj</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <source>12-hour</source>
+        <translation>12 horas</translation>
+    </message>
+    <message>
+        <source>24-hour</source>
+        <translation>24 horas</translation>
+    </message>
+    <message>
+        <source>Clock time format: %1</source>
+        <translation>Formato de hora del reloj: %1</translation>
+    </message>
+    <message>
+        <source>Show seconds</source>
+        <translation>Mostrar segundos</translation>
+    </message>
+    <message>
+        <source>Show date</source>
+        <translation>Mostrar fecha</translation>
+    </message>
+    <message>
         <source>Shadow</source>
         <translation>Sombra</translation>
     </message>
@@ -3405,6 +3489,58 @@
     <message>
         <source>Visualiser auto hide</source>
         <translation>Ocultar visualizador automáticamente</translation>
+    </message>
+    <message>
+        <source>Visualiser blur</source>
+        <translation>Desenfoque del visualizador</translation>
+    </message>
+    <message>
+        <source>Visualiser peak hold</source>
+        <translation>Retención de picos del visualizador</translation>
+    </message>
+    <message>
+        <source>Visualiser layout</source>
+        <translation>Diseño del visualizador</translation>
+    </message>
+    <message>
+        <source>Split bottom</source>
+        <translation>Dividido abajo</translation>
+    </message>
+    <message>
+        <source>Floating</source>
+        <translation>Flotante</translation>
+    </message>
+    <message>
+        <source>Visualiser layout: %1</source>
+        <translation>Diseño del visualizador: %1</translation>
+    </message>
+    <message>
+        <source>Visualiser style</source>
+        <translation>Estilo del visualizador</translation>
+    </message>
+    <message>
+        <source>Bars</source>
+        <translation>Barras</translation>
+    </message>
+    <message>
+        <source>Segmented</source>
+        <translation>Segmentado</translation>
+    </message>
+    <message>
+        <source>Visualiser style: %1</source>
+        <translation>Estilo del visualizador: %1</translation>
+    </message>
+    <message>
+        <source>Visualiser direction</source>
+        <translation>Dirección del visualizador</translation>
+    </message>
+    <message>
+        <source>Visualiser direction: %1</source>
+        <translation>Dirección del visualizador: %1</translation>
+    </message>
+    <message>
+        <source>Visualiser bands (0 = Auto)</source>
+        <translation>Bandas del visualizador (0 = Automático)</translation>
     </message>
     <message>
         <source>Visualiser rounding</source>
@@ -8096,6 +8232,169 @@ Huella de la clave del autor: %3</translation>
     </message>
 </context>
 <context>
+    <name>DesktopClockInspector</name>
+    <message>
+        <source>Desktop Clock</source>
+        <translation>Reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Close Desktop Clock inspector</source>
+        <translation>Cerrar inspector del reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Time format</source>
+        <translation>Formato de hora</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>12h</source>
+        <translation>12h</translation>
+    </message>
+    <message>
+        <source>24h</source>
+        <translation>24h</translation>
+    </message>
+    <message>
+        <source>Seconds</source>
+        <translation>Segundos</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Fecha</translation>
+    </message>
+    <message>
+        <source>Layout &amp; align</source>
+        <translation>Diseño y alineación</translation>
+    </message>
+    <message>
+        <source>Horizontal</source>
+        <translation>Horizontal</translation>
+    </message>
+    <message>
+        <source>Stacked</source>
+        <translation>Apilado</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centro</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Scale</source>
+        <translation>Escala</translation>
+    </message>
+    <message>
+        <source>Desktop Clock scale</source>
+        <translation>Escala del reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Font weight</source>
+        <translation>Grosor de fuente</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Fina</translation>
+    </message>
+    <message>
+        <source>Regular</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Media</translation>
+    </message>
+    <message>
+        <source>Semi</source>
+        <translation>Seminegrita</translation>
+    </message>
+    <message>
+        <source>Bold</source>
+        <translation>Negrita</translation>
+    </message>
+    <message>
+        <source>Surface</source>
+        <translation>Superficie</translation>
+    </message>
+    <message>
+        <source>Inherit</source>
+        <translation>Heredar</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Ninguna</translation>
+    </message>
+    <message>
+        <source>Solid</source>
+        <translation>Sólido</translation>
+    </message>
+    <message>
+        <source>Glass</source>
+        <translation>Vidrio</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <translation>Desenfoque</translation>
+    </message>
+    <message>
+        <source>Frosted</source>
+        <translation>Esmerilado</translation>
+    </message>
+    <message>
+        <source>Plate opacity</source>
+        <translation>Opacidad del fondo</translation>
+    </message>
+    <message>
+        <source>Desktop Clock plate opacity</source>
+        <translation>Opacidad del fondo del reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Corner radius</source>
+        <translation>Radio de esquinas</translation>
+    </message>
+    <message>
+        <source>Desktop Clock corner radius</source>
+        <translation>Radio de esquinas del reloj de escritorio</translation>
+    </message>
+    <message>
+        <source>Color &amp; shadow</source>
+        <translation>Color y sombra</translation>
+    </message>
+    <message>
+        <source>Shadow</source>
+        <translation>Sombra</translation>
+    </message>
+    <message>
+        <source>Invert</source>
+        <translation>Invertir</translation>
+    </message>
+    <message>
+        <source>Auto color</source>
+        <translation>Color auto</translation>
+    </message>
+    <message>
+        <source>Clock custom color %1</source>
+        <translation>Color personalizado del reloj %1</translation>
+    </message>
+    <message>
+        <source>Reset to anchor</source>
+        <translation>Volver al ancla</translation>
+    </message>
+    <message>
+        <source>Hide clock</source>
+        <translation>Ocultar reloj</translation>
+    </message>
+</context>
+<context>
     <name>DesktopStudioHud</name>
     <message>
         <source>Glass</source>
@@ -8121,10 +8420,6 @@ Huella de la clave del autor: %3</translation>
         <source>Desktop Studio</source>
         <translation>Estudio de escritorio</translation>
     </message>
-    <message>
-        <source>Arrows move · Ctrl+Arrows resize · Esc done</source>
-        <translation>Flechas mueven · Ctrl+Flechas redimensionan · Esc listo</translation>
-    </message>
     <message numerus="yes">
         <source>%n hidden: no room</source>
         <translation>
@@ -8149,8 +8444,40 @@ Huella de la clave del autor: %3</translation>
         <translation>Ajuste: Libre</translation>
     </message>
     <message>
+        <source>Snap: %1px</source>
+        <translation>Ajuste: %1px</translation>
+    </message>
+    <message>
+        <source>Grid: Off</source>
+        <translation>Grilla: No</translation>
+    </message>
+    <message>
+        <source>Grid: Lines</source>
+        <translation>Grilla: Líneas</translation>
+    </message>
+    <message>
+        <source>Grid: Dots</source>
+        <translation>Grilla: Puntos</translation>
+    </message>
+    <message>
+        <source>Arrows move · Alt free · Ctrl+Z undo · Esc done</source>
+        <translation>Flechas mueven · Alt libre · Ctrl+Z deshacer · Esc listo</translation>
+    </message>
+    <message>
+        <source>Guides: On</source>
+        <translation>Guías: Sí</translation>
+    </message>
+    <message>
+        <source>Guides: Off</source>
+        <translation>Guías: No</translation>
+    </message>
+    <message>
         <source>Surface: %1</source>
         <translation>Superficie: %1</translation>
+    </message>
+    <message>
+        <source>Presets</source>
+        <translation>Preajustes</translation>
     </message>
     <message>
         <source>Auto-arrange</source>
@@ -8165,12 +8492,80 @@ Huella de la clave del autor: %3</translation>
         <translation>Deshacer</translation>
     </message>
     <message>
+        <source>Redo</source>
+        <translation>Rehacer</translation>
+    </message>
+    <message>
         <source>Done</source>
         <translation>Listo</translation>
     </message>
     <message>
+        <source>%1 selected</source>
+        <translation>%1 seleccionados</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Center H</source>
+        <translation>Centrar H</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Center V</source>
+        <translation>Centrar V</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>Distribute H</source>
+        <translation>Distribuir H</translation>
+    </message>
+    <message>
+        <source>Distribute V</source>
+        <translation>Distribuir V</translation>
+    </message>
+    <message>
+        <source>Match W</source>
+        <translation>Igualar ancho</translation>
+    </message>
+    <message>
+        <source>Match H</source>
+        <translation>Igualar alto</translation>
+    </message>
+    <message>
         <source>No widgets on this screen yet — click + Add Widget to start.</source>
         <translation>Todavía no hay widgets en esta pantalla — tocá + Agregar widget para empezar.</translation>
+    </message>
+    <message>
+        <source>Screen layout presets</source>
+        <translation>Preajustes de diseño de pantalla</translation>
+    </message>
+    <message>
+        <source>Save snapshot…</source>
+        <translation>Guardar captura…</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Guardar</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <source>No saved presets for this screen yet.</source>
+        <translation>Todavía no hay preajustes guardados para esta pantalla.</translation>
     </message>
 </context>
 <context>
@@ -8311,8 +8706,72 @@ Huella de la clave del autor: %3</translation>
         <translation>Signal</translation>
     </message>
     <message>
+        <source>WCAG contrast floor active (%1%)</source>
+        <translation>Piso de contraste WCAG activo (%1%)</translation>
+    </message>
+    <message>
+        <source>Corner radius</source>
+        <translation>Radio de esquinas</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>Widget corner radius</source>
+        <translation>Radio de esquinas del widget</translation>
+    </message>
+    <message>
+        <source>Border</source>
+        <translation>Borde</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Predeterminado</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Ninguno</translation>
+    </message>
+    <message>
+        <source>Hairline</source>
+        <translation>Fino</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Marcado</translation>
+    </message>
+    <message>
+        <source>Shadow</source>
+        <translation>Sombra</translation>
+    </message>
+    <message>
+        <source>Subtle</source>
+        <translation>Sutil</translation>
+    </message>
+    <message>
+        <source>Elevated</source>
+        <translation>Elevada</translation>
+    </message>
+    <message>
+        <source>Padding</source>
+        <translation>Relleno</translation>
+    </message>
+    <message>
+        <source>Widget inner padding</source>
+        <translation>Relleno interno del widget</translation>
+    </message>
+    <message>
+        <source>Tint</source>
+        <translation>Tinte</translation>
+    </message>
+    <message>
         <source>Cue</source>
         <translation>Cue</translation>
+    </message>
+    <message>
+        <source>Phosphor</source>
+        <translation>Fósforo</translation>
     </message>
     <message>
         <source>Density</source>
@@ -8333,6 +8792,26 @@ Huella de la clave del autor: %3</translation>
     <message>
         <source>Variant</source>
         <translation>Variante</translation>
+    </message>
+    <message>
+        <source>Header &amp; interaction</source>
+        <translation>Encabezado e interacción</translation>
+    </message>
+    <message>
+        <source>Header: On</source>
+        <translation>Encabezado: Sí</translation>
+    </message>
+    <message>
+        <source>Header: Off</source>
+        <translation>Encabezado: No</translation>
+    </message>
+    <message>
+        <source>Click-through: On</source>
+        <translation>Atravesar clics: Sí</translation>
+    </message>
+    <message>
+        <source>Click-through: Off</source>
+        <translation>Atravesar clics: No</translation>
     </message>
     <message>
         <source>Placement</source>
@@ -22064,8 +22543,40 @@ Snapshot del plugin: %3</translation>
 <context>
     <name>Visualiser</name>
     <message>
+        <source>Audio Visualiser</source>
+        <translation>Visualizador de audio</translation>
+    </message>
+    <message>
         <source>Move Audio Visualiser</source>
         <translation>Mover visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser top edge</source>
+        <translation>Redimensionar borde superior del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser bottom edge</source>
+        <translation>Redimensionar borde inferior del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser left edge</source>
+        <translation>Redimensionar borde izquierdo del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser right edge</source>
+        <translation>Redimensionar borde derecho del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser top-left corner</source>
+        <translation>Redimensionar esquina superior izquierda del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser top-right corner</source>
+        <translation>Redimensionar esquina superior derecha del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Resize Audio Visualiser bottom-left corner</source>
+        <translation>Redimensionar esquina inferior izquierda del visualizador de audio</translation>
     </message>
     <message>
         <source>Resize Audio Visualiser</source>
@@ -22080,12 +22591,159 @@ Snapshot del plugin: %3</translation>
         <translation>Visualizador · Dividido abajo</translation>
     </message>
     <message>
+        <source>Inspect Audio Visualiser</source>
+        <translation>Inspeccionar visualizador de audio</translation>
+    </message>
+    <message>
         <source>Reset Audio Visualiser to split bottom</source>
         <translation>Restablecer visualizador a dividido abajo</translation>
     </message>
     <message>
         <source>Reset to split bottom</source>
         <translation>Volver a dividido abajo</translation>
+    </message>
+</context>
+<context>
+    <name>VisualiserInspector</name>
+    <message>
+        <source>Audio Visualiser</source>
+        <translation>Visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Close Audio Visualiser inspector</source>
+        <translation>Cerrar inspector del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Diseño</translation>
+    </message>
+    <message>
+        <source>Split bottom</source>
+        <translation>Dividido abajo</translation>
+    </message>
+    <message>
+        <source>Floating</source>
+        <translation>Flotante</translation>
+    </message>
+    <message>
+        <source>Style &amp; direction</source>
+        <translation>Estilo y dirección</translation>
+    </message>
+    <message>
+        <source>Bars</source>
+        <translation>Barras</translation>
+    </message>
+    <message>
+        <source>Segmented</source>
+        <translation>Segmentado</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Izquierda</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Derecha</translation>
+    </message>
+    <message>
+        <source>Bands</source>
+        <translation>Bandas</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>Auto (%1)</source>
+        <translation>Auto (%1)</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser bands</source>
+        <translation>Bandas del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Bar rounding</source>
+        <translation>Redondeo de barras</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser bar rounding</source>
+        <translation>Redondeo de barras del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Espaciado</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser spacing</source>
+        <translation>Espaciado del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Opacity</source>
+        <translation>Opacidad</translation>
+    </message>
+    <message>
+        <source>Audio Visualiser opacity</source>
+        <translation>Opacidad del visualizador de audio</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opciones</translation>
+    </message>
+    <message>
+        <source>Peak hold</source>
+        <translation>Retención de picos</translation>
+    </message>
+    <message>
+        <source>Auto-hide</source>
+        <translation>Autoocultar</translation>
+    </message>
+    <message>
+        <source>Blur</source>
+        <translation>Desenfoque</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Color</translation>
+    </message>
+    <message>
+        <source>Phosphor</source>
+        <translation>Fósforo</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Cue</source>
+        <translation>Cue</translation>
+    </message>
+    <message>
+        <source>Ink</source>
+        <translation>Tinta</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Personalizado</translation>
+    </message>
+    <message>
+        <source>Visualiser custom color %1</source>
+        <translation>Color personalizado del visualizador %1</translation>
+    </message>
+    <message>
+        <source>Reset to split bottom</source>
+        <translation>Volver a dividido abajo</translation>
+    </message>
+    <message>
+        <source>Hide visualiser</source>
+        <translation>Ocultar visualizador</translation>
     </message>
 </context>
 <context>

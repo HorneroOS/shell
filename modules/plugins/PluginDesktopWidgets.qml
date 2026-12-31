@@ -818,9 +818,10 @@ Item {
         enabled: Plugins.desktopEditing && !root.drawerOpen
         acceptedButtons: Qt.LeftButton
         z: 5
+        Accessible.name: qsTr("Select desktop widgets")
 
         onPressed: mouse => {
-            root.forceActiveFocus();
+            forceActiveFocus();
             root._marqueeStartX = mouse.x;
             root._marqueeStartY = mouse.y;
             root._marqueeCurX = mouse.x;

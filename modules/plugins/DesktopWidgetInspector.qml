@@ -202,7 +202,7 @@ Rectangle {
                     spacing: Appearance.spacing.smaller
 
                     Glyph {
-                        name: "shield-check"
+                        name: "contrast"
                         size: Appearance.font.size.small
                         color: Signal.palette.cue
                     }

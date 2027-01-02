@@ -364,8 +364,8 @@ Item {
                         paneId: "agents"
                         title: qsTr("Agent Center")
                         icon: "robot"
-                        description: qsTr("Coding assistants on this computer and Javi")
-                        intro: qsTr("Coding assistants found on this computer, plus Javi, Hornero's own assistant. Choose which one Hornero uses by default. Nothing is fetched or started from this page.")
+                        description: qsTr("Local desktop AI & coding-agent tooling and Javi")
+                        intro: qsTr("Local desktop AI and coding assistants found on this computer, plus Javi, Hornero's own assistant. Choose your default local agent here — separate from the planned headless HorneroOS Agents server edition. Nothing is fetched or started from this page.")
                     }
 
                     SectionContainer {

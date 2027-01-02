@@ -107,6 +107,20 @@ Item {
 
                     StyledText {
                         Layout.fillWidth: true
+                        visible: TrustDiagnostics.editionName !== "" || TrustDiagnostics.compositorName !== ""
+                        text: TrustDiagnostics.editionName !== "" && TrustDiagnostics.compositorName !== ""
+                            ? qsTr("Edition: %1 · Compositor: %2").arg(TrustDiagnostics.editionName).arg(TrustDiagnostics.compositorName)
+                            : (TrustDiagnostics.editionName !== ""
+                                ? qsTr("Edition: %1").arg(TrustDiagnostics.editionName)
+                                : qsTr("Compositor: %1").arg(TrustDiagnostics.compositorName))
+                        mono: true
+                        font.pointSize: Appearance.font.size.small
+                        color: Signal.palette.inkMuted
+                        wrapMode: Text.WordWrap
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
                         text: TrustDiagnostics.loading
                             ? qsTr("Probing horneroctl doctor…")
                             : (TrustDiagnostics.doctorTotal > 0

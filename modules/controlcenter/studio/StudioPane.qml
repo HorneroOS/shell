@@ -23,7 +23,8 @@ import QtQuick.Layouts
 // run. Recording a selection is
 // user intent only — no package is installed or removed here, and
 // removing a workload never touches user data, settings, or projects.
-// Studio remains Planned; nothing here claims QA-validated support.
+// Studio is a Supported HorneroOS edition; diagnostics come live from
+// horneroctl studio doctor.
 Item {
     id: root
 
@@ -517,7 +518,7 @@ Item {
 
                     PaneHeader {
                         paneId: "studio"
-                        intro: qsTr("Studio is Planned. Choose the kinds of creative work you do on this computer: Hornero remembers your choice, and installing the related apps is a separate step you review and confirm later.")
+                        intro: qsTr("Studio is a Supported edition. Choose the kinds of creative work you do on this computer: Hornero remembers your choice, and installing the related apps is a separate step you review and confirm later.")
                     }
 
                     SectionContainer {
@@ -603,13 +604,11 @@ Item {
                             font.weight: Appearance.font.weight.strong
                         }
 
-                        // First-run checklist derived only from recorded
-                        // selection state and read-only doctor data.
-                        // Anything owned by the installer or QA is shown
-                        // as pending evidence, never as passed.
+                        // First-run checklist derived strictly from recorded
+                        // selection state and live read-only studio doctor data.
                         StyledText {
                             Layout.fillWidth: true
-                            text: (root.selectionState === "recorded" ? qsTr("✓ Selection recorded") : qsTr("○ Record a selection below")) + "\n" + (root.doctorChecks.length > 0 ? qsTr("✓ Audio stack health check ready") : qsTr("○ Audio stack health unavailable")) + "\n" + qsTr("○ Installer onboarding and QA acceptance: pending evidence, not passed")
+                            text: (root.selectionState === "recorded" ? qsTr("✓ Selection recorded") : qsTr("○ Record a selection below")) + "\n" + (root.doctorLoading ? qsTr("○ Running Studio doctor checks…") : (root.doctorChecks.length > 0 ? (Doctor.passing(root.doctorChecks) === root.doctorChecks.length ? qsTr("✓ Studio doctor: all %1 checks passed").arg(root.doctorChecks.length) : qsTr("○ Studio doctor: %1 of %2 checks passed").arg(Doctor.passing(root.doctorChecks)).arg(root.doctorChecks.length)) : qsTr("○ Studio doctor unavailable")))
                             wrapMode: Text.WordWrap
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small

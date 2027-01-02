@@ -701,8 +701,9 @@ def test_studio_pane_is_registered_and_uses_only_horneroctl_studio():
     assert '"horneroctl", "--json", "studio", "selection", "set"' in pane
     for forbidden in ("pacman", "paru", "yay", "sh -c", "bash -c", "pkexec"):
         assert forbidden not in pane, forbidden
-    # Truthful product state: planned, no support claim, data preservation.
-    assert "Studio is Planned" in pane
+    # Truthful product state: Supported edition, live diagnostics, data preservation.
+    assert "Studio is a Supported edition" in pane
+    assert "Studio is Planned" not in pane
     assert "never deletes your files, settings, or projects" in pane
     assert "Penpot" in pane and "reference-only" in pane.lower()
     assert "REAPER" in pane and "Proprietary" in pane
@@ -759,8 +760,10 @@ def test_studio_pane_readiness_checklist_never_fakes_external_gates():
     pane = (CC / "studio" / "StudioPane.qml").read_text(encoding="utf-8")
     assert 'qsTr("Readiness")' in pane
     assert "Selection recorded" in pane
-    assert "pending evidence, not passed" in pane
-    # Checklist state derives from recorded selection + doctor data only.
+    assert "pending evidence, not passed" not in pane
+    assert "Studio doctor unavailable" in pane
+    assert "Doctor.passing(root.doctorChecks)" in pane
+    # Checklist state derives from recorded selection + live doctor data only.
     assert "root.selectionState" in pane
     assert "root.doctorChecks" in pane
 

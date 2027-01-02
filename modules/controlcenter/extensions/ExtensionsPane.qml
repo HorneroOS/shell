@@ -48,6 +48,8 @@ Item {
     property string pluginTrustFilter: "all"
     property string pluginPlacementFilter: "all"
     property string catalogCategoryFilter: "all"
+    property bool compositionFilterOnly: false
+    readonly property string activeEditionLabel: root.formatEditionName(ExtensionStore.compositionEdition)
 
     onPluginSearchChanged: {
         if (root.catalogSearch !== root.pluginSearch)
@@ -104,9 +106,61 @@ Item {
     // settings}, capabilities_verified and rollback_available. Placement
     // is added by the Plugins service / host and may be empty. Filtering
     // therefore uses trust and placement, never an invented category.
+    function formatEditionName(edition): string {
+        const raw = String(edition || "").trim();
+        if (!raw)
+            return "";
+        return raw.split(/[-_\s]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+    }
+
+    function compositionEntryFor(pluginId): var {
+        if (!pluginId)
+            return null;
+        const list = Store.asArray(ExtensionStore.compositionPlugins);
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] && list[i].id === pluginId)
+                return list[i];
+        }
+        return null;
+    }
+
+    function isEditionProfile(profileId): bool {
+        const p = String(profileId || "");
+        if (!p)
+            return false;
+        return Store.asArray(ExtensionStore.compositionEditionProfiles).indexOf(p) >= 0;
+    }
+
+    function compositionBadge(pluginId): var {
+        const comp = root.compositionEntryFor(pluginId);
+        if (!comp)
+            return null;
+        if (root.isEditionProfile(comp.profile)) {
+            return {
+                "label": root.activeEditionLabel.length > 0 ? qsTr("Included in %1").arg(root.activeEditionLabel) : qsTr("Edition pack"),
+                "tone": "good",
+                "icon": "sparkles"
+            };
+        }
+        if (String(comp.activation_policy || "") === "recommended-first-flight") {
+            return {
+                "label": qsTr("Recommended"),
+                "tone": "neutral",
+                "icon": "star"
+            };
+        }
+        return {
+            "label": qsTr("Edition pack"),
+            "tone": "neutral",
+            "icon": "sparkles"
+        };
+    }
+
     function filteredPlugins(): var {
         const query = root.pluginSearch.trim().toLowerCase();
         return Plugins.entries.filter(entry => {
+            if (root.compositionFilterOnly && !root.compositionEntryFor(entry.id))
+                return false;
             if (root.pluginTrustFilter !== "all" && String(entry.trust || "unknown") !== root.pluginTrustFilter)
                 return false;
             if (root.pluginPlacementFilter !== "all" && String(entry.placement || "") !== root.pluginPlacementFilter)
@@ -212,6 +266,8 @@ Item {
     function filteredCatalogEntries(): var {
         const query = root.unifiedQuery().toLowerCase();
         return root.catalogEntries.filter(entry => {
+            if (root.compositionFilterOnly && !root.compositionEntryFor(entry.id))
+                return false;
             if (root.pluginPlacementFilter !== "all" && String(entry.placement || "") !== root.pluginPlacementFilter)
                 return false;
             if (root.catalogCategoryFilter !== "all" && String(entry.category || "") !== root.catalogCategoryFilter)
@@ -416,6 +472,7 @@ Item {
         root.pluginTrustFilter = "all";
         root.pluginPlacementFilter = "all";
         root.catalogCategoryFilter = "all";
+        root.compositionFilterOnly = false;
         root.pluginSearch = pluginId;
         root.catalogSearch = pluginId;
         if (root.installedEntry(pluginId)) {
@@ -485,6 +542,7 @@ Item {
         const id = request.slice(7);
         if (!root.installedEntry(id))
             return;
+        root.compositionFilterOnly = false;
         root.pluginSearch = id;
         root.catalogSearch = id;
         root.expandedPluginId = id;
@@ -513,6 +571,8 @@ Item {
     Component.onCompleted: {
         if (Config.plugins.storeRefreshOnOpen && !ExtensionStore.catalogueLoading)
             root.refreshCatalog();
+        else if (!ExtensionStore.compositionLoaded && !ExtensionStore.compositionLoading)
+            ExtensionStore.refreshComposition();
         root.openRequestedPlugin();
         Plugins.telemetryWatchers += 1;
     }
@@ -563,6 +623,7 @@ Item {
                     onClicked: {
                         const first = Plugins.entries[0];
                         if (first) {
+                            root.compositionFilterOnly = false;
                             root.pluginSearch = first.id;
                             root.catalogSearch = first.id;
                             root.expandedPluginId = first.id;
@@ -580,6 +641,15 @@ Item {
                         text: Plugins.entries.length === 1 ? qsTr("1 extension installed") : qsTr("%1 extensions installed").arg(Plugins.entries.length)
                         font.pointSize: Appearance.font.size.normal
                         font.weight: Appearance.font.weight.strong
+                    }
+
+                    ExtensionChip {
+                        visible: root.activeEditionLabel.length > 0
+                        label: qsTr("Edition: %1").arg(root.activeEditionLabel)
+                        icon: "compass"
+                        tone: "neutral"
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: qsTr("Active edition: %1").arg(root.activeEditionLabel)
                     }
 
                     TextButton {
@@ -745,6 +815,7 @@ Item {
                                 text: qsTr("Details")
                                 type: TextButton.Text
                                 onClicked: {
+                                    root.compositionFilterOnly = false;
                                     root.pluginSearch = modelData.id;
                                     root.catalogSearch = modelData.id;
                                     root.expandedPluginId = modelData.id;
@@ -772,7 +843,18 @@ Item {
                 Flow {
                     Layout.fillWidth: true
                     spacing: Appearance.spacing.small
-                    visible: Plugins.entries.length > 0 && (root.pluginTrustValues().length > 1 || root.pluginPlacementValues().filter(value => value.length > 0).length > 1)
+                    visible: (Plugins.entries.length > 0 && (root.pluginTrustValues().length > 1 || root.pluginPlacementValues().filter(value => value.length > 0).length > 1))
+                        || Store.asArray(ExtensionStore.compositionPlugins).length > 0
+
+                    FilterChip {
+                        visible: Store.asArray(ExtensionStore.compositionPlugins).length > 0
+                        label: root.activeEditionLabel.length > 0
+                            ? qsTr("%1 pack").arg(root.activeEditionLabel)
+                            : qsTr("Edition pack")
+                        icon: "sparkles"
+                        selected: root.compositionFilterOnly
+                        onActivated: root.compositionFilterOnly = !root.compositionFilterOnly
+                    }
 
                     Repeater {
                         model: root.pluginTrustValues().length > 1 ? root.pluginTrustValues() : []
@@ -945,6 +1027,16 @@ Item {
                                             tone: "neutral"
                                             Accessible.role: Accessible.StaticText
                                             Accessible.name: qsTr("Bundled system extension")
+                                        }
+
+                                        ExtensionChip {
+                                            readonly property var compBadge: root.compositionBadge(row.entry.id)
+                                            visible: compBadge !== null
+                                            label: compBadge ? compBadge.label : ""
+                                            icon: compBadge ? compBadge.icon : ""
+                                            tone: compBadge ? compBadge.tone : "neutral"
+                                            Accessible.role: Accessible.StaticText
+                                            Accessible.name: compBadge ? compBadge.label : ""
                                         }
 
                                         ExtensionChip {
@@ -1826,6 +1918,16 @@ Item {
                                 }
 
                                 ExtensionChip {
+                                    readonly property var compBadge: root.compositionBadge(catRow.modelData.id)
+                                    visible: compBadge !== null
+                                    label: compBadge ? compBadge.label : ""
+                                    icon: compBadge ? compBadge.icon : ""
+                                    tone: compBadge ? compBadge.tone : "neutral"
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: compBadge ? compBadge.label : ""
+                                }
+
+                                ExtensionChip {
                                     readonly property var kit: root.kitStatus(catRow.modelData)
                                     label: kit.label
                                     tone: kit.tone
@@ -2072,6 +2174,7 @@ Item {
                                     text: qsTr("Settings")
                                     type: TextButton.Text
                                     onClicked: {
+                                        root.compositionFilterOnly = false;
                                         root.pluginSearch = catRow.modelData.id;
                                         root.catalogSearch = catRow.modelData.id;
                                         root.settingsPluginId = catRow.modelData.id;

@@ -13,8 +13,17 @@ Singleton {
     property string osPrettyName
     property string osId
     property list<string> osIdLike
+    readonly property string editionId: editionState.id
+    readonly property string editionName: editionState.name
     property string osLogo: Qt.resolvedUrl(`${Quickshell.shellDir}/assets/logo.svg`)
     property bool isDefaultLogo: true
+
+    QtObject {
+        id: editionState
+
+        property string id: ""
+        property string name: ""
+    }
 
     property string uptime
     readonly property string user: Quickshell.env("USER")
@@ -28,12 +37,24 @@ Singleton {
         onLoaded: {
             const lines = text().split("\n");
 
-            const fd = key => lines.find(l => l.startsWith(`${key}=`))?.split("=")[1].replace(/"/g, "") ?? "";
+            const fd = key => {
+                const line = lines.find(l => l.startsWith(`${key}=`));
+                if (!line)
+                    return "";
+                return line.slice(key.length + 1).trim().replace(/^["']|["']$/g, "").trim();
+            };
 
             root.osName = fd("NAME");
             root.osPrettyName = fd("PRETTY_NAME");
             root.osId = fd("ID");
             root.osIdLike = fd("ID_LIKE").split(" ");
+
+            const rawEdition = fd("HORNERO_EDITION") || fd("VARIANT_ID");
+            const normalizedEdition = rawEdition.toLowerCase();
+            editionState.id = normalizedEdition;
+            editionState.name = normalizedEdition
+                ? normalizedEdition.split(/[-_\s]+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
+                : "";
 
             const logo = Quickshell.iconPath(fd("LOGO"), true);
             if (Config.general.logo === "hornero") {

@@ -20,7 +20,7 @@ import QtQuick.Layouts
 // argv (no shell, no package manager) and state is re-read after
 // every run. Recording a selection installs nothing and Steam stays
 // an explicit application opt-in. Power changes go through the ctl
-// (via power-profiles-daemon, logind-mediated, not root) behind a two-step confirm. Gaming is Preview: detection is
+// (via power-profiles-daemon, logind-mediated, not root). Gaming is Supported: detection is
 // not hardware qualification and no performance is promised.
 //
 // Kept separate, never conflated:
@@ -287,7 +287,7 @@ Item {
 
                     PaneHeader {
                         paneId: "gaming"
-                        intro: qsTr("Gaming is in Preview. Choose the gaming setups you want: Hornero remembers your choice and installs nothing until you confirm it. Hardware detection is a hint, not a guarantee that a game will run well.")
+                        intro: qsTr("Gaming is a Supported edition. Choose the gaming setups you want: Hornero remembers your choice and installs nothing until you confirm it. Hardware detection is a hint, not a guarantee that a game will run well.")
                     }
 
                     SectionContainer {

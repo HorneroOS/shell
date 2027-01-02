@@ -49,7 +49,9 @@ def test_gaming_pane_separates_focus_session_and_feral():
     assert 'Experience.toggle("gaming")' in PANE
     assert "Gaming session" in PANE
     assert "chosen at the greeter" in PANE
-    assert "Gaming is Preview" in PANE
+    assert "Gaming is Supported" in PANE
+    assert "Gaming is a Supported edition" in PANE
+    assert "Gaming is in Preview" not in PANE
     assert "not hardware qualification" in PANE
 
 

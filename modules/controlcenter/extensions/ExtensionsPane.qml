@@ -542,6 +542,7 @@ Item {
         const id = request.slice(7);
         if (!root.installedEntry(id))
             return;
+        root.compositionFilterOnly = false;
         root.pluginSearch = id;
         root.catalogSearch = id;
         root.expandedPluginId = id;
@@ -622,6 +623,7 @@ Item {
                     onClicked: {
                         const first = Plugins.entries[0];
                         if (first) {
+                            root.compositionFilterOnly = false;
                             root.pluginSearch = first.id;
                             root.catalogSearch = first.id;
                             root.expandedPluginId = first.id;
@@ -813,6 +815,7 @@ Item {
                                 text: qsTr("Details")
                                 type: TextButton.Text
                                 onClicked: {
+                                    root.compositionFilterOnly = false;
                                     root.pluginSearch = modelData.id;
                                     root.catalogSearch = modelData.id;
                                     root.expandedPluginId = modelData.id;
@@ -2171,6 +2174,7 @@ Item {
                                     text: qsTr("Settings")
                                     type: TextButton.Text
                                     onClicked: {
+                                        root.compositionFilterOnly = false;
                                         root.pluginSearch = catRow.modelData.id;
                                         root.catalogSearch = catRow.modelData.id;
                                         root.settingsPluginId = catRow.modelData.id;

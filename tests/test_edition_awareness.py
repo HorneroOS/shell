@@ -29,6 +29,13 @@ def test_extensions_pane_wires_composition_edition_badges_and_filter():
     assert 'qsTr("Edition pack")' in src
     assert 'qsTr("Recommended")' in src
     assert "ExtensionStore.refreshComposition();" in src
+    # Both installed and catalogue filters enforce compositionFilterOnly.
+    filt_installed = src.split("function filteredPlugins(): var {", 1)[1].split("function placementIcon(", 1)[0]
+    filt_catalog = src.split("function filteredCatalogEntries(): var {", 1)[1].split("function declaredCapabilities(", 1)[0]
+    assert "if (root.compositionFilterOnly && !root.compositionEntryFor(entry.id))" in filt_installed
+    assert "if (root.compositionFilterOnly && !root.compositionEntryFor(entry.id))" in filt_catalog
+    # Jump-to-plugin actions clear compositionFilterOnly so non-composition plugins stay visible.
+    assert src.count("root.compositionFilterOnly = false;") >= 5
 
 
 def test_welcome_trust_surfaces_edition_and_edition_panel_is_removed():

@@ -608,7 +608,7 @@ Item {
                         // selection state and live read-only studio doctor data.
                         StyledText {
                             Layout.fillWidth: true
-                            text: (root.selectionState === "recorded" ? qsTr("✓ Selection recorded") : qsTr("○ Record a selection below")) + "\n" + (root.doctorChecks.length > 0 ? (Doctor.passing(root.doctorChecks) === root.doctorChecks.length ? qsTr("✓ Studio doctor: all %1 checks passed").arg(root.doctorChecks.length) : qsTr("○ Studio doctor: %1 of %2 checks passed").arg(Doctor.passing(root.doctorChecks)).arg(root.doctorChecks.length)) : (root.doctorLoading ? qsTr("○ Running Studio doctor checks…") : qsTr("○ Studio doctor unavailable")))
+                            text: (root.selectionState === "recorded" ? qsTr("✓ Selection recorded") : qsTr("○ Record a selection below")) + "\n" + (root.doctorLoading ? qsTr("○ Running Studio doctor checks…") : (root.doctorChecks.length > 0 ? (Doctor.passing(root.doctorChecks) === root.doctorChecks.length ? qsTr("✓ Studio doctor: all %1 checks passed").arg(root.doctorChecks.length) : qsTr("○ Studio doctor: %1 of %2 checks passed").arg(Doctor.passing(root.doctorChecks)).arg(root.doctorChecks.length)) : qsTr("○ Studio doctor unavailable")))
                             wrapMode: Text.WordWrap
                             color: Signal.palette.inkMuted
                             font.pointSize: Appearance.font.size.small

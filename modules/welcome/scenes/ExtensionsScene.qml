@@ -61,7 +61,7 @@ Item {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: qsTr("PluginKit 3 lets community extensions add bar modules, dashboard tabs, and launcher providers.")
+                    text: qsTr("PluginKit 8 lets community extensions add bar modules, dashboard tabs, and launcher providers.")
                     font.pointSize: Appearance.font.size.smaller
                     color: Signal.palette.inkMuted
                     wrapMode: Text.WordWrap
